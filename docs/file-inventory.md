@@ -17,7 +17,20 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `.dockerignore` | Excluye del contexto de build de Docker los archivos innecesarios. |
 | `.editorconfig` | Reglas de estilo de editor compartidas. |
 | `.opencodeignore` | Oculta a opencode dependencias, builds, datos dinámicos y secretos. |
+| `package.json` | Atajos npm raíz (`dev`, `test`, `monitor`, `backup`, `restore`, `deploy`) que invocan los scripts. |
 | `AGENTS.md` | Guía de trabajo para agentes: reglas universales + índice de documentación. |
+
+### `scripts/`
+
+| Archivo | Función |
+|---|---|
+| `dev.sh` | Levanta backend (`:5000`) + frontend (`:5173`) en background con PID/logs en `tmp/`; `start/start:network/stop/status/restart/logs`. |
+| `run-all-tests.sh` | Batería unificada: backend lint+Jest, frontend lint+build, health checks; modos `unit`/`docker`. |
+| `backup.sh` | Backup de DB (`pg_dump` vía Docker) + `.env` + imágenes; retención 10 y envío opcional a `BACKUP_RECEIVER_URL`. |
+| `restore.sh` | Lista y restaura backups; `DROP DATABASE ... WITH (FORCE)` + recreate; soporta `--dry-run`. |
+| `deploy.sh` | `git pull` + `docker compose up -d --build`. |
+| `synthetic-check.js` | Health checks a `BASE_URL` (`/health`, `/api/config`, `/api/businesses`, `/api/businesses/featured`). |
+| `server.js` | Receptor de backups (POST tar.gz con checksum sha256); `PORT`/`DEST` configurables por env. |
 
 ### `deploy/nginx/`
 

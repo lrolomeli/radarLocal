@@ -1,0 +1,20 @@
+{
+  "name": "ecomdelivery",
+  "version": "1.0.0",
+  "description": "Plataforma de delivery multi-negocio (Ay! Te Encargo Delivery).",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bash scripts/dev.sh start",
+    "dev:stop": "bash scripts/dev.sh stop",
+    "dev:status": "bash scripts/dev.sh status",
+    "dev:logs": "bash scripts/dev.sh logs",
+    "test": "bash scripts/run-all-tests.sh unit",
+    "test:backend": "cd backend && npm test",
+    "test:docker": "bash scripts/run-all-tests.sh docker",
+    "monitor": "node scripts/synthetic-check.js",
+    "backup": "bash scripts/backup.sh",
+    "restore": "bash scripts/restore.sh",
+    "deploy": "bash scripts/deploy.sh"
+  }
+}

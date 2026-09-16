@@ -37,6 +37,17 @@ Después entra a `/super` y configura su **TOTP** en `/super/seguridad` (sin TOT
 
 ## Tests y linter
 
+Batería unificada (backend lint + Jest, frontend lint + build, health checks):
+
+```bash
+./scripts/run-all-tests.sh unit              # Batería completa (auto-lift del backend)
+./scripts/run-all-tests.sh unit --quiet      # Solo resumen pass/fail
+./scripts/run-all-tests.sh unit --skip-health    # Sin health checks
+./scripts/run-all-tests.sh docker            # Valida docker-compose.yml
+```
+
+O directamente:
+
 ```bash
 cd backend && npm test        # Jest + Supertest (unit + integración con Postgres)
 cd backend && npm run lint    # ESLint (0 warnings requerido)
@@ -45,6 +56,34 @@ cd frontend && npm run build  # Vite
 ```
 
 Los tests de integración crean una base aparte (`<DB_NAME>_test`) y la reinician en cada prueba; no tocan la base de desarrollo.
+
+## Scripts de operación
+
+Todos viven en `scripts/` y tienen atajo npm en el `package.json` raíz.
+
+```bash
+npm run dev            # Levanta backend (5000) + frontend (5173) en background
+npm run dev:status     # Estado de los servidores
+npm run dev:logs       # Logs en tiempo real
+npm run dev:stop       # Detiene ambos
+npm test               # = ./scripts/run-all-tests.sh unit
+npm run monitor        # Health checks (synthetic-check.js)
+npm run backup         # Backup de DB + .env + imágenes (conserva 10)
+npm run restore        # Restaura un backup (DROP + recreate, --dry-run disponible)
+npm run deploy         # git pull + docker compose up -d --build
+```
+
+Detalles:
+
+| Script | Qué hace |
+|---|---|
+| `scripts/dev.sh` | Servidores de desarrollo con PID/logs en `tmp/`: `start/start:network/stop/status/restart/logs`. |
+| `scripts/run-all-tests.sh` | Modos `unit` y `docker`; flags `--quiet/--verbose/--skip-lint/--skip-frontend/--skip-health`. |
+| `scripts/backup.sh` | `pg_dump` vía Docker + `.env` + imágenes; envía a `BACKUP_RECEIVER_URL` si está definido. |
+| `scripts/restore.sh` | Lista backups y restaura; `./scripts/restore.sh 2 --dry-run` previsualiza. |
+| `scripts/deploy.sh` | Pull + rebuild de contenedores. |
+| `scripts/synthetic-check.js` | Health checks (`BASE_URL`, `VERBOSE`), ideal para cron. |
+| `scripts/server.js` | Receptor de backups (`PORT`/`DEST` por env); pensado como servicio systemd. |
 
 ## Docker (producción)
 

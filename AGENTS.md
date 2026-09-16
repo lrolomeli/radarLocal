@@ -30,7 +30,7 @@ Reglas que aplican a **cualquier** conversación o cambio, sin importar la capa 
 - **`npm run lint` debe pasar** antes de commit — 0 warnings. **Preguntar al usuario antes de ejecutar.**
 - **No hacer commit automáticamente** — preguntar al usuario antes.
 - **Skip CI por defecto** — usar `[skip ci]` en el mensaje del commit a menos que el usuario especifique lo contrario.
-- **Ejecutar las pruebas** antes de commit o merge (`cd backend && npm test`, más `npm run lint` y `npm run build` del frontend). **Preguntar al usuario antes de ejecutar.**
+- **Ejecutar las pruebas** antes de commit o merge con `./scripts/run-all-tests.sh unit` (backend lint + Jest, frontend lint + build, health checks). **Preguntar al usuario antes de ejecutar.**
 - **Todo cambio grande requiere un plan** en `docs/plans/`. Antes de implementar, crear `docs/plans/pending/<feature>.md` con contexto, decisiones y criterios de aceptación. Al terminar: mover a `docs/plans/done/` y agregar el/los commit(s) SHA. Si se descarta: mover a `docs/plans/deprecated/` con nota de a dónde derivó la decisión. Ver `docs/plans/README.md`.
 
 ## Índice de documentación
