@@ -12,6 +12,7 @@ const withLocation = ({ lat, lng, inRange } = {}) => {
 };
 
 export const storefrontService = {
+  config: () => apiClient.get("/config"),
   directory: ({ lat, lng, search, inRange } = {}) => {
     const params = new URLSearchParams();
     if (lat !== undefined && lng !== undefined && lat !== null && lng !== null) {

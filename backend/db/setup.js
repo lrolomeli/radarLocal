@@ -7,6 +7,7 @@ const _dirname = path.dirname(_filename);
 
 const MIGRATIONS = [
   { name: "init-schema", file: "init.sql" },
+  { name: "order-number-seq", file: "migrations/order-number-seq.sql" },
 ];
 
 const runSetup = async (pool) => {

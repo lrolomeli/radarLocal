@@ -1,0 +1,70 @@
+import { useNavigate } from "react-router-dom";
+import { CheckCircle2, Store, Truck } from "lucide-react";
+import { formatPrice } from "../../utils/units.js";
+
+const OrderConfirmationModal = ({ order }) => {
+  const navigate = useNavigate();
+  if (!order) return null;
+
+  return (
+    <div className="fixed inset-0 z-[700] flex items-end justify-center">
+      <div className="absolute inset-0 bg-black/50" aria-hidden="true" />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Pedido confirmado"
+        className="relative w-full max-w-[480px] bg-ate-bg-card rounded-t-ate-lg p-6 pb-8 flex flex-col items-center text-center animate-fade-slide-up"
+      >
+        <span className="grid place-items-center w-16 h-16 rounded-full bg-ate-green-bg mb-3">
+          <CheckCircle2 size={30} className="text-ate-green" />
+        </span>
+        <h2 className="text-ate-lg font-bold text-ate-text-primary m-0">¡Pedido confirmado!</h2>
+        <p className="text-ate-sm text-ate-text-secondary mt-1.5 mb-4">
+          El negocio revisará tu pedido y te avisaremos cuando lo acepten.
+        </p>
+
+        <div className="w-full rounded-ate-lg bg-ate-bg-badge border border-ate-border p-4 mb-5">
+          <span className="block text-ate-2xs uppercase tracking-wide text-ate-text-hint">
+            Número de pedido
+          </span>
+          <span className="block text-ate-xl font-bold text-ate-text-primary tracking-tight">
+            {order.order_number}
+          </span>
+          <div className="flex items-center justify-center gap-3 mt-2 text-ate-2xs text-ate-text-secondary">
+            <span className="inline-flex items-center gap-1">
+              <Store size={12} /> {order.business?.name}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Truck size={12} /> {formatPrice(order.total)}
+            </span>
+          </div>
+        </div>
+
+        <dl className="w-full m-0 mb-5 space-y-1.5 text-ate-xs">
+          <div className="flex justify-between">
+            <dt className="text-ate-text-secondary">Artículos</dt>
+            <dd className="text-ate-text-primary m-0">{order.items_count}</dd>
+          </div>
+          <div className="flex justify-between">
+            <dt className="text-ate-text-secondary">Envío</dt>
+            <dd className="text-ate-text-primary m-0">{formatPrice(order.delivery_fee)}</dd>
+          </div>
+          <div className="flex justify-between">
+            <dt className="text-ate-text-secondary">Pago</dt>
+            <dd className="text-ate-text-primary m-0">Efectivo al recibir</dd>
+          </div>
+        </dl>
+
+        <button
+          type="button"
+          onClick={() => navigate("/", { replace: true })}
+          className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold"
+        >
+          Seguir comprando
+        </button>
+      </div>
+    </div>
+  );
+};
+
+export default OrderConfirmationModal;

@@ -14,6 +14,7 @@ import { errorHandler } from "../../middleware/errorHandler.js";
 import phoneRoutes from "../../routes/phone.js";
 import authRoutes from "../../routes/auth.js";
 import profileRoutes from "../../routes/profile.js";
+import ordersRoutes from "../../routes/orders.js";
 import superRoutes from "../../routes/super/index.js";
 import adminRoutes from "../../routes/admin/index.js";
 import businessesRoutes from "../../routes/businesses.js";
@@ -125,6 +126,20 @@ export function createExpressApp(pool) {
         client.release();
       }
     };
+    req.tx = async (fn) => {
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const result = await fn((text, params) => client.query(text, params));
+        await client.query("COMMIT");
+        return result;
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => {});
+        throw error;
+      } finally {
+        client.release();
+      }
+    };
     next();
   });
 
@@ -216,6 +231,7 @@ export function createExpressApp(pool) {
   server.use("/api", phoneRoutes());
   server.use("/api", authRoutes());
   server.use("/api", profileRoutes());
+  server.use("/api", ordersRoutes());
   server.use("/api/_super", superRoutes());
   server.use("/api/admin", adminRoutes());
   server.use("/api", businessesRoutes());

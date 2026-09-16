@@ -1,24 +1,42 @@
 import { useMemo, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Store, Clock, MapPin, ChevronLeft, AlertTriangle } from "lucide-react";
+import { Store, Clock, MapPin, ChevronLeft, AlertTriangle, ShoppingCart } from "lucide-react";
 import { useToast } from "../contexts/ToastContext.jsx";
+import { useAuth } from "../contexts/AuthContext.jsx";
+import { useCart } from "../contexts/CartContext.jsx";
 import { useUserLocation } from "../hooks/useUserLocation.js";
+import { useAddresses } from "../hooks/useAddressGate.js";
 import { storefrontService } from "../services/storefrontService.js";
+import { formatPrice } from "../utils/units.js";
 import ProductRow from "../components/storefront/ProductRow.jsx";
+
+const OUT_OF_RANGE_MESSAGE =
+  "No es posible agregar productos de este comercio por la distancia de entrega. Puedes seleccionar productos de otro negocio. Estamos trabajando para expandir nuestro servicio.";
 
 const BusinessPage = () => {
   const { slug } = useParams();
   const navigate = useNavigate();
   const { push } = useToast();
-  const { location } = useUserLocation();
+  const { isLoggedIn } = useAuth();
+  const cart = useCart();
+  const { location: geoLocation } = useUserLocation();
+  const addrQuery = useAddresses({ enabled: isLoggedIn });
+  const activeAddress = (addrQuery.data || []).find((a) => a.is_active);
   const [quantities, setQuantities] = useState({});
   const [activeCategory, setActiveCategory] = useState("");
+
+  const activeAddressCoords =
+    activeAddress?.latitude && activeAddress?.longitude
+      ? { lat: Number(activeAddress.latitude), lng: Number(activeAddress.longitude) }
+      : null;
+  const location = activeAddressCoords || geoLocation;
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ["storefront", "business", slug, location?.lat, location?.lng],
     queryFn: () => storefrontService.business(slug, location || {}),
   });
+
 
   const grouped = useMemo(() => {
     if (!data) return [];
@@ -44,9 +62,24 @@ const BusinessPage = () => {
   const setQuantity = (id, value) => setQuantities((prev) => ({ ...prev, [id]: value }));
 
   const addToCart = (product) => {
-    const qty = quantityOf(product.id);
-    if (!qty) return push("Elige una cantidad primero", "error");
-    push(`Carrito: ${qty} ${product.unit_short || ""} de ${product.name} (lo habilitamos en la Fase 6)`, "info", 4000);
+    const quantity = quantityOf(product.id);
+    if (!quantity) return push("Elige una cantidad primero", "error");
+    if (!data.business.is_open) return push("El negocio está cerrado en este momento", "error");
+    if (data.business.in_range === false) return push(OUT_OF_RANGE_MESSAGE, "error", 7000);
+
+    const result = cart.addItem(data.business, product, quantity);
+    if (!result.ok && result.reason === "other_business") {
+      const replace = window.confirm(
+        `Tu carrito tiene productos de "${result.business.name}". ¿Quieres vaciarlo y agregar los de ${data.business.name}?`
+      );
+      if (!replace) return;
+      cart.replaceCart(data.business, product, quantity);
+      push("Carrito actualizado", "success");
+      return;
+    }
+    if (!result.ok) return push("No se pudo agregar el producto", "error");
+    setQuantity(product.id, 0);
+    push(`${quantity} ${product.unit_short || ""} de ${product.name} agregado`, "success");
   };
 
   if (isLoading) {
@@ -83,9 +116,10 @@ const BusinessPage = () => {
   }
 
   const { business } = data;
+  const cartHere = cart.businessId === business.id && cart.count > 0;
 
   return (
-    <div className="min-h-screen bg-ate-bg-page pb-10">
+    <div className={`min-h-screen bg-ate-bg-page ${cartHere ? "pb-28" : "pb-10"}`}>
       <div className="relative">
         <div className="h-40 bg-ate-bg-badge">
           {business.banner ? (
@@ -221,6 +255,21 @@ const BusinessPage = () => {
           )}
         </div>
       </div>
+
+      {cartHere && (
+        <Link
+          to="/carrito"
+          className="fixed bottom-0 inset-x-0 z-40 max-w-[480px] mx-auto bg-ate-black text-white px-4 py-3 flex items-center justify-between no-underline"
+        >
+          <span className="text-ate-sm font-semibold">
+            {cart.count % 1 === 0 ? cart.count : cart.count.toFixed(1)} artículos ·{" "}
+            {formatPrice(cart.subtotal)}
+          </span>
+          <span className="inline-flex items-center gap-2 text-ate-sm font-bold">
+            Ver carrito <ShoppingCart size={17} />
+          </span>
+        </Link>
+      )}
     </div>
   );
 };

@@ -1,9 +1,18 @@
 import express from "express";
 import { asyncHandler } from "../src/utils/asyncHandler.js";
 import storefrontService from "../src/services/storefrontService.js";
+import settingsRepo from "../src/repositories/settingsRepository.js";
 
 export default () => {
   const router = express.Router();
+
+  router.get("/config", asyncHandler(async (req, res) => {
+    const fee = await settingsRepo.getFeeConfig(req.db);
+    res.json({
+      base_delivery_fee: fee.baseFee,
+      fee_items_step: fee.itemsStep,
+    });
+  }));
 
   router.get("/businesses", asyncHandler(async (req, res) => {
     const rows = await storefrontService.listDirectory(req.db, {

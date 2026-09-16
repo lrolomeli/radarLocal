@@ -8,6 +8,7 @@ import { storefrontService } from "../services/storefrontService.js";
 import { formatPrice } from "../utils/units.js";
 import StoreHeader from "../components/storefront/StoreHeader.jsx";
 import BusinessCard from "../components/storefront/BusinessCard.jsx";
+import CartButton from "../components/cart/CartButton.jsx";
 
 const FeaturedCard = ({ item }) => (
   <Link
@@ -70,26 +71,29 @@ const HomePage = () => {
     <div className="min-h-screen bg-ate-bg-page pb-10">
       <StoreHeader
         right={
-          isLoggedIn ? (
-            <Link
-              to="/cuenta"
-              className="ue-touch-target rounded-ate-lg bg-ate-bg-card border border-ate-border text-ate-sm font-medium text-ate-text-primary px-3 grid place-items-center"
-            >
-              {firstName || "Cuenta"}
-            </Link>
-          ) : (
-            <div className="flex items-center gap-1">
-              <Link to="/auth/login" className="ue-touch-target rounded-ate-lg text-ate-sm font-semibold text-ate-text-primary px-3 grid place-items-center">
-                Entrar
-              </Link>
+          <div className="flex items-center gap-2">
+            <CartButton />
+            {isLoggedIn ? (
               <Link
-                to="/auth/register"
-                className="ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-semibold px-3 grid place-items-center"
+                to="/cuenta"
+                className="ue-touch-target rounded-ate-lg bg-ate-bg-card border border-ate-border text-ate-sm font-medium text-ate-text-primary px-3 grid place-items-center"
               >
-                Registrarme
+                {firstName || "Cuenta"}
               </Link>
-            </div>
-          )
+            ) : (
+              <div className="flex items-center gap-1">
+                <Link to="/auth/login" className="ue-touch-target rounded-ate-lg text-ate-sm font-semibold text-ate-text-primary px-3 grid place-items-center">
+                  Entrar
+                </Link>
+                <Link
+                  to="/auth/register"
+                  className="ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-semibold px-3 grid place-items-center"
+                >
+                  Registrarme
+                </Link>
+              </div>
+            )}
+          </div>
         }
       />
 

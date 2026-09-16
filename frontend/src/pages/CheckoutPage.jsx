@@ -1,0 +1,227 @@
+import { useEffect, useState } from "react";
+import { Navigate, useNavigate } from "react-router-dom";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { MapPin, Plus, Wallet, AlertTriangle, ArrowLeft } from "lucide-react";
+import { useCart } from "../contexts/CartContext.jsx";
+import { useToast } from "../contexts/ToastContext.jsx";
+import { useAddresses } from "../hooks/useAddressGate.js";
+import { orderService } from "../services/orderService.js";
+import { formatPrice } from "../utils/units.js";
+import StoreHeader from "../components/storefront/StoreHeader.jsx";
+import AddressWizard from "../components/address/AddressWizard.jsx";
+import OrderConfirmationModal from "../components/cart/OrderConfirmationModal.jsx";
+
+const CheckoutPage = () => {
+  const navigate = useNavigate();
+  const { push } = useToast();
+  const { business, items, subtotal, clear } = useCart();
+  const { data: addresses, isLoading: loadingAddresses } = useAddresses();
+
+  const [addressId, setAddressId] = useState(null);
+  const [showWizard, setShowWizard] = useState(false);
+  const [confirmed, setConfirmed] = useState(null);
+
+  useEffect(() => {
+    if (addressId || !addresses?.length) return;
+    const active = addresses.find((a) => a.is_active) || addresses[0];
+    setAddressId(active.id);
+  }, [addresses, addressId]);
+
+  const quotePayload = business && items.length
+    ? {
+        business_id: business.id,
+        address_id: addressId || undefined,
+        items: items.map((i) => ({ product_id: i.product_id, quantity: i.quantity, note: i.note })),
+      }
+    : null;
+
+  const {
+    data: quote,
+    isLoading: quoting,
+    isError: quoteError,
+    error,
+  } = useQuery({
+    queryKey: ["quote", business?.id, addressId, items.map((i) => `${i.product_id}:${i.quantity}`).join(",")],
+    queryFn: () => orderService.quote(quotePayload),
+    enabled: Boolean(quotePayload),
+    retry: false,
+  });
+
+  const mutation = useMutation({
+    mutationFn: () => orderService.create(quotePayload),
+    onSuccess: (order) => {
+      setConfirmed(order);
+      clear();
+    },
+    onError: (err) => push(err.message, "error", 6000),
+  });
+
+  if (confirmed) return <OrderConfirmationModal order={confirmed} />;
+
+  if (!business || !items.length) return <Navigate to="/carrito" replace />;
+
+  const selectedAddress = addresses?.find((a) => a.id === addressId) || null;
+  const total = quote?.total ?? subtotal;
+
+  return (
+    <div className="min-h-screen bg-ate-bg-page pb-40">
+      <StoreHeader
+        backTo="/carrito"
+        right={
+          <span className="text-ate-2xs text-ate-text-hint">
+            {items.length} {items.length === 1 ? "producto" : "productos"}
+          </span>
+        }
+      />
+
+      <main className="px-4 pt-2 animate-fade-slide-up">
+        <button
+          type="button"
+          onClick={() => navigate("/carrito")}
+          className="inline-flex items-center gap-1 text-ate-xs font-semibold text-ate-text-secondary bg-transparent border-none cursor-pointer p-0 mb-3"
+        >
+          <ArrowLeft size={13} /> Editar carrito
+        </button>
+
+        <section className="mb-4">
+          <h2 className="text-ate-sm font-bold text-ate-text-primary m-0 mb-2">
+            Dirección de entrega
+          </h2>
+          {loadingAddresses ? (
+            <div className="h-16 rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse" />
+          ) : addresses?.length ? (
+            <ul className="list-none p-0 m-0 space-y-2">
+              {addresses.map((address) => (
+                <li key={address.id}>
+                  <button
+                    type="button"
+                    onClick={() => setAddressId(address.id)}
+                    className={`w-full text-left rounded-ate-lg border p-3 flex gap-3 items-start ${
+                      addressId === address.id
+                        ? "border-ate-black bg-ate-bg-badge"
+                        : "border-ate-border bg-ate-bg-card"
+                    }`}
+                  >
+                    <MapPin
+                      size={16}
+                      className={`shrink-0 mt-0.5 ${
+                        address.latitude && address.longitude ? "text-ate-green" : "text-ate-amber"
+                      }`}
+                    />
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-ate-xs font-semibold text-ate-text-primary">
+                        {address.label || "Dirección"}
+                      </span>
+                      <span className="block text-ate-2xs text-ate-text-hint">
+                        {[address.street, address.ext_num, address.colonia, address.city]
+                          .filter(Boolean)
+                          .join(", ")}
+                      </span>
+                      {(!address.latitude || !address.longitude) && (
+                        <span className="block text-ate-2xs text-ate-amber mt-0.5">
+                          Sin ubicación en el mapa — edítala para poder pedir
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 text-center">
+              <p className="text-ate-sm text-ate-text-secondary m-0">
+                Necesitas una dirección de entrega.
+              </p>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => setShowWizard(true)}
+            className="mt-2 inline-flex items-center gap-1 text-ate-xs font-semibold text-ate-text-link bg-transparent border-none cursor-pointer p-0"
+          >
+            <Plus size={13} /> Agregar dirección
+          </button>
+        </section>
+
+        <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mb-4">
+          <h2 className="text-ate-sm font-bold text-ate-text-primary m-0 mb-2">Forma de pago</h2>
+          <div className="flex items-center gap-3">
+            <span className="grid place-items-center w-9 h-9 rounded-full bg-ate-bg-badge">
+              <Wallet size={16} className="text-ate-text-primary" />
+            </span>
+            <span className="flex-1">
+              <span className="block text-ate-xs font-semibold text-ate-text-primary">
+                Efectivo al recibir
+              </span>
+              <span className="block text-ate-2xs text-ate-text-hint">
+                Paga al repartidor cuando llegue tu pedido.
+              </span>
+            </span>
+          </div>
+        </section>
+
+        <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
+          <h2 className="text-ate-sm font-bold text-ate-text-primary m-0 mb-2">Resumen</h2>
+          <dl className="m-0 space-y-2 text-ate-sm">
+            <div className="flex justify-between">
+              <dt className="text-ate-text-secondary">Productos</dt>
+              <dd className="text-ate-text-primary m-0">{formatPrice(quote?.subtotal ?? subtotal)}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-ate-text-secondary">
+                Envío{" "}
+                {quote?.items_count ? (
+                  <span className="text-ate-text-hint">({quote.items_count} artículos)</span>
+                ) : null}
+              </dt>
+              <dd className="text-ate-text-primary m-0">
+                {quoting ? "…" : formatPrice(quote?.delivery_fee ?? 0)}
+              </dd>
+            </div>
+            <div className="flex justify-between pt-2 border-t border-ate-border">
+              <dt className="font-bold text-ate-text-primary">Total</dt>
+              <dd className="font-bold text-ate-text-primary m-0">
+                {quoting ? "…" : formatPrice(total)}
+              </dd>
+            </div>
+          </dl>
+          <p className="text-ate-2xs text-ate-text-hint mt-2 mb-0">
+            Pedido para <strong>{business.name}</strong>. El envío se calcula en el servidor.
+          </p>
+        </section>
+
+        {quoteError && (
+          <div className="flex items-start gap-2 rounded-ate-lg bg-ate-red-bg border border-ate-red/30 p-3 mt-4">
+            <AlertTriangle size={16} className="text-ate-red shrink-0 mt-0.5" />
+            <p className="text-ate-xs text-ate-red m-0">{error?.message}</p>
+          </div>
+        )}
+      </main>
+
+      <div className="fixed bottom-0 inset-x-0 z-40 bg-ate-bg-page/95 backdrop-blur border-t border-ate-border p-4 max-w-[480px] mx-auto">
+        <button
+          type="button"
+          onClick={() => mutation.mutate()}
+          disabled={mutation.isPending || quoting || quoteError || !addressId || !selectedAddress?.latitude}
+          className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold disabled:opacity-50"
+        >
+          {mutation.isPending ? "Creando pedido…" : `Confirmar pedido · ${formatPrice(total)}`}
+        </button>
+      </div>
+
+      {showWizard && (
+        <AddressWizard
+          open={showWizard}
+          address={null}
+          onClose={() => setShowWizard(false)}
+          onSaved={() => {
+            setShowWizard(false);
+            setAddressId(null);
+          }}
+        />
+      )}
+    </div>
+  );
+};
+
+export default CheckoutPage;

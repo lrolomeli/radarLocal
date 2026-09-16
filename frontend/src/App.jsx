@@ -9,6 +9,8 @@ import AccountPage from "./pages/AccountPage.jsx";
 import AddressesPage from "./pages/AddressesPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import BusinessPage from "./pages/BusinessPage.jsx";
+import CartPage from "./pages/CartPage.jsx";
+import CheckoutPage from "./pages/CheckoutPage.jsx";
 import AdminLayout from "./pages/admin/AdminLayout.jsx";
 import ProductsPage from "./pages/admin/ProductsPage.jsx";
 import ImportPage from "./pages/admin/ImportPage.jsx";
@@ -91,8 +93,17 @@ export default function App() {
           }
         />
 
-        <Route path="/mapa" element={<MapPage />} />
-        <Route path="/:slug" element={<BusinessPage />} />
+      <Route path="/mapa" element={<MapPage />} />
+      <Route path="/carrito" element={<CartPage />} />
+      <Route
+        path="/carrito/checkout"
+        element={
+          <PrivateRoute>
+            <CheckoutPage />
+          </PrivateRoute>
+        }
+      />
+      <Route path="/:slug" element={<BusinessPage />} />
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

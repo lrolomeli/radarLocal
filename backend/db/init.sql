@@ -176,8 +176,10 @@ CREATE INDEX IF NOT EXISTS idx_orders_business ON orders(business_id);
 CREATE INDEX IF NOT EXISTS idx_orders_driver ON orders(driver_id);
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
 
--- ─── ORDER PRODUCTS ──────────────────────────────────────────────────────────
+-- Legible order numbers: AYT-000123
+CREATE SEQUENCE IF NOT EXISTS order_number_seq START 1;
 
+-- ─── ORDER PRODUCTS ──────────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS order_products (
   order_id INTEGER REFERENCES orders(id) ON DELETE CASCADE,
   product_id INTEGER,
