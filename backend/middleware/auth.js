@@ -10,7 +10,7 @@ const authenticate = (req, res, next) => {
   try {
     const token = authHeader.split("Bearer ")[1];
     const decoded = jwt.verify(token, JWT_SECRET);
-    req.user = { uid: decoded.uid, phone: decoded.phone };
+    req.user = { uid: decoded.uid, email: decoded.email };
     next();
   } catch (error) {
     return res.status(401).json({ error: "Unauthorized: Invalid token" });

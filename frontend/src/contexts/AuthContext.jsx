@@ -1,0 +1,85 @@
+import { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { apiClient, tokenStore, ApiError } from "../services/apiClient.js";
+
+const AuthContext = createContext(null);
+
+export const useAuth = () => {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth must be used within AuthProvider");
+  return ctx;
+};
+
+export const AuthProvider = ({ children }) => {
+  const [user, setUser] = useState(undefined);
+
+  useEffect(() => {
+    const token = tokenStore.get();
+    const cached = tokenStore.getUser();
+    if (!token) {
+      setUser(null);
+      return;
+    }
+    setUser(cached);
+
+    apiClient
+      .get("/me")
+      .then((data) => {
+        tokenStore.setUser(data);
+        setUser(data);
+      })
+      .catch((error) => {
+        if (error instanceof ApiError && error.status === 401) {
+          tokenStore.clear();
+          setUser(null);
+        } else {
+          console.warn("[Auth] getMe failed, keeping session:", error?.message);
+        }
+      });
+  }, []);
+
+  const login = useCallback((token, userData) => {
+    tokenStore.set(token);
+    tokenStore.setUser(userData);
+    setUser(userData);
+  }, []);
+
+  const logout = useCallback(() => {
+    tokenStore.clear();
+    setUser(null);
+  }, []);
+
+  const refreshUser = useCallback(async () => {
+    try {
+      const data = await apiClient.get("/me");
+      tokenStore.setUser(data);
+      setUser(data);
+      return data;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const isLoggedIn = !!user;
+  const authReady = user !== undefined;
+  const isSuperAdmin = !!user?.is_super_admin;
+  const businessRoles = user?.roles?.businesses || [];
+  const isDriver = !!user?.roles?.driver?.active;
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        isLoggedIn,
+        authReady,
+        isSuperAdmin,
+        businessRoles,
+        isDriver,
+        login,
+        logout,
+        refreshUser,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+};

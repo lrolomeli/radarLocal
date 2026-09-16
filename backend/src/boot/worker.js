@@ -10,10 +10,12 @@ import { fileURLToPath } from "url";
 import runSetup from "../../db/setup.js";
 import { apiLimiter, buildAll, shutdownRateLimitStore } from "../../middleware/rateLimiter.js";
 import { errorHandler } from "../../middleware/errorHandler.js";
+import phoneRoutes from "../../routes/phone.js";
+import authRoutes from "../../routes/auth.js";
 
 const _filename = fileURLToPath(import.meta.url);
 const _dirname = path.dirname(_filename);
-const ASSETS_DIR = process.env.ASSETS_DIR || path.join(_dirname, "../../../frontend/public");
+const ASSETS_DIR = process.env.ASSETS_DIR || path.join(_dirname, "../../../frontend/dist");
 
 let adminPool;
 
@@ -108,6 +110,18 @@ export function createExpressApp(pool) {
   server.use(cors());
   server.use(express.json({ limit: "5mb" }));
 
+  server.use((req, res, next) => {
+    req.db = async (text, params) => {
+      const client = await pool.connect();
+      try {
+        return await client.query(text, params);
+      } finally {
+        client.release();
+      }
+    };
+    next();
+  });
+
   if (process.env.NODE_ENV !== "development") server.use(apiLimiter);
   server.use(express.static(ASSETS_DIR));
 
@@ -198,7 +212,8 @@ export function createExpressApp(pool) {
     }
   });
 
-  // TODO: mount route routers here (auth, products, orders, etc.)
+  server.use("/api", phoneRoutes());
+  server.use("/api", authRoutes());
 
   server.get("*", (req, res) => {
     if (req.headers.accept && req.headers.accept.includes("text/html") && !req.path.startsWith("/api/")) {

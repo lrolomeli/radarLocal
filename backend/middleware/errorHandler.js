@@ -25,7 +25,7 @@ const errorHandler = (err, req, res, next) => {
 
   // Custom status errors
   if (err.status && typeof err.status === "number" && err.status >= 400 && err.status < 500) {
-    return res.status(err.status).json({ error: err.message });
+    return res.status(err.status).json({ error: err.message, code: err.code });
   }
 
   // Unexpected errors
