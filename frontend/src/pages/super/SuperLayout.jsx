@@ -1,0 +1,52 @@
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { ChevronLeft, Store, Ruler, Boxes, ShieldCheck } from "lucide-react";
+
+const TABS = [
+  { to: "/super/negocios", label: "Negocios", icon: Store },
+  { to: "/super/unidades", label: "Unidades", icon: Ruler },
+  { to: "/super/catalogo", label: "Catálogo", icon: Boxes },
+];
+
+const SuperLayout = () => {
+  const navigate = useNavigate();
+  return (
+    <div className="min-h-screen bg-ate-bg-page pb-24">
+      <header className="sticky top-0 z-20 bg-ate-bg-page/95 backdrop-blur border-b border-ate-border px-5 py-4">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => navigate("/cuenta")}
+            aria-label="Regresar"
+            className="ue-touch-target grid place-items-center rounded-full bg-ate-bg-card border border-ate-border text-ate-text-primary"
+          >
+            <ChevronLeft size={22} />
+          </button>
+          <div className="flex items-center gap-2">
+            <ShieldCheck size={20} className="text-ate-amber" />
+            <h1 className="text-ate-lg font-bold text-ate-text-primary m-0">Super admin</h1>
+          </div>
+        </div>
+        <nav className="flex gap-1 mt-4 overflow-x-auto">
+          {TABS.map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) =>
+                `inline-flex items-center gap-1.5 px-3.5 py-2 rounded-ate-pill text-ate-xs font-semibold no-underline whitespace-nowrap transition-colors ${
+                  isActive ? "bg-ate-black text-white" : "bg-ate-bg-card text-ate-text-secondary border border-ate-border"
+                }`
+              }
+            >
+              <Icon size={15} /> {label}
+            </NavLink>
+          ))}
+        </nav>
+      </header>
+      <main className="px-5 pt-5 animate-fade-slide-up">
+        <Outlet />
+      </main>
+    </div>
+  );
+};
+
+export default SuperLayout;

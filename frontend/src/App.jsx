@@ -1,4 +1,4 @@
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import PrivateRoute from "./components/PrivateRoute.jsx";
 import RoleRoute from "./components/RoleRoute.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
@@ -7,6 +7,11 @@ import VerifyEmailPage from "./pages/VerifyEmailPage.jsx";
 import AccountPage from "./pages/AccountPage.jsx";
 import AddressesPage from "./pages/AddressesPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
+import SuperLayout from "./pages/super/SuperLayout.jsx";
+import BusinessesPage from "./pages/super/BusinessesPage.jsx";
+import BusinessForm from "./pages/super/BusinessForm.jsx";
+import UnitsPage from "./pages/super/UnitsPage.jsx";
+import CatalogPage from "./pages/super/CatalogPage.jsx";
 
 export default function App() {
   return (
@@ -38,10 +43,18 @@ export default function App() {
         path="/super"
         element={
           <RoleRoute allow="superadmin">
-            <div className="p-4 text-center text-ate-text-hint">Panel super admin (Fase 9)</div>
+            <SuperLayout />
           </RoleRoute>
         }
-      />
+      >
+        <Route index element={<Navigate to="/super/negocios" replace />} />
+        <Route path="negocios" element={<BusinessesPage />} />
+        <Route path="negocios/nuevo" element={<BusinessForm />} />
+        <Route path="negocios/:id" element={<BusinessForm />} />
+        <Route path="unidades" element={<UnitsPage />} />
+        <Route path="catalogo" element={<CatalogPage />} />
+      </Route>
+
       <Route
         path="/admin"
         element={
@@ -58,6 +71,8 @@ export default function App() {
           </RoleRoute>
         }
       />
+
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

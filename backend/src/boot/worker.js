@@ -8,11 +8,14 @@ import path from "path";
 import { fileURLToPath } from "url";
 
 import runSetup from "../../db/setup.js";
+import seedCatalog from "../../db/catalog-seed.js";
 import { apiLimiter, buildAll, shutdownRateLimitStore } from "../../middleware/rateLimiter.js";
 import { errorHandler } from "../../middleware/errorHandler.js";
 import phoneRoutes from "../../routes/phone.js";
 import authRoutes from "../../routes/auth.js";
 import profileRoutes from "../../routes/profile.js";
+import superRoutes from "../../routes/super/index.js";
+import businessesRoutes from "../../routes/businesses.js";
 
 const _filename = fileURLToPath(import.meta.url);
 const _dirname = path.dirname(_filename);
@@ -45,6 +48,7 @@ export async function runPrimary() {
   console.log("Starting DB setup...");
   console.time("db-setup");
   await runSetup(adminPool);
+  await seedCatalog(adminPool);
   console.timeEnd("db-setup");
   console.log("Setup complete. Starting workers...");
 
@@ -211,6 +215,8 @@ export function createExpressApp(pool) {
   server.use("/api", phoneRoutes());
   server.use("/api", authRoutes());
   server.use("/api", profileRoutes());
+  server.use("/api/_super", superRoutes());
+  server.use("/api", businessesRoutes());
 
   server.get("*", (req, res) => {
     if (req.headers.accept && req.headers.accept.includes("text/html") && !req.path.startsWith("/api/")) {

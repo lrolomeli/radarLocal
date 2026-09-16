@@ -16,6 +16,18 @@ npm run dev             # starts with --watch
 docker-compose up -d
 ```
 
+## Super admin
+
+The first super admin is bootstrapped by promoting a registered user:
+
+```bash
+cd backend
+npm run make:superadmin -- 3312345678     # phone, email or uid
+npm run make:superadmin -- user@mail.com --revoke  # to remove the flag
+```
+
+Then visit `/super` in the app (Negocios, Unidades, Catálogo global).
+
 ## Stack
 
 - Node.js + Express (ES modules, cluster mode)

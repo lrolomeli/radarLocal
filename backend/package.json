@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node index.js",
     "dev": "NODE_ENV=development node --watch index.js",
+    "make:superadmin": "node scripts/make-super-admin.js",
     "test": "jest --verbose",
     "test:watch": "jest --watch",
     "lint": "eslint middleware/ helpers/ src/ routes/ db/ index.js --ext .js"

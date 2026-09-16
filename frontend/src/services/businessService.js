@@ -1,0 +1,27 @@
+import { apiClient } from "./apiClient.js";
+
+export const businessService = {
+  list: () => apiClient.get("/_super/businesses"),
+  get: (id) => apiClient.get(`/_super/businesses/${id}`),
+  create: (data) => apiClient.post("/_super/businesses", data),
+  update: (id, data) => apiClient.put(`/_super/businesses/${id}`, data),
+  remove: (id) => apiClient.delete(`/_super/businesses/${id}`),
+  uploadLogo: (id, file) => uploadImage(`/_super/businesses/${id}/logo`, file),
+  uploadBanner: (id, file) => uploadImage(`/_super/businesses/${id}/banner`, file),
+  publicList: () => apiClient.get("/businesses"),
+  publicBySlug: (slug) => apiClient.get(`/businesses/${slug}`),
+};
+
+async function uploadImage(path, file) {
+  const form = new FormData();
+  form.append("image", file);
+  const token = localStorage.getItem("ecd_token");
+  const res = await fetch(`/api${path}`, {
+    method: "POST",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: form,
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(data?.error || "Error al subir la imagen");
+  return data;
+}

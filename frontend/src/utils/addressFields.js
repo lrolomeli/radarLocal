@@ -6,3 +6,5 @@ export const ADDRESS_FIELDS = [
   { key: "street", label: "Calle *", placeholder: "Ej. Av. Revolución" },
   { key: "ext_num", label: "Número exterior *", placeholder: "Ej. 123" },
 ];
+
+export const BUSINESS_ADDRESS_FIELDS = ADDRESS_FIELDS.filter((f) => f.key !== "label");

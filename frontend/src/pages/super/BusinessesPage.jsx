@@ -1,0 +1,120 @@
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Plus, Pencil, Trash2, MapPin, Store } from "lucide-react";
+import { businessService } from "../../services/businessService.js";
+import { useToast } from "../../contexts/ToastContext.jsx";
+import ConfirmDialog from "../../ui/ConfirmDialog.jsx";
+
+const BusinessesPage = () => {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { push } = useToast();
+  const [toDelete, setToDelete] = useState(null);
+
+  const { data: businesses, isLoading } = useQuery({
+    queryKey: ["super", "businesses"],
+    queryFn: () => businessService.list(),
+  });
+
+  const handleDelete = async () => {
+    const id = toDelete?.id;
+    setToDelete(null);
+    try {
+      await businessService.remove(id);
+      queryClient.invalidateQueries({ queryKey: ["super", "businesses"] });
+      push("Negocio eliminado", "success");
+    } catch (err) {
+      push(err.message, "error");
+    }
+  };
+
+  return (
+    <div className="pb-20">
+      {isLoading ? (
+        <div className="space-y-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-20 rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse" />
+          ))}
+        </div>
+      ) : businesses?.length ? (
+        <ul className="list-none p-0 m-0 space-y-3">
+          {businesses.map((b) => (
+            <li key={b.id} className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 flex gap-3">
+              <span className="grid place-items-center w-10 h-10 shrink-0 rounded-ate-md bg-ate-bg-badge overflow-hidden">
+                {b.logo ? (
+                  <img src={b.logo} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  <Store size={18} className="text-ate-text-primary" />
+                )}
+              </span>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="text-ate-sm font-semibold text-ate-text-primary truncate">{b.name}</span>
+                  <span
+                    className={`text-ate-2xs font-semibold rounded-ate-pill px-2 py-0.5 border ${
+                      b.active
+                        ? "text-ate-green border-ate-green/40"
+                        : "text-ate-text-hint border-ate-border"
+                    }`}
+                  >
+                    {b.active ? "Activo" : "Inactivo"}
+                  </span>
+                </div>
+                <p className="text-ate-xs text-ate-text-hint m-0 mt-0.5">
+                  /{b.slug} · {b.products_count} productos · radio {b.delivery_max_distance_km} km
+                </p>
+                <div className="flex flex-wrap gap-3 mt-2.5">
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/super/negocios/${b.id}`)}
+                    className="inline-flex items-center gap-1 text-ate-xs font-semibold text-ate-text-link bg-transparent border-none cursor-pointer p-0"
+                  >
+                    <Pencil size={14} /> Editar
+                  </button>
+                  <Link
+                    to={`/${b.slug}`}
+                    className="inline-flex items-center gap-1 text-ate-xs font-semibold text-ate-text-secondary no-underline"
+                  >
+                    <MapPin size={14} /> Ver página
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setToDelete(b)}
+                    className="inline-flex items-center gap-1 text-ate-xs font-semibold text-ate-red bg-transparent border-none cursor-pointer p-0"
+                  >
+                    <Trash2 size={14} /> Eliminar
+                  </button>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-6 text-center">
+          <Store className="mx-auto mb-2 text-ate-text-hint" size={28} />
+          <p className="text-ate-sm text-ate-text-secondary m-0">Aún no hay negocios registrados.</p>
+        </div>
+      )}
+
+      <Link
+        to="/super/negocios/nuevo"
+        className="fixed bottom-6 left-1/2 -translate-x-1/2 w-[calc(100%-2.5rem)] max-w-[440px] ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold inline-flex items-center justify-center gap-2 no-underline shadow-ate-modal"
+      >
+        <Plus size={18} /> Nuevo negocio
+      </Link>
+
+      <ConfirmDialog
+        open={Boolean(toDelete)}
+        title="Eliminar negocio"
+        message={`¿Eliminar "${toDelete?.name}"? Esta acción no se puede deshacer.`}
+        confirmLabel="Eliminar"
+        destructive
+        onConfirm={handleDelete}
+        onCancel={() => setToDelete(null)}
+      />
+    </div>
+  );
+};
+
+export default BusinessesPage;
