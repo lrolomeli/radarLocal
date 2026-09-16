@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { MapPin, ChevronRight, ShoppingBag, ShieldCheck, Truck, Navigation } from "lucide-react";
+import { MapPin, ChevronRight, Truck, Navigation } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { apiClient } from "../services/apiClient.js";
@@ -25,10 +25,6 @@ const AccountPage = () => {
     } catch (err) {
       push(err.message, "error");
     }
-  };
-
-  const startOrder = () => {
-    gate.requireAddress(() => push("El checkout llega en la Fase 6", "info"));
   };
 
   const requestDriver = async () => {
@@ -117,31 +113,6 @@ const AccountPage = () => {
             <ChevronRight size={18} className="text-ate-text-hint" />
           </button>
         </section>
-      )}
-
-      {isSuperAdmin && (
-        <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border mb-4 overflow-hidden">
-          <Link to="/super" className="flex items-center gap-3 p-4 text-ate-text-primary no-underline">
-            <span className="grid place-items-center w-9 h-9 rounded-full bg-ate-amber-bg">
-              <ShieldCheck size={18} className="text-ate-amber" />
-            </span>
-            <span className="flex-1 text-ate-sm font-semibold">Panel super admin</span>
-            <ChevronRight size={18} className="text-ate-text-hint" />
-          </Link>
-        </section>
-      )}
-
-      <button
-        type="button"
-        onClick={startOrder}
-        className="w-full rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold ue-touch-target inline-flex items-center justify-center gap-2 mb-4"
-      >
-        <ShoppingBag size={18} /> Pedir a domicilio
-      </button>
-      {!gate.hasAddress && (
-        <p className="text-ate-xs text-ate-text-hint text-center -mt-2 mb-4">
-          Necesitas una dirección de entrega para pedir.
-        </p>
       )}
 
       <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mb-4">
