@@ -121,6 +121,8 @@ El super admin **no se crea en el deploy**. Después del primer arranque, ejecú
 docker compose exec backend node scripts/create-super-admin.js
 ```
 
+> Si editaste el `.env` con el stack ya corriendo, recrea el backend antes (`docker compose up -d backend`); un `restart` no recarga las variables.
+
 Luego inicia sesión y configura el TOTP en `/super/seguridad`. Para promover a un usuario ya registrado:
 `docker compose exec backend node scripts/make-super-admin.js <teléfono|email|uid>`.
 

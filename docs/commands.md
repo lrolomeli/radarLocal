@@ -34,7 +34,14 @@ cd backend && npm run create:superadmin
 docker compose exec backend node scripts/create-super-admin.js
 ```
 
-No se ejecuta en el deploy: córrelo manualmente una vez. Para promover/revocar a un usuario ya registrado:
+No se ejecuta en el deploy: córrelo manualmente una vez. En producción las `SUPER_ADMIN_*` se inyectan al contenedor vía `docker-compose.yml`; si editaste el `.env` con el stack corriendo, recrea el backend antes del `exec` (un `restart` no recarga las variables):
+
+```bash
+docker compose up -d backend    # recrea y toma las nuevas SUPER_ADMIN_*
+docker compose exec backend node scripts/create-super-admin.js
+```
+
+Para promover/revocar a un usuario ya registrado:
 
 ```bash
 cd backend

@@ -32,7 +32,7 @@ cd backend && npm run create:superadmin
 docker compose exec backend node scripts/create-super-admin.js
 ```
 
-No se ejecuta en cada deploy. Para promover/revocar a un usuario ya registrado:
+No se ejecuta en cada deploy. En producción, si editaste el `.env` con el stack corriendo, recrea el backend antes del `exec` (`docker compose up -d backend`; un `restart` no recarga las variables). Para promover/revocar a un usuario ya registrado:
 
 ```bash
 cd backend
