@@ -1,0 +1,81 @@
+import express from "express";
+import { authenticate, requireNotSuspended } from "../middleware/auth.js";
+import { asyncHandler } from "../src/utils/asyncHandler.js";
+import addressRepo from "../src/repositories/addressRepository.js";
+
+const validateAddress = (body) => {
+  if (!body.street || !body.street.trim()) return "Calle es requerida";
+  if (body.street.length > 200) return "La calle no puede exceder 200 caracteres";
+  if (!body.ext_num || !body.ext_num.trim()) return "Número exterior es requerido";
+  if (body.zip && !/^\d{5}$/.test(body.zip)) return "El código postal debe tener 5 dígitos";
+  if (
+    body.latitude !== undefined &&
+    body.latitude !== null &&
+    body.latitude !== "" &&
+    (Number.isNaN(Number(body.latitude)) || Math.abs(Number(body.latitude)) > 90)
+  ) {
+    return "Latitud inválida";
+  }
+  if (
+    body.longitude !== undefined &&
+    body.longitude !== null &&
+    body.longitude !== "" &&
+    (Number.isNaN(Number(body.longitude)) || Math.abs(Number(body.longitude)) > 180)
+  ) {
+    return "Longitud inválida";
+  }
+  return null;
+};
+
+export default () => {
+  const router = express.Router();
+
+  router.get("/profile/addresses", authenticate, asyncHandler(async (req, res) => {
+    const rows = await addressRepo.findAllByUserId(req.db, req.user.uid);
+    res.json(rows);
+  }));
+
+  router.get("/profile/addresses/:id", authenticate, asyncHandler(async (req, res) => {
+    const address = await addressRepo.findByIdAndUserId(req.db, req.params.id, req.user.uid);
+    if (!address) return res.status(404).json({ error: "Dirección no encontrada" });
+    res.json(address);
+  }));
+
+  router.post("/profile/addresses", authenticate, requireNotSuspended, asyncHandler(async (req, res) => {
+    const invalid = validateAddress(req.body);
+    if (invalid) return res.status(400).json({ error: invalid });
+
+    const count = await addressRepo.countByUserId(req.db, req.user.uid);
+    const address = await addressRepo.create(req.db, req.user.uid, {
+      ...req.body,
+      is_active: count === 0,
+    });
+    res.status(201).json(address);
+  }));
+
+  router.put("/profile/addresses/:id", authenticate, requireNotSuspended, asyncHandler(async (req, res) => {
+    const invalid = validateAddress(req.body);
+    if (invalid) return res.status(400).json({ error: invalid });
+
+    const address = await addressRepo.update(req.db, req.params.id, req.user.uid, req.body);
+    if (!address) return res.status(404).json({ error: "Dirección no encontrada" });
+    res.json(address);
+  }));
+
+  router.put("/profile/addresses/:id/active", authenticate, requireNotSuspended, asyncHandler(async (req, res) => {
+    const address = await addressRepo.setActive(req.db, req.user.uid, req.params.id);
+    if (!address) return res.status(404).json({ error: "Dirección no encontrada" });
+    res.json(address);
+  }));
+
+  router.delete("/profile/addresses/:id", authenticate, requireNotSuspended, asyncHandler(async (req, res) => {
+    const removed = await addressRepo.remove(req.db, req.params.id, req.user.uid);
+    if (!removed) return res.status(404).json({ error: "Dirección no encontrada" });
+    if (removed.is_active) {
+      await addressRepo.setLatestAsActive(req.db, req.user.uid);
+    }
+    res.json({ message: "Dirección eliminada" });
+  }));
+
+  return router;
+};

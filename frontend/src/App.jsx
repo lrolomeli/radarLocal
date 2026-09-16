@@ -5,6 +5,7 @@ import LoginPage from "./pages/LoginPage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
 import VerifyEmailPage from "./pages/VerifyEmailPage.jsx";
 import AccountPage from "./pages/AccountPage.jsx";
+import AddressesPage from "./pages/AddressesPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
 
 export default function App() {
@@ -20,6 +21,15 @@ export default function App() {
         element={
           <PrivateRoute>
             <AccountPage />
+          </PrivateRoute>
+        }
+      />
+
+      <Route
+        path="/cuenta/direcciones"
+        element={
+          <PrivateRoute>
+            <AddressesPage />
           </PrivateRoute>
         }
       />

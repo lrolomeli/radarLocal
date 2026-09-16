@@ -1,5 +1,4 @@
 import express from "express";
-import crypto from "crypto";
 import { authenticate, requireNotSuspended } from "../middleware/auth.js";
 import { sendVerificationEmail } from "../helpers/notifications.js";
 import { authLimiter } from "../middleware/rateLimiter.js";

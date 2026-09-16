@@ -12,6 +12,7 @@ import { apiLimiter, buildAll, shutdownRateLimitStore } from "../../middleware/r
 import { errorHandler } from "../../middleware/errorHandler.js";
 import phoneRoutes from "../../routes/phone.js";
 import authRoutes from "../../routes/auth.js";
+import profileRoutes from "../../routes/profile.js";
 
 const _filename = fileURLToPath(import.meta.url);
 const _dirname = path.dirname(_filename);
@@ -209,6 +210,7 @@ export function createExpressApp(pool) {
 
   server.use("/api", phoneRoutes());
   server.use("/api", authRoutes());
+  server.use("/api", profileRoutes());
 
   server.get("*", (req, res) => {
     if (req.headers.accept && req.headers.accept.includes("text/html") && !req.path.startsWith("/api/")) {

@@ -1,11 +1,16 @@
+import { Link } from "react-router-dom";
+import { MapPin, ChevronRight, ShoppingBag } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { apiClient } from "../services/apiClient.js";
+import { useAddressGate } from "../hooks/useAddressGate.js";
+import AddressWizard from "../components/address/AddressWizard.jsx";
 import { AuthShell, secondaryBtn } from "../components/ui.jsx";
 
 const AccountPage = () => {
   const { user, logout, isSuperAdmin, businessRoles, isDriver } = useAuth();
   const { push } = useToast();
+  const gate = useAddressGate();
 
   const name = `${user?.first_name || ""} ${user?.last_name || ""}`.trim() || "Usuario";
 
@@ -16,6 +21,10 @@ const AccountPage = () => {
     } catch (err) {
       push(err.message, "error");
     }
+  };
+
+  const startOrder = () => {
+    gate.requireAddress(() => push("El checkout llega en la Fase 6", "info"));
   };
 
   return (
@@ -48,9 +57,38 @@ const AccountPage = () => {
         )}
       </section>
 
+      <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border mb-4 overflow-hidden">
+        <Link
+          to="/cuenta/direcciones"
+          className="flex items-center gap-3 p-4 text-ate-text-primary no-underline"
+        >
+          <span className="grid place-items-center w-9 h-9 rounded-full bg-ate-bg-badge">
+            <MapPin size={18} />
+          </span>
+          <span className="flex-1 text-ate-sm font-semibold">Mis direcciones</span>
+          <span className="text-ate-xs text-ate-text-hint">
+            {gate.hasAddress ? gate.activeAddress.label || "Activa" : "Sin dirección"}
+          </span>
+          <ChevronRight size={18} className="text-ate-text-hint" />
+        </Link>
+      </section>
+
+      <button
+        type="button"
+        onClick={startOrder}
+        className="w-full rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold ue-touch-target inline-flex items-center justify-center gap-2 mb-4"
+      >
+        <ShoppingBag size={18} /> Pedir a domicilio
+      </button>
+      {!gate.hasAddress && (
+        <p className="text-ate-xs text-ate-text-hint text-center -mt-2 mb-4">
+          Necesitas una dirección de entrega para pedir.
+        </p>
+      )}
+
       <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mb-4">
         <h2 className="text-ate-sm font-semibold text-ate-text-primary mb-2">Tus roles</h2>
-        <ul className="space-y-1.5 text-ate-sm text-ate-text-secondary">
+        <ul className="space-y-1.5 text-ate-sm text-ate-text-secondary list-none p-0 m-0">
           <li>Cliente</li>
           {businessRoles.map((b) => (
             <li key={b.id}>Admin de {b.name}</li>
@@ -63,6 +101,8 @@ const AccountPage = () => {
       <button className={secondaryBtn} onClick={logout}>
         Cerrar sesión
       </button>
+
+      <AddressWizard {...gate.gateProps} />
     </AuthShell>
   );
 };

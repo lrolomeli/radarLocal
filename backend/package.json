@@ -8,7 +8,7 @@
     "dev": "NODE_ENV=development node --watch index.js",
     "test": "jest --verbose",
     "test:watch": "jest --watch",
-    "lint": "eslint middleware/ helpers/ src/ db/ index.js --ext .js"
+    "lint": "eslint middleware/ helpers/ src/ routes/ db/ index.js --ext .js"
   },
   "keywords": [],
   "author": "",
