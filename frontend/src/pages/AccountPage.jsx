@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { MapPin, ChevronRight, ShoppingBag, ShieldCheck, Store, Inbox, Truck, Navigation } from "lucide-react";
+import { MapPin, ChevronRight, ShoppingBag, ShieldCheck, Truck, Navigation } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { apiClient } from "../services/apiClient.js";
@@ -87,30 +87,6 @@ const AccountPage = () => {
           <ChevronRight size={18} className="text-ate-text-hint" />
         </Link>
       </section>
-
-      <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border mb-4 overflow-hidden">
-        <Link to="/mis-ordenes" className="flex items-center gap-3 p-4 text-ate-text-primary no-underline">
-          <span className="grid place-items-center w-9 h-9 rounded-full bg-ate-bg-badge">
-            <Inbox size={18} />
-          </span>
-          <span className="flex-1 text-ate-sm font-semibold">Mis pedidos</span>
-          <ChevronRight size={18} className="text-ate-text-hint" />
-        </Link>
-      </section>
-
-      {businessRoles.length > 0 && (
-        <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border mb-4 overflow-hidden">
-          <Link to="/cuenta/negocios" className="flex items-center gap-3 p-4 text-ate-text-primary no-underline">
-            <span className="grid place-items-center w-9 h-9 rounded-full bg-ate-bg-badge">
-              <Store size={18} />
-            </span>
-            <span className="flex-1 text-ate-sm font-semibold">
-              Mis negocios ({businessRoles.length})
-            </span>
-            <ChevronRight size={18} className="text-ate-text-hint" />
-          </Link>
-        </section>
-      )}
 
       {isDriver ? (
         <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border mb-4 overflow-hidden">
