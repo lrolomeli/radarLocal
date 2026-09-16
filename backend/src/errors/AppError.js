@@ -7,8 +7,8 @@ class AppError extends Error {
 }
 
 class UnauthorizedError extends AppError {
-  constructor(message = "No autorizado") {
-    super(message, 401);
+  constructor(message = "No autorizado", code) {
+    super(message, 401, code);
   }
 }
 
@@ -19,14 +19,14 @@ class ForbiddenError extends AppError {
 }
 
 class NotFoundError extends AppError {
-  constructor(message = "No encontrado") {
-    super(message, 404);
+  constructor(message = "No encontrado", code) {
+    super(message, 404, code);
   }
 }
 
 class ConflictError extends AppError {
-  constructor(message = "Conflicto") {
-    super(message, 409);
+  constructor(message = "Conflicto", code) {
+    super(message, 409, code);
   }
 }
 

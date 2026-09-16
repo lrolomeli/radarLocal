@@ -191,7 +191,7 @@ const CheckoutPage = () => {
         </section>
 
         {quoteError && (
-          <div className="flex items-start gap-2 rounded-ate-lg bg-ate-red-bg border border-ate-red/30 p-3 mt-4">
+          <div className="flex items-start gap-2 rounded-ate-lg bg-ate-red/10 border border-ate-red/30 p-3 mt-4">
             <AlertTriangle size={16} className="text-ate-red shrink-0 mt-0.5" />
             <p className="text-ate-xs text-ate-red m-0">{error?.message}</p>
           </div>

@@ -10,14 +10,17 @@ import AddressesPage from "./pages/AddressesPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import BusinessPage from "./pages/BusinessPage.jsx";
 import CartPage from "./pages/CartPage.jsx";
+import MyOrdersPage from "./pages/MyOrdersPage.jsx";
 import CheckoutPage from "./pages/CheckoutPage.jsx";
 import AdminLayout from "./pages/admin/AdminLayout.jsx";
 import ProductsPage from "./pages/admin/ProductsPage.jsx";
 import ImportPage from "./pages/admin/ImportPage.jsx";
 import BrandPage from "./pages/admin/BrandPage.jsx";
+import AdminOrdersPage from "./pages/admin/OrdersPage.jsx";
 import SuperLayout from "./pages/super/SuperLayout.jsx";
 import BusinessesPage from "./pages/super/BusinessesPage.jsx";
 import BusinessForm from "./pages/super/BusinessForm.jsx";
+import SuperOrdersPage from "./pages/super/OrdersPage.jsx";
 import UnitsPage from "./pages/super/UnitsPage.jsx";
 import CatalogPage from "./pages/super/CatalogPage.jsx";
 
@@ -65,6 +68,7 @@ export default function App() {
           }
         >
           <Route index element={<Navigate to="/super/negocios" replace />} />
+          <Route path="ordenes" element={<SuperOrdersPage />} />
           <Route path="negocios" element={<BusinessesPage />} />
           <Route path="negocios/nuevo" element={<BusinessForm />} />
           <Route path="negocios/:id" element={<BusinessForm />} />
@@ -80,6 +84,7 @@ export default function App() {
             </RoleRoute>
           }
         >
+          <Route path=":businessId/ordenes" element={<AdminOrdersPage />} />
           <Route path=":businessId/productos" element={<ProductsPage />} />
           <Route path=":businessId/importar" element={<ImportPage />} />
           <Route path=":businessId/marca" element={<BrandPage />} />
@@ -95,6 +100,15 @@ export default function App() {
 
       <Route path="/mapa" element={<MapPage />} />
       <Route path="/carrito" element={<CartPage />} />
+      <Route
+        path="/mis-ordenes"
+        element={
+          <PrivateRoute>
+            <MyOrdersPage />
+          </PrivateRoute>
+        }
+      />
+
       <Route
         path="/carrito/checkout"
         element={

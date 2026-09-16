@@ -3,6 +3,28 @@ import { apiClient } from "./apiClient.js";
 export const orderService = {
   quote: (payload) => apiClient.post("/orders/quote", payload),
   create: (payload) => apiClient.post("/orders", payload),
+  mine: () => apiClient.get("/orders/mine"),
+  get: (id) => apiClient.get(`/orders/${id}`),
+  modify: (id, payload) => apiClient.put(`/orders/${id}`, payload),
+  cancel: (id) => apiClient.post(`/orders/${id}/cancel`),
+  superList: (params = {}) => {
+    const qs = new URLSearchParams();
+    if (params.status) qs.set("status", params.status);
+    if (params.business_id) qs.set("business_id", params.business_id);
+    const query = qs.toString();
+    return apiClient.get(`/_super/orders${query ? `?${query}` : ""}`);
+  },
+  accept: (id) => apiClient.post(`/_super/orders/${id}/accept`),
+  deliver: (id) => apiClient.post(`/_super/orders/${id}/delivered`),
+  unfulfill: (id, reason) => apiClient.post(`/_super/orders/${id}/unfulfilled`, { reason }),
+  businessOrders: (businessId, params = {}) => {
+    const qs = new URLSearchParams();
+    if (params.status) qs.set("status", params.status);
+    const query = qs.toString();
+    return apiClient.get(`/admin/businesses/${businessId}/orders${query ? `?${query}` : ""}`);
+  },
+  businessUnfulfill: (businessId, id, reason) =>
+    apiClient.post(`/admin/businesses/${businessId}/orders/${id}/unfulfilled`, { reason }),
 };
 
 export const computeDeliveryFee = (itemsCount, config) => {

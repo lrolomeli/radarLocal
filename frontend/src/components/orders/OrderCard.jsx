@@ -1,0 +1,102 @@
+import { Link } from "react-router-dom";
+import { Store, MapPin, AlertTriangle, Clock } from "lucide-react";
+import { formatPrice } from "../../utils/units.js";
+import OrderStatusBadge from "./OrderStatusBadge.jsx";
+
+const formatDate = (value) => {
+  if (!value) return "";
+  const date = new Date(value);
+  return new Intl.DateTimeFormat("es-MX", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+};
+
+const OrderCard = ({
+  order,
+  showBusiness = false,
+  showDriver = false,
+  showAddress = false,
+  children,
+}) => {
+  const address = [order.street, order.ext_num, order.colonia, order.city].filter(Boolean).join(", ");
+  const driver = [order.driver_first_name, order.driver_last_name].filter(Boolean).join(" ");
+
+  return (
+    <article className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
+      <header className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <span className="block text-ate-sm font-bold text-ate-text-primary tracking-tight">
+            {order.order_number}
+          </span>
+          <span className="inline-flex items-center gap-1 text-ate-2xs text-ate-text-hint">
+            <Clock size={11} /> {formatDate(order.created_at)}
+          </span>
+        </div>
+        <OrderStatusBadge status={order.status} />
+      </header>
+
+      {order.status === "unfulfilled" && (
+        <div className="flex items-start gap-2 rounded-ate-lg bg-ate-red/10 border border-ate-red/30 p-3 mt-3">
+          <AlertTriangle size={15} className="text-ate-red shrink-0 mt-0.5" />
+          <p className="text-ate-xs text-ate-red m-0">
+            El negocio no ha podido surtir tu mercancía.
+            {order.unfulfilled_reason ? ` Motivo: ${order.unfulfilled_reason}` : ""}
+          </p>
+        </div>
+      )}
+
+      <div className="mt-3 space-y-1.5">
+        {showBusiness && (
+          <Link
+            to={`/${order.business_slug}`}
+            className="inline-flex items-center gap-1.5 text-ate-xs font-semibold text-ate-text-primary no-underline"
+          >
+            <Store size={13} /> {order.business_name}
+          </Link>
+        )}
+        {showDriver && driver && (
+          <span className="block text-ate-2xs text-ate-text-hint">Repartidor: {driver}</span>
+        )}
+        {showAddress && address && (
+          <span className="flex items-start gap-1 text-ate-2xs text-ate-text-hint">
+            <MapPin size={11} className="mt-0.5 shrink-0" /> {address}
+          </span>
+        )}
+      </div>
+
+      <ul className="list-none p-0 m-0 mt-3 space-y-1 border-t border-ate-border pt-3">
+        {(order.items || []).map((item, index) => (
+          <li key={`${item.product_id}-${index}`} className="flex justify-between gap-3 text-ate-xs">
+            <span className="text-ate-text-primary min-w-0">
+              {item.quantity} {item.unit_key === "pieces" ? "pz" : item.unit_key} · {item.name}
+              {item.note && <span className="block text-ate-2xs text-ate-text-hint">Nota: {item.note}</span>}
+            </span>
+            <span className="text-ate-text-secondary shrink-0">{formatPrice(item.subtotal)}</span>
+          </li>
+        ))}
+      </ul>
+
+      <dl className="m-0 mt-3 pt-3 border-t border-ate-border space-y-1 text-ate-xs">
+        <div className="flex justify-between">
+          <dt className="text-ate-text-secondary">Productos</dt>
+          <dd className="text-ate-text-primary m-0">{formatPrice(order.subtotal)}</dd>
+        </div>
+        <div className="flex justify-between">
+          <dt className="text-ate-text-secondary">Envío ({order.items_count} artículos)</dt>
+          <dd className="text-ate-text-primary m-0">{formatPrice(order.delivery_fee)}</dd>
+        </div>
+        <div className="flex justify-between">
+          <dt className="font-bold text-ate-text-primary">Total</dt>
+          <dd className="font-bold text-ate-text-primary m-0">{formatPrice(order.total)}</dd>
+        </div>
+      </dl>
+
+      {children && <div className="flex flex-wrap gap-2 mt-3">{children}</div>}
+    </article>
+  );
+};
+
+export default OrderCard;

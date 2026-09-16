@@ -1,0 +1,56 @@
+import { useEffect, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "../contexts/AuthContext.jsx";
+import { API_BASE_URL } from "../config.js";
+
+const EVENT_QUERY_KEYS = [
+  ["orders", "mine"],
+  ["orders", "super"],
+  ["orders", "admin"],
+];
+
+export const useOrderEvents = ({ onEvent, enabled = true } = {}) => {
+  const { isLoggedIn } = useAuth();
+  const queryClient = useQueryClient();
+  const handlerRef = useRef(onEvent);
+  handlerRef.current = onEvent;
+
+  useEffect(() => {
+    if (!enabled || !isLoggedIn) return undefined;
+
+    const token = localStorage.getItem("ecd_token");
+    if (!token) return undefined;
+
+    const base = API_BASE_URL.startsWith("http") ? API_BASE_URL : `${window.location.origin}${API_BASE_URL}`;
+    const source = new EventSource(`${base}/events?token=${encodeURIComponent(token)}`);
+
+    const handle = (event) => (raw) => {
+      let payload = null;
+      try {
+        payload = JSON.parse(raw.data);
+      } catch {
+        payload = null;
+      }
+      for (const key of EVENT_QUERY_KEYS) {
+        queryClient.invalidateQueries({ queryKey: key });
+      }
+      handlerRef.current?.(event, payload);
+    };
+
+    const listeners = {
+      order_created: handle("order_created"),
+      order_status_changed: handle("order_status_changed"),
+      order_modified: handle("order_modified"),
+    };
+    for (const [name, listener] of Object.entries(listeners)) {
+      source.addEventListener(name, listener);
+    }
+
+    return () => {
+      for (const [name, listener] of Object.entries(listeners)) {
+        source.removeEventListener(name, listener);
+      }
+      source.close();
+    };
+  }, [enabled, isLoggedIn, queryClient]);
+};

@@ -7,6 +7,7 @@ import productsRoutes from "./products.js";
 import brandRoutes from "./brand.js";
 import catalogRoutes from "./catalog.js";
 import aiRoutes from "./ai.js";
+import ordersRoutes from "./orders.js";
 
 export default () => {
   const router = express.Router();
@@ -19,5 +20,6 @@ export default () => {
   router.use(brandRoutes());
   router.use(catalogRoutes());
   router.use(aiRoutes());
+  router.use(ordersRoutes());
   return router;
 };

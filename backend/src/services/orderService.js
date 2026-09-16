@@ -1,6 +1,7 @@
 import { haversine } from "../../helpers/distance.js";
 import { isWithinHours } from "./hoursService.js";
-import { ForbiddenError, NotFoundError, ValidationError } from "../errors/AppError.js";
+import { publish } from "./eventsService.js";
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors/AppError.js";
 import businessRepo from "../repositories/businessRepository.js";
 import addressRepo from "../repositories/addressRepository.js";
 import settingsRepo from "../repositories/settingsRepository.js";
@@ -18,6 +19,57 @@ const toNum = (value) => {
 function computeDeliveryFee(itemsCount, { baseFee, itemsStep }) {
   if (!itemsCount || itemsCount <= 0) return 0;
   return baseFee * Math.max(1, Math.ceil(itemsCount / itemsStep));
+}
+
+function serializeOrder(order) {
+  if (!order) return null;
+  return {
+    ...order,
+    subtotal: Number(order.subtotal),
+    delivery_fee: Number(order.delivery_fee),
+    total: Number(order.total),
+    latitude: order.latitude === null ? null : Number(order.latitude),
+    longitude: order.longitude === null ? null : Number(order.longitude),
+    items: (order.items || []).map((item) => ({
+      ...item,
+      quantity: Number(item.quantity),
+      price: Number(item.price),
+      subtotal: Number(item.subtotal),
+    })),
+  };
+}
+
+const channelsFor = (order) => ["super", `business:${order.business_id}`, `user:${order.user_id}`];
+
+const emit = (order, event) => publish(channelsFor(order), event, { order: serializeOrder(order) });
+
+async function isBusinessAdmin(db, uid, businessId) {
+  const { rows } = await db(
+    `SELECT 1 FROM business_members m
+     JOIN users u ON u.uid = m.user_id
+     WHERE m.user_id = $1 AND m.business_id = $2 AND m.role = 'admin'`,
+    [uid, businessId]
+  );
+  return rows.length > 0;
+}
+
+async function loadOrderForUser(db, user, orderId, { requireOwnership = false } = {}) {
+  const id = parseInt(orderId, 10);
+  if (!id) throw new ValidationError("Pedido inválido", "invalid_order");
+
+  const { rows: flags } = await db("SELECT is_super_admin FROM users WHERE uid = $1", [user.uid]);
+  const isSuper = Boolean(flags[0]?.is_super_admin);
+
+  const order = await orderRepo.findById(db, id);
+  if (!order) throw new NotFoundError("Pedido no encontrado");
+
+  const isOwner = order.user_id === user.uid;
+  if (requireOwnership && !isOwner) throw new ForbiddenError("Este pedido no es tuyo", "not_your_order");
+
+  if (!isOwner && !isSuper && !(await isBusinessAdmin(db, user.uid, order.business_id))) {
+    throw new ForbiddenError("No tienes acceso a este pedido", "forbidden");
+  }
+  return { order, isSuper, isOwner };
 }
 
 async function validateAndPrice(db, user, payload) {
@@ -147,7 +199,6 @@ async function quote(db, user, payload) {
 
 async function create(db, tx, user, payload) {
   const result = await validateAndPrice(db, user, payload);
-  const paymentMethod = "cash";
 
   const order = await tx(async (q) => {
     const created = await orderRepo.createOrder(q, {
@@ -158,14 +209,17 @@ async function create(db, tx, user, payload) {
       subtotal: result.subtotal,
       delivery_fee: result.deliveryFee,
       total: result.total,
-      payment_method: paymentMethod,
+      payment_method: "cash",
     });
-    const items = await orderRepo.insertItems(q, created.id, result.items);
-    return { ...created, items };
+    await orderRepo.insertItems(q, created.id, result.items);
+    return created;
   });
 
+  const full = await orderRepo.findById(db, order.id);
+  emit(full, "order_created");
+
   return {
-    order,
+    order: serializeOrder(full),
     business: {
       id: result.business.id,
       slug: result.business.slug,
@@ -175,5 +229,158 @@ async function create(db, tx, user, payload) {
   };
 }
 
-export { computeDeliveryFee, quote, create, validateAndPrice, OUT_OF_RANGE_MESSAGE };
-export default { computeDeliveryFee, quote, create, validateAndPrice, OUT_OF_RANGE_MESSAGE };
+async function listMine(db, user) {
+  const rows = await orderRepo.findByUser(db, user.uid);
+  return rows.map(serializeOrder);
+}
+
+async function getOrder(db, user, orderId) {
+  const { order } = await loadOrderForUser(db, user, orderId);
+  return serializeOrder(order);
+}
+
+async function cancel(db, user, orderId) {
+  const { order, isSuper, isOwner } = await loadOrderForUser(db, user, orderId, {
+    requireOwnership: false,
+  });
+  if (!isOwner && !isSuper) {
+    throw new ForbiddenError("Solo el cliente o un super admin pueden cancelar", "forbidden");
+  }
+  if (order.status === "delivered") {
+    throw new ConflictError("Un pedido entregado no se puede cancelar", "order_delivered");
+  }
+  if (order.status === "cancelled") {
+    throw new ConflictError("El pedido ya está cancelado", "already_cancelled");
+  }
+  if (!isSuper && order.status !== "pending") {
+    throw new ForbiddenError(
+      "Solo puedes cancelar mientras el negocio no haya aceptado tu pedido",
+      "order_not_pending"
+    );
+  }
+
+  const updated = await orderRepo.updateStatus(db, order.id, { status: "cancelled", driver_id: null });
+  const full = await orderRepo.findById(db, updated.id);
+  emit(full, "order_status_changed");
+  return serializeOrder(full);
+}
+
+async function update(db, tx, user, orderId, payload) {
+  const { order } = await loadOrderForUser(db, user, orderId, { requireOwnership: true });
+  if (order.status !== "pending") {
+    throw new ForbiddenError(
+      "Solo puedes modificar tu pedido mientras el negocio no lo haya aceptado",
+      "order_not_pending"
+    );
+  }
+
+  const result = await validateAndPrice(db, user, {
+    business_id: order.business_id,
+    address_id: payload.address_id ?? order.address_id,
+    items: payload.items,
+  });
+
+  await tx(async (q) => {
+    await orderRepo.deleteItems(q, order.id);
+    await orderRepo.insertItems(q, order.id, result.items);
+    await orderRepo.updateTotals(q, order.id, {
+      items_count: result.itemsCount,
+      subtotal: result.subtotal,
+      delivery_fee: result.deliveryFee,
+      total: result.total,
+      address_id: result.address.id,
+    });
+  });
+
+  const full = await orderRepo.findById(db, order.id);
+  emit(full, "order_modified");
+  return serializeOrder(full);
+}
+
+async function accept(db, user, orderId) {
+  const { order } = await loadOrderForUser(db, user, orderId);
+  if (order.status !== "pending" || order.driver_id) {
+    throw new ConflictError("Otro repartidor ya tomó este pedido", "order_already_taken");
+  }
+
+  const { rows } = await db(
+    `UPDATE orders
+     SET status = 'accepted', driver_id = $1, accepted_at = now(), updated_at = now()
+     WHERE id = $2 AND status = 'pending' AND driver_id IS NULL
+     RETURNING id`,
+    [user.uid, order.id]
+  );
+  if (!rows.length) throw new ConflictError("Otro repartidor ya tomó este pedido", "order_already_taken");
+
+  const full = await orderRepo.findById(db, order.id);
+  emit(full, "order_status_changed");
+  return serializeOrder(full);
+}
+
+async function deliver(db, user, orderId) {
+  const { order, isSuper } = await loadOrderForUser(db, user, orderId);
+  if (order.status !== "accepted") {
+    throw new ConflictError("El pedido no está en reparto", "order_not_accepted");
+  }
+  if (order.driver_id && order.driver_id !== user.uid && !isSuper) {
+    throw new ForbiddenError("Este pedido lo está entregando otra persona", "not_your_delivery");
+  }
+
+  const updated = await orderRepo.updateStatus(db, order.id, {
+    status: "delivered",
+    delivered_at: new Date(),
+  });
+  const full = await orderRepo.findById(db, updated.id);
+  emit(full, "order_status_changed");
+  return serializeOrder(full);
+}
+
+async function unfulfill(db, user, orderId, reason) {
+  const { order, isSuper } = await loadOrderForUser(db, user, orderId);
+  if (!isSuper && !(await isBusinessAdmin(db, user.uid, order.business_id))) {
+    throw new ForbiddenError("No puedes marcar este pedido como no surtido", "forbidden");
+  }
+  if (["delivered", "cancelled"].includes(order.status)) {
+    throw new ConflictError("El pedido ya está cerrado", "order_closed");
+  }
+
+  const updated = await orderRepo.updateStatus(db, order.id, {
+    status: "unfulfilled",
+    unfulfilled_reason: reason ? String(reason).slice(0, 500) : null,
+    driver_id: null,
+  });
+  const full = await orderRepo.findById(db, updated.id);
+  emit(full, "order_status_changed");
+  return serializeOrder(full);
+}
+
+export {
+  computeDeliveryFee,
+  quote,
+  create,
+  listMine,
+  getOrder,
+  cancel,
+  update,
+  accept,
+  deliver,
+  unfulfill,
+  validateAndPrice,
+  serializeOrder,
+  OUT_OF_RANGE_MESSAGE,
+};
+export default {
+  computeDeliveryFee,
+  quote,
+  create,
+  listMine,
+  getOrder,
+  cancel,
+  update,
+  accept,
+  deliver,
+  unfulfill,
+  validateAndPrice,
+  serializeOrder,
+  OUT_OF_RANGE_MESSAGE,
+};

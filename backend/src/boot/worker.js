@@ -10,6 +10,7 @@ import { fileURLToPath } from "url";
 import runSetup from "../../db/setup.js";
 import seedCatalog from "../../db/catalog-seed.js";
 import { apiLimiter, buildAll, shutdownRateLimitStore } from "../../middleware/rateLimiter.js";
+import { channelCount, shutdownEvents } from "../../src/services/eventsService.js";
 import { errorHandler } from "../../middleware/errorHandler.js";
 import phoneRoutes from "../../routes/phone.js";
 import authRoutes from "../../routes/auth.js";
@@ -151,6 +152,7 @@ export function createExpressApp(pool) {
       status: "ok",
       uptime: Math.floor(process.uptime()),
       worker: process.pid,
+      sse_clients: channelCount(),
       postgres: "ok",
     };
     try {
@@ -285,6 +287,7 @@ export function startWorker(pool) {
 
   process.on("SIGTERM", () => {
     console.log(`[worker ${process.pid}] SIGTERM received, shutting down gracefully...`);
+    shutdownEvents();
     httpServer.close(async () => {
       console.log(`[worker ${process.pid}] HTTP server closed`);
       pool.end();
@@ -295,6 +298,7 @@ export function startWorker(pool) {
   process.on("message", (msg) => {
     if (msg === "shutdown") {
       console.log(`[worker ${process.pid}] Shutdown signal received from primary, draining...`);
+      shutdownEvents();
       httpServer.close(async () => {
         console.log(`[worker ${process.pid}] HTTP server closed after primary shutdown signal`);
         pool.end();

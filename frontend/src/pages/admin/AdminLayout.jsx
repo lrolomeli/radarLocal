@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { NavLink, Navigate, Outlet, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Store, ChevronDown, ShoppingBag, Palette, Wand2 } from "lucide-react";
+import { Store, ChevronDown, ShoppingBag, Palette, Wand2, Inbox } from "lucide-react";
 import { adminService } from "../../services/adminService.js";
 
 const TABS = [
   { to: "productos", label: "Productos", icon: ShoppingBag },
+  { to: "ordenes", label: "Pedidos", icon: Inbox },
   { to: "importar", label: "Importar", icon: Wand2 },
   { to: "marca", label: "Marca", icon: Palette },
 ];

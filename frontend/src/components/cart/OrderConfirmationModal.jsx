@@ -15,7 +15,7 @@ const OrderConfirmationModal = ({ order }) => {
         aria-label="Pedido confirmado"
         className="relative w-full max-w-[480px] bg-ate-bg-card rounded-t-ate-lg p-6 pb-8 flex flex-col items-center text-center animate-fade-slide-up"
       >
-        <span className="grid place-items-center w-16 h-16 rounded-full bg-ate-green-bg mb-3">
+        <span className="grid place-items-center w-16 h-16 rounded-full bg-ate-green/10 mb-3">
           <CheckCircle2 size={30} className="text-ate-green" />
         </span>
         <h2 className="text-ate-lg font-bold text-ate-text-primary m-0">¡Pedido confirmado!</h2>
@@ -55,13 +55,22 @@ const OrderConfirmationModal = ({ order }) => {
           </div>
         </dl>
 
-        <button
-          type="button"
-          onClick={() => navigate("/", { replace: true })}
-          className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold"
-        >
-          Seguir comprando
-        </button>
+        <div className="w-full flex gap-2">
+          <button
+            type="button"
+            onClick={() => navigate("/mis-ordenes", { replace: true })}
+            className="flex-1 ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold"
+          >
+            Ver mis pedidos
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate("/", { replace: true })}
+            className="flex-1 ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-text-primary text-ate-sm font-semibold"
+          >
+            Seguir comprando
+          </button>
+        </div>
       </div>
     </div>
   );

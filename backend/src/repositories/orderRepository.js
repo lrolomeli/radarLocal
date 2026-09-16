@@ -1,3 +1,32 @@
+const ORDER_SELECT = `
+  SELECT o.*,
+         b.slug AS business_slug, b.name AS business_name, b.logo AS business_logo,
+         d.first_name AS driver_first_name, d.last_name AS driver_last_name,
+         a.label AS address_label, a.street, a.ext_num, a.colonia, a.city, a.zip,
+         a.latitude, a.longitude,
+         COALESCE(
+           json_agg(
+             json_build_object(
+               'product_id', op.product_id,
+               'name', op.name,
+               'unit_key', op.unit_key,
+               'quantity', op.quantity,
+               'price', op.price,
+               'subtotal', op.subtotal,
+               'note', op.note
+             ) ORDER BY op.ctid
+           ) FILTER (WHERE op.order_id IS NOT NULL),
+           '[]'
+         ) AS items
+  FROM orders o
+  LEFT JOIN order_products op ON op.order_id = o.id
+  LEFT JOIN businesses b ON b.id = o.business_id
+  LEFT JOIN users d ON d.uid = o.driver_id
+  LEFT JOIN addresses a ON a.id = o.address_id
+`;
+
+const ORDER_GROUP = "GROUP BY o.id, b.id, d.uid, a.id";
+
 async function createOrder(q, data) {
   const { rows } = await q(
     `INSERT INTO orders
@@ -44,30 +73,99 @@ async function insertItems(q, orderId, items) {
   return rows;
 }
 
-async function findById(db, id) {
-  const { rows } = await db("SELECT * FROM orders WHERE id = $1", [id]);
-  return rows[0] || null;
+async function deleteItems(q, orderId) {
+  await q("DELETE FROM order_products WHERE order_id = $1", [orderId]);
 }
 
-async function findItems(db, orderId) {
-  const { rows } = await db(
-    "SELECT * FROM order_products WHERE order_id = $1 ORDER BY ctid",
-    [orderId]
-  );
-  return rows;
+async function findById(db, id) {
+  const { rows } = await db(`${ORDER_SELECT} WHERE o.id = $1 ${ORDER_GROUP}`, [id]);
+  return rows[0] || null;
 }
 
 async function findByUser(db, userId) {
   const { rows } = await db(
-    `SELECT o.*, b.slug AS business_slug, b.name AS business_name, b.logo AS business_logo
-     FROM orders o
-     LEFT JOIN businesses b ON b.id = o.business_id
-     WHERE o.user_id = $1
-     ORDER BY o.created_at DESC`,
+    `${ORDER_SELECT} WHERE o.user_id = $1 ${ORDER_GROUP} ORDER BY o.created_at DESC`,
     [userId]
   );
   return rows;
 }
 
-export { createOrder, insertItems, findById, findItems, findByUser };
-export default { createOrder, insertItems, findById, findItems, findByUser };
+async function findAll(db, { status, businessId } = {}) {
+  const clauses = [];
+  const values = [];
+  let i = 1;
+  if (status) {
+    clauses.push(`o.status = $${i++}`);
+    values.push(status);
+  }
+  if (businessId) {
+    clauses.push(`o.business_id = $${i++}`);
+    values.push(businessId);
+  }
+  const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
+  const { rows } = await db(`${ORDER_SELECT} ${where} ${ORDER_GROUP} ORDER BY o.created_at DESC`, values);
+  return rows;
+}
+
+const STATUS_FIELDS = {
+  status: "status",
+  driver_id: "driver_id",
+  unfulfilled_reason: "unfulfilled_reason",
+  accepted_at: "accepted_at",
+  delivered_at: "delivered_at",
+};
+
+async function updateStatus(q, id, fields) {
+  const setClauses = [];
+  const values = [];
+  let i = 1;
+  for (const [key, column] of Object.entries(STATUS_FIELDS)) {
+    if (fields[key] !== undefined) {
+      setClauses.push(`${column} = $${i++}`);
+      values.push(fields[key]);
+    }
+  }
+  setClauses.push("updated_at = now()");
+  values.push(id);
+  const { rows } = await q(
+    `UPDATE orders SET ${setClauses.join(", ")} WHERE id = $${i} RETURNING *`,
+    values
+  );
+  return rows[0] || null;
+}
+
+async function updateTotals(q, id, { items_count, subtotal, delivery_fee, total, address_id }) {
+  const setClauses = ["items_count = $1", "subtotal = $2", "delivery_fee = $3", "total = $4", "updated_at = now()"];
+  const values = [items_count, subtotal, delivery_fee, total];
+  if (address_id !== undefined) {
+    setClauses.push(`address_id = $${values.length + 1}`);
+    values.push(address_id);
+  }
+  values.push(id);
+  const { rows } = await q(
+    `UPDATE orders SET ${setClauses.join(", ")} WHERE id = $${values.length} RETURNING *`,
+    values
+  );
+  return rows[0] || null;
+}
+
+export {
+  createOrder,
+  insertItems,
+  deleteItems,
+  findById,
+  findByUser,
+  findAll,
+  updateStatus,
+  updateTotals,
+};
+export default {
+  createOrder,
+  insertItems,
+  deleteItems,
+  findById,
+  findByUser,
+  findAll,
+  updateStatus,
+  updateTotals,
+};

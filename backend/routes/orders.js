@@ -1,6 +1,8 @@
 import express from "express";
-import { authenticate, requireNotSuspended } from "../middleware/auth.js";
+import jwt from "jsonwebtoken";
+import { authenticate, requireNotSuspended, JWT_SECRET } from "../middleware/auth.js";
 import { asyncHandler } from "../src/utils/asyncHandler.js";
+import { subscribe } from "../src/services/eventsService.js";
 import orderService from "../src/services/orderService.js";
 
 export default () => {
@@ -22,26 +24,85 @@ export default () => {
     requireNotSuspended,
     asyncHandler(async (req, res) => {
       const { order, business } = await orderService.create(req.db, req.tx, req.user, req.body);
-      res.status(201).json({
-        id: order.id,
-        order_number: order.order_number,
-        status: order.status,
-        items_count: order.items_count,
-        subtotal: Number(order.subtotal),
-        delivery_fee: Number(order.delivery_fee),
-        total: Number(order.total),
-        payment_method: order.payment_method,
-        created_at: order.created_at,
-        business,
-        items: order.items.map((item) => ({
-          ...item,
-          quantity: Number(item.quantity),
-          price: Number(item.price),
-          subtotal: Number(item.subtotal),
-        })),
-      });
+      res.status(201).json({ ...order, business });
     })
   );
+
+  router.get(
+    "/orders/mine",
+    authenticate,
+    requireNotSuspended,
+    asyncHandler(async (req, res) => {
+      res.json(await orderService.listMine(req.db, req.user));
+    })
+  );
+
+  router.get(
+    "/orders/:id",
+    authenticate,
+    requireNotSuspended,
+    asyncHandler(async (req, res) => {
+      res.json(await orderService.getOrder(req.db, req.user, req.params.id));
+    })
+  );
+
+  router.put(
+    "/orders/:id",
+    authenticate,
+    requireNotSuspended,
+    asyncHandler(async (req, res) => {
+      const order = await orderService.update(req.db, req.tx, req.user, req.params.id, req.body);
+      res.json(order);
+    })
+  );
+
+  router.post(
+    "/orders/:id/cancel",
+    authenticate,
+    requireNotSuspended,
+    asyncHandler(async (req, res) => {
+      res.json(await orderService.cancel(req.db, req.user, req.params.id));
+    })
+  );
+
+  router.get("/events", asyncHandler(async (req, res) => {
+    const token = req.query.token || (req.headers.authorization || "").replace("Bearer ", "");
+    if (!token) return res.status(401).json({ error: "Token requerido" });
+
+    let decoded;
+    try {
+      decoded = jwt.verify(token, JWT_SECRET);
+    } catch {
+      return res.status(401).json({ error: "Token inválido o expirado" });
+    }
+
+    const { rows: users } = await req.db(
+      "SELECT is_super_admin FROM public.users WHERE uid = $1",
+      [decoded.uid]
+    );
+    if (!users.length) return res.status(401).json({ error: "Usuario no encontrado" });
+
+    const channels = [`user:${decoded.uid}`];
+    if (users[0].is_super_admin) channels.push("super");
+
+    const { rows: members } = await req.db(
+      "SELECT business_id FROM public.business_members WHERE user_id = $1",
+      [decoded.uid]
+    );
+    for (const member of members) channels.push(`business:${member.business_id}`);
+
+    res.writeHead(200, {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache, no-transform",
+      Connection: "keep-alive",
+      "X-Accel-Buffering": "no",
+    });
+    if (typeof res.flushHeaders === "function") res.flushHeaders();
+
+    const unsubscribe = subscribe(res, channels);
+    req.on("close", unsubscribe);
+    req.on("aborted", unsubscribe);
+  }));
 
   return router;
 };

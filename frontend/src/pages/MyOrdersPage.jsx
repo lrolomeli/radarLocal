@@ -1,0 +1,115 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ShoppingBag, Pencil, XCircle } from "lucide-react";
+import { orderService } from "../services/orderService.js";
+import { useToast } from "../contexts/ToastContext.jsx";
+import { useOrderEvents } from "../hooks/useOrderEvents.js";
+import StoreHeader from "../components/storefront/StoreHeader.jsx";
+import OrderCard from "../components/orders/OrderCard.jsx";
+import ModifyOrderModal from "../components/orders/ModifyOrderModal.jsx";
+
+const MyOrdersPage = () => {
+  const queryClient = useQueryClient();
+  const { push } = useToast();
+  const [modifying, setModifying] = useState(null);
+
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["orders", "mine"] });
+
+  const { data: orders, isLoading } = useQuery({
+    queryKey: ["orders", "mine"],
+    queryFn: () => orderService.mine(),
+  });
+
+  useOrderEvents({
+    onEvent: (event, payload) => {
+      const number = payload?.order?.order_number;
+      if (event === "order_status_changed" && number) {
+        push(`Tu pedido ${number} cambió de estado`, "info", 4000);
+      }
+    },
+  });
+
+  const cancel = async (order) => {
+    if (!window.confirm(`¿Cancelar el pedido ${order.order_number}?`)) return;
+    try {
+      await orderService.cancel(order.id);
+      push("Pedido cancelado", "success");
+      refresh();
+    } catch (err) {
+      push(err.message, "error", 6000);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-ate-bg-page pb-10">
+      <StoreHeader backTo="/cuenta" />
+
+      <main className="px-4 pt-2 animate-fade-slide-up">
+        <h1 className="text-ate-xl font-bold text-ate-text-primary m-0 mb-4">Mis pedidos</h1>
+
+        {isLoading ? (
+          <div className="space-y-3">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-48 rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse" />
+            ))}
+          </div>
+        ) : orders?.length ? (
+          <ul className="list-none p-0 m-0 space-y-3">
+            {orders.map((order) => (
+              <li key={order.id}>
+                <OrderCard order={order} showBusiness showAddress>
+                  {order.status === "pending" && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setModifying(order)}
+                        className="flex-1 ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-text-primary text-ate-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                      >
+                        <Pencil size={13} /> Modificar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => cancel(order)}
+                        className="flex-1 ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-red text-ate-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                      >
+                        <XCircle size={13} /> Cancelar
+                      </button>
+                    </>
+                  )}
+                  <Link
+                    to={`/${order.business_slug}`}
+                    className="flex-1 ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-text-secondary text-ate-xs font-semibold inline-flex items-center justify-center"
+                  >
+                    Ver negocio
+                  </Link>
+                </OrderCard>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-8 text-center">
+            <ShoppingBag size={28} className="mx-auto mb-2 text-ate-text-hint" />
+            <p className="text-ate-sm text-ate-text-secondary m-0">Todavía no tienes pedidos.</p>
+            <Link
+              to="/"
+              className="inline-block mt-4 rounded-ate-lg bg-ate-black text-white text-ate-sm font-semibold px-4 ue-touch-target leading-[3rem] no-underline"
+            >
+              Explorar negocios
+            </Link>
+          </div>
+        )}
+      </main>
+
+      {modifying && (
+        <ModifyOrderModal
+          order={modifying}
+          onClose={() => setModifying(null)}
+          onSaved={refresh}
+        />
+      )}
+    </div>
+  );
+};
+
+export default MyOrdersPage;

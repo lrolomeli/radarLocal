@@ -1,0 +1,34 @@
+import express from "express";
+import { asyncHandler } from "../../src/utils/asyncHandler.js";
+import orderService from "../../src/services/orderService.js";
+import orderRepo from "../../src/repositories/orderRepository.js";
+
+export default () => {
+  const router = express.Router();
+
+  router.get(
+    "/businesses/:id/orders",
+    asyncHandler(async (req, res) => {
+      const rows = await orderRepo.findAll(req.db, {
+        status: req.query.status || undefined,
+        businessId: req.businessId,
+      });
+      res.json(rows.map(orderService.serializeOrder));
+    })
+  );
+
+  router.post(
+    "/businesses/:id/orders/:orderId/unfulfilled",
+    asyncHandler(async (req, res) => {
+      const order = await orderService.unfulfill(
+        req.db,
+        req.user,
+        req.params.orderId,
+        req.body.reason
+      );
+      res.json(order);
+    })
+  );
+
+  return router;
+};
