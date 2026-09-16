@@ -3,7 +3,7 @@ import QRCode from "qrcode";
 
 authenticator.options = { window: 1 };
 
-const issuer = () => process.env.APP_NAME || "Ay! Te Encargo Delivery";
+const issuer = () => process.env.APP_NAME || "Aytencargo";
 
 function generateSecret() {
   return authenticator.generateSecret();

@@ -215,6 +215,13 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `package.json` | Metadatos y scripts (`dev`, `build`, `preview`, `lint`) con dependencias React 19, router, query y Maps. |
 | `vite.config.js` | Configuración de Vite con plugins React/Tailwind, chunk vendor y proxy `/api` a `localhost:5000`. |
 
+### `frontend/public/`
+
+| Archivo | Función |
+|---|---|
+| `images/fillogo.svg` | Logo de la marca (usado en header, auth, landing, drawer y favicon). |
+| `images/catalogs/` | Imágenes WebP del catálogo sembrado (abarrotes, frutas-verduras), servidas como estáticos. |
+
 ### `frontend/src/`
 
 | Archivo | Función |
@@ -303,6 +310,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `layout/AppDrawer.jsx` | Drawer lateral derecho con navegación esencial por rol, sesión y soporte. |
 | `layout/ClientLayout.jsx` | Shell de las vistas cliente (`AppHeader` + `Outlet`) con metadata de header por ruta. |
 | `layout/HeaderAction.jsx` | Portal al slot del header para que una página aporte sus acciones. |
+| `layout/Logo.jsx` | Bloque logo + nombre (`fillogo.svg` en caja clara) reutilizado en header, auth, landing y drawer. |
 | `orders/ModifyOrderModal.jsx` | Modal para modificar un pedido pendiente: cantidades, notas y dirección, recalculando total. |
 | `orders/OrderCard.jsx` | Tarjeta reutilizable de pedido: número, estado, ítems, totales y extras configurables. |
 | `orders/OrderStatusBadge.jsx` | Badge de color/etiqueta según estado del pedido; exporta `statusLabel`. |

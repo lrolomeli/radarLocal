@@ -11,7 +11,7 @@ const getTransporter = () => {
 
 const emailTransporter = getTransporter();
 
-const appName = () => process.env.APP_NAME || "Ay! Te Encargo Delivery";
+const appName = () => process.env.APP_NAME || "Aytencargo";
 
 const sendPhoneVerification = async (phone) => {
   const sid = process.env.TWILIO_ACCOUNT_SID;

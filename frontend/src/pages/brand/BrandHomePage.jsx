@@ -4,6 +4,7 @@ import { Truck, Store, MapPin, ArrowRight, Heart } from "lucide-react";
 import { BRAND_NAME, deliveryLink } from "../../config.js";
 import { storefrontService } from "../../services/storefrontService.js";
 import LocalCommerceModal from "../../components/brand/LocalCommerceModal.jsx";
+import Logo from "../../components/layout/Logo.jsx";
 
 const BrandHomePage = () => {
   // El modal aparece en cada visita/recarga: sin persistencia.
@@ -31,9 +32,7 @@ const BrandHomePage = () => {
     <div className="min-h-screen bg-ate-bg-page">
       <header className="sticky top-0 z-30 bg-ate-bg-page/90 backdrop-blur border-b border-ate-border">
         <div className="max-w-3xl mx-auto px-5 h-16 flex items-center gap-3">
-          <span className="grid place-items-center w-9 h-9 rounded-ate-md bg-ate-black text-white">
-            <Truck size={19} />
-          </span>
+          <Logo size="lg" />
           <span className="font-bold tracking-tight text-ate-base text-ate-text-primary">
             {BRAND_NAME}
           </span>

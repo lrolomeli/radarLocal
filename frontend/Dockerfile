@@ -8,8 +8,8 @@ RUN npm ci
 COPY frontend/ ./
 
 ARG VITE_API_BASE_URL=/api
-ARG VITE_APP_NAME="Ay! Te Encargo Delivery"
-ARG VITE_BRAND_NAME="Ay! Te Encargo"
+ARG VITE_APP_NAME="Aytencargo"
+ARG VITE_BRAND_NAME="Aytencargo"
 ARG VITE_BRAND_HOSTS="aytencargo.com,www.aytencargo.com"
 ARG VITE_DELIVERY_URL="https://delivery.aytencargo.com"
 ARG VITE_GOOGLE_MAPS_API_KEY=""

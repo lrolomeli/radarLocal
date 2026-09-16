@@ -118,7 +118,7 @@ const RegisterPage = () => {
   };
 
   return (
-    <AuthShell title="Crea tu cuenta" subtitle="Únete a Ay! Te Encargo Delivery" backTo={step ? undefined : "/"}>
+    <AuthShell title="Crea tu cuenta" subtitle="Únete a Aytencargo" backTo={step ? undefined : "/"}>
       <ol className="flex items-center gap-1.5 mb-6" aria-label="Progreso">
         {STEPS.map((label, i) => (
           <li key={label} className="flex items-center gap-1.5 flex-1 last:flex-none">

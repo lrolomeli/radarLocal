@@ -18,6 +18,7 @@ import { useMobileMenu } from "../../contexts/MobileMenuContext.jsx";
 import { useAuth } from "../../contexts/AuthContext.jsx";
 import { useCart } from "../../contexts/CartContext.jsx";
 import { APP_NAME, supportLink } from "../../config.js";
+import Logo from "./Logo.jsx";
 
 const NavItem = ({ to, icon: Icon, label, badge, active, onNavigate }) => (
   <button
@@ -108,6 +109,7 @@ const AppDrawer = () => {
         className="absolute right-0 top-0 h-full w-[300px] max-w-[85vw] bg-ate-bg-card border-l border-ate-border shadow-ate-modal flex flex-col animate-drawer-in"
       >
         <div className="flex items-center gap-3 px-4 h-14 shrink-0 border-b border-ate-border">
+          <Logo size="sm" />
           <span className="flex-1 min-w-0 font-bold text-ate-base text-ate-text-primary truncate">
             {APP_NAME}
           </span>

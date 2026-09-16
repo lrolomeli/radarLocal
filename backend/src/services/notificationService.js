@@ -2,7 +2,7 @@ import { emailTransporter } from "../../helpers/notifications.js";
 
 const SEND_TIMEOUT_MS = 8000;
 
-const appName = () => process.env.APP_NAME || "Ay! Te Encargo Delivery";
+const appName = () => process.env.APP_NAME || "Aytencargo";
 
 const money = (value) =>
   new Intl.NumberFormat("es-MX", {

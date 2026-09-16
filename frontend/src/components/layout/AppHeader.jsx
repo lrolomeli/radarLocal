@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
-import { ChevronLeft, Menu, Truck } from "lucide-react";
+import { ChevronLeft, Menu } from "lucide-react";
 import { APP_NAME } from "../../config.js";
+import Logo from "./Logo.jsx";
 
 const AppHeader = ({ backTo, title, onOpenMenu }) => {
   const navigate = useNavigate();
@@ -26,9 +27,7 @@ const AppHeader = ({ backTo, title, onOpenMenu }) => {
         </Link>
       ) : (
         <Link to="/" className="flex items-center gap-2 no-underline text-ate-black">
-          <span className="grid place-items-center w-8 h-8 rounded-ate-md bg-ate-black text-white">
-            <Truck size={18} />
-          </span>
+          <Logo size="md" />
           <span className="font-bold tracking-tight text-[15px]">{APP_NAME}</span>
         </Link>
       )}

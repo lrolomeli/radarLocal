@@ -1,4 +1,4 @@
-const appName = () => process.env.APP_NAME || "Ay! Te Encargo Delivery";
+const appName = () => process.env.APP_NAME || "Aytencargo";
 
 function driverTrainingLink(user = {}) {
   const name = [user.first_name, user.last_name].filter(Boolean).join(" ") || "un cliente";

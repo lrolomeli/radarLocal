@@ -90,6 +90,11 @@ Definidas en `index.css`: `.animate-fade-slide-up`, `.animate-skeleton-pulse` (s
 - **Datos remotos**: TanStack Query. Las llamadas pasan por `services/apiClient.js` (`apiFetch` con token Bearer). Eventos en vivo vía `useOrderEvents` (SSE).
 - **Toasts**: `ToastContext`.
 
+## Marca
+
+- El bloque logo + nombre usa `components/layout/Logo.jsx`: imagen `/images/fillogo.svg` dentro de una caja clara (`bg-ate-bg-badge`). Se usa en header, auth, landing y drawer; también es el favicon.
+- El nombre viene de `APP_NAME` / `BRAND_NAME` (`VITE_APP_NAME` / `VITE_BRAND_NAME`), default **"Aytencargo"**. No escribir el nombre a mano en componentes.
+
 ## Lo que NO debes hacer
 
 - ❌ No `shadow-lg`, `shadow-xl`, gradientes ni blur.

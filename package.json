@@ -1,7 +1,7 @@
 {
   "name": "ecomdelivery",
   "version": "1.0.0",
-  "description": "Plataforma de delivery multi-negocio (Ay! Te Encargo Delivery).",
+  "description": "Plataforma de delivery multi-negocio (Aytencargo).",
   "private": true,
   "type": "module",
   "scripts": {

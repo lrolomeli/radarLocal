@@ -65,7 +65,7 @@ services:
       DB_POOL_PER_WORKER: ${DB_POOL_PER_WORKER:-10}
       LOAD_TEST_KEY: ${LOAD_TEST_KEY:-}
       APP_URL: ${APP_URL:-https://delivery.aytencargo.com}
-      APP_NAME: ${APP_NAME:-Ay! Te Encargo Delivery}
+      APP_NAME: ${APP_NAME:-Aytencargo}
       SUPER_ADMIN_FIRST_NAME: ${SUPER_ADMIN_FIRST_NAME:-}
       SUPER_ADMIN_LAST_NAME: ${SUPER_ADMIN_LAST_NAME:-}
       SUPER_ADMIN_PHONE: ${SUPER_ADMIN_PHONE:-}
@@ -92,8 +92,8 @@ services:
       dockerfile: frontend/Dockerfile
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api}
-        VITE_APP_NAME: ${APP_NAME:-Ay! Te Encargo Delivery}
-        VITE_BRAND_NAME: ${VITE_BRAND_NAME:-Ay! Te Encargo}
+        VITE_APP_NAME: ${APP_NAME:-Aytencargo}
+        VITE_BRAND_NAME: ${VITE_BRAND_NAME:-Aytencargo}
         VITE_BRAND_HOSTS: ${VITE_BRAND_HOSTS:-aytencargo.com,www.aytencargo.com}
         VITE_DELIVERY_URL: ${VITE_DELIVERY_URL:-https://delivery.aytencargo.com}
         VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}

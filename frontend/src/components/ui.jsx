@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
-import { Truck, ChevronLeft } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { APP_NAME } from "../config.js";
+import Logo from "./layout/Logo.jsx";
 
 export const AuthShell = ({ children, title, subtitle, backTo }) => (
   <main className="min-h-screen bg-ate-bg-page flex flex-col px-5 pt-6 pb-10 animate-fade-slide-up">
@@ -11,9 +12,7 @@ export const AuthShell = ({ children, title, subtitle, backTo }) => (
         </Link>
       )}
       <div className="flex items-center gap-2 text-ate-black">
-        <span className="grid place-items-center w-9 h-9 rounded-ate-md bg-ate-black text-white">
-          <Truck size={20} />
-        </span>
+        <Logo size="lg" />
         <span className="font-bold tracking-tight text-[17px]">{APP_NAME}</span>
       </div>
     </header>

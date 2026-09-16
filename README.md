@@ -1,6 +1,6 @@
 # ecomdelivery — Plataforma de delivery multi-negocio
 
-Ay! Te Encargo Delivery: clientes, administradores de negocio, repartidores y super admin.
+Aytencargo: clientes, administradores de negocio, repartidores y super admin.
 Dos sitios con un mismo build: `aytencargo.com` (landing de marca) y
 `delivery.aytencargo.com` (app de delivery).
 
