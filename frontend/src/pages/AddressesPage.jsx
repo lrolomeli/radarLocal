@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { ChevronLeft, MapPin, Plus, Pencil, Trash2, Check } from "lucide-react";
+import { MapPin, Plus, Pencil, Trash2, Check } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAddresses } from "../hooks/useAddressGate.js";
 import { addressService } from "../services/addressService.js";
@@ -12,7 +11,6 @@ const formatAddress = (a) =>
   [a.street, a.ext_num, a.colonia, a.city, a.zip].filter(Boolean).join(", ");
 
 const AddressesPage = () => {
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { push } = useToast();
   const { data: addresses, isLoading } = useAddresses();
@@ -62,19 +60,7 @@ const AddressesPage = () => {
   };
 
   return (
-    <main className="min-h-screen bg-ate-bg-page px-5 pt-6 pb-24 animate-fade-slide-up">
-      <header className="flex items-center gap-3 mb-6">
-        <button
-          type="button"
-          onClick={() => navigate("/cuenta")}
-          aria-label="Regresar"
-          className="ue-touch-target grid place-items-center rounded-full bg-ate-bg-card border border-ate-border text-ate-text-primary"
-        >
-          <ChevronLeft size={22} />
-        </button>
-        <h1 className="text-ate-xl font-bold text-ate-text-primary">Mis direcciones</h1>
-      </header>
-
+    <main className="min-h-screen bg-ate-bg-page px-5 pt-4 pb-24 animate-fade-slide-up">
       {isLoading ? (
         <div className="space-y-3">
           {[0, 1].map((i) => (

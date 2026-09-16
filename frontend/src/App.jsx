@@ -3,6 +3,8 @@ import { isBrandHost } from "./config.js";
 import { Routes, Route, Navigate } from "react-router-dom";
 import PrivateRoute from "./components/PrivateRoute.jsx";
 import RoleRoute from "./components/RoleRoute.jsx";
+import ClientLayout from "./components/layout/ClientLayout.jsx";
+import AppDrawer from "./components/layout/AppDrawer.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
 import VerifyEmailPage from "./pages/VerifyEmailPage.jsx";
@@ -44,29 +46,56 @@ const PageFallback = () => (
 function DeliveryApp() {
   return (
     <Suspense fallback={<PageFallback />}>
+      <AppDrawer />
       <Routes>
-        <Route path="/" element={<HomePage />} />
         <Route path="/auth/login" element={<LoginPage />} />
         <Route path="/auth/register" element={<RegisterPage />} />
         <Route path="/verify-email/:token" element={<VerifyEmailPage />} />
 
-        <Route
-          path="/cuenta"
-          element={
-            <PrivateRoute>
-              <AccountPage />
-            </PrivateRoute>
-          }
-        />
+        <Route element={<ClientLayout />}>
+          <Route path="/" element={<HomePage />} />
 
-        <Route
-          path="/cuenta/direcciones"
-          element={
-            <PrivateRoute>
-              <AddressesPage />
-            </PrivateRoute>
-          }
-        />
+          <Route
+            path="/cuenta"
+            element={
+              <PrivateRoute>
+                <AccountPage />
+              </PrivateRoute>
+            }
+          />
+
+          <Route
+            path="/cuenta/direcciones"
+            element={
+              <PrivateRoute>
+                <AddressesPage />
+              </PrivateRoute>
+            }
+          />
+
+          <Route path="/mapa" element={<MapPage />} />
+          <Route path="/carrito" element={<CartPage />} />
+
+          <Route
+            path="/mis-ordenes"
+            element={
+              <PrivateRoute>
+                <MyOrdersPage />
+              </PrivateRoute>
+            }
+          />
+
+          <Route
+            path="/carrito/checkout"
+            element={
+              <PrivateRoute>
+                <CheckoutPage />
+              </PrivateRoute>
+            }
+          />
+
+          <Route path="/:slug" element={<BusinessPage />} />
+        </Route>
 
         <Route
           path="/super"
@@ -100,6 +129,7 @@ function DeliveryApp() {
           <Route path=":businessId/importar" element={<ImportPage />} />
           <Route path=":businessId/marca" element={<BrandPage />} />
         </Route>
+
         <Route
           path="/repartidor"
           element={
@@ -114,27 +144,6 @@ function DeliveryApp() {
           <Route path="historial" element={<DriverHistoryPage />} />
           <Route path="zona" element={<DriverZonePage />} />
         </Route>
-
-      <Route path="/mapa" element={<MapPage />} />
-      <Route path="/carrito" element={<CartPage />} />
-      <Route
-        path="/mis-ordenes"
-        element={
-          <PrivateRoute>
-            <MyOrdersPage />
-          </PrivateRoute>
-        }
-      />
-
-      <Route
-        path="/carrito/checkout"
-        element={
-          <PrivateRoute>
-            <CheckoutPage />
-          </PrivateRoute>
-        }
-      />
-      <Route path="/:slug" element={<BusinessPage />} />
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

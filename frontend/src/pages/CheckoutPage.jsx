@@ -7,7 +7,7 @@ import { useToast } from "../contexts/ToastContext.jsx";
 import { useAddresses } from "../hooks/useAddressGate.js";
 import { orderService } from "../services/orderService.js";
 import { formatPrice } from "../utils/units.js";
-import StoreHeader from "../components/storefront/StoreHeader.jsx";
+import HeaderAction from "../components/layout/HeaderAction.jsx";
 import AddressWizard from "../components/address/AddressWizard.jsx";
 import OrderConfirmationModal from "../components/cart/OrderConfirmationModal.jsx";
 
@@ -65,14 +65,11 @@ const CheckoutPage = () => {
 
   return (
     <div className="min-h-screen bg-ate-bg-page pb-40">
-      <StoreHeader
-        backTo="/carrito"
-        right={
-          <span className="text-ate-2xs text-ate-text-hint">
-            {items.length} {items.length === 1 ? "producto" : "productos"}
-          </span>
-        }
-      />
+      <HeaderAction>
+        <span className="text-ate-2xs text-ate-text-hint">
+          {items.length} {items.length === 1 ? "producto" : "productos"}
+        </span>
+      </HeaderAction>
 
       <main className="px-4 pt-2 animate-fade-slide-up">
         <button

@@ -3,6 +3,14 @@ export const APP_NAME = import.meta.env.VITE_APP_NAME || "Ay! Te Encargo Deliver
 export const BRAND_NAME = import.meta.env.VITE_BRAND_NAME || "Ay! Te Encargo";
 export const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "";
 export const ENABLE_GEOLOCATION = GOOGLE_MAPS_API_KEY.length > 0;
+export const SUPPORT_WHATSAPP = import.meta.env.VITE_SUPPORT_WHATSAPP || "";
+
+export const supportLink = () => {
+  const digits = SUPPORT_WHATSAPP.replace(/\D/g, "");
+  if (!digits) return null;
+  const text = encodeURIComponent("Hola, necesito ayuda con Ay! Te Encargo Delivery.");
+  return `https://wa.me/${digits}?text=${text}`;
+};
 
 const BRAND_HOSTS = (import.meta.env.VITE_BRAND_HOSTS || "aytencargo.com,www.aytencargo.com")
   .split(",")

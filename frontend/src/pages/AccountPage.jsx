@@ -6,7 +6,7 @@ import { apiClient } from "../services/apiClient.js";
 import { becomeDriver } from "../services/driverService.js";
 import { useAddressGate } from "../hooks/useAddressGate.js";
 import AddressWizard from "../components/address/AddressWizard.jsx";
-import { AuthShell, secondaryBtn } from "../components/ui.jsx";
+import { secondaryBtn } from "../components/ui.jsx";
 
 const AccountPage = () => {
   const { user, logout, isSuperAdmin, businessRoles, isDriver } = useAuth();
@@ -39,7 +39,8 @@ const AccountPage = () => {
   };
 
   return (
-    <AuthShell title="Mi cuenta" subtitle={name} backTo="/">
+    <main className="min-h-screen bg-ate-bg-page px-4 pt-4 pb-10 animate-fade-slide-up">
+      <p className="text-ate-sm text-ate-text-secondary m-0 mb-4">{name}</p>
       <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mb-4">
         <dl className="space-y-2 text-ate-sm">
           <div className="flex justify-between gap-4">
@@ -181,7 +182,7 @@ const AccountPage = () => {
       </button>
 
       <AddressWizard {...gate.gateProps} />
-    </AuthShell>
+    </main>
   );
 };
 

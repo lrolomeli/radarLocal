@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Crosshair, Store, MapPin, ArrowRight } from "lucide-react";
 import { useUserLocation } from "../hooks/useUserLocation.js";
 import { storefrontService } from "../services/storefrontService.js";
-import StoreHeader from "../components/storefront/StoreHeader.jsx";
+import HeaderAction from "../components/layout/HeaderAction.jsx";
 import BusinessMap from "../components/storefront/BusinessMap.jsx";
 
 const MapPage = () => {
@@ -24,33 +24,30 @@ const MapPage = () => {
 
   return (
     <div className="min-h-screen bg-ate-bg-page flex flex-col">
-      <StoreHeader
-        backTo="/"
-        right={
-          location ? (
-            <button
-              type="button"
-              onClick={() => setInRangeOnly((v) => !v)}
-              className={`ue-touch-target rounded-ate-lg text-ate-xs font-semibold px-3 grid place-items-center border ${
-                inRangeOnly
-                  ? "bg-ate-black text-white border-ate-black"
-                  : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
-              }`}
-            >
-              En mi rango
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={request}
-              disabled={status === "requesting"}
-              className="ue-touch-target rounded-ate-lg bg-ate-bg-card border border-ate-border text-ate-xs font-semibold text-ate-text-primary px-3 grid place-items-center disabled:opacity-60"
-            >
-              {status === "requesting" ? "Ubicando…" : "Usar mi ubicación"}
-            </button>
-          )
-        }
-      />
+      <HeaderAction>
+        {location ? (
+          <button
+            type="button"
+            onClick={() => setInRangeOnly((v) => !v)}
+            className={`ue-touch-target rounded-ate-lg text-ate-xs font-semibold px-3 grid place-items-center border ${
+              inRangeOnly
+                ? "bg-ate-black text-white border-ate-black"
+                : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
+            }`}
+          >
+            En mi rango
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={request}
+            disabled={status === "requesting"}
+            className="ue-touch-target rounded-ate-lg bg-ate-bg-card border border-ate-border text-ate-xs font-semibold text-ate-text-primary px-3 grid place-items-center disabled:opacity-60"
+          >
+            {status === "requesting" ? "Ubicando…" : "Usar mi ubicación"}
+          </button>
+        )}
+      </HeaderAction>
 
       <div className="px-4 pt-2">
         {!location && status === "denied" && (

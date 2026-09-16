@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { NavLink, Navigate, Outlet, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Store, ChevronDown, ShoppingBag, Palette, Wand2, Inbox } from "lucide-react";
+import { Store, ChevronDown, ShoppingBag, Palette, Wand2, Inbox, Menu } from "lucide-react";
 import { adminService } from "../../services/adminService.js";
+import { useMobileMenu } from "../../contexts/MobileMenuContext.jsx";
 
 const TABS = [
   { to: "productos", label: "Productos", icon: ShoppingBag },
@@ -13,6 +14,7 @@ const TABS = [
 
 const AdminLayout = () => {
   const { businessId } = useParams();
+  const { openMenu } = useMobileMenu();
   const [switcherOpen, setSwitcherOpen] = useState(false);
 
   const { data: businesses, isLoading, isError, error } = useQuery({
@@ -78,6 +80,14 @@ const AdminLayout = () => {
               {businesses.length > 1 && <ChevronDown size={16} className="text-ate-text-hint shrink-0" />}
             </span>
             <span className="block text-ate-2xs text-ate-text-hint">/{business.slug}</span>
+          </button>
+          <button
+            type="button"
+            onClick={openMenu}
+            aria-label="Abrir menú"
+            className="ue-touch-target shrink-0 grid place-items-center rounded-full bg-ate-bg-badge text-ate-text-primary"
+          >
+            <Menu size={20} />
           </button>
         </div>
 

@@ -36,6 +36,7 @@ Edita al menos `DB_PASSWORD` y `JWT_SECRET` (el backend aborta si faltan o conti
 | Email | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` |
 | Mapas / IA | `GOOGLE_MAPS_API_KEY`, `VITE_GOOGLE_MAPS_API_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL` |
 | Frontend / marca | `VITE_API_BASE_URL`, `VITE_APP_NAME`, `VITE_BRAND_NAME`, `VITE_BRAND_HOSTS`, `VITE_DELIVERY_URL` |
+| Soporte | `VITE_SUPPORT_WHATSAPP` (WhatsApp del menú lateral; vacío = oculto) |
 | Assets | `UPLOADS_DIR`, `ASSETS_DIR` |
 | Super admin | `SUPER_ADMIN_FIRST_NAME`, `SUPER_ADMIN_LAST_NAME`, `SUPER_ADMIN_PHONE`, `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD` |
 | Misc | `LOAD_TEST_KEY`, `APP_URL` |

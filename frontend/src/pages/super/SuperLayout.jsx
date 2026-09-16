@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { ChevronLeft, Store, Ruler, Boxes, ShieldCheck, Inbox, Users, Lock } from "lucide-react";
+import { ChevronLeft, Store, Ruler, Boxes, ShieldCheck, Inbox, Users, Lock, Menu } from "lucide-react";
+import { useMobileMenu } from "../../contexts/MobileMenuContext.jsx";
 
 const TABS = [
   { to: "/super/ordenes", label: "Órdenes", icon: Inbox },
@@ -12,6 +13,7 @@ const TABS = [
 
 const SuperLayout = () => {
   const navigate = useNavigate();
+  const { openMenu } = useMobileMenu();
   return (
     <div className="min-h-screen bg-ate-bg-page pb-24">
       <header className="sticky top-0 z-20 bg-ate-bg-page/95 backdrop-blur border-b border-ate-border px-5 py-4">
@@ -28,6 +30,15 @@ const SuperLayout = () => {
             <ShieldCheck size={20} className="text-ate-amber" />
             <h1 className="text-ate-lg font-bold text-ate-text-primary m-0">Super admin</h1>
           </div>
+          <div className="flex-1" />
+          <button
+            type="button"
+            onClick={openMenu}
+            aria-label="Abrir menú"
+            className="ue-touch-target shrink-0 grid place-items-center rounded-full bg-ate-bg-card border border-ate-border text-ate-text-primary"
+          >
+            <Menu size={20} />
+          </button>
         </div>
         <nav className="flex gap-1 mt-4 overflow-x-auto">
           {TABS.map(({ to, label, icon: Icon }) => (

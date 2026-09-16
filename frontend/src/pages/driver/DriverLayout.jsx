@@ -1,6 +1,7 @@
 import { NavLink, Navigate, Outlet, useNavigate } from "react-router-dom";
-import { ChevronLeft, Truck, Inbox, Route, History, Navigation } from "lucide-react";
+import { ChevronLeft, Truck, Inbox, Route, History, Navigation, Menu } from "lucide-react";
 import DriverHeader from "./DriverHeader.jsx";
+import { useMobileMenu } from "../../contexts/MobileMenuContext.jsx";
 
 const TABS = [
   { to: "/repartidor/disponibles", label: "Disponibles", icon: Inbox },
@@ -11,6 +12,7 @@ const TABS = [
 
 const DriverLayout = () => {
   const navigate = useNavigate();
+  const { openMenu } = useMobileMenu();
 
   return (
     <div className="min-h-screen bg-ate-bg-page pb-24">
@@ -30,6 +32,14 @@ const DriverLayout = () => {
           </div>
           <div className="flex-1" />
           <DriverHeader />
+          <button
+            type="button"
+            onClick={openMenu}
+            aria-label="Abrir menú"
+            className="ue-touch-target shrink-0 grid place-items-center rounded-full bg-ate-bg-card border border-ate-border text-ate-text-primary"
+          >
+            <Menu size={20} />
+          </button>
         </div>
 
         <nav className="flex gap-1 mt-3 -mb-px overflow-x-auto">

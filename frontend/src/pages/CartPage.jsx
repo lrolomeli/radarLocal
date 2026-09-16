@@ -6,7 +6,7 @@ import { useCart } from "../contexts/CartContext.jsx";
 import { storefrontService } from "../services/storefrontService.js";
 import { computeDeliveryFee } from "../services/orderService.js";
 import { formatPrice } from "../utils/units.js";
-import StoreHeader from "../components/storefront/StoreHeader.jsx";
+import HeaderAction from "../components/layout/HeaderAction.jsx";
 import CartItemRow from "../components/cart/CartItemRow.jsx";
 
 const CartPage = () => {
@@ -34,7 +34,6 @@ const CartPage = () => {
   if (!items.length) {
     return (
       <div className="min-h-screen bg-ate-bg-page flex flex-col">
-        <StoreHeader backTo="/" />
         <div className="flex-1 grid place-items-center px-8 text-center">
           <div>
             <ShoppingBag size={30} className="mx-auto mb-2 text-ate-text-hint" />
@@ -53,18 +52,15 @@ const CartPage = () => {
 
   return (
     <div className="min-h-screen bg-ate-bg-page pb-40">
-      <StoreHeader
-        backTo={`/${business.slug}`}
-        right={
-          <button
-            type="button"
-            onClick={clear}
-            className="inline-flex items-center gap-1 text-ate-2xs font-semibold text-ate-red bg-transparent border-none cursor-pointer"
-          >
-            <Trash2 size={13} /> Vaciar
-          </button>
-        }
-      />
+      <HeaderAction>
+        <button
+          type="button"
+          onClick={clear}
+          className="inline-flex items-center gap-1 text-ate-2xs font-semibold text-ate-red bg-transparent border-none cursor-pointer"
+        >
+          <Trash2 size={13} /> Vaciar
+        </button>
+      </HeaderAction>
 
       <main className="px-4 animate-fade-slide-up">
         <Link

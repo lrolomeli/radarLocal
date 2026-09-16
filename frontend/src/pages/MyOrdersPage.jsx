@@ -5,7 +5,6 @@ import { ShoppingBag, Pencil, XCircle } from "lucide-react";
 import { orderService } from "../services/orderService.js";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { useOrderEvents } from "../hooks/useOrderEvents.js";
-import StoreHeader from "../components/storefront/StoreHeader.jsx";
 import OrderCard from "../components/orders/OrderCard.jsx";
 import ModifyOrderModal from "../components/orders/ModifyOrderModal.jsx";
 
@@ -43,8 +42,6 @@ const MyOrdersPage = () => {
 
   return (
     <div className="min-h-screen bg-ate-bg-page pb-10">
-      <StoreHeader backTo="/cuenta" />
-
       <main className="px-4 pt-2 animate-fade-slide-up">
         <h1 className="text-ate-xl font-bold text-ate-text-primary m-0 mb-4">Mis pedidos</h1>
 

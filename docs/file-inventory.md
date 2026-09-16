@@ -290,10 +290,13 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `address/AddressWizard.jsx` | Modal de dos pasos para crear/editar dirección: búsqueda, campos CP/colonia y ubicación en mapa. |
 | `brand/LocalCommerceModal.jsx` | Modal de bienvenida de marca "Apoya el Comercio Local" con mapa e invitación a explorar. |
 | `brand/MexicoMap.jsx` | Ilustración SVG de México resaltando Jalisco para la landing de marca. |
-| `cart/CartButton.jsx` | Botón de carrito con badge de cantidad; se oculta si está vacío. |
 | `cart/CartItemRow.jsx` | Fila de ítem del carrito: imagen, precio, `QuantityEditor`, nota y eliminar. |
 | `cart/OrderConfirmationModal.jsx` | Modal post-pedido con número, resumen y accesos a "mis pedidos" o seguir comprando. |
 | `hours/HoursEditor.jsx` | Editor de horarios: zona horaria, rangos apertura/cierre y asignación de horario por día. |
+| `layout/AppHeader.jsx` | Header global: atrás/logo, título, slot de acciones y botón hamburguesa. |
+| `layout/AppDrawer.jsx` | Drawer lateral derecho con navegación esencial por rol, sesión y soporte. |
+| `layout/ClientLayout.jsx` | Shell de las vistas cliente (`AppHeader` + `Outlet`) con metadata de header por ruta. |
+| `layout/HeaderAction.jsx` | Portal al slot del header para que una página aporte sus acciones. |
 | `orders/ModifyOrderModal.jsx` | Modal para modificar un pedido pendiente: cantidades, notas y dirección, recalculando total. |
 | `orders/OrderCard.jsx` | Tarjeta reutilizable de pedido: número, estado, ítems, totales y extras configurables. |
 | `orders/OrderStatusBadge.jsx` | Badge de color/etiqueta según estado del pedido; exporta `statusLabel`. |
@@ -306,7 +309,6 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `storefront/BusinessCard.jsx` | Tarjeta de negocio para el directorio: banner, logo, estado abierto/cerrado y distancia. |
 | `storefront/BusinessMap.jsx` | Mapa Google con pines de negocios y ubicación del usuario; fallback si falta API key. |
 | `storefront/ProductRow.jsx` | Fila de producto en el escaparate: imagen, precio, `QuantityEditor` y botón agregar. |
-| `storefront/StoreHeader.jsx` | Encabezado sticky del storefront con retroceso o logo de app y slot derecho. |
 | `super/DriverZoneModal.jsx` | Modal para definir zona base de un repartidor con coordenadas o geolocalización. |
 | `super/TotpPromptModal.jsx` | Modal que solicita un código TOTP de 6 dígitos para confirmar acciones sensibles. |
 
@@ -316,6 +318,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `AuthContext.jsx` | Sesión: carga `/me`, guarda token/usuario, expone login/logout, roles y flags derivados. |
 | `CartContext.jsx` | Carrito persistido en localStorage: agregar/reemplazar, cantidades, notas y totales por negocio. |
+| `MobileMenuContext.jsx` | Estado abierto/cerrado del drawer lateral (`openMenu`/`closeMenu`/`isOpen`). |
 | `ToastContext.jsx` | Notificaciones toast con `push`, auto-cierre y render de mensajes info/error/success. |
 
 ### `frontend/src/hooks/`

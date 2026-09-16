@@ -2,13 +2,10 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Search, MapPin, Store, Crosshair, Sparkles, ChevronRight } from "lucide-react";
-import { useAuth } from "../contexts/AuthContext.jsx";
 import { useUserLocation } from "../hooks/useUserLocation.js";
 import { storefrontService } from "../services/storefrontService.js";
 import { formatPrice } from "../utils/units.js";
-import StoreHeader from "../components/storefront/StoreHeader.jsx";
 import BusinessCard from "../components/storefront/BusinessCard.jsx";
-import CartButton from "../components/cart/CartButton.jsx";
 
 const FeaturedCard = ({ item }) => (
   <Link
@@ -40,7 +37,6 @@ const FeaturedCard = ({ item }) => (
 );
 
 const HomePage = () => {
-  const { isLoggedIn, user } = useAuth();
   const { location, status, request } = useUserLocation();
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
@@ -65,38 +61,8 @@ const HomePage = () => {
     queryFn: () => storefrontService.featured(12),
   });
 
-  const firstName = user?.first_name;
-
   return (
     <div className="min-h-screen bg-ate-bg-page pb-10">
-      <StoreHeader
-        right={
-          <div className="flex items-center gap-2">
-            <CartButton />
-            {isLoggedIn ? (
-              <Link
-                to="/cuenta"
-                className="ue-touch-target rounded-ate-lg bg-ate-bg-card border border-ate-border text-ate-sm font-medium text-ate-text-primary px-3 grid place-items-center"
-              >
-                {firstName || "Cuenta"}
-              </Link>
-            ) : (
-              <div className="flex items-center gap-1">
-                <Link to="/auth/login" className="ue-touch-target rounded-ate-lg text-ate-sm font-semibold text-ate-text-primary px-3 grid place-items-center">
-                  Entrar
-                </Link>
-                <Link
-                  to="/auth/register"
-                  className="ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-semibold px-3 grid place-items-center"
-                >
-                  Registrarme
-                </Link>
-              </div>
-            )}
-          </div>
-        }
-      />
-
       <main className="px-4 animate-fade-slide-up">
         <section className="pt-3 pb-4">
           <h1 className="text-ate-2xl font-bold text-ate-text-primary leading-tight m-0">

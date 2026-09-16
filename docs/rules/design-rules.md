@@ -71,6 +71,16 @@ Definidas en `index.css`: `.animate-fade-slide-up`, `.animate-skeleton-pulse` (s
   - `RoleRoute` con `allow="superadmin" | "admin" | "driver"`: valida `isSuperAdmin`, `businessRoles.length > 0` o `isDriver` desde `useAuth()`.
 - Layouts anidados con `Outlet`: `/admin` (AdminLayout), `/super` (SuperLayout), `/repartidor` (DriverLayout).
 
+## Navegación
+
+- Las vistas cliente viven bajo `components/layout/ClientLayout.jsx` (`AppHeader` + `Outlet`). Las páginas NO renderizan su propio header ni botones de atrás: el atrás y el título se resuelven por ruta en `ClientLayout`.
+- El header tiene logo o botón atrás a la izquierda, las acciones de la página a la derecha (vía `HeaderAction`, que hace portal al slot) y el botón **hamburguesa** que abre `AppDrawer`.
+- `AppDrawer` se desliza **desde la derecha**; cierra con backdrop, `Esc` y al navegar, y bloquea el scroll. Contiene la navegación esencial por rol (Navegación, Cuenta, Paneles, Sesión, Soporte).
+- El **carrito** vive en el drawer con badge (`itemsCount`), no en el header.
+- Los paneles `AdminLayout`, `SuperLayout` y `DriverLayout` conservan su header/tabs y añaden la hamburguesa para abrir el mismo drawer.
+- Vistas de auth (`/auth/*`, `/verify-email/:token`) quedan fuera de `ClientLayout`: sin header ni drawer.
+- Soporte por WhatsApp vía `VITE_SUPPORT_WHATSAPP` (`supportLink()` en `config.js`); si está vacío, la sección no se muestra.
+
 ## Estado y datos
 
 - **Auth**: `AuthContext` (token + usuario + roles).

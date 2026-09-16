@@ -97,6 +97,7 @@ services:
         VITE_BRAND_HOSTS: ${VITE_BRAND_HOSTS:-aytencargo.com,www.aytencargo.com}
         VITE_DELIVERY_URL: ${VITE_DELIVERY_URL:-https://delivery.aytencargo.com}
         VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}
+        VITE_SUPPORT_WHATSAPP: ${VITE_SUPPORT_WHATSAPP:-}
     restart: unless-stopped
     depends_on:
       backend:

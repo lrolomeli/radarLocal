@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Store, Clock, MapPin, ChevronLeft, AlertTriangle, ShoppingCart } from "lucide-react";
+import { Store, Clock, MapPin, AlertTriangle, ShoppingCart } from "lucide-react";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { useCart } from "../contexts/CartContext.jsx";
@@ -130,14 +130,6 @@ const BusinessPage = () => {
             </span>
           )}
         </div>
-        <button
-          type="button"
-          onClick={() => navigate(-1)}
-          aria-label="Regresar"
-          className="absolute top-3 left-3 grid place-items-center w-9 h-9 rounded-full bg-ate-bg-card/90 border border-ate-border text-ate-text-primary"
-        >
-          <ChevronLeft size={20} />
-        </button>
       </div>
 
       <div className="px-4 -mt-8 animate-fade-slide-up">
