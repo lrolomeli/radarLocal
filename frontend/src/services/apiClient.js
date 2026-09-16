@@ -41,7 +41,7 @@ const request = async (method, path, body) => {
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
-  } catch (e) {
+  } catch {
     throw new ApiError("Error de red. Intenta de nuevo.", 0);
   }
 

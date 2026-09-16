@@ -14,7 +14,6 @@ const RegisterPage = () => {
   const [step, setStep] = useState(0);
 
   const [phone, setPhone] = useState("");
-  const [phoneExists, setPhoneExists] = useState(false);
   const [code, setCode] = useState("");
   const [phoneToken, setPhoneToken] = useState("");
   const [firstName, setFirstName] = useState("");
@@ -44,7 +43,6 @@ const RegisterPage = () => {
     setLoading(true);
     try {
       const { exists } = await apiClient.post("/auth/check-phone", { phone });
-      setPhoneExists(exists);
       if (exists) {
         setError("Este número ya está registrado. Inicia sesión.");
         setLoading(false);

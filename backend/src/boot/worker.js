@@ -177,11 +177,6 @@ export function createExpressApp(pool) {
       const json = await r.json();
       if (!json.results || !json.results.length) return res.status(404).json({ error: "NO_RESULT" });
       const first = json.results[0];
-      const addr = (first.address_components || []).reduce((acc, c) => {
-        const type = c.types[0];
-        if (!acc[type]) acc[type] = c.long_name;
-        return acc;
-      }, {});
       res.json({
         data: {
           lat: first.geometry?.location?.lat,

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { apiClient } from "../services/apiClient.js";
-import { AuthShell, primaryBtn, inputClass } from "../components/ui.jsx";
+import { AuthShell, primaryBtn } from "../components/ui.jsx";
 
 const VerifyEmailPage = () => {
   const { token } = useParams();
@@ -46,7 +46,7 @@ const VerifyEmailPage = () => {
       )}
       {state !== "error" && (
         <p className="text-ate-xs text-ate-text-hint mt-6">
-          Si deseas un nuevo enlace, inicia sesión y usa "Reenviar verificación".
+          Si deseas un nuevo enlace, inicia sesión y usa &laquo;Reenviar verificación&raquo;.
         </p>
       )}
     </AuthShell>

@@ -1,0 +1,24 @@
+{
+  "env": {
+    "node": true,
+    "es2022": true,
+    "jest": true
+  },
+  "parserOptions": {
+    "ecmaVersion": 2022,
+    "sourceType": "module"
+  },
+  "rules": {
+    "no-unused-vars": ["warn", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
+    "no-console": "off",
+    "prefer-const": "warn",
+    "no-var": "warn",
+    "eqeqeq": ["warn", "smart"],
+    "complexity": ["warn", 50],
+    "max-lines": ["warn", 500],
+    "max-lines-per-function": ["warn", 350],
+    "max-depth": ["warn", 7],
+    "max-nested-callbacks": ["warn", 6],
+    "no-empty": ["error", { "allowEmptyCatch": false }]
+  }
+}

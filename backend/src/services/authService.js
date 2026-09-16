@@ -2,7 +2,6 @@ import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { JWT_SECRET } from "../../middleware/auth.js";
-import { sendPhoneVerification } from "../../helpers/notifications.js";
 import userRepo from "../repositories/userRepository.js";
 import phoneVerificationRepo from "../repositories/phoneVerificationRepository.js";
 import { normalizePhone } from "../utils/phone.js";
