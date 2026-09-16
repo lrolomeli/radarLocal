@@ -1,0 +1,104 @@
+# Guía de Inicio Rápido
+
+Guía paso a paso para levantar `ecomdelivery` por primera vez en desarrollo local.
+
+## Requisitos
+
+| Herramienta | Versión |
+|---|---|
+| Node.js | 20+ |
+| PostgreSQL | 16+ (en CI se usa `postgres:16-alpine`) |
+
+## 1. Crear la base de datos
+
+```bash
+psql -U postgres -c "CREATE DATABASE ecomdelivery;"
+```
+
+El esquema, las migraciones y el catálogo global se crean/siembran automáticamente al arrancar el backend por primera vez (proceso primario del cluster).
+
+## 2. Configurar variables de entorno
+
+```bash
+cp .env.example .env
+```
+
+Edita al menos `DB_PASSWORD` y `JWT_SECRET` (el backend aborta si faltan o contienen `CHANGE_ME`). Lista completa y comentada en `.env.example`; resumen por grupos:
+
+| Grupo | Variables |
+|---|---|
+| Database | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` |
+| Auth | `JWT_SECRET` |
+| Server | `NODE_ENV`, `PORT`, `CLUSTER_WORKERS`, `DB_POOL_PER_WORKER` |
+| SMS / teléfono | `PHONE_VERIFICATION_ENABLED`, `TWILIO_*` |
+| WhatsApp | `TWILIO_*`, `WHATSAPP_DISABLED` |
+| Repartidores | `DRIVER_WHATSAPP_LINK`, `DRIVER_WHATSAPP_PHONE` |
+| Email | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` |
+| Mapas / IA | `GOOGLE_MAPS_API_KEY`, `VITE_GOOGLE_MAPS_API_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL` |
+| Frontend / marca | `VITE_API_BASE_URL`, `VITE_APP_NAME`, `VITE_BRAND_NAME`, `VITE_BRAND_HOSTS`, `VITE_DELIVERY_URL` |
+| Assets | `UPLOADS_DIR`, `ASSETS_DIR` |
+| Misc | `LOAD_TEST_KEY`, `APP_URL`, `ADMIN_EMAIL`, `ADMIN_DEFAULT_PASSWORD` |
+
+## 3. Instalar dependencias
+
+```bash
+cd backend && npm install
+cd ../frontend && npm install
+```
+
+## 4. Arrancar en desarrollo
+
+Backend en `:5000` y frontend (Vite) en `:5173`:
+
+```bash
+cd backend && npm run dev      # NODE_ENV=development node --watch index.js
+cd frontend && npm run dev     # vite
+```
+
+## 5. Crear el super admin
+
+Promueve a un usuario ya registrado (por teléfono, email o uid):
+
+```bash
+cd backend
+npm run make:superadmin -- 3312345678
+```
+
+Entra a `/super` y configura el **TOTP** en `/super/seguridad` (sin TOTP no se pueden cambiar roles).
+
+## 6. Acceso
+
+| URL | Descripción |
+|---|---|
+| http://localhost:5173 | App de delivery |
+| http://localhost:5000 | API (backend) |
+| http://localhost:5000/health | Health check del worker |
+
+En `localhost` siempre se renderiza la app de delivery (no la landing de marca).
+
+## 7. Tests y linter
+
+```bash
+cd backend && npm test        # Jest + Supertest
+cd backend && npm run lint    # ESLint (0 warnings requerido)
+cd frontend && npm run lint
+cd frontend && npm run build
+```
+
+Los tests de integración crean una base aparte (`<DB_NAME>_test`) y la reinician en cada prueba.
+
+## Troubleshooting
+
+- **`JWT_SECRET is not set or still has a placeholder value`**: define `JWT_SECRET`/`DB_PASSWORD` en `.env`.
+- **`undefined` de `process.env` en el contenedor**: la variable no está mapeada en `docker-compose.yml` (servicio `backend` → `environment:`).
+- **Landing en vez de app**: el hostname coincide con `VITE_BRAND_HOSTS`. En local usa `localhost` o pasa `?app=1`.
+
+## Siguientes pasos
+
+| Quiero... | Leer... |
+|---|---|
+| Entender la arquitectura y reglas de backend | `docs/rules/backend-rules.md` |
+| Reglas de UI | `docs/rules/design-rules.md` |
+| Todos los comandos disponibles | `docs/commands.md` |
+| Inventario de archivos del proyecto | `docs/file-inventory.md` |
+| Guía para agentes / vibing | `AGENTS.md` |

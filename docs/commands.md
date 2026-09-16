@@ -1,0 +1,99 @@
+# Comandos Útiles
+
+Referencia unificada de los comandos del proyecto: desarrollo, tests, Docker, super admin y CI.
+
+---
+
+## Instalación
+
+```bash
+cp .env.example .env          # edita tus valores
+cd backend && npm install
+cd ../frontend && npm install
+```
+
+## Desarrollo
+
+Backend en `:5000` y frontend (Vite) en `:5173`:
+
+```bash
+cd backend && npm run dev      # NODE_ENV=development node --watch index.js
+cd frontend && npm run dev     # vite
+```
+
+El backend aplica migraciones y siembra el catálogo global al arrancar (proceso primario del cluster).
+
+### Super admin (primer arranque)
+
+El primer super admin se crea promoviendo a un usuario ya registrado:
+
+```bash
+cd backend
+npm run make:superadmin -- 3312345678               # teléfono, email o uid
+npm run make:superadmin -- user@mail.com --revoke   # quitar el flag
+```
+
+Después entra a `/super` y configura su **TOTP** en `/super/seguridad` (sin TOTP no se pueden cambiar roles).
+
+## Tests y linter
+
+```bash
+cd backend && npm test        # Jest + Supertest (unit + integración con Postgres)
+cd backend && npm run lint    # ESLint (0 warnings requerido)
+cd frontend && npm run lint
+cd frontend && npm run build  # Vite
+```
+
+Los tests de integración crean una base aparte (`<DB_NAME>_test`) y la reinician en cada prueba; no tocan la base de desarrollo.
+
+## Docker (producción)
+
+```bash
+cp .env.example .env          # define DB_PASSWORD, JWT_SECRET, dominios y credenciales
+docker compose up -d --build
+docker compose logs -f backend
+docker compose logs -f frontend
+docker compose up -d --build backend    # rebuild solo backend
+docker compose up -d --build frontend   # rebuild solo frontend
+docker compose down
+```
+
+Servicios: `db` (PostgreSQL 16), `backend` (API Express cluster) y `frontend` (build de Vite + nginx, único puerto publicado vía `HTTP_PORT`, default 80). El volumen `uploads` se comparte entre backend (escritura) y frontend (lectura).
+
+Después del primer arranque, crea el super admin dentro del contenedor:
+
+```bash
+docker compose exec backend node scripts/make-super-admin.js 3312345678
+```
+
+> **Nginx:** sirve dos dominios desde el mismo build (`deploy/nginx/ecomdelivery.conf`): `aytencargo.com` + `www.aytencargo.com` (landing) y `delivery.aytencargo.com` (app). El SPA decide qué sitio renderizar según el hostname.
+
+## Base de datos
+
+```bash
+# Consola psql dentro del contenedor
+docker compose exec db psql -U postgres -d ecomdelivery
+
+# Ver migraciones aplicadas
+docker compose exec db psql -U postgres -d ecomdelivery -c "SELECT name, executed_at FROM schema_migrations ORDER BY executed_at"
+```
+
+Las migraciones corren automáticamente al arrancar el backend. Para agregar una: crear el `.sql` y registrarlo en el array `MIGRATIONS` de `backend/db/setup.js`.
+
+## Variables de entorno
+
+- `backend/.env` **no** entra al contenedor automáticamente: cada variable nueva que lea el backend debe mapearse EXPLÍCITAMENTE en `docker-compose.yml` (servicio `backend` → `environment:`).
+- Sin SMTP ni Twilio configurados los envíos se **omiten** y se registran en la tabla `notifications` con `status='skipped'`.
+- `WHATSAPP_DISABLED=true` desactiva WhatsApp aunque Twilio esté configurado.
+- Sin `GEMINI_API_KEY` los endpoints `/admin/businesses/:id/ai/*` responden 503.
+- Lista completa y comentada: `.env.example`.
+
+## CI (GitHub Actions)
+
+`.github/workflows/ci.yml` corre en cada push/PR:
+
+| Job | Qué hace |
+|---|---|
+| `backend` | Postgres 16 de servicio → `npm ci`, `npm run lint`, `npm test`. |
+| `frontend` | `npm ci`, `npm run lint`, `npm run build`. |
+| `docker` | Valida `docker compose config` y construye ambas imágenes. |

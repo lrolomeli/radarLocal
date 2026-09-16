@@ -1,0 +1,374 @@
+# Inventario de Archivos
+
+Inventario funcional de todos los archivos del proyecto, agrupados por directorio. Cada entrada indica la responsabilidad del archivo dentro del sistema.
+
+> **Mantenimiento:** cuando agregues, renombres o elimines archivos, actualiza este documento en el mismo PR (igual que los contratos de API).
+
+---
+
+## Raíz
+
+| Archivo | Función |
+|---|---|
+| `README.md` | Visión general, quick start, super admin, tests, Docker/nginx y stack. |
+| `docker-compose.yml` | Servicios `db` (PostgreSQL 16), `backend` (API cluster) y `frontend` (build Vite + nginx), volumen `uploads` compartido. |
+| `.env.example` | Plantilla de variables de entorno (DB, auth, Twilio, SMTP, Maps, Gemini, marca, assets). |
+| `.gitignore` | Excluye `node_modules`, `.env`, `dist`, `coverage`, `backups`, `tmp` y artefactos de agentes. |
+| `.dockerignore` | Excluye del contexto de build de Docker los archivos innecesarios. |
+| `.editorconfig` | Reglas de estilo de editor compartidas. |
+| `.opencodeignore` | Oculta a opencode dependencias, builds, datos dinámicos y secretos. |
+| `AGENTS.md` | Guía de trabajo para agentes: reglas universales + índice de documentación. |
+
+### `deploy/nginx/`
+
+| Archivo | Función |
+|---|---|
+| `ecomdelivery.conf` | Server blocks para `aytencargo.com` (landing), `delivery.aytencargo.com` (app) y fallback por IP; incluye el snippet común. |
+| `locations.conf` | Locations compartidas: `/api/` con SSE sin buffering, `/images/` desde el volumen `uploads` con fallback al build, `/healthz` y fallback SPA. |
+
+### `.github/workflows/`
+
+| Archivo | Función |
+|---|---|
+| `ci.yml` | CI: backend (Postgres 16 + `npm ci` + lint + Jest), frontend (lint + build) y validación/build de Docker. |
+
+---
+
+## Backend (`backend/`)
+
+### Raíz
+
+| Archivo | Función |
+|---|---|
+| `index.js` | Punto de entrada: carga `.env`, registra handlers de errores y arranca el cluster (primary o worker). |
+| `Dockerfile` | Imagen `node:20-alpine`; instala dependencias de producción, copia el código y arranca `node index.js` en el puerto 5000. |
+| `.dockerignore` | Excluye `node_modules`, `tests`, `coverage`, `.env` y logs del contexto de build. |
+| `.eslintrc.json` | Configura ESLint (ES2022, ESM, Jest) con reglas de estilo y límites de complejidad, líneas y anidamiento. |
+| `jest.config.js` | Configura Jest: entorno node, tests en `tests/**/*.test.js`, setup de env, timeout 30s y 1 worker. |
+| `package.json` | Metadatos, scripts (`start`, `dev`, `test`, `lint`, `make:superadmin`) y dependencias del backend. |
+
+### `backend/data/catalogs/`
+
+| Archivo | Función |
+|---|---|
+| `abarrotes.json` | Catálogo semilla de abarrotes (~147 productos) con giro, categoría, precio, unidad e imagen. |
+| `frutas-verduras.json` | Catálogo semilla de frutas y verduras (~172 productos) con giro, categoría, precio, unidad e imagen. |
+
+### `backend/middleware/`
+
+| Archivo | Función |
+|---|---|
+| `auth.js` | Middlewares JWT: `authenticate`, `requireSuperAdmin`, `requireBusinessAdmin`, `requireBusinessAccess`, `requireDriver` y `requireNotSuspended`. |
+| `errorHandler.js` | Traduce errores de PostgreSQL, JWT, Multer y AppError a respuestas JSON con el status adecuado. |
+| `rateLimiter.js` | Limitadores en memoria para API, auth y SMS, con bypass por header `x-load-test-key`. |
+
+### `backend/helpers/`
+
+| Archivo | Función |
+|---|---|
+| `distance.js` | Calcula la distancia en km entre dos coordenadas con la fórmula de Haversine. |
+| `images.js` | Guarda imágenes subidas en `frontend/public/images/<slug>/<subdir>` y devuelve su URL pública. |
+| `notifications.js` | Envía OTP por Twilio Verify y correos de verificación por SMTP; expone transportador y helpers. |
+| `validate.js` | Middleware de validación declarativa de body/params/query y helper de paginación. |
+| `whatsapp.js` | Genera el enlace `wa.me` de contacto para entrenamiento de repartidores con mensaje prellenado. |
+
+### `backend/routes/` — raíz
+
+| Archivo | Función |
+|---|---|
+| `auth.js` | `/api/auth/*` y `/api/me`: registro, login, verificación de email, reenvío y perfil con roles. |
+| `businesses.js` | `/api/config`, `/api/businesses`, `/api/businesses/featured`, `/api/map/businesses` y detalle por slug. |
+| `driver.js` | `/api/driver/*`: perfil, disponibilidad, pedidos disponibles/activos/historial y accept/release/delivered. |
+| `orders.js` | `/api/orders/*`: cotización, creación, listado, detalle, edición, cancelación y SSE `/events`. |
+| `phone.js` | `/api/phone/send-code` y `/api/phone/verify-code`: OTP por Twilio o fallback local, devuelve token. |
+| `profile.js` | `/api/profile/addresses/*` (CRUD y dirección activa) y `/api/profile/become-driver`. |
+
+### `backend/routes/admin/`
+
+| Archivo | Función |
+|---|---|
+| `index.js` | Router `/api/admin`: aplica `authenticate`, monta submódulos y `requireBusinessAccess` en `/businesses/:id`. |
+| `ai.js` | IA del negocio: estado, parseo de catálogo desde texto y extracción de texto desde imagen (multer). |
+| `brand.js` | Marca del negocio: actualiza nombre/descripción/logo/banner y sube logo o banner. |
+| `businesses.js` | `GET /businesses`: lista todos si es super admin, o solo los que administra el usuario. |
+| `catalog.js` | Consulta el catálogo global y sus categorías, marcando las plantillas ya importadas por el negocio. |
+| `categories.js` | CRUD de categorías del negocio: listar, crear, renombrar y eliminar. |
+| `orders.js` | Lista pedidos del negocio y marca un pedido como no surtido (`unfulfilled`) con motivo. |
+| `products.js` | CRUD de productos, export/import CSV, operaciones bulk e importación desde catálogo. |
+| `units.js` | `GET /businesses/:id/units`: lista las unidades de venta activas. |
+
+### `backend/routes/super/`
+
+| Archivo | Función |
+|---|---|
+| `index.js` | Router `/api/_super`; monta businesses, units, catalog, orders y users, protegidos en cada submódulo. |
+| `businesses.js` | CRUD de negocios (slug, horario, radio), miembros y subida de logo/banner; requiere super admin. |
+| `catalog.js` | CRUD del catálogo global de plantillas y listado de sus categorías. |
+| `orders.js` | Lista y consulta pedidos globales y ejecuta `accept`, `delivered` y `unfulfilled`. |
+| `units.js` | CRUD de unidades de venta, con reset de presets y validación de key/step. |
+| `users.js` | TOTP (setup/verify/disable), listado y consulta de usuarios, `promote`, asignar/quitar negocio y `make-driver`. |
+
+### `backend/src/boot/`
+
+| Archivo | Función |
+|---|---|
+| `worker.js` | Arranque cluster: el primary corre migraciones/seed y forka workers; el worker crea la app Express, `req.db`/`tx` y shutdown. |
+
+### `backend/src/repositories/`
+
+| Archivo | Función |
+|---|---|
+| `addressRepository.js` | CRUD de direcciones del usuario; marca la activa y reasigna la más reciente al eliminar. |
+| `businessRepository.js` | CRUD de negocios, búsqueda por slug, conteos y gestión de `business_members`. |
+| `catalogRepository.js` | CRUD del catálogo global de plantillas y listado de sus categorías únicas. |
+| `categoryRepository.js` | CRUD de categorías por negocio, `ensure` por nombre y desasignación de productos al borrar. |
+| `driverRepository.js` | Alta/actualización de repartidores, disponibilidad, zona base, listado notificable e historial. |
+| `orderRepository.js` | CRUD de pedidos y `order_products`, folio `AYT-*`, actualización de estado y totales. |
+| `phoneVerificationRepository.js` | Persistencia de códigos/tokens de verificación telefónica y conteo reciente por número. |
+| `productRepository.js` | CRUD de productos por negocio, bulk delete/disponibilidad y set de `catalog_id` importados. |
+| `settingsRepository.js` | Lee settings globales (tarifas base/paso, radio de notificación) y hace upsert de valores. |
+| `unitRepository.js` | CRUD de `unit_definitions`, presets y generación de key a partir del nombre. |
+| `userRepository.js` | Búsquedas por uid/email/teléfono, alta, verificación, password, listado admin y TOTP/super admin. |
+
+### `backend/src/services/`
+
+| Archivo | Función |
+|---|---|
+| `aiService.js` | Integración con Gemini: parsea catálogos de texto a JSON y extrae texto de imágenes. |
+| `authService.js` | Registro/login con bcrypt+JWT, roles del usuario, verificación de email y perfil (`getMe`). |
+| `driverService.js` | Perfil/disponibilidad del repartidor, listados por zona, accept/release/deliver y aviso por proximidad. |
+| `eventsService.js` | Pub/sub SSE en memoria con canales, heartbeat, publish, conteo y shutdown. |
+| `hoursService.js` | Normaliza y evalúa horarios de negocio por timezone; valida apertura con `validateBusinessHours`. |
+| `notificationService.js` | Envía y registra notificaciones de pedidos por email (SMTP) y WhatsApp (Twilio). |
+| `orderEvents.js` | Serializa pedidos y publica eventos SSE a super, negocio, cliente y repartidores. |
+| `orderService.js` | Cotiza (tarifa/distancia/horario) y crea, modifica, cancela, acepta, entrega o declara pedidos. |
+| `productService.js` | Valida y mapea productos; importa desde catálogo/CSV y exporta CSV y lotes. |
+| `storefrontService.js` | Directorio público de negocios, pines de mapa, destacados y storefront por slug con distancia/horario. |
+| `superUserService.js` | Gestión de usuarios por super admin: TOTP, roles, asignación a negocios y alta de repartidor. |
+| `totpService.js` | Genera secretos/URI otpauth/QR y verifica códigos TOTP de 6 dígitos. |
+
+### `backend/src/utils/` y `backend/src/errors/`
+
+| Archivo | Función |
+|---|---|
+| `utils/asyncHandler.js` | Wrapper que captura promesas rechazadas de handlers y las pasa a `next`/errorHandler. |
+| `utils/phone.js` | Utilidades para normalizar teléfonos y extraer solo sus dígitos. |
+| `errors/AppError.js` | Clases de error HTTP: `AppError` y subclases Unauthorized, Forbidden, NotFound, Conflict, Validation, TooManyRequests. |
+
+### `backend/db/`
+
+| Archivo | Función |
+|---|---|
+| `init.sql` | Esquema completo: users, businesses, products, orders, addresses, drivers, units, settings y verificaciones. |
+| `setup.js` | Runner de migraciones idempotente que aplica `init.sql` y `db/migrations` según `schema_migrations`. |
+| `catalog-seed.js` | Siembra `catalog_products` desde `data/catalogs/*.json` una sola vez (marcador `catalog-seed-v1`). |
+| `migrations/notifications.sql` | Crea la tabla `notifications` (bitácora de envíos email/WhatsApp por pedido) con sus índices. |
+| `migrations/order-number-seq.sql` | Crea la secuencia `order_number_seq` para folios legibles `AYT-000123`. |
+
+### `backend/scripts/`
+
+| Archivo | Función |
+|---|---|
+| `make-super-admin.js` | CLI que otorga o revoca `is_super_admin` a un usuario por uid, email o teléfono. |
+
+### `backend/tests/`
+
+| Archivo | Función |
+|---|---|
+| `helpers/api.js` | Arranca la app con DB de prueba, cliente supertest y factories de usuarios, negocios, productos y drivers. |
+| `helpers/db.js` | Crea la base de prueba, pool, TRUNCATE/reset de datos y helper de consultas. |
+| `helpers/env.js` | Define variables de entorno de prueba: JWT, DB, OTP deshabilitado, WhatsApp off y uploads temporales. |
+| `unit/distance.test.js` | Pruebas de Haversine: mismo punto, distancia GDL-Zapopan, distancias cortas y simetría. |
+| `unit/fee.test.js` | Pruebas de `computeDeliveryFee`: 0 artículos, bloques de 7, base y paso configurables. |
+| `unit/hours.test.js` | Pruebas de normalización y evaluación de horarios con timezone y `validateBusinessHours`. |
+| `unit/totp.test.js` | Pruebas de TOTP: secreto base32, URI otpauth, verificación de códigos y QR data URL. |
+| `unit/whatsapp.test.js` | Pruebas de `driverTrainingLink` con link, query existente, teléfono alterno y sin datos. |
+| `integration/auth.test.js` | Flujo teléfono→registro→login (email/teléfono), duplicados, token inválido y `GET /me` con roles. |
+| `integration/driver-accept.test.js` | Aceptación atómica, validaciones de repartidor/zona, listados, release/delivered e historial. |
+| `integration/orders.test.js` | Cotización, creación con totales del servidor, rango, productos, edición/cancelación y notificaciones. |
+
+---
+
+## Frontend (`frontend/`)
+
+### Raíz
+
+| Archivo | Función |
+|---|---|
+| `Dockerfile` | Build multi-stage de la SPA con Node y servicio final en nginx; define ARGs/env de Vite y healthcheck. |
+| `eslint.config.js` | Configuración flat de ESLint con reglas de React, hooks, jsx-a11y y límite de complejidad. |
+| `index.html` | Punto de entrada HTML de la SPA; título de marca, viewport y contenedor `#root`. |
+| `package.json` | Metadatos y scripts (`dev`, `build`, `preview`, `lint`) con dependencias React 19, router, query y Maps. |
+| `vite.config.js` | Configuración de Vite con plugins React/Tailwind, chunk vendor y proxy `/api` a `localhost:5000`. |
+
+### `frontend/src/`
+
+| Archivo | Función |
+|---|---|
+| `App.jsx` | Define todas las rutas de la app; separa la vista de marca (`BrandHomePage`) del flujo delivery. |
+| `config.js` | Expone variables de entorno (API, nombres, Maps) y helpers `isBrandHost`/`deliveryLink`. |
+| `index.css` | Importa Tailwind y define tokens de tema `ate-*`, estilos base y animaciones globales. |
+| `main.jsx` | Monta React con providers de QueryClient, Router, Toast, Auth y Cart, y renderiza `App`. |
+
+### `frontend/src/pages/`
+
+| Archivo | Función |
+|---|---|
+| `AccountPage.jsx` | Panel "Mi cuenta": datos del usuario, reenvío de verificación, accesos a direcciones/pedidos/roles, logout. |
+| `AddressesPage.jsx` | Lista y gestiona direcciones del cliente (activar, editar, eliminar) con `AddressWizard` y confirmación. |
+| `BusinessPage.jsx` | Escaparate público de un negocio por slug: catálogo por categorías, agregar al carrito y barra de carrito. |
+| `CartPage.jsx` | Carrito: lista ítems con cantidad/nota, calcula envío y total, y dirige a checkout o login. |
+| `CheckoutPage.jsx` | Checkout: selección de dirección, cotización de envío, forma de pago y creación del pedido con confirmación. |
+| `HomePage.jsx` | Inicio del delivery: buscador, ubicación, productos destacados y directorio de negocios. |
+| `LoginPage.jsx` | Formulario de inicio de sesión por teléfono/correo y contraseña, con aviso de email verificado. |
+| `MapPage.jsx` | Mapa de negocios con filtro "en mi rango", selección de pin y acceso al negocio. |
+| `MyOrdersPage.jsx` | Lista los pedidos del cliente con estado, modificación y cancelación, escuchando eventos SSE. |
+| `RegisterPage.jsx` | Registro por pasos: teléfono, código SMS, datos personales y correo/contraseña. |
+| `VerifyEmailPage.jsx` | Verifica el email mediante el token de la URL y muestra éxito/error con acceso a login. |
+
+### `frontend/src/pages/brand/`
+
+| Archivo | Función |
+|---|---|
+| `BrandHomePage.jsx` | Landing de marca: hero, beneficios, directorio buscable y modal de comercio local; enlaza al delivery. |
+
+### `frontend/src/pages/admin/`
+
+| Archivo | Función |
+|---|---|
+| `AdminLayout.jsx` | Layout del panel de negocio: selector de negocio, pestañas y guardia de roles con `Outlet`. |
+| `BrandPage.jsx` | Edición de marca del negocio: subir logo/banner y guardar nombre y descripción. |
+| `ImportPage.jsx` | Herramientas de importación: CSV (importar/exportar), catálogo global e importación con IA. |
+| `OrdersPage.jsx` | Lista de pedidos del negocio con filtros, solo lectura, y marcado de "no surtido". |
+| `ProductsPage.jsx` | CRUD de productos: búsqueda, filtro por categoría, selección múltiple, agotar/disponer y borrado. |
+
+### `frontend/src/pages/driver/`
+
+| Archivo | Función |
+|---|---|
+| `ActivePage.jsx` | Entrega activa del repartidor: dirección, ruta en Maps, ítems y acciones renunciar/entregado. |
+| `AvailablePage.jsx` | Pedidos disponibles en la zona del repartidor, con distancia y acción de aceptar. |
+| `DriverHeader.jsx` | Encabezado del repartidor con switch de disponibilidad que llama a `driverService`. |
+| `DriverLayout.jsx` | Layout del panel repartidor: navegación por pestañas y redirección inicial; exporta `DriverIndex`. |
+| `HistoryPage.jsx` | Historial de entregas del repartidor (número de pedido y fecha). |
+| `ZonePage.jsx` | Configura la zona base del repartidor con geolocalización y mapa, y su disponibilidad. |
+
+### `frontend/src/pages/super/`
+
+| Archivo | Función |
+|---|---|
+| `BusinessesPage.jsx` | Lista global de negocios con alta, edición, acceso al catálogo/página y eliminación. |
+| `BusinessForm.jsx` | Formulario de negocio: datos, slug, ubicación con geocodificación/mapa, horarios e imágenes. |
+| `CatalogPage.jsx` | CRUD del catálogo global de plantillas de productos con búsqueda, categoría y toggle activo. |
+| `OrdersPage.jsx` | Lista global de pedidos con filtros y acciones aceptar, entregar y no surtido. |
+| `SuperLayout.jsx` | Layout del super admin con navegación por pestañas y `Outlet`. |
+| `TotpPage.jsx` | Configura/deshabilita TOTP mostrando QR, clave manual y verificación de código. |
+| `UnitsPage.jsx` | Gestión de unidades globales de venta: crear, editar step/visibilidad, eliminar y restablecer. |
+| `UsersPage.jsx` | Búsqueda de usuarios y cambios de rol (asignar negocio, repartidor, zona) confirmados con TOTP. |
+
+### `frontend/src/components/`
+
+| Archivo | Función |
+|---|---|
+| `PrivateRoute.jsx` | Guardia de ruta que exige sesión y redirige a login preservando el origen. |
+| `RoleRoute.jsx` | Guardia de ruta por rol (`superadmin`, `admin`, `driver`) que redirige si no está permitido. |
+| `ui.jsx` | Primitivas de UI compartidas: `AuthShell`, `Field`, `inputClass` y botones primario/secundario. |
+| `address/AddressWizard.jsx` | Modal de dos pasos para crear/editar dirección: búsqueda, campos CP/colonia y ubicación en mapa. |
+| `brand/LocalCommerceModal.jsx` | Modal de bienvenida de marca "Apoya el Comercio Local" con mapa e invitación a explorar. |
+| `brand/MexicoMap.jsx` | Ilustración SVG de México resaltando Jalisco para la landing de marca. |
+| `cart/CartButton.jsx` | Botón de carrito con badge de cantidad; se oculta si está vacío. |
+| `cart/CartItemRow.jsx` | Fila de ítem del carrito: imagen, precio, `QuantityEditor`, nota y eliminar. |
+| `cart/OrderConfirmationModal.jsx` | Modal post-pedido con número, resumen y accesos a "mis pedidos" o seguir comprando. |
+| `hours/HoursEditor.jsx` | Editor de horarios: zona horaria, rangos apertura/cierre y asignación de horario por día. |
+| `orders/ModifyOrderModal.jsx` | Modal para modificar un pedido pendiente: cantidades, notas y dirección, recalculando total. |
+| `orders/OrderCard.jsx` | Tarjeta reutilizable de pedido: número, estado, ítems, totales y extras configurables. |
+| `orders/OrderStatusBadge.jsx` | Badge de color/etiqueta según estado del pedido; exporta `statusLabel`. |
+| `orders/UnfulfilledModal.jsx` | Modal para marcar un pedido como no surtido capturando un motivo opcional. |
+| `products/AiImportModal.jsx` | Importación con IA: escanear foto/pegar lista, revisar productos detectados y guardarlos. |
+| `products/CatalogImportModal.jsx` | Selección de plantillas del catálogo global con precio propio e importación al negocio. |
+| `products/CategoryManagerModal.jsx` | CRUD de categorías del negocio (crear, renombrar, eliminar). |
+| `products/ProductForm.jsx` | Formulario modal de producto: imagen, nombre, precio, unidad, categoría, descripción y flags. |
+| `products/QuickEditModal.jsx` | Edición rápida de precio y disponibilidad de un producto. |
+| `storefront/BusinessCard.jsx` | Tarjeta de negocio para el directorio: banner, logo, estado abierto/cerrado y distancia. |
+| `storefront/BusinessMap.jsx` | Mapa Google con pines de negocios y ubicación del usuario; fallback si falta API key. |
+| `storefront/ProductRow.jsx` | Fila de producto en el escaparate: imagen, precio, `QuantityEditor` y botón agregar. |
+| `storefront/StoreHeader.jsx` | Encabezado sticky del storefront con retroceso o logo de app y slot derecho. |
+| `super/DriverZoneModal.jsx` | Modal para definir zona base de un repartidor con coordenadas o geolocalización. |
+| `super/TotpPromptModal.jsx` | Modal que solicita un código TOTP de 6 dígitos para confirmar acciones sensibles. |
+
+### `frontend/src/contexts/`
+
+| Archivo | Función |
+|---|---|
+| `AuthContext.jsx` | Sesión: carga `/me`, guarda token/usuario, expone login/logout, roles y flags derivados. |
+| `CartContext.jsx` | Carrito persistido en localStorage: agregar/reemplazar, cantidades, notas y totales por negocio. |
+| `ToastContext.jsx` | Notificaciones toast con `push`, auto-cierre y render de mensajes info/error/success. |
+
+### `frontend/src/hooks/`
+
+| Archivo | Función |
+|---|---|
+| `useAddressGate.js` | Consulta direcciones y expone `requireAddress`/gate para exigir dirección activa antes de una acción. |
+| `useOrderEvents.js` | Conexión SSE a `/events` que invalida queries de pedidos y dispara callbacks por evento. |
+| `useUserLocation.js` | Geolocalización del usuario persistida en localStorage con estado y helpers request/clear. |
+
+### `frontend/src/services/`
+
+| Archivo | Función |
+|---|---|
+| `addressService.js` | API de direcciones de perfil (`/profile/addresses`) más lookup CP y geocodificación. |
+| `adminCatalogService.js` | API admin de catálogo global, categorías y asistente IA (status, parse, extract-text). |
+| `adminService.js` | API admin del negocio: listado, unidades, marca y subida de logo/banner. |
+| `apiClient.js` | Cliente fetch con token Bearer, JSON, `ApiError` y `tokenStore` para localStorage. |
+| `businessService.js` | API super de negocios (`/_super/businesses`), uploads de imagen y endpoints públicos. |
+| `catalogService.js` | API super del catálogo global de plantillas (`/_super/catalog`) con categorías. |
+| `categoryService.js` | API admin de categorías de productos de un negocio. |
+| `driverService.js` | API de repartidor: perfil, pedidos disponibles/activo/historial, disponibilidad y acciones. |
+| `orderService.js` | API de pedidos (cotización, crear, míos, modificar, cancelar) y flujos super/admin; calcula envío. |
+| `productService.js` | API admin de productos: CRUD, bulk, importación CSV/catálogo y soporte de imagen. |
+| `storefrontService.js` | API pública del storefront: config, directorio, destacados, pines de mapa y negocio por slug. |
+| `superUserService.js` | API super de usuarios/roles y TOTP (status, setup, verify, disable). |
+| `unitService.js` | API super de unidades de venta: listar, crear, editar, eliminar y restablecer. |
+| `upload.js` | Helpers `uploadFile` (multipart con token) y `downloadFile` (blob) para archivos. |
+
+### `frontend/src/shared/`
+
+| Archivo | Función |
+|---|---|
+| `AddressFields.jsx` | Campos de dirección reutilizables con búsqueda de CP, selector de colonia y variantes. |
+| `AddressSearch.jsx` | Buscador de direcciones con geocodificación debounced y autocompletado de campos. |
+| `MapSection.jsx` | Mapa con pin central, geocodificación de la dirección y botón de geolocalización. |
+
+### `frontend/src/ui/`
+
+| Archivo | Función |
+|---|---|
+| `ConfirmDialog.jsx` | Diálogo modal de confirmación con variante destructiva. |
+| `QuantityEditor.jsx` | Control de cantidad con +/- y entrada manual que respeta step y decimales de la unidad. |
+| `TextField.jsx` | Input/textarea con label, error accesible y variantes `sm`/`md`; exporta `getInputClasses`. |
+| `Toggle.jsx` | Switch accesible tipo `role="switch"` para estados on/off. |
+
+### `frontend/src/utils/`
+
+| Archivo | Función |
+|---|---|
+| `addressFields.js` | Define los campos de dirección y la variante para negocios (sin etiqueta). |
+| `days.js` | Constantes de días, zonas horarias y estado vacío de horarios (`EMPTY_HOURS`). |
+| `distance.js` | Cálculo de distancia entre coordenadas con fórmula de Haversine. |
+| `geocoding.js` | Geocodificación con Google Maps API y extracción de componentes de dirección. |
+| `postalCode.js` | Consulta de códigos postales en API externa y normalización de colonias/municipio. |
+| `units.js` | Unidades fallback, búsqueda de unidad, formateo de precios MXN y precio con unidad. |
+
+---
+
+## Documentación (`docs/`)
+
+| Archivo | Función |
+|---|---|
+| `AGENTS.md` (raíz) | Guía de trabajo para agentes: reglas universales + índice de documentación. |
+| `docs/file-inventory.md` | Este documento: inventario funcional de archivos. |
+| `docs/commands.md` | Comandos de desarrollo, tests, Docker, super admin y CI. |
+| `docs/rules/backend-rules.md` | Reglas de backend (ESM, cluster, migraciones, auth, errores, env vars). |
+| `docs/rules/design-rules.md` | Reglas de diseño UI (tokens `ate-*`, principios, guards/routing). |
+| `docs/guides/quick-start.md` | Puesta en marcha local desde cero. |
+| `docs/plans/` | Historial de planes (`pending/`, `in_progress/`, `done/`, `deprecated/`). |

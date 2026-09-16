@@ -1,0 +1,87 @@
+# Reglas de Diseño UI
+
+Tokens, principios y reglas de UI para todo el frontend. Referencia de tokens reales: `frontend/src/index.css` (secciones `:root` y `@theme`).
+
+## Stack
+
+React 19 + Vite 6 + Tailwind CSS 4 + React Router 7 + TanStack Query 5. Los tokens `ate-*` se definen en `index.css` vía `@theme` y generan utilidades a partir de custom properties (`--color-ate-*`, `--text-ate-*`, `--radius-ate-*`, `--spacing-ate-*`, `--shadow-ate-*`, `--font-ate-*`).
+
+## Principios
+
+1. Nunca uses colores hardcodeados — siempre clases `ate-*` (ej. `bg-ate-bg-card`, `text-ate-text-primary`).
+2. No inventes espaciados — usa la escala de tokens.
+3. Flat design: sin gradientes, sombras decorativas ni blur.
+4. Sentence case siempre.
+5. **Mobile only**: no se construye versión desktop. `body` está limitado a `max-width: 480px` centrado, una columna.
+6. Accesibilidad: targets táctiles de al menos 44px (helper `.ue-touch-target`), labels accesibles y soporte de `prefers-reduced-motion`.
+
+## Paleta
+
+| Token | Valor | Uso |
+|---|---|---|
+| `bg-ate-bg-page` | `#f5f0eb` | Fondo de página |
+| `bg-ate-bg-card` | `#fffcf8` | Cards y modals |
+| `bg-ate-bg-input` | `#fffcf8` | Inputs |
+| `bg-ate-bg-badge` | `#ede8e2` | Botones secundarios/badges |
+| `bg-ate-black` | `#8b7b6a` | Botón primario CTA |
+| `bg-ate-white` | `#ffffff` | Blanco |
+| `bg-ate-amber-bg` | `#fff8e6` | Fondo de aviso |
+| `bg-ate-red` | `#d32f2f` | Errores, alertas |
+| `text-ate-text-primary` | `#8b7b6a` | Texto principal |
+| `text-ate-text-secondary` | `#6b6b6b` | Subtextos |
+| `text-ate-text-hint` | `#767676` | Placeholders |
+| `text-ate-text-link` | `#8b7b6a` | Links, acento |
+| `text-ate-text-savings` | `#d4750a` | Descuentos/amber |
+| `text-ate-white` | `#ffffff` | Texto sobre CTA |
+| `border-ate-border` | `#e0dbd5` | Bordes y divisores |
+| `border-ate-border-strong` | `#8b7b6a` | Borde seleccionado |
+| `border-ate-border-muted` | `#d0d0d0` | Bordes suaves |
+
+También existen `--brand`, `--brand-light`, `--brand-dark` y `--text-primary` en `:root`, usados por el brand dinámico.
+
+## Tipografía
+
+Fuente base: system UI (`--font-ue`). Fuentes de marca: `--font-ate-display` (serif) para la landing, `--font-ate-brand` (Inter).
+
+Escala: `text-ate-2xs` (12px), `text-ate-xs` (13px), `text-ate-sm` (15px), `text-ate-base` (16px), `text-ate-md` (17px), `text-ate-lg` (20px), `text-ate-xl` (24px), `text-ate-2xl` (28px), `text-ate-3xl` (32px). Pesos: 400 y 700.
+
+## Bordes, radii y sombras
+
+| Clase | Valor | Uso |
+|---|---|---|
+| `rounded-ate-sm` | 6px | Inputs, botones compactos |
+| `rounded-ate-md` | 10px | Modals, chips |
+| `rounded-ate-lg` | 12px | Cards |
+| `rounded-ate-pill` | 50px | CTA y botones primarios |
+| `rounded-ate-full` | 9999px | Avatares, iconos circulares |
+| `shadow-ate-card` | `0 1px 4px rgba(0,0,0,.08)` | Cards |
+| `shadow-ate-modal` | `0 4px 24px rgba(0,0,0,.15)` | Modals |
+
+Espaciado: escala `--spacing-ate-*` (`xs` 4px … `3xl` 32px). Divisores con `border-b border-ate-border`, nunca `<hr>`.
+
+## Animaciones
+
+Definidas en `index.css`: `.animate-fade-slide-up`, `.animate-skeleton-pulse` (skeletons). Se desactivan bajo `prefers-reduced-motion`.
+
+## Routing y guards
+
+- `App.jsx` separa el sitio por hostname: si `isBrandHost()` renderiza solo `BrandHomePage` (landing); si no, el flujo delivery.
+- Guards en `src/components/`:
+  - `PrivateRoute`: exige sesión.
+  - `RoleRoute` con `allow="superadmin" | "admin" | "driver"`: valida `isSuperAdmin`, `businessRoles.length > 0` o `isDriver` desde `useAuth()`.
+- Layouts anidados con `Outlet`: `/admin` (AdminLayout), `/super` (SuperLayout), `/repartidor` (DriverLayout).
+
+## Estado y datos
+
+- **Auth**: `AuthContext` (token + usuario + roles).
+- **Carrito**: `CartContext` persistido en localStorage, un negocio por pedido.
+- **Datos remotos**: TanStack Query. Las llamadas pasan por `services/apiClient.js` (`apiFetch` con token Bearer). Eventos en vivo vía `useOrderEvents` (SSE).
+- **Toasts**: `ToastContext`.
+
+## Lo que NO debes hacer
+
+- ❌ No `shadow-lg`, `shadow-xl`, gradientes ni blur.
+- ❌ No colores fuera de la paleta `ate-*` ni hardcodeados.
+- ❌ No diseñar para desktop ni layouts multi-columna.
+- ❌ No usar `<hr>` para divisores.
+- ❌ No introducir componentes fuera del sistema `ate-*` (usar `src/ui/` y `src/components/ui.jsx`).

@@ -1,0 +1,26 @@
+# Planes
+
+Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto **debe** tener un plan documentado aquí antes de implementarse.
+
+## Estructura
+
+| Carpeta | Contenido |
+|---|---|
+| `done/` | Planes que fueron **implementados**. Deben llevar una línea `> **Estado:** Implementado — commit \`SHA\`` |
+| `in_progress/` | Planes **activos** actualmente, en implementación |
+| `pending/` | Planes **considerados pero no ejecutados**, y guías operacionales |
+| `deprecated/` | Planes **reemplazados/descartados** — documentan un camino que no se tomó |
+
+## Reglas
+
+- **Todo plan debe abrirse como `pending/<feature>.md`** con contexto, decisiones y criterios de aceptación.
+- Al implementarlo: agregar el/los commit(s) SHA y mover a `done/`.
+- Si se decide **no** implementarlo o se reemplaza el enfoque: mover a `deprecated/` con nota de a dónde derivó la decisión.
+- El README de esta carpeta y el "Índice de documentación" del `AGENTS.md` se actualizan cuando cambie la estructura.
+
+## Planes
+
+| Plan | Estado |
+|---|---|
+| `done/ecomdelivery.md` | Implementado (fases 0–12, commit `9027ddc`) |
+| `pending/docs-overhaul.md` | En progreso — sistema de documentación y AGENTS.md |

@@ -1,0 +1,71 @@
+# Reglas de Backend
+
+Reglas específicas del backend (Express + PostgreSQL, ES modules). No aplican al frontend. Para el inventario de archivos ver `docs/file-inventory.md`; para levantar el proyecto ver `docs/guides/quick-start.md`.
+
+## Stack y base de datos
+
+- **ES modules** (`"type": "module"` en `package.json`): usar `import`/`export`, nunca `require`. Para `__dirname` usar `fileURLToPath(import.meta.url)`.
+- **Sin ORM**: SQL directo con `pg`.
+- **Una sola base de datos, todo en el esquema `public`**. Los negocios son filas en `businesses`, no esquemas. No hay multi-tenancy: no existe `resolveTenant`, `req.tenant` ni esquemas `tenant_<slug>`.
+
+## Acceso a datos en rutas
+
+- Usar **`req.db(text, params)`** para queries: adquiere un cliente del pool y lo libera por llamada (no soporta transacciones).
+- Usar **`req.tx(async (query) => { ... })`** para transacciones: hace `BEGIN`/`COMMIT`/`ROLLBACK` sobre un cliente dedicado.
+- No usar el pool global dentro de handlers; `req.db`/`req.tx` los inyecta el middleware de `src/boot/worker.js`.
+
+## Routing
+
+- Las rutas raíz son **fábricas** `() => router` y se montan en `createExpressApp`: `phoneRoutes()`, `authRoutes()`, `profileRoutes()`, `ordersRoutes()`, `driverRoutes()`, `superRoutes()`, `adminRoutes()`, `businessesRoutes()`.
+- Prefijos: `/api` (público/cliente), `/api/admin` (admin de negocio), `/api/_super` (super admin).
+- Los routers con params de negocio aplican `requireBusinessAccess` en `/businesses/:id`.
+- `express.json({ limit: "5mb" })` es el body parser global. Los uploads usan `multer` en las rutas que correspondan.
+- Endpoints de infraestructura viven en `worker.js`: `GET /health`, `GET /cp/:code` (proxy de códigos postales), `GET /geocode` (proxy de Google Maps). El fallback `GET *` sirve `index.html` para HTML y responde 404 JSON para el resto.
+
+## Workers y clustering
+
+`backend/index.js` usa el módulo nativo `cluster`.
+
+- **Proceso primario** (`runPrimary`): valida `JWT_SECRET` y `DB_PASSWORD` (falla si faltan o tienen `CHANGE_ME`), crea un pool de admin (`max: 5`), corre migraciones (`runSetup`) + `seedCatalog`, y forka workers con stagger de 1s. Reinicia workers caídos tras 3s. Hace shutdown graceful por `SIGTERM` con timeout (`SHUTDOWN_TIMEOUT_MS`, default 10s).
+- **Workers** (`startWorker`): cada uno crea su propio pool PG (`DB_POOL_PER_WORKER`, default 20), monta Express completo y escucha en `PORT` (default 5000).
+- **Health check:** `GET /health` → `{ status, uptime, worker, sse_clients, postgres }`; responde 503 si Postgres falla.
+- **Rate limit solo fuera de development**: `if (process.env.NODE_ENV !== "development") server.use(apiLimiter)`.
+
+## Migraciones
+
+- `db/setup.js` aplica cada migración una sola vez, con tracking en `schema_migrations` (idempotente). El array `MIGRATIONS` ordena `init.sql` + `db/migrations/*.sql`.
+- **Nueva migración:** crear el archivo `.sql` y **registrarlo en el array `MIGRATIONS`** de `backend/db/setup.js`. Se aplica automáticamente al arrancar el primario.
+- El seed del catálogo global (`db/catalog-seed.js`) corre una sola vez, marcado con `catalog-seed-v1`.
+
+## Capas
+
+`routes/` (HTTP) → `src/services/` (reglas de negocio) → `src/repositories/` (SQL). Helpers transversales en `helpers/` (distance, images, notifications, validate, whatsapp). Errores en `src/errors/`, utilidades en `src/utils/`.
+
+## Autenticación
+
+- **Login**: teléfono + contraseña → bcrypt → JWT (`JWT_SECRET`) → `Authorization: Bearer <token>`. Frontend lo guarda en localStorage.
+- **Usuario global**: `public.users` (un solo rol global `is_super_admin`). Los roles por negocio viven en `public.business_members`; los repartidores en `public.drivers` (`active`).
+- **Middleware** (`middleware/auth.js`): `authenticate`, `requireSuperAdmin`, `requireBusinessAdmin`, `requireBusinessAccess` (super admin **o** admin del negocio), `requireDriver`, `requireNotSuspended`.
+- **Acciones sensibles del super admin exigen TOTP** (promover admin, asignar negocio, convertir en repartidor, activar/desactivar): el body debe incluir `totp`; si falla → 403.
+
+## Errores y validación
+
+- Lanzar `AppError` y subclases (`Unauthorized`, `Forbidden`, `NotFound`, `Conflict`, `Validation`, `TooManyRequests`).
+- Envolver handlers async con `asyncHandler` para que las promesas rechazadas lleguen a `errorHandler`.
+- `middleware/errorHandler.js` traduce errores de PostgreSQL, JWT, Multer y `AppError` a JSON con el status adecuado. Es el último middleware montado.
+- Validar inputs con `helpers/validate.js` (body/params/query) y su parser de paginación.
+
+## Notificaciones
+
+- **Todas las notificaciones** (OTP, email de verificación, emails y WhatsApp de pedidos) pasan por `helpers/notifications.js` y `src/services/notificationService.js`, nunca inline.
+- Sin SMTP/Twilio configurados, el envío se **omite** y se registra en `notifications` con `status='skipped'`.
+
+## Imágenes
+
+- `helpers/images.js` guarda en `frontend/public/images/<slug>/<subdir>` (dev) o `UPLOADS_DIR`/`ASSETS_DIR` (producción) y devuelve la URL pública. Nginx sirve `/images/` desde el volumen `uploads` con fallback a las imágenes del build.
+
+## Env vars
+
+- `backend/.env` **no** entra al contenedor automáticamente: cada variable nueva que lea el backend debe mapearse EXPLÍCITAMENTE en `docker-compose.yml` (servicio `backend` → `environment:`).
+- Variables requeridas al arrancar: `JWT_SECRET` y `DB_PASSWORD` (el primario aborta si faltan o valen `CHANGE_ME`).
+- Lista completa: `.env.example`.

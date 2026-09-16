@@ -93,6 +93,18 @@ docker compose exec backend node scripts/make-super-admin.js 3312345678
 2. **Frontend**: `npm ci`, `npm run lint`, `npm run build`.
 3. **Docker**: valida `docker compose config` y construye ambas imágenes.
 
+## Documentación
+
+| Quiero... | Leer... |
+|---|---|
+| Guía de trabajo para agentes | [`AGENTS.md`](AGENTS.md) |
+| Arrancar el proyecto por primera vez | [`docs/guides/quick-start.md`](docs/guides/quick-start.md) |
+| Comandos (dev, tests, Docker, super admin) | [`docs/commands.md`](docs/commands.md) |
+| Inventario funcional de archivos | [`docs/file-inventory.md`](docs/file-inventory.md) |
+| Reglas de backend | [`docs/rules/backend-rules.md`](docs/rules/backend-rules.md) |
+| Reglas de diseño UI | [`docs/rules/design-rules.md`](docs/rules/design-rules.md) |
+| Historial de planes | [`docs/plans/README.md`](docs/plans/README.md) |
+
 ## Stack
 
 - Node.js + Express (ES modules, cluster mode)
