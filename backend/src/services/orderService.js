@@ -1,6 +1,7 @@
 import { haversine } from "../../helpers/distance.js";
 import { isWithinHours } from "./hoursService.js";
 import { emitOrder, broadcastDrivers, serializeOrder } from "./orderEvents.js";
+import notificationService from "./notificationService.js";
 import driverService from "./driverService.js";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors/AppError.js";
 import businessRepo from "../repositories/businessRepository.js";
@@ -15,6 +16,14 @@ const toNum = (value) => {
   if (value === null || value === undefined || value === "") return null;
   const n = Number(value);
   return Number.isNaN(n) ? null : n;
+};
+
+const safeNotify = async (promise) => {
+  try {
+    await promise;
+  } catch (err) {
+    console.error(`[notify] ${err.message}`);
+  }
 };
 
 function computeDeliveryFee(itemsCount, { baseFee, itemsStep }) {
@@ -197,7 +206,8 @@ async function create(db, tx, user, payload) {
   const full = await orderRepo.findById(db, order.id);
   emitOrder(full, "order_created");
   await driverService.notifyDriversInZone(db, full);
-  
+  await safeNotify(notificationService.notifyOrderCreated(db, full));
+
   return {
     order: serializeOrder(full),
     business: {
@@ -243,6 +253,7 @@ async function cancel(db, user, orderId) {
   const full = await orderRepo.findById(db, updated.id);
   emitOrder(full, "order_status_changed");
   broadcastDrivers();
+  await safeNotify(notificationService.notifyOrderStatusChanged(db, full, { actorUid: user.uid }));
   return serializeOrder(full);
 }
 
@@ -275,6 +286,7 @@ async function update(db, tx, user, orderId, payload) {
 
   const full = await orderRepo.findById(db, order.id);
   emitOrder(full, "order_modified");
+  await safeNotify(notificationService.notifyOrderModified(db, full));
   return serializeOrder(full);
 }
 
@@ -333,6 +345,7 @@ async function unfulfill(db, user, orderId, reason) {
   const full = await orderRepo.findById(db, updated.id);
   emitOrder(full, "order_status_changed");
   broadcastDrivers();
+  await safeNotify(notificationService.notifyOrderStatusChanged(db, full, { actorUid: user.uid }));
   return serializeOrder(full);
 }
 

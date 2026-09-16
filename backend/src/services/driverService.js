@@ -1,6 +1,7 @@
 import { haversine } from "../../helpers/distance.js";
 import { publish } from "./eventsService.js";
 import { emitOrder, broadcastDrivers, driverOrderSummary, serializeOrder } from "./orderEvents.js";
+import notificationService from "./notificationService.js";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors/AppError.js";
 import driverRepo from "../repositories/driverRepository.js";
 import orderRepo from "../repositories/orderRepository.js";
@@ -15,6 +16,14 @@ const toNum = (value) => {
 const NOTE_RADIUS_DEFAULT = 0.5;
 
 const round2 = (n) => Math.round(n * 100) / 100;
+
+const safeNotify = async (promise) => {
+  try {
+    await promise;
+  } catch (err) {
+    console.error(`[notify] ${err.message}`);
+  }
+};
 
 async function getProfile(db, uid) {
   const driver = await driverRepo.findByUserId(db, uid);
@@ -170,6 +179,7 @@ async function acceptOrder(db, user, orderId) {
   const full = await orderRepo.findById(db, id);
   emitOrder(full, "order_status_changed");
   broadcastDrivers();
+  await safeNotify(notificationService.notifyOrderStatusChanged(db, full, { actorUid: user.uid }));
   return serializeOrder(full);
 }
 
@@ -208,6 +218,7 @@ async function deliverOrder(db, user, orderId) {
 
   const full = await orderRepo.findById(db, id);
   emitOrder(full, "order_status_changed");
+  await safeNotify(notificationService.notifyOrderStatusChanged(db, full, { actorUid: user.uid }));
   return serializeOrder(full);
 }
 
