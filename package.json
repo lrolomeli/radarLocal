@@ -12,6 +12,7 @@
     "test": "bash scripts/run-all-tests.sh unit",
     "test:backend": "cd backend && npm test",
     "test:docker": "bash scripts/run-all-tests.sh docker",
+    "create:superadmin": "cd backend && node scripts/create-super-admin.js",
     "monitor": "node scripts/synthetic-check.js",
     "backup": "bash scripts/backup.sh",
     "restore": "bash scripts/restore.sh",

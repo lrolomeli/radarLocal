@@ -17,7 +17,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `.dockerignore` | Excluye del contexto de build de Docker los archivos innecesarios. |
 | `.editorconfig` | Reglas de estilo de editor compartidas. |
 | `.opencodeignore` | Oculta a opencode dependencias, builds, datos dinámicos y secretos. |
-| `package.json` | Atajos npm raíz (`dev`, `test`, `monitor`, `backup`, `restore`, `deploy`) que invocan los scripts. |
+| `package.json` | Atajos npm raíz (`dev`, `test`, `monitor`, `backup`, `restore`, `deploy`, `create:superadmin`) que invocan los scripts. |
 | `AGENTS.md` | Guía de trabajo para agentes: reglas universales + índice de documentación. |
 
 ### `scripts/`
@@ -182,6 +182,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
+| `create-super-admin.js` | Crea la cuenta de super admin a partir de las variables `SUPER_ADMIN_*` del `.env` (verificada, sin OTP); si el teléfono/email ya existen solo avisa. Se ejecuta manualmente. |
 | `make-super-admin.js` | CLI que otorga o revoca `is_super_admin` a un usuario por uid, email o teléfono. |
 
 ### `backend/tests/`

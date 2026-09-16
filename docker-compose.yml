@@ -66,6 +66,11 @@ services:
       LOAD_TEST_KEY: ${LOAD_TEST_KEY:-}
       APP_URL: ${APP_URL:-https://delivery.aytencargo.com}
       APP_NAME: ${APP_NAME:-Ay! Te Encargo Delivery}
+      SUPER_ADMIN_FIRST_NAME: ${SUPER_ADMIN_FIRST_NAME:-}
+      SUPER_ADMIN_LAST_NAME: ${SUPER_ADMIN_LAST_NAME:-}
+      SUPER_ADMIN_PHONE: ${SUPER_ADMIN_PHONE:-}
+      SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-}
+      SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD:-}
     volumes:
       - uploads:/app/uploads
     healthcheck:

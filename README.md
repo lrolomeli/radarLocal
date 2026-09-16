@@ -23,7 +23,16 @@ El backend aplica migraciones y siembra el catálogo global al arrancar.
 
 ## Super admin
 
-El primer super admin se crea promoviendo a un usuario ya registrado:
+Define los datos en `.env` (`SUPER_ADMIN_FIRST_NAME`, `SUPER_ADMIN_LAST_NAME`, `SUPER_ADMIN_PHONE`, `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD`) y crea la cuenta manualmente (el script la marca ya verificada, sin OTP ni correo; si el usuario ya existe solo avisa):
+
+```bash
+cd backend && npm run create:superadmin
+
+# Producción (dentro del contenedor)
+docker compose exec backend node scripts/create-super-admin.js
+```
+
+No se ejecuta en cada deploy. Para promover/revocar a un usuario ya registrado:
 
 ```bash
 cd backend

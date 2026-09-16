@@ -37,6 +37,7 @@ Edita al menos `DB_PASSWORD` y `JWT_SECRET` (el backend aborta si faltan o conti
 | Mapas / IA | `GOOGLE_MAPS_API_KEY`, `VITE_GOOGLE_MAPS_API_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL` |
 | Frontend / marca | `VITE_API_BASE_URL`, `VITE_APP_NAME`, `VITE_BRAND_NAME`, `VITE_BRAND_HOSTS`, `VITE_DELIVERY_URL` |
 | Assets | `UPLOADS_DIR`, `ASSETS_DIR` |
+| Super admin | `SUPER_ADMIN_FIRST_NAME`, `SUPER_ADMIN_LAST_NAME`, `SUPER_ADMIN_PHONE`, `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD` |
 | Misc | `LOAD_TEST_KEY`, `APP_URL` |
 
 ## 3. Instalar dependencias
@@ -57,7 +58,24 @@ cd frontend && npm run dev     # vite
 
 ## 5. Crear el super admin
 
-Promueve a un usuario ya registrado (por teléfono, email o uid):
+Define los datos del super admin en `.env`:
+
+```env
+SUPER_ADMIN_FIRST_NAME=Ana
+SUPER_ADMIN_LAST_NAME=Pérez
+SUPER_ADMIN_PHONE=3312345678
+SUPER_ADMIN_EMAIL=ana@ejemplo.com
+SUPER_ADMIN_PASSWORD=una-contraseña-segura
+```
+
+Crea la cuenta (el script los lee del `.env` y la marca ya verificada, sin OTP ni correo):
+
+```bash
+cd backend
+npm run create:superadmin
+```
+
+Si ya existe un usuario con ese teléfono o email, el script solo avisa y no hace nada. Para promover a un usuario **ya registrado** (por teléfono, email o uid):
 
 ```bash
 cd backend
@@ -86,6 +104,25 @@ cd frontend && npm run build
 ```
 
 Los tests de integración crean una base aparte (`<DB_NAME>_test`) y la reinician en cada prueba.
+
+## 8. Despliegue (Docker)
+
+Define en `.env` al menos `DB_PASSWORD`, `JWT_SECRET`, los dominios y los datos del super admin (`SUPER_ADMIN_*`):
+
+```bash
+cp .env.example .env
+docker compose up -d --build
+docker compose logs -f backend
+```
+
+El super admin **no se crea en el deploy**. Después del primer arranque, ejecútalo manualmente una vez (lee los `SUPER_ADMIN_*` del `.env` y no hace nada si el usuario ya existe):
+
+```bash
+docker compose exec backend node scripts/create-super-admin.js
+```
+
+Luego inicia sesión y configura el TOTP en `/super/seguridad`. Para promover a un usuario ya registrado:
+`docker compose exec backend node scripts/make-super-admin.js <teléfono|email|uid>`.
 
 ## Troubleshooting
 
