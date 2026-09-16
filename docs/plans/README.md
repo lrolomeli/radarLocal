@@ -26,3 +26,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/docs-overhaul.md` | Implementado — sistema de documentación y AGENTS.md (commit `cd52913`) |
 | `done/populate-scripts.md` | Implementado — scripts de operación y atajos npm (commit `15ab682`) |
 | `done/mobile-drawer-nav.md` | Implementado — header global y drawer lateral (commit `1fb5a5c`) |
+| `done/account-businesses.md` | Implementado — resumen de roles y página de negocios (commit `e359f4b`) |

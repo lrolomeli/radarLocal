@@ -1,6 +1,6 @@
 # Plan: reorganizar "Mi cuenta" para listas largas de negocios
 
-> **Estado:** En progreso.
+> **Estado:** Implementado — commit `e359f4b` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
@@ -33,7 +33,7 @@ Que "Mi cuenta" no crezca con el número de negocios:
 
 ## 5. Criterios de aceptación
 
-- [ ] "Mi cuenta" no enumera negocios; los muestra como chips con conteo.
-- [ ] Admin de negocio entra a `/cuenta/negocios` y puede buscar.
-- [ ] Super admin sigue entrando a `/admin` desde su card.
-- [ ] `npm run lint` (0 warnings) y `npm run build` pasan.
+- [x] "Mi cuenta" no enumera negocios; los muestra como chips con conteo.
+- [x] Admin de negocio entra a `/cuenta/negocios` y puede buscar.
+- [x] Super admin sigue entrando a `/admin` desde su card.
+- [x] `npm run lint` (0 warnings) y `npm run build` pasan.
