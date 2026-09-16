@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { MapPin, ChevronRight, ShoppingBag, ShieldCheck } from "lucide-react";
+import { MapPin, ChevronRight, ShoppingBag, ShieldCheck, Store } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { apiClient } from "../services/apiClient.js";
@@ -72,6 +72,20 @@ const AccountPage = () => {
           <ChevronRight size={18} className="text-ate-text-hint" />
         </Link>
       </section>
+
+      {businessRoles.length > 0 && (
+        <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border mb-4 overflow-hidden">
+          <Link to="/admin" className="flex items-center gap-3 p-4 text-ate-text-primary no-underline">
+            <span className="grid place-items-center w-9 h-9 rounded-full bg-ate-bg-badge">
+              <Store size={18} />
+            </span>
+            <span className="flex-1 text-ate-sm font-semibold">
+              {businessRoles.length === 1 ? businessRoles[0].name : `Mis negocios (${businessRoles.length})`}
+            </span>
+            <ChevronRight size={18} className="text-ate-text-hint" />
+          </Link>
+        </section>
+      )}
 
       {isSuperAdmin && (
         <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border mb-4 overflow-hidden">

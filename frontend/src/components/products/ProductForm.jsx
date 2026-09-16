@@ -1,0 +1,264 @@
+import { useState, useRef } from "react";
+import { ImagePlus, X } from "lucide-react";
+import { productService } from "../../services/productService.js";
+import { categoryService } from "../../services/categoryService.js";
+import { useToast } from "../../contexts/ToastContext.jsx";
+import Toggle from "../../ui/Toggle.jsx";
+
+const inputClass =
+  "w-full h-11 px-3 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-sm text-ate-text-primary placeholder:text-ate-text-hint focus:outline-none focus:border-ate-border-strong";
+
+const labelClass = "block text-ate-xs font-medium text-ate-text-secondary mb-1.5";
+
+const ProductForm = ({ businessId, product, categories, units, onClose, onSaved, onCategoriesChange }) => {
+  const { push } = useToast();
+  const isEdit = Boolean(product);
+  const fileRef = useRef(null);
+
+  const [form, setForm] = useState({
+    name: product?.name || "",
+    price: product?.price ?? "",
+    unit_key: product?.unit_key || "pieces",
+    category_id: product?.category_id ? String(product.category_id) : "",
+    description: product?.description || "",
+    available: product?.available !== false,
+    is_featured: Boolean(product?.is_featured),
+  });
+  const [file, setFile] = useState(null);
+  const [preview, setPreview] = useState(product?.image || "");
+  const [clearedImage, setClearedImage] = useState(false);
+  const [newCategory, setNewCategory] = useState("");
+  const [showNewCategory, setShowNewCategory] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const pickImage = (event) => {
+    const selected = event.target.files?.[0];
+    if (!selected) return;
+    setFile(selected);
+    setClearedImage(false);
+    setPreview(URL.createObjectURL(selected));
+  };
+
+  const addCategory = async () => {
+    const name = newCategory.trim();
+    if (!name) return;
+    try {
+      const created = await categoryService.create(businessId, name);
+      onCategoriesChange?.(created);
+      setForm((f) => ({ ...f, category_id: String(created.id) }));
+      setNewCategory("");
+      setShowNewCategory(false);
+    } catch (err) {
+      push(err.message, "error");
+    }
+  };
+
+  const submit = async (event) => {
+    event.preventDefault();
+    if (!form.name.trim()) return push("El nombre es requerido", "error");
+    if (form.price === "" || Number.isNaN(parseFloat(form.price))) {
+      return push("El precio es requerido", "error");
+    }
+    setSaving(true);
+    try {
+      const payload = {
+        name: form.name.trim(),
+        price: parseFloat(form.price),
+        unit_key: form.unit_key,
+        category_id: form.category_id || null,
+        description: form.description,
+        available: form.available,
+        is_featured: form.is_featured,
+        image: clearedImage && !file ? null : undefined,
+      };
+      const saved = isEdit
+        ? await productService.update(businessId, product.id, payload, file)
+        : await productService.create(businessId, payload, file);
+      push(isEdit ? "Producto actualizado" : "Producto creado", "success");
+      onSaved(saved);
+      onClose();
+    } catch (err) {
+      push(err.message, "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[650] flex items-end justify-center">
+      <div className="absolute inset-0 bg-black/45" onClick={onClose} aria-hidden="true" />
+      <form
+        onSubmit={submit}
+        role="dialog"
+        aria-modal="true"
+        aria-label={isEdit ? "Editar producto" : "Nuevo producto"}
+        className="relative w-full max-w-[480px] bg-ate-bg-card rounded-t-ate-lg max-h-[92vh] overflow-y-auto p-5 flex flex-col gap-3"
+      >
+        <h2 className="text-ate-base font-bold text-ate-text-primary m-0">
+          {isEdit ? "Editar producto" : "Nuevo producto"}
+        </h2>
+
+        <div className="flex gap-3 items-center">
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            className="relative grid place-items-center w-20 h-20 shrink-0 rounded-ate-lg bg-ate-bg-badge border border-dashed border-ate-border overflow-hidden"
+            aria-label="Subir imagen"
+          >
+            {preview ? (
+              <img src={preview} alt="" className="w-full h-full object-cover" />
+            ) : (
+              <ImagePlus size={20} className="text-ate-text-hint" />
+            )}
+          </button>
+          <div className="flex-1">
+            <span className={labelClass}>Imagen</span>
+            <p className="text-ate-2xs text-ate-text-hint m-0">
+              JPG, PNG o WebP. Se guarda en la carpeta del negocio.
+            </p>
+            {preview && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFile(null);
+                  setPreview("");
+                  setClearedImage(true);
+                }}
+                className="mt-1.5 inline-flex items-center gap-1 text-ate-2xs text-ate-red bg-transparent border-none cursor-pointer p-0"
+              >
+                <X size={12} /> Quitar
+              </button>
+            )}
+          </div>
+          <input ref={fileRef} type="file" accept="image/*" onChange={pickImage} className="hidden" />
+        </div>
+
+        <label className="block">
+          <span className={labelClass}>Nombre *</span>
+          <input
+            className={inputClass}
+            value={form.name}
+            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+          />
+        </label>
+
+        <div className="flex gap-3">
+          <label className="block flex-1">
+            <span className={labelClass}>Precio *</span>
+            <input
+              className={inputClass}
+              type="number"
+              min="0"
+              step="0.01"
+              inputMode="decimal"
+              value={form.price}
+              onChange={(e) => setForm((f) => ({ ...f, price: e.target.value }))}
+            />
+          </label>
+          <label className="block w-32">
+            <span className={labelClass}>Unidad</span>
+            <select
+              className={inputClass}
+              value={form.unit_key}
+              onChange={(e) => setForm((f) => ({ ...f, unit_key: e.target.value }))}
+            >
+              {units.map((u) => (
+                <option key={u.key} value={u.key}>
+                  {u.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <div>
+          <span className={labelClass}>Categoría</span>
+          <div className="flex gap-2">
+            <select
+              className={inputClass}
+              value={form.category_id}
+              onChange={(e) => setForm((f) => ({ ...f, category_id: e.target.value }))}
+            >
+              <option value="">Sin categoría</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => setShowNewCategory((v) => !v)}
+              className="shrink-0 px-3 rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-xs font-semibold text-ate-text-primary"
+            >
+              + Nueva
+            </button>
+          </div>
+          {showNewCategory && (
+            <div className="flex gap-2 mt-2">
+              <input
+                className={inputClass}
+                placeholder="Nombre de la categoría"
+                value={newCategory}
+                onChange={(e) => setNewCategory(e.target.value)}
+              />
+              <button
+                type="button"
+                onClick={addCategory}
+                disabled={!newCategory.trim()}
+                className="shrink-0 px-3 rounded-ate-lg bg-ate-black text-white text-ate-xs font-semibold disabled:opacity-50"
+              >
+                Crear
+              </button>
+            </div>
+          )}
+        </div>
+
+        <label className="block">
+          <span className={labelClass}>Descripción</span>
+          <textarea
+            className={`${inputClass} h-20 py-2 resize-none`}
+            value={form.description}
+            onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+          />
+        </label>
+
+        <div className="flex items-center justify-between">
+          <span className="text-ate-sm font-semibold text-ate-text-primary">Disponible</span>
+          <Toggle
+            active={form.available}
+            onToggle={(v) => setForm((f) => ({ ...f, available: v }))}
+            label="Producto disponible"
+          />
+        </div>
+        <div className="flex items-center justify-between">
+          <span className="text-ate-sm font-semibold text-ate-text-primary">Destacado</span>
+          <Toggle
+            active={form.is_featured}
+            onToggle={(v) => setForm((f) => ({ ...f, is_featured: v }))}
+            label="Producto destacado"
+          />
+        </div>
+
+        <div className="flex gap-2 mt-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex-1 ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-text-primary text-ate-sm font-semibold"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            disabled={saving}
+            className="flex-1 ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-semibold disabled:opacity-50"
+          >
+            {saving ? "Guardando…" : "Guardar"}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+};
+
+export default ProductForm;

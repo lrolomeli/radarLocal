@@ -1,0 +1,23 @@
+import express from "express";
+import { authenticate, requireBusinessAccess } from "../../middleware/auth.js";
+import businessesRoutes from "./businesses.js";
+import unitsRoutes from "./units.js";
+import categoriesRoutes from "./categories.js";
+import productsRoutes from "./products.js";
+import brandRoutes from "./brand.js";
+import catalogRoutes from "./catalog.js";
+import aiRoutes from "./ai.js";
+
+export default () => {
+  const router = express.Router();
+  router.use(authenticate);
+  router.use(businessesRoutes());
+  router.use("/businesses/:id", requireBusinessAccess);
+  router.use(unitsRoutes());
+  router.use(categoriesRoutes());
+  router.use(productsRoutes());
+  router.use(brandRoutes());
+  router.use(catalogRoutes());
+  router.use(aiRoutes());
+  return router;
+};

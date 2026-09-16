@@ -5,7 +5,8 @@ const _dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(_dirname, "../.env"), quiet: true });
 
 import cluster from "cluster";
-import { runPrimary, startWorkerPool, startWorker } from "./src/boot/worker.js";
+
+const { runPrimary, startWorkerPool, startWorker } = await import("./src/boot/worker.js");
 
 process.on("unhandledRejection", (err) => {
   console.error(`[${new Date().toISOString()}] [process] Unhandled Rejection:`, err?.message || err);

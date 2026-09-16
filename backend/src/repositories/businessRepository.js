@@ -120,6 +120,18 @@ async function removeMember(db, businessId, userId) {
   return rows[0] || null;
 }
 
+async function listForUser(db, uid) {
+  const { rows } = await db(
+    `SELECT b.id, b.slug, b.name, b.description, b.logo, b.banner, b.active, m.role
+     FROM businesses b
+     JOIN business_members m ON m.business_id = b.id
+     WHERE m.user_id = $1 AND m.role = 'admin'
+     ORDER BY b.name`,
+    [uid]
+  );
+  return rows;
+}
+
 export {
   create,
   findAll,
@@ -129,6 +141,7 @@ export {
   update,
   remove,
   listMembers,
+  listForUser,
   addMember,
   removeMember,
 };
@@ -141,6 +154,7 @@ export default {
   update,
   remove,
   listMembers,
+  listForUser,
   addMember,
   removeMember,
 };

@@ -7,6 +7,10 @@ import VerifyEmailPage from "./pages/VerifyEmailPage.jsx";
 import AccountPage from "./pages/AccountPage.jsx";
 import AddressesPage from "./pages/AddressesPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
+import AdminLayout from "./pages/admin/AdminLayout.jsx";
+import ProductsPage from "./pages/admin/ProductsPage.jsx";
+import ImportPage from "./pages/admin/ImportPage.jsx";
+import BrandPage from "./pages/admin/BrandPage.jsx";
 import SuperLayout from "./pages/super/SuperLayout.jsx";
 import BusinessesPage from "./pages/super/BusinessesPage.jsx";
 import BusinessForm from "./pages/super/BusinessForm.jsx";
@@ -59,10 +63,14 @@ export default function App() {
         path="/admin"
         element={
           <RoleRoute allow="admin">
-            <div className="p-4 text-center text-ate-text-hint">Panel admin de negocio (Fase 4)</div>
+            <AdminLayout />
           </RoleRoute>
         }
-      />
+      >
+        <Route path=":businessId/productos" element={<ProductsPage />} />
+        <Route path=":businessId/importar" element={<ImportPage />} />
+        <Route path=":businessId/marca" element={<BrandPage />} />
+      </Route>
       <Route
         path="/repartidor"
         element={

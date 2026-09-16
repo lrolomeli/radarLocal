@@ -54,6 +54,35 @@ const requireBusinessAdmin = async (req, res, next) => {
   }
 };
 
+const isSuperAdmin = async (db, uid) => {
+  const { rows } = await db("SELECT is_super_admin FROM public.users WHERE uid = $1", [uid]);
+  return Boolean(rows[0]?.is_super_admin);
+};
+
+const requireBusinessAccess = async (req, res, next) => {
+  try {
+    const businessId = req.params.id || req.params.businessId;
+    if (!businessId || !/^\d+$/.test(String(businessId))) {
+      return res.status(400).json({ error: "businessId inválido" });
+    }
+    const { rows } = await req.db(
+      `SELECT 1
+       FROM public.users u
+       LEFT JOIN public.business_members m
+         ON m.user_id = u.uid AND m.business_id = $2 AND m.role = 'admin'
+       WHERE u.uid = $1 AND (u.is_super_admin = true OR m.business_id IS NOT NULL)`,
+      [req.user.uid, businessId]
+    );
+    if (!rows.length) {
+      return res.status(403).json({ error: "Forbidden: business admin required" });
+    }
+    req.businessId = parseInt(businessId);
+    next();
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
 const requireDriver = async (req, res, next) => {
   try {
     const { rows } = await req.db(
@@ -92,15 +121,19 @@ export {
   authenticate,
   requireSuperAdmin,
   requireBusinessAdmin,
+  requireBusinessAccess,
   requireDriver,
   requireNotSuspended,
+  isSuperAdmin,
   JWT_SECRET,
 };
 export default {
   authenticate,
   requireSuperAdmin,
   requireBusinessAdmin,
+  requireBusinessAccess,
   requireDriver,
   requireNotSuspended,
+  isSuperAdmin,
   JWT_SECRET,
 };
