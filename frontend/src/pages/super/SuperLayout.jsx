@@ -1,8 +1,10 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { ChevronLeft, Store, Ruler, Boxes, ShieldCheck, Inbox } from "lucide-react";
+import { ChevronLeft, Store, Ruler, Boxes, ShieldCheck, Inbox, Users, Lock } from "lucide-react";
 
 const TABS = [
   { to: "/super/ordenes", label: "Órdenes", icon: Inbox },
+  { to: "/super/usuarios", label: "Usuarios", icon: Users },
+  { to: "/super/seguridad", label: "Seguridad", icon: Lock },
   { to: "/super/negocios", label: "Negocios", icon: Store },
   { to: "/super/unidades", label: "Unidades", icon: Ruler },
   { to: "/super/catalogo", label: "Catálogo", icon: Boxes },

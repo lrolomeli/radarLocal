@@ -26,6 +26,8 @@ import SuperLayout from "./pages/super/SuperLayout.jsx";
 import BusinessesPage from "./pages/super/BusinessesPage.jsx";
 import BusinessForm from "./pages/super/BusinessForm.jsx";
 import SuperOrdersPage from "./pages/super/OrdersPage.jsx";
+import UsersPage from "./pages/super/UsersPage.jsx";
+import TotpPage from "./pages/super/TotpPage.jsx";
 import UnitsPage from "./pages/super/UnitsPage.jsx";
 import CatalogPage from "./pages/super/CatalogPage.jsx";
 
@@ -74,6 +76,8 @@ export default function App() {
         >
           <Route index element={<Navigate to="/super/negocios" replace />} />
           <Route path="ordenes" element={<SuperOrdersPage />} />
+          <Route path="usuarios" element={<UsersPage />} />
+          <Route path="seguridad" element={<TotpPage />} />
           <Route path="negocios" element={<BusinessesPage />} />
           <Route path="negocios/nuevo" element={<BusinessForm />} />
           <Route path="negocios/:id" element={<BusinessForm />} />

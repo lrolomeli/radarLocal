@@ -1,34 +1,121 @@
 async function findByUid(db, uid) {
-  const { rows } = await db("SELECT * FROM public.users WHERE uid = $1", [uid]);
+  const { rows } = await db("SELECT * FROM users WHERE uid = $1", [uid]);
   return rows[0] || null;
 }
 
 async function findByPhone(db, phone) {
-  const { rows } = await db("SELECT * FROM public.users WHERE phone = $1", [phone]);
+  const { rows } = await db("SELECT * FROM users WHERE phone = $1", [phone]);
   return rows[0] || null;
 }
 
 async function findByEmail(db, email) {
-  const { rows } = await db("SELECT * FROM public.users WHERE email = $1", [email]);
+  const { rows } = await db("SELECT * FROM users WHERE email = $1", [email]);
   return rows[0] || null;
 }
 
 async function create(db, { uid, email, passwordHash, firstName, lastName, phone }) {
-  await db(
-    `INSERT INTO public.users
-      (uid, first_name, last_name, email, phone, password_hash, phone_verified, email_verified)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-    [uid, firstName, lastName, email, phone, passwordHash, true, false]
+  const { rows } = await db(
+    `INSERT INTO users (uid, email, password_hash, first_name, last_name, phone, phone_verified)
+     VALUES ($1, $2, $3, $4, $5, $6, true)
+     RETURNING *`,
+    [uid, email, passwordHash, firstName, lastName, phone]
   );
+  return rows[0];
 }
 
 async function setEmailVerified(db, uid) {
-  await db("UPDATE public.users SET email_verified = true WHERE uid = $1", [uid]);
+  await db("UPDATE users SET email_verified = true WHERE uid = $1", [uid]);
 }
 
 async function updatePassword(db, uid, passwordHash) {
-  await db("UPDATE public.users SET password_hash = $1 WHERE uid = $2", [passwordHash, uid]);
+  await db("UPDATE users SET password_hash = $1 WHERE uid = $2", [passwordHash, uid]);
 }
 
-export { findByUid, findByPhone, findByEmail, create, setEmailVerified, updatePassword };
-export default { findByUid, findByPhone, findByEmail, create, setEmailVerified, updatePassword };
+async function listAll(db, { search } = {}) {
+  const clauses = [];
+  const values = [];
+  if (search) {
+    const term = `%${String(search).trim()}%`;
+    values.push(term);
+    clauses.push(
+      `(u.first_name ILIKE $1 OR u.last_name ILIKE $1 OR u.email ILIKE $1 OR u.phone ILIKE $1)`
+    );
+  }
+  const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
+
+  const { rows } = await db(
+    `SELECT u.uid, u.phone, u.email, u.first_name, u.last_name, u.is_super_admin,
+            u.suspended, u.suspension_reason, u.email_verified, u.totp_enabled, u.created_at,
+            COALESCE(businesses.items, '[]') AS businesses,
+            drivers.active AS driver_active,
+            drivers.is_available AS driver_available,
+            drivers.base_latitude AS driver_base_latitude,
+            drivers.base_longitude AS driver_base_longitude
+     FROM users u
+     LEFT JOIN LATERAL (
+       SELECT json_agg(json_build_object('id', b.id, 'name', b.name, 'slug', b.slug, 'role', m.role)
+                       ORDER BY b.name) AS items
+       FROM business_members m
+       JOIN businesses b ON b.id = m.business_id
+       WHERE m.user_id = u.uid
+     ) businesses ON true
+     LEFT JOIN drivers ON drivers.user_id = u.uid
+     ${where}
+     ORDER BY u.created_at DESC
+     LIMIT 200`,
+    values
+  );
+  return rows;
+}
+
+async function setTotp(db, uid, { secret, enabled }) {
+  const setClauses = [];
+  const values = [];
+  let i = 1;
+  if (secret !== undefined) {
+    setClauses.push(`totp_secret = $${i++}`);
+    values.push(secret);
+  }
+  if (enabled !== undefined) {
+    setClauses.push(`totp_enabled = $${i++}`);
+    values.push(enabled === true);
+  }
+  if (!setClauses.length) return findByUid(db, uid);
+  values.push(uid);
+  const { rows } = await db(
+    `UPDATE users SET ${setClauses.join(", ")} WHERE uid = $${i} RETURNING *`,
+    values
+  );
+  return rows[0] || null;
+}
+
+async function setSuperAdmin(db, uid, value) {
+  const { rows } = await db(
+    "UPDATE users SET is_super_admin = $1 WHERE uid = $2 RETURNING *",
+    [value === true, uid]
+  );
+  return rows[0] || null;
+}
+
+export {
+  findByUid,
+  findByPhone,
+  findByEmail,
+  create,
+  setEmailVerified,
+  updatePassword,
+  listAll,
+  setTotp,
+  setSuperAdmin,
+};
+export default {
+  findByUid,
+  findByPhone,
+  findByEmail,
+  create,
+  setEmailVerified,
+  updatePassword,
+  listAll,
+  setTotp,
+  setSuperAdmin,
+};

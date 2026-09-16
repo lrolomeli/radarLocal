@@ -1,0 +1,202 @@
+import totpService from "./totpService.js";
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors/AppError.js";
+import userRepo from "../repositories/userRepository.js";
+import businessRepo from "../repositories/businessRepository.js";
+import driverRepo from "../repositories/driverRepository.js";
+
+const toNum = (value) => {
+  if (value === null || value === undefined || value === "") return null;
+  const n = Number(value);
+  return Number.isNaN(n) ? null : n;
+};
+
+const publicUser = (user) => ({
+  uid: user.uid,
+  phone: user.phone,
+  email: user.email,
+  first_name: user.first_name,
+  last_name: user.last_name,
+  is_super_admin: user.is_super_admin,
+  suspended: user.suspended,
+  suspension_reason: user.suspension_reason,
+  email_verified: user.email_verified,
+  totp_enabled: user.totp_enabled,
+  created_at: user.created_at,
+});
+
+async function requireTotp(db, actorUid, token) {
+  const actor = await userRepo.findByUid(db, actorUid);
+  if (!actor) throw new NotFoundError("Usuario no encontrado");
+  if (!actor.totp_enabled || !actor.totp_secret) {
+    throw new ForbiddenError(
+      "Configura tu TOTP antes de cambiar roles",
+      "totp_not_configured"
+    );
+  }
+  if (!totpService.verify(token, actor.totp_secret)) {
+    throw new ForbiddenError("Código TOTP inválido", "totp_invalid");
+  }
+}
+
+async function totpStatus(db, actorUid) {
+  const user = await userRepo.findByUid(db, actorUid);
+  return {
+    enabled: Boolean(user?.totp_enabled),
+    pending: Boolean(user?.totp_secret && !user?.totp_enabled),
+  };
+}
+
+async function setupTotp(db, actorUid) {
+  const user = await userRepo.findByUid(db, actorUid);
+  if (!user) throw new NotFoundError("Usuario no encontrado");
+  if (user.totp_enabled) throw new ConflictError("El TOTP ya está activo", "totp_already_enabled");
+
+  const secret = totpService.generateSecret();
+  await userRepo.setTotp(db, actorUid, { secret, enabled: false });
+  const otpauthUrl = totpService.keyUri(secret, user.email || user.phone);
+  const qr = await totpService.qrDataUrl(otpauthUrl);
+  return { otpauth_url: otpauthUrl, qr, secret };
+}
+
+async function confirmTotp(db, actorUid, token) {
+  const user = await userRepo.findByUid(db, actorUid);
+  if (!user?.totp_secret) throw new ValidationError("Primero genera tu TOTP", "totp_not_setup");
+  if (!totpService.verify(token, user.totp_secret)) {
+    throw new ForbiddenError("Código TOTP inválido", "totp_invalid");
+  }
+  await userRepo.setTotp(db, actorUid, { enabled: true });
+  return { enabled: true };
+}
+
+async function disableTotp(db, actorUid, token) {
+  await requireTotp(db, actorUid, token);
+  await userRepo.setTotp(db, actorUid, { secret: null, enabled: false });
+  return { enabled: false };
+}
+
+async function listUsers(db, { search } = {}) {
+  const rows = await userRepo.listAll(db, { search });
+  return rows.map((row) => ({
+    ...publicUser(row),
+    businesses: row.businesses || [],
+    driver:
+      row.driver_active === null || row.driver_active === undefined
+        ? null
+        : {
+            active: row.driver_active,
+            is_available: row.driver_available,
+            base_latitude: row.driver_base_latitude,
+            base_longitude: row.driver_base_longitude,
+          },
+  }));
+}
+
+async function getUser(db, uid) {
+  const user = await userRepo.findByUid(db, uid);
+  if (!user) throw new NotFoundError("Usuario no encontrado");
+
+  const { rows: businesses } = await db(
+    `SELECT b.id, b.name, b.slug, m.role
+     FROM business_members m
+     JOIN businesses b ON b.id = m.business_id
+     WHERE m.user_id = $1
+     ORDER BY b.name`,
+    [uid]
+  );
+  const driver = await driverRepo.findByUserId(db, uid);
+
+  return {
+    ...publicUser(user),
+    businesses,
+    driver: driver
+      ? {
+          active: driver.active,
+          is_available: driver.is_available,
+          base_latitude: driver.base_latitude,
+          base_longitude: driver.base_longitude,
+        }
+      : null,
+  };
+}
+
+async function assignBusiness(db, actorUid, uid, { business_id, totp }) {
+  await requireTotp(db, actorUid, totp);
+  const business = await businessRepo.findById(db, business_id);
+  if (!business) throw new NotFoundError("Negocio no encontrado");
+  await businessRepo.addMember(db, business.id, uid, "admin");
+  return getUser(db, uid);
+}
+
+async function removeBusiness(db, actorUid, uid, { business_id, totp }) {
+  await requireTotp(db, actorUid, totp);
+  const removed = await businessRepo.removeMember(db, business_id, uid);
+  if (!removed) throw new NotFoundError("El usuario no está asignado a ese negocio");
+  return getUser(db, uid);
+}
+
+async function promote(db, actorUid, uid, { business_id, totp }) {
+  if (!business_id) {
+    throw new ValidationError("Selecciona el negocio a asignar", "business_required");
+  }
+  return assignBusiness(db, actorUid, uid, { business_id, totp });
+}
+
+async function makeDriver(db, actorUid, uid, { totp, active = true, base_latitude, base_longitude }) {
+  await requireTotp(db, actorUid, totp);
+
+  const user = await userRepo.findByUid(db, uid);
+  if (!user) throw new NotFoundError("Usuario no encontrado");
+
+  const lat = toNum(base_latitude);
+  const lng = toNum(base_longitude);
+  const existing = await driverRepo.findByUserId(db, uid);
+
+  if (!existing) {
+    if (lat === null || lng === null) {
+      throw new ValidationError("Registra la zona base del repartidor", "base_required");
+    }
+    await driverRepo.upsert(db, uid, {
+      active: active !== false,
+      is_available: false,
+      base_latitude: lat,
+      base_longitude: lng,
+    });
+  } else {
+    if (active !== undefined) await driverRepo.setActive(db, uid, active !== false);
+    if (lat !== null || lng !== null) {
+      const fields = {};
+      if (lat !== null) fields.base_latitude = lat;
+      if (lng !== null) fields.base_longitude = lng;
+      await driverRepo.updateAvailability(db, uid, fields);
+    }
+  }
+
+  return getUser(db, uid);
+}
+
+export {
+  requireTotp,
+  totpStatus,
+  setupTotp,
+  confirmTotp,
+  disableTotp,
+  listUsers,
+  getUser,
+  assignBusiness,
+  removeBusiness,
+  promote,
+  makeDriver,
+};
+export default {
+  requireTotp,
+  totpStatus,
+  setupTotp,
+  confirmTotp,
+  disableTotp,
+  listUsers,
+  getUser,
+  assignBusiness,
+  removeBusiness,
+  promote,
+  makeDriver,
+};
