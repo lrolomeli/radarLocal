@@ -80,6 +80,7 @@ Definidas en `index.css`: `.animate-fade-slide-up`, `.animate-skeleton-pulse` (s
 - Los paneles `AdminLayout`, `SuperLayout` y `DriverLayout` conservan su header/tabs y añaden la hamburguesa para abrir el mismo drawer.
 - Vistas de auth (`/auth/*`, `/verify-email/:token`) quedan fuera de `ClientLayout`: sin header ni drawer.
 - Soporte por WhatsApp vía `VITE_SUPPORT_WHATSAPP` (`supportLink()` en `config.js`); si está vacío, la sección no se muestra.
+- "Mi cuenta" no enumera negocios: muestra chips de rol con conteo. La lista completa (con buscador) vive en `/cuenta/negocios` para admins de negocio; el super admin entra directo a `/admin`.
 
 ## Estado y datos
 

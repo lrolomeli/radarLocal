@@ -10,6 +10,7 @@ import RegisterPage from "./pages/RegisterPage.jsx";
 import VerifyEmailPage from "./pages/VerifyEmailPage.jsx";
 import AccountPage from "./pages/AccountPage.jsx";
 import AddressesPage from "./pages/AddressesPage.jsx";
+import MyBusinessesPage from "./pages/account/MyBusinessesPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import BusinessPage from "./pages/BusinessPage.jsx";
 import CartPage from "./pages/CartPage.jsx";
@@ -69,6 +70,15 @@ function DeliveryApp() {
             element={
               <PrivateRoute>
                 <AddressesPage />
+              </PrivateRoute>
+            }
+          />
+
+          <Route
+            path="/cuenta/negocios"
+            element={
+              <PrivateRoute>
+                <MyBusinessesPage />
               </PrivateRoute>
             }
           />

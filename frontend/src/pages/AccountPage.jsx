@@ -8,6 +8,9 @@ import { useAddressGate } from "../hooks/useAddressGate.js";
 import AddressWizard from "../components/address/AddressWizard.jsx";
 import { secondaryBtn } from "../components/ui.jsx";
 
+const chip =
+  "rounded-ate-pill border border-ate-border bg-ate-bg-badge px-3 py-1 text-ate-2xs font-semibold text-ate-text-secondary";
+
 const AccountPage = () => {
   const { user, logout, isSuperAdmin, businessRoles, isDriver } = useAuth();
   const { push } = useToast();
@@ -97,7 +100,7 @@ const AccountPage = () => {
 
       {businessRoles.length > 0 && (
         <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border mb-4 overflow-hidden">
-          <Link to="/admin" className="flex items-center gap-3 p-4 text-ate-text-primary no-underline">
+          <Link to={isSuperAdmin ? "/admin" : "/cuenta/negocios"} className="flex items-center gap-3 p-4 text-ate-text-primary no-underline">
             <span className="grid place-items-center w-9 h-9 rounded-full bg-ate-bg-badge">
               <Store size={18} />
             </span>
@@ -167,14 +170,18 @@ const AccountPage = () => {
 
       <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mb-4">
         <h2 className="text-ate-sm font-semibold text-ate-text-primary mb-2">Tus roles</h2>
-        <ul className="space-y-1.5 text-ate-sm text-ate-text-secondary list-none p-0 m-0">
-          <li>Cliente</li>
-          {businessRoles.map((b) => (
-            <li key={b.id}>Admin de {b.name}</li>
-          ))}
-          {isDriver && <li>Repartidor</li>}
-          {isSuperAdmin && <li className="text-ate-amber font-semibold">Super admin</li>}
-        </ul>
+        <div className="flex flex-wrap gap-2">
+          <span className={chip}>Cliente</span>
+          {businessRoles.length > 0 && (
+            <span className={chip}>
+              {businessRoles.length === 1 ? "1 negocio" : `${businessRoles.length} negocios`}
+            </span>
+          )}
+          {isDriver && <span className={chip}>Repartidor</span>}
+          {isSuperAdmin && (
+            <span className={`${chip} border-ate-amber/40 text-ate-amber`}>Super admin</span>
+          )}
+        </div>
       </section>
 
       <button className={secondaryBtn} onClick={logout}>

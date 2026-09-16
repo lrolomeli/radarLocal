@@ -240,6 +240,12 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `RegisterPage.jsx` | Registro por pasos: teléfono, código SMS, datos personales y correo/contraseña. |
 | `VerifyEmailPage.jsx` | Verifica el email mediante el token de la URL y muestra éxito/error con acceso a login. |
 
+### `frontend/src/pages/account/`
+
+| Archivo | Función |
+|---|---|
+| `MyBusinessesPage.jsx` | Lista con buscador los negocios que administra el usuario; cada uno enlaza a su panel (`/admin/:id/productos`). |
+
 ### `frontend/src/pages/brand/`
 
 | Archivo | Función |

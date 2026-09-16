@@ -18,6 +18,8 @@ const resolveHeader = (pathname) => {
       return { backTo: "/", title: "Mi cuenta" };
     case "/cuenta/direcciones":
       return { backTo: "/cuenta", title: "Mis direcciones" };
+    case "/cuenta/negocios":
+      return { backTo: "/cuenta", title: "Mis negocios" };
     default:
       return { backTo: "back", title: null };
   }
