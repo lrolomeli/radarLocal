@@ -1,0 +1,106 @@
+import jwt from "jsonwebtoken";
+
+const JWT_SECRET = process.env.JWT_SECRET;
+
+const authenticate = (req, res, next) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return res.status(401).json({ error: "Unauthorized: No token provided" });
+  }
+  try {
+    const token = authHeader.split("Bearer ")[1];
+    const decoded = jwt.verify(token, JWT_SECRET);
+    req.user = { uid: decoded.uid, phone: decoded.phone };
+    next();
+  } catch (error) {
+    return res.status(401).json({ error: "Unauthorized: Invalid token" });
+  }
+};
+
+const requireSuperAdmin = async (req, res, next) => {
+  try {
+    const { rows } = await req.db(
+      "SELECT is_super_admin FROM public.users WHERE uid = $1",
+      [req.user.uid]
+    );
+    if (!rows.length || !rows[0].is_super_admin) {
+      return res.status(403).json({ error: "Forbidden: super admin required" });
+    }
+    next();
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+const requireBusinessAdmin = async (req, res, next) => {
+  try {
+    const businessId = req.params.businessId || req.params.id;
+    if (!businessId) {
+      return res.status(400).json({ error: "businessId required" });
+    }
+    const { rows } = await req.db(
+      `SELECT 1 FROM public.business_members
+       WHERE user_id = (SELECT uid FROM public.users WHERE uid = $1)
+       AND business_id = $2 AND role = 'admin'`,
+      [req.user.uid, businessId]
+    );
+    if (!rows.length) {
+      return res.status(403).json({ error: "Forbidden: business admin required" });
+    }
+    req.businessId = parseInt(businessId);
+    next();
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+const requireDriver = async (req, res, next) => {
+  try {
+    const { rows } = await req.db(
+      "SELECT active FROM public.drivers WHERE user_id = $1",
+      [req.user.uid]
+    );
+    if (!rows.length || !rows[0].active) {
+      return res.status(403).json({ error: "Forbidden: active driver required" });
+    }
+    next();
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+const requireNotSuspended = async (req, res, next) => {
+  try {
+    if (!req.user) return next();
+    const { rows } = await req.db(
+      "SELECT suspended, suspension_reason FROM public.users WHERE uid = $1",
+      [req.user.uid]
+    );
+    if (rows.length && rows[0].suspended) {
+      return res.status(403).json({
+        error: "suspended",
+        reason: rows[0].suspension_reason || "Tu cuenta ha sido suspendida",
+      });
+    }
+    next();
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+export {
+  authenticate,
+  requireSuperAdmin,
+  requireBusinessAdmin,
+  requireDriver,
+  requireNotSuspended,
+  JWT_SECRET,
+};
+export default {
+  authenticate,
+  requireSuperAdmin,
+  requireBusinessAdmin,
+  requireDriver,
+  requireNotSuspended,
+  JWT_SECRET,
+};

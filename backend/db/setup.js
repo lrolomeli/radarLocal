@@ -1,0 +1,55 @@
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const _filename = fileURLToPath(import.meta.url);
+const _dirname = path.dirname(_filename);
+
+const MIGRATIONS = [
+  { name: "init-schema", file: "init.sql" },
+];
+
+const runSetup = async (pool) => {
+  try {
+    // Create schema_migrations table if not exists
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS schema_migrations (
+        name VARCHAR PRIMARY KEY,
+        executed_at TIMESTAMP DEFAULT now()
+      )
+    `);
+
+    // Get already applied migrations
+    const { rows: applied } = await pool.query("SELECT name FROM schema_migrations");
+    const appliedSet = new Set(applied.map((r) => r.name));
+
+    for (const migration of MIGRATIONS) {
+      if (appliedSet.has(migration.name)) {
+        console.log(`  [db] Migration "${migration.name}" already applied, skipping`);
+        continue;
+      }
+
+      const sqlPath = path.join(_dirname, migration.file);
+      if (!fs.existsSync(sqlPath)) {
+        console.warn(`  [db] Migration file not found: ${migration.file}, skipping`);
+        continue;
+      }
+
+      console.log(`  [db] Applying migration "${migration.name}"...`);
+      const sql = fs.readFileSync(sqlPath, "utf8");
+      await pool.query(sql);
+      await pool.query(
+        "INSERT INTO schema_migrations (name) VALUES ($1) ON CONFLICT (name) DO NOTHING",
+        [migration.name]
+      );
+      console.log(`  [db] Migration "${migration.name}" applied`);
+    }
+
+    console.log("  [db] All migrations complete");
+  } catch (error) {
+    console.error("  [db] Setup error:", error.message);
+    throw error;
+  }
+};
+
+export default runSetup;
