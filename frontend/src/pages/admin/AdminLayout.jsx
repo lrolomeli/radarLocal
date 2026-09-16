@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { NavLink, Navigate, Outlet, useParams } from "react-router-dom";
+import { NavLink, Navigate, Outlet, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Store, ChevronDown, ShoppingBag, Palette, Wand2, Inbox, Menu } from "lucide-react";
+import { Store, ChevronDown, ChevronLeft, ShoppingBag, Palette, Wand2, Inbox, Menu } from "lucide-react";
 import { adminService } from "../../services/adminService.js";
 import { useMobileMenu } from "../../contexts/MobileMenuContext.jsx";
 
@@ -14,8 +14,14 @@ const TABS = [
 
 const AdminLayout = () => {
   const { businessId } = useParams();
+  const navigate = useNavigate();
   const { openMenu } = useMobileMenu();
   const [switcherOpen, setSwitcherOpen] = useState(false);
+
+  const goBack = () => {
+    if (window.history.state?.idx > 0) navigate(-1);
+    else navigate("/cuenta/negocios");
+  };
 
   const { data: businesses, isLoading, isError, error } = useQuery({
     queryKey: ["admin", "businesses"],
@@ -61,6 +67,14 @@ const AdminLayout = () => {
     <div className="min-h-screen bg-ate-bg-page pb-8">
       <header className="sticky top-0 z-30 bg-ate-bg-card border-b border-ate-border px-4 pt-4">
         <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={goBack}
+            aria-label="Regresar"
+            className="grid place-items-center w-9 h-9 shrink-0 rounded-full bg-ate-bg-badge border border-ate-border text-ate-text-primary"
+          >
+            <ChevronLeft size={20} />
+          </button>
           <span className="grid place-items-center w-10 h-10 shrink-0 rounded-ate-md bg-ate-bg-badge overflow-hidden">
             {business.logo ? (
               <img src={business.logo} alt="" className="w-full h-full object-cover" />

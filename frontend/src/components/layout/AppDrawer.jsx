@@ -7,7 +7,6 @@ import {
   ShoppingCart,
   Inbox,
   User,
-  MapPin,
   Store,
   Truck,
   ShieldCheck,
@@ -155,7 +154,6 @@ const AppDrawer = () => {
             <Section title="Cuenta">
               <NavItem to="/mis-ordenes" icon={Inbox} label="Mis pedidos" active={isActive("/mis-ordenes")} onNavigate={go} />
               <NavItem to="/cuenta" icon={User} label="Mi cuenta" active={location.pathname === "/cuenta"} onNavigate={go} />
-              <NavItem to="/cuenta/direcciones" icon={MapPin} label="Mis direcciones" active={isActive("/cuenta/direcciones")} onNavigate={go} />
             </Section>
           )}
 
@@ -163,10 +161,10 @@ const AppDrawer = () => {
             <Section title="Paneles">
               {businessRoles.length > 0 && (
                 <NavItem
-                  to="/admin"
+                  to="/cuenta/negocios"
                   icon={Store}
-                  label={businessRoles.length === 1 ? businessRoles[0].name : `Mis negocios (${businessRoles.length})`}
-                  active={isActive("/admin")}
+                  label={`Mis negocios (${businessRoles.length})`}
+                  active={isActive("/cuenta/negocios")}
                   onNavigate={go}
                 />
               )}
