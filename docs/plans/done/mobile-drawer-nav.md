@@ -1,6 +1,6 @@
 # Plan: Navegación con header global y drawer lateral
 
-> **Estado:** En progreso.
+> **Estado:** Implementado — commit `1fb5a5c` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
@@ -51,9 +51,9 @@ Introducir un **shell compartido** para las vistas cliente con:
 
 ## 5. Criterios de aceptación
 
-- [ ] Hamburger visible en vistas cliente y paneles; abre el drawer desde la derecha.
-- [ ] El drawer cierra al navegar, con `Esc`, backdrop y botón `X`; bloquea scroll.
-- [ ] Menú por rol: navegación, cuenta, paneles, sesión y soporte.
-- [ ] `AccountPage`/`AddressesPage` sin header duplicado.
-- [ ] Login/registro/verificación sin header ni drawer.
-- [ ] `npm run lint` (0 warnings) y `npm run build` pasan.
+- [x] Hamburger visible en vistas cliente y paneles; abre el drawer desde la derecha.
+- [x] El drawer cierra al navegar, con `Esc`, backdrop y botón `X`; bloquea scroll.
+- [x] Menú por rol: navegación, cuenta, paneles, sesión y soporte.
+- [x] `AccountPage`/`AddressesPage` sin header duplicado.
+- [x] Login/registro/verificación sin header ni drawer.
+- [x] `npm run lint` (0 warnings) y `npm run build` pasan.
