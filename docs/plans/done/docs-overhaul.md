@@ -1,6 +1,6 @@
 # Plan: Documentación de ecomdelivery (AGENTS.md + docs + infra de agentes)
 
-> **Estado:** Implementado — pendiente de commit (mover a `done/` y anotar SHA).
+> **Estado:** Implementado — commit `cd52913` (repo `ecomdelivery`).
 
 ## 1. Contexto
 

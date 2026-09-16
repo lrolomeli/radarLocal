@@ -23,4 +23,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | Plan | Estado |
 |---|---|
 | `done/ecomdelivery.md` | Implementado (fases 0–12, commit `9027ddc`) |
-| `pending/docs-overhaul.md` | En progreso — sistema de documentación y AGENTS.md |
+| `done/docs-overhaul.md` | Implementado — sistema de documentación y AGENTS.md (commit `cd52913`) |
