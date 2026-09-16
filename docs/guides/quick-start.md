@@ -37,7 +37,7 @@ Edita al menos `DB_PASSWORD` y `JWT_SECRET` (el backend aborta si faltan o conti
 | Mapas / IA | `GOOGLE_MAPS_API_KEY`, `VITE_GOOGLE_MAPS_API_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL` |
 | Frontend / marca | `VITE_API_BASE_URL`, `VITE_APP_NAME`, `VITE_BRAND_NAME`, `VITE_BRAND_HOSTS`, `VITE_DELIVERY_URL` |
 | Assets | `UPLOADS_DIR`, `ASSETS_DIR` |
-| Misc | `LOAD_TEST_KEY`, `APP_URL`, `ADMIN_EMAIL`, `ADMIN_DEFAULT_PASSWORD` |
+| Misc | `LOAD_TEST_KEY`, `APP_URL` |
 
 ## 3. Instalar dependencias
 
