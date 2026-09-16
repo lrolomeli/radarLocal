@@ -37,8 +37,8 @@ async function findAll(db, { activeOnly = false } = {}) {
   const where = activeOnly ? "WHERE active = true" : "";
   const { rows } = await db(
     `SELECT b.*,
-       (SELECT COUNT(*) FROM products p WHERE p.business_id = b.id) AS products_count,
-       (SELECT COUNT(*) FROM business_members m WHERE m.business_id = b.id) AS members_count
+       (SELECT COUNT(*) FROM products p WHERE p.business_id = b.id)::int AS products_count,
+       (SELECT COUNT(*) FROM business_members m WHERE m.business_id = b.id)::int AS members_count
      FROM businesses b
      ${where}
      ORDER BY b.created_at DESC`
