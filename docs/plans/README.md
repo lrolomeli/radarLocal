@@ -24,4 +24,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 |---|---|
 | `done/ecomdelivery.md` | Implementado (fases 0–12, commit `9027ddc`) |
 | `done/docs-overhaul.md` | Implementado — sistema de documentación y AGENTS.md (commit `cd52913`) |
-| `pending/populate-scripts.md` | En progreso — scripts de operación y atajos npm |
+| `done/populate-scripts.md` | Implementado — scripts de operación y atajos npm (commit `15ab682`) |

@@ -1,6 +1,6 @@
 # Plan: poblar `scripts/` y atajos npm
 
-> **Estado:** En progreso.
+> **Estado:** Implementado — commit `15ab682` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
