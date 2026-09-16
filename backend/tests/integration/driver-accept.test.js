@@ -1,0 +1,214 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "@jest/globals";
+import {
+  api,
+  bearer,
+  createAddress,
+  createBusiness,
+  createDriver,
+  createProduct,
+  registerUser,
+  resetData,
+  setupTestApp,
+} from "../helpers/api.js";
+
+let app;
+let pool;
+let http;
+let customer;
+let business;
+let product;
+let address;
+
+beforeAll(async () => {
+  ({ app, pool } = await setupTestApp());
+  http = api(app);
+});
+
+afterAll(async () => {
+  await pool.end();
+});
+
+const newOrder = async () => {
+  const res = await http
+    .post("/api/orders", {
+      business_id: business.id,
+      address_id: address.id,
+      items: [{ product_id: product.id, quantity: 1 }],
+    })
+    .set(bearer(customer.token));
+  return res.body;
+};
+
+beforeEach(async () => {
+  await resetData(pool);
+  customer = await registerUser(app, { phone: "3333330001", first: "Cliente" });
+  business = await createBusiness(pool, { maxKm: 20 });
+  product = await createProduct(pool, business.id, { price: 5 });
+  address = await createAddress(pool, customer.uid);
+});
+
+describe("repartidores", () => {
+  it("solo el primero en aceptar gana (aceptación atómica)", async () => {
+    const order = await newOrder();
+    const driverA = await registerUser(app, { phone: "3333330002", first: "Repa" });
+    const driverB = await registerUser(app, { phone: "3333330003", first: "Repb" });
+    await createDriver(pool, driverA.uid);
+    await createDriver(pool, driverB.uid);
+
+    const [resA, resB] = await Promise.all([
+      http.post(`/api/driver/orders/${order.id}/accept`).set(bearer(driverA.token)),
+      http.post(`/api/driver/orders/${order.id}/accept`).set(bearer(driverB.token)),
+    ]);
+
+    const statuses = [resA.status, resB.status].sort();
+    expect(statuses).toEqual([200, 409]);
+
+    const winner = resA.status === 200 ? resA : resB;
+    const loser = resA.status === 200 ? resB : resA;
+    expect(winner.body.status).toBe("accepted");
+    expect(loser.body.code).toBe("order_already_taken");
+
+    const { rows } = await pool.query("SELECT driver_id, status FROM orders WHERE id = $1", [order.id]);
+    expect(rows[0].status).toBe("accepted");
+    expect([driverA.uid, driverB.uid]).toContain(rows[0].driver_id);
+  });
+
+  it("no permite aceptar sin estar activo ni sin zona", async () => {
+    const order = await newOrder();
+    const inactive = await registerUser(app, { phone: "3333330004", first: "Inactivo" });
+    await createDriver(pool, inactive.uid, { active: false });
+
+    const noDriver = await registerUser(app, { phone: "3333330005", first: "SinRol" });
+
+    const noBase = await registerUser(app, { phone: "3333330006", first: "SinBase" });
+    await pool.query(
+      "INSERT INTO drivers (user_id, active, is_available) VALUES ($1, true, true)",
+      [noBase.uid]
+    );
+
+    expect(
+      (await http.post(`/api/driver/orders/${order.id}/accept`).set(bearer(noDriver.token))).status
+    ).toBe(403);
+    expect(
+      (await http.post(`/api/driver/orders/${order.id}/accept`).set(bearer(inactive.token))).status
+    ).toBe(403);
+
+    const withoutBase = await http
+      .post(`/api/driver/orders/${order.id}/accept`)
+      .set(bearer(noBase.token));
+    expect(withoutBase.status).toBe(400);
+    expect(withoutBase.body.code).toBe("driver_without_base");
+  });
+
+  it("rechaza aceptar pedidos fuera de la zona del repartidor", async () => {
+    const order = await newOrder();
+    const far = await registerUser(app, { phone: "3333330007", first: "Lejos" });
+    await createDriver(pool, far.uid, { lat: 20.75, lng: -103.4 });
+
+    const res = await http.post(`/api/driver/orders/${order.id}/accept`).set(bearer(far.token));
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe("out_of_zone");
+  });
+
+  it("solo lista disponibles del área y sin dirección del cliente", async () => {
+    const order = await newOrder();
+    const near = await registerUser(app, { phone: "3333330008", first: "Cerca" });
+    const far = await registerUser(app, { phone: "3333330009", first: "Lejos" });
+    await createDriver(pool, near.uid);
+    await createDriver(pool, far.uid, { lat: 20.75, lng: -103.4 });
+
+    const nearList = await http.get("/api/driver/orders/available").set(bearer(near.token));
+    expect(nearList.status).toBe(200);
+    expect(nearList.body).toHaveLength(1);
+    expect(nearList.body[0].order_number).toBe(order.order_number);
+    expect(nearList.body[0]).not.toHaveProperty("street");
+    expect(nearList.body[0]).not.toHaveProperty("latitude");
+    expect(nearList.body[0].business_address.street).toBe("Av. Hidalgo");
+
+    const farList = await http.get("/api/driver/orders/available").set(bearer(far.token));
+    expect(farList.body).toHaveLength(0);
+
+    await pool.query("UPDATE drivers SET is_available = false WHERE user_id = $1", [near.uid]);
+    const offline = await http.get("/api/driver/orders/available").set(bearer(near.token));
+    expect(offline.body).toHaveLength(0);
+
+    const denied = await http
+      .post(`/api/driver/orders/${order.id}/accept`)
+      .set(bearer(near.token));
+    expect(denied.status).toBe(403);
+    expect(denied.body.code).toBe("driver_unavailable");
+  });
+
+  it("al aceptar expone la dirección y permite renunciar (re-notificando)", async () => {
+    const order = await newOrder();
+    const driver = await registerUser(app, { phone: "3333330010", first: "Repa" });
+    await createDriver(pool, driver.uid);
+
+    const accepted = await http.post(`/api/driver/orders/${order.id}/accept`).set(bearer(driver.token));
+    expect(accepted.status).toBe(200);
+    expect(accepted.body.street).toBe("Calle Falsa");
+    expect(accepted.body.latitude).toBeTruthy();
+
+    const active = await http.get("/api/driver/orders/active").set(bearer(driver.token));
+    expect(active.body).toHaveLength(1);
+
+    const released = await http.post(`/api/driver/orders/${order.id}/release`).set(bearer(driver.token));
+    expect(released.status).toBe(200);
+    expect(released.body.status).toBe("pending");
+    expect(released.body.driver_id).toBeNull();
+
+    const afterRelease = await http.get("/api/driver/orders/available").set(bearer(driver.token));
+    expect(afterRelease.body).toHaveLength(1);
+
+    const releaseAgain = await http.post(`/api/driver/orders/${order.id}/release`).set(bearer(driver.token));
+    expect(releaseAgain.status).toBe(409);
+    expect(releaseAgain.body.code).toBe("not_your_delivery");
+  });
+
+  it("al entregar el historial expone solo número y fecha", async () => {
+    const order = await newOrder();
+    const driver = await registerUser(app, { phone: "3333330011", first: "Repa" });
+    const other = await registerUser(app, { phone: "3333330012", first: "Otro" });
+    await createDriver(pool, driver.uid);
+    await createDriver(pool, other.uid);
+
+    await http.post(`/api/driver/orders/${order.id}/accept`).set(bearer(driver.token));
+
+    const wrongDriver = await http
+      .post(`/api/driver/orders/${order.id}/delivered`)
+      .set(bearer(other.token));
+    expect(wrongDriver.status).toBe(409);
+
+    const delivered = await http
+      .post(`/api/driver/orders/${order.id}/delivered`)
+      .set(bearer(driver.token));
+    expect(delivered.status).toBe(200);
+    expect(delivered.body.status).toBe("delivered");
+    expect(delivered.body.delivered_at).toBeTruthy();
+
+    const history = await http.get("/api/driver/orders/history").set(bearer(driver.token));
+    expect(history.body).toHaveLength(1);
+    expect(Object.keys(history.body[0]).sort()).toEqual(["delivered_at", "order_number"]);
+    expect(history.body[0].order_number).toBe(order.order_number);
+
+    const otherHistory = await http.get("/api/driver/orders/history").set(bearer(other.token));
+    expect(otherHistory.body).toHaveLength(0);
+  });
+
+  it("permite al super admin aceptar y entregar (sin zona)", async () => {
+    const order = await newOrder();
+    const superAdmin = await registerUser(app, { phone: "3333330013", first: "Super" });
+    await pool.query("UPDATE users SET is_super_admin = true WHERE uid = $1", [superAdmin.uid]);
+
+    const accepted = await http
+      .post(`/api/_super/orders/${order.id}/accept`)
+      .set(bearer(superAdmin.token));
+    expect(accepted.status).toBe(200);
+    expect(accepted.body.driver_id).toBe(superAdmin.uid);
+
+    const delivered = await http
+      .post(`/api/_super/orders/${order.id}/delivered`)
+      .set(bearer(superAdmin.token));
+    expect(delivered.body.status).toBe("delivered");
+  });
+});

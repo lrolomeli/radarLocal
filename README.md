@@ -1,39 +1,111 @@
 # ecomdelivery — Plataforma de delivery multi-negocio
 
-Backend API for Ay! Te Encargo Delivery.
+Ay! Te Encargo Delivery: clientes, administradores de negocio, repartidores y super admin.
+Dos sitios con un mismo build: `aytencargo.com` (landing de marca) y
+`delivery.aytencargo.com` (app de delivery).
 
-## Quick start
-
-```bash
-cp .env.example .env    # edit with your values
-npm install
-npm run dev             # starts with --watch
-```
-
-## Docker
+## Quick start (desarrollo)
 
 ```bash
-docker-compose up -d
+cp .env.example .env    # edita tus valores
+cd backend && npm install
+cd ../frontend && npm install
 ```
+
+Backend (puerto 5000) y frontend (Vite, puerto 5173):
+
+```bash
+cd backend && npm run dev      # NODE_ENV=development node --watch index.js
+cd frontend && npm run dev     # vite
+```
+
+El backend aplica migraciones y siembra el catálogo global al arrancar.
 
 ## Super admin
 
-The first super admin is bootstrapped by promoting a registered user:
+El primer super admin se crea promoviendo a un usuario ya registrado:
 
 ```bash
 cd backend
-npm run make:superadmin -- 3312345678     # phone, email or uid
-npm run make:superadmin -- user@mail.com --revoke  # to remove the flag
+npm run make:superadmin -- 3312345678               # teléfono, email o uid
+npm run make:superadmin -- user@mail.com --revoke   # quitar el flag
 ```
 
-Then visit `/super` in the app (Negocios, Unidades, Catálogo global).
+Luego entra a `/super` (Órdenes, Usuarios, Negocios, Unidades, Catálogo) y configura
+su **TOTP** en `/super/seguridad` — sin TOTP no se pueden cambiar roles.
+
+## Tests
+
+```bash
+cd backend && npm test     # Jest + Supertest (unit + integración con Postgres)
+cd backend && npm run lint
+cd frontend && npm run lint && npm run build
+```
+
+Los tests de integración crean una base aparte (`<DB_NAME>_test`) y la reinician en
+cada prueba; no tocan la base de desarrollo.
+
+## Docker (producción)
+
+```bash
+cp .env.example .env    # define DB_PASSWORD, JWT_SECRET, dominios y credenciales
+docker compose up -d --build
+docker compose logs -f backend
+```
+
+Servicios:
+
+| Servicio | Contenido | Notas |
+|---|---|---|
+| `db` | PostgreSQL 16 | volumen `pgdata`, healthcheck |
+| `backend` | API Express (cluster) | escribe uploads en el volumen `uploads` |
+| `frontend` | build de Vite + nginx | único puerto publicado (`HTTP_PORT`, default 80) |
+
+Nginx sirve **dos dominios** desde el mismo build (`deploy/nginx/ecomdelivery.conf`):
+`aytencargo.com` + `www.aytencargo.com` (landing) y `delivery.aytencargo.com` (app).
+El SPA decide qué sitio renderizar según el hostname
+(`VITE_BRAND_HOSTS`, `VITE_DELIVERY_URL`); en localhost siempre entra la app.
+También hay un `server` por defecto para healthchecks por IP.
+
+Cada server block:
+
+- `/api/` → proxy al backend (con `proxy_buffering off` y timeouts largos para **SSE**).
+- `/images/` → volumen `uploads` (logos y fotos de productos) con fallback a las
+  imágenes del catálogo sembrado, que van dentro del build.
+- `/` → SPA con fallback a `index.html`.
+- `/healthz` → 200 para healthchecks.
+
+Las imágenes subidas viven en el volumen `uploads`, compartido entre `backend`
+(escritura) y `frontend` (lectura). Sin TLS en el contenedor: la terminación TLS
+se hace en el proxy inverso de la infraestructura.
+
+Después del primer arranque, crea el super admin dentro del contenedor:
+
+```bash
+docker compose exec backend node scripts/make-super-admin.js 3312345678
+```
+
+## CI
+
+`.github/workflows/ci.yml` corre en cada push/PR:
+
+1. **Backend**: Postgres 16 de servicio → `npm ci`, `npm run lint`, `npm test`.
+2. **Frontend**: `npm ci`, `npm run lint`, `npm run build`.
+3. **Docker**: valida `docker compose config` y construye ambas imágenes.
 
 ## Stack
 
 - Node.js + Express (ES modules, cluster mode)
-- PostgreSQL 16 (single DB, all tables in `public`)
-- Redis (optional, silent fallback)
-- JWT auth (phone + password)
-- Twilio Verify (phone OTP)
-- Nodemailer (email)
-- Google Maps (geocoding, maps)
+- PostgreSQL 16 (una sola base, todo en `public`)
+- JWT (teléfono + contraseña), OTP por SMS (Twilio Verify)
+- TOTP (`otplib` + `qrcode`) para acciones sensibles del super admin
+- SSE para eventos de órdenes en vivo (bus en proceso)
+- Nodemailer (email) + Twilio WhatsApp
+- Google Maps (geocoding, mapas)
+- IA de catálogo con Google Gemini (opcional: `GEMINI_API_KEY`)
+- React 19 + Vite 6 + Tailwind 4 + React Query
+
+## Fases
+
+El plan con el checklist por fases vive en
+`../docs/plans/pending/ecomdelivery.md` (repo `gs-ecom`).

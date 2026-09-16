@@ -54,17 +54,55 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
-      ASSETS_DIR: /app/public
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.1-flash-lite}
+      DRIVER_WHATSAPP_LINK: ${DRIVER_WHATSAPP_LINK:-}
+      DRIVER_WHATSAPP_PHONE: ${DRIVER_WHATSAPP_PHONE:-}
+      # Uploaded images are written here and served by nginx from the same volume
+      UPLOADS_DIR: /app/uploads
+      ASSETS_DIR: /app/uploads
       CLUSTER_WORKERS: ${CLUSTER_WORKERS:-2}
       DB_POOL_PER_WORKER: ${DB_POOL_PER_WORKER:-10}
       LOAD_TEST_KEY: ${LOAD_TEST_KEY:-}
-      APP_URL: ${APP_URL:-}
+      APP_URL: ${APP_URL:-https://delivery.aytencargo.com}
+      APP_NAME: ${APP_NAME:-Ay! Te Encargo Delivery}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_DEFAULT_PASSWORD: ${ADMIN_DEFAULT_PASSWORD:-}
     volumes:
-      - ./frontend/public:/app/public
-    networks:
-      - default
+      - uploads:/app/uploads
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost:5000/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: 3
+
+  frontend:
+    container_name: ecd-frontend
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api}
+        VITE_APP_NAME: ${APP_NAME:-Ay! Te Encargo Delivery}
+        VITE_BRAND_NAME: ${VITE_BRAND_NAME:-Ay! Te Encargo}
+        VITE_BRAND_HOSTS: ${VITE_BRAND_HOSTS:-aytencargo.com,www.aytencargo.com}
+        VITE_DELIVERY_URL: ${VITE_DELIVERY_URL:-https://delivery.aytencargo.com}
+        VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    volumes:
+      # Same volume the backend writes uploads to (read-only here)
+      - uploads:/var/www/uploads:ro
     logging:
       driver: json-file
       options:
@@ -73,3 +111,4 @@ services:
 
 volumes:
   pgdata:
+  uploads:

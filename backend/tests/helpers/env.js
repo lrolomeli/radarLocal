@@ -1,0 +1,16 @@
+process.env.NODE_ENV = "test";
+process.env.JWT_SECRET = process.env.JWT_SECRET || "test-secret-key-at-least-32-chars-long";
+process.env.DB_HOST = process.env.DB_HOST || "localhost";
+process.env.DB_PORT = process.env.DB_PORT || "5432";
+process.env.DB_USER = process.env.DB_USER || "postgres";
+process.env.DB_PASSWORD = process.env.DB_PASSWORD || "postgres";
+process.env.DB_NAME = process.env.DB_NAME || "ecomdelivery";
+process.env.TEST_DB_NAME = process.env.TEST_DB_NAME || `${process.env.DB_NAME}_test`;
+process.env.LOAD_TEST_KEY = process.env.LOAD_TEST_KEY || "test-load-key";
+process.env.PHONE_VERIFICATION_ENABLED = "false";
+process.env.WHATSAPP_DISABLED = "true";
+process.env.APP_NAME = process.env.APP_NAME || "Ay! Te Encargo Delivery (test)";
+process.env.UPLOADS_DIR = process.env.UPLOADS_DIR || "/tmp/ecd-test-uploads";
+process.env.APP_URL = process.env.APP_URL || "http://localhost:5173";
+delete process.env.SMTP_USER;
+delete process.env.SMTP_PASS;

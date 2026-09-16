@@ -1,0 +1,238 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "@jest/globals";
+import {
+  api,
+  bearer,
+  createAddress,
+  createBusiness,
+  createProduct,
+  makeSuperAdmin,
+  registerUser,
+  resetData,
+  setupTestApp,
+} from "../helpers/api.js";
+
+let app;
+let pool;
+let http;
+let customer;
+let business;
+let product;
+let address;
+
+beforeAll(async () => {
+  ({ app, pool } = await setupTestApp());
+  http = api(app);
+});
+
+afterAll(async () => {
+  await pool.end();
+});
+
+beforeEach(async () => {
+  await resetData(pool);
+  customer = await registerUser(app, { phone: "3322220001", first: "Cliente" });
+  business = await createBusiness(pool, { maxKm: 5 });
+  product = await createProduct(pool, business.id, { price: 5 });
+  address = await createAddress(pool, customer.uid);
+});
+
+const orderPayload = (overrides = {}) => ({
+  business_id: business.id,
+  address_id: address.id,
+  items: [{ product_id: product.id, quantity: 1 }],
+  ...overrides,
+});
+
+describe("orders", () => {
+  it("exige autenticación", async () => {
+    expect((await http.post("/api/orders", orderPayload())).status).toBe(401);
+  });
+
+  it("cotiza el envío en el servidor (8 artículos → $20)", async () => {
+    const res = await http
+      .post("/api/orders/quote", orderPayload({ items: [{ product_id: product.id, quantity: 8 }] }))
+      .set(bearer(customer.token));
+
+    expect(res.status).toBe(200);
+    expect(res.body.subtotal).toBe(40);
+    expect(res.body.delivery_fee).toBe(20);
+    expect(res.body.total).toBe(60);
+    expect(res.body.items_count).toBe(8);
+    expect(res.body.distance_km).toBeGreaterThan(0);
+  });
+
+  it("cobra una sola tarifa base por 7 artículos", async () => {
+    const res = await http
+      .post("/api/orders/quote", orderPayload({ items: [{ product_id: product.id, quantity: 7 }] }))
+      .set(bearer(customer.token));
+
+    expect(res.body.delivery_fee).toBe(10);
+    expect(res.body.total).toBe(45);
+  });
+
+  it("crea la orden pendiente con número legible y totales del servidor", async () => {
+    const res = await http
+      .post("/api/orders", {
+        ...orderPayload({
+          items: [{ product_id: product.id, quantity: 8, note: "sin bolsa" }],
+        }),
+        subtotal: 1,
+        delivery_fee: 0,
+        total: 1,
+      })
+      .set(bearer(customer.token));
+
+    expect(res.status).toBe(201);
+    expect(res.body.status).toBe("pending");
+    expect(res.body.order_number).toMatch(/^AYT-\d{6}$/);
+    expect(res.body.subtotal).toBe(40);
+    expect(res.body.delivery_fee).toBe(20);
+    expect(res.body.total).toBe(60);
+    expect(res.body.payment_method).toBe("cash");
+    expect(res.body.items[0].note).toBe("sin bolsa");
+    expect(res.body.business.slug).toBe(business.slug);
+  });
+
+  it("ignora precios enviados por el cliente", async () => {
+    const res = await http
+      .post("/api/orders", orderPayload({ items: [{ product_id: product.id, quantity: 2, price: 0.01 }] }))
+      .set(bearer(customer.token));
+
+    expect(res.body.subtotal).toBe(10);
+    expect(res.body.items[0].price).toBe(5);
+  });
+
+  it("rechaza direcciones fuera del rango de entrega", async () => {
+    const far = await createAddress(pool, customer.uid, { lat: 20.75, lng: -103.4 });
+
+    const res = await http
+      .post("/api/orders", orderPayload({ address_id: far.id }))
+      .set(bearer(customer.token));
+
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe("delivery_out_of_range");
+    expect(res.body.error).toContain("No es posible agregar productos de este comercio");
+  });
+
+  it("rechaza direcciones sin ubicación", async () => {
+    const noPin = await pool.query(
+      `INSERT INTO addresses (user_id, label, street, ext_num, city, is_active)
+       VALUES ($1, 'Sin pin', 'Calle', '1', 'GDL', false) RETURNING *`,
+      [customer.uid]
+    );
+
+    const res = await http
+      .post("/api/orders", orderPayload({ address_id: noPin.rows[0].id }))
+      .set(bearer(customer.token));
+
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe("address_without_location");
+  });
+
+  it("rechaza el carrito vacío y cantidades inválidas", async () => {
+    const empty = await http.post("/api/orders", orderPayload({ items: [] })).set(bearer(customer.token));
+    expect(empty.status).toBe(400);
+    expect(empty.body.code).toBe("empty_cart");
+
+    const zero = await http
+      .post("/api/orders", orderPayload({ items: [{ product_id: product.id, quantity: 0 }] }))
+      .set(bearer(customer.token));
+    expect(zero.status).toBe(400);
+    expect(zero.body.code).toBe("invalid_quantity");
+  });
+
+  it("rechaza productos agotados o de otro negocio", async () => {
+    const other = await createBusiness(pool, { name: "Otro" });
+    const foreign = await createProduct(pool, other.id, { name: "Ajeno", price: 9 });
+
+    const res = await http
+      .post("/api/orders", orderPayload({ items: [{ product_id: foreign.id, quantity: 1 }] }))
+      .set(bearer(customer.token));
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe("product_unavailable");
+
+    await pool.query("UPDATE products SET available = false WHERE id = $1", [product.id]);
+    const soldOut = await http
+      .post("/api/orders", orderPayload({ items: [{ product_id: product.id, quantity: 1 }] }))
+      .set(bearer(customer.token));
+    expect(soldOut.status).toBe(400);
+    expect(soldOut.body.code).toBe("product_unavailable");
+  });
+
+  it("lista y permite modificar mientras está pendiente", async () => {
+    const created = await http.post("/api/orders", orderPayload()).set(bearer(customer.token));
+    const orderId = created.body.id;
+
+    const mine = await http.get("/api/orders/mine").set(bearer(customer.token));
+    expect(mine.status).toBe(200);
+    expect(mine.body).toHaveLength(1);
+    expect(mine.body[0].items).toHaveLength(1);
+    expect(mine.body[0].business_name).toBe(business.name);
+
+    const modified = await http
+      .put(`/api/orders/${orderId}`, { items: [{ product_id: product.id, quantity: 8 }] })
+      .set(bearer(customer.token));
+    expect(modified.status).toBe(200);
+    expect(modified.body.items_count).toBe(8);
+    expect(modified.body.delivery_fee).toBe(20);
+    expect(modified.body.total).toBe(60);
+  });
+
+  it("impide modificar o cancelar órdenes ajenas", async () => {
+    const created = await http.post("/api/orders", orderPayload()).set(bearer(customer.token));
+    const intruder = await registerUser(app, { phone: "3322220002", first: "Ajeno" });
+
+    expect((await http.get(`/api/orders/${created.body.id}`).set(bearer(intruder.token))).status).toBe(403);
+    expect(
+      (await http.put(`/api/orders/${created.body.id}`, { items: [] }).set(bearer(intruder.token))).status
+    ).toBe(403);
+    expect((await http.post(`/api/orders/${created.body.id}/cancel`).set(bearer(intruder.token))).status).toBe(403);
+  });
+
+  it("cancela una orden pendiente y no dos veces", async () => {
+    const created = await http.post("/api/orders", orderPayload()).set(bearer(customer.token));
+
+    const cancelled = await http.post(`/api/orders/${created.body.id}/cancel`).set(bearer(customer.token));
+    expect(cancelled.status).toBe(200);
+    expect(cancelled.body.status).toBe("cancelled");
+
+    const again = await http.post(`/api/orders/${created.body.id}/cancel`).set(bearer(customer.token));
+    expect(again.status).toBe(409);
+    expect(again.body.code).toBe("already_cancelled");
+  });
+
+  it("notifica al cliente (email + WhatsApp) al crear la orden", async () => {
+    const created = await http.post("/api/orders", orderPayload()).set(bearer(customer.token));
+
+    const { rows } = await pool.query(
+      "SELECT channel, recipient, recipient_role, status FROM notifications WHERE order_id = $1 ORDER BY channel",
+      [created.body.id]
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows.every((row) => row.recipient_role === "customer")).toBe(true);
+    expect(rows.map((row) => row.channel).sort()).toEqual(["email", "whatsapp"]);
+    expect(rows.every((row) => row.recipient)).toBe(true);
+    expect(rows.every((row) => row.status !== "error")).toBe(true);
+  });
+
+  it("también avisa al super admin y a los admins del negocio", async () => {
+    const superAdmin = await registerUser(app, { phone: "3322220009", first: "Super" });
+    await makeSuperAdmin(pool, superAdmin.uid);
+    const businessAdmin = await registerUser(app, { phone: "3322220010", first: "Admin" });
+    await pool.query(
+      "INSERT INTO business_members (user_id, business_id, role) VALUES ($1, $2, 'admin')",
+      [businessAdmin.uid, business.id]
+    );
+
+    const created = await http.post("/api/orders", orderPayload()).set(bearer(customer.token));
+
+    const { rows } = await pool.query(
+      "SELECT recipient_role, status FROM notifications WHERE order_id = $1",
+      [created.body.id]
+    );
+    expect(rows).toHaveLength(4);
+    expect(rows.filter((row) => row.recipient_role === "customer")).toHaveLength(2);
+    expect(rows.filter((row) => row.recipient_role === "super")).toHaveLength(1);
+    expect(rows.filter((row) => row.recipient_role === "business")).toHaveLength(1);
+  });
+});

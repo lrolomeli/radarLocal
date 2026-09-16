@@ -100,7 +100,7 @@ const distanceFromBase = (driver, order) => {
 
 async function listAvailable(db, uid) {
   const driver = await driverRepo.findByUserId(db, uid);
-  if (!driver || !driver.active) return [];
+  if (!driver || !driver.active || !driver.is_available) return [];
 
   const baseLat = toNum(driver.base_latitude);
   const baseLng = toNum(driver.base_longitude);
@@ -141,6 +141,12 @@ async function acceptOrder(db, user, orderId) {
   const driver = await driverRepo.findByUserId(db, user.uid);
   if (!driver || !driver.active) {
     throw new ForbiddenError("No eres repartidor activo", "not_a_driver");
+  }
+  if (!driver.is_available) {
+    throw new ForbiddenError(
+      "Estás marcado como no disponible. Actívate para tomar pedidos.",
+      "driver_unavailable"
+    );
   }
 
   const order = await orderRepo.findById(db, id);
