@@ -1,6 +1,7 @@
 import { haversine } from "../../helpers/distance.js";
 import { isWithinHours } from "./hoursService.js";
-import { publish } from "./eventsService.js";
+import { emitOrder, broadcastDrivers, serializeOrder } from "./orderEvents.js";
+import driverService from "./driverService.js";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors/AppError.js";
 import businessRepo from "../repositories/businessRepository.js";
 import addressRepo from "../repositories/addressRepository.js";
@@ -20,28 +21,6 @@ function computeDeliveryFee(itemsCount, { baseFee, itemsStep }) {
   if (!itemsCount || itemsCount <= 0) return 0;
   return baseFee * Math.max(1, Math.ceil(itemsCount / itemsStep));
 }
-
-function serializeOrder(order) {
-  if (!order) return null;
-  return {
-    ...order,
-    subtotal: Number(order.subtotal),
-    delivery_fee: Number(order.delivery_fee),
-    total: Number(order.total),
-    latitude: order.latitude === null ? null : Number(order.latitude),
-    longitude: order.longitude === null ? null : Number(order.longitude),
-    items: (order.items || []).map((item) => ({
-      ...item,
-      quantity: Number(item.quantity),
-      price: Number(item.price),
-      subtotal: Number(item.subtotal),
-    })),
-  };
-}
-
-const channelsFor = (order) => ["super", `business:${order.business_id}`, `user:${order.user_id}`];
-
-const emit = (order, event) => publish(channelsFor(order), event, { order: serializeOrder(order) });
 
 async function isBusinessAdmin(db, uid, businessId) {
   const { rows } = await db(
@@ -216,8 +195,9 @@ async function create(db, tx, user, payload) {
   });
 
   const full = await orderRepo.findById(db, order.id);
-  emit(full, "order_created");
-
+  emitOrder(full, "order_created");
+  await driverService.notifyDriversInZone(db, full);
+  
   return {
     order: serializeOrder(full),
     business: {
@@ -261,7 +241,8 @@ async function cancel(db, user, orderId) {
 
   const updated = await orderRepo.updateStatus(db, order.id, { status: "cancelled", driver_id: null });
   const full = await orderRepo.findById(db, updated.id);
-  emit(full, "order_status_changed");
+  emitOrder(full, "order_status_changed");
+  broadcastDrivers();
   return serializeOrder(full);
 }
 
@@ -293,7 +274,7 @@ async function update(db, tx, user, orderId, payload) {
   });
 
   const full = await orderRepo.findById(db, order.id);
-  emit(full, "order_modified");
+  emitOrder(full, "order_modified");
   return serializeOrder(full);
 }
 
@@ -313,7 +294,7 @@ async function accept(db, user, orderId) {
   if (!rows.length) throw new ConflictError("Otro repartidor ya tomó este pedido", "order_already_taken");
 
   const full = await orderRepo.findById(db, order.id);
-  emit(full, "order_status_changed");
+  emitOrder(full, "order_status_changed");
   return serializeOrder(full);
 }
 
@@ -331,7 +312,7 @@ async function deliver(db, user, orderId) {
     delivered_at: new Date(),
   });
   const full = await orderRepo.findById(db, updated.id);
-  emit(full, "order_status_changed");
+  emitOrder(full, "order_status_changed");
   return serializeOrder(full);
 }
 
@@ -350,7 +331,8 @@ async function unfulfill(db, user, orderId, reason) {
     driver_id: null,
   });
   const full = await orderRepo.findById(db, updated.id);
-  emit(full, "order_status_changed");
+  emitOrder(full, "order_status_changed");
+  broadcastDrivers();
   return serializeOrder(full);
 }
 

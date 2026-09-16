@@ -2,6 +2,8 @@ import express from "express";
 import { authenticate, requireNotSuspended } from "../middleware/auth.js";
 import { asyncHandler } from "../src/utils/asyncHandler.js";
 import addressRepo from "../src/repositories/addressRepository.js";
+import userRepo from "../src/repositories/userRepository.js";
+import { driverTrainingLink } from "../helpers/whatsapp.js";
 
 const validateAddress = (body) => {
   if (!body.street || !body.street.trim()) return "Calle es requerida";
@@ -75,6 +77,17 @@ export default () => {
       await addressRepo.setLatestAsActive(req.db, req.user.uid);
     }
     res.json({ message: "Dirección eliminada" });
+  }));
+
+  router.post("/profile/become-driver", authenticate, requireNotSuspended, asyncHandler(async (req, res) => {
+    const user = await userRepo.findByUid(req.db, req.user.uid);
+    if (!user) return res.status(404).json({ error: "Usuario no encontrado" });
+
+    const url = driverTrainingLink(user);
+    res.json({
+      url,
+      message: "Te contactaremos por WhatsApp para tu entrenamiento. Un administrador activará tu cuenta.",
+    });
   }));
 
   return router;

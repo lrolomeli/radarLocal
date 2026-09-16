@@ -1,0 +1,63 @@
+import { NavLink, Navigate, Outlet, useNavigate } from "react-router-dom";
+import { ChevronLeft, Truck, Inbox, Route, History, Navigation } from "lucide-react";
+import DriverHeader from "./DriverHeader.jsx";
+
+const TABS = [
+  { to: "/repartidor/disponibles", label: "Disponibles", icon: Inbox },
+  { to: "/repartidor/activo", label: "Mi entrega", icon: Route },
+  { to: "/repartidor/historial", label: "Historial", icon: History },
+  { to: "/repartidor/zona", label: "Mi zona", icon: Navigation },
+];
+
+const DriverLayout = () => {
+  const navigate = useNavigate();
+
+  return (
+    <div className="min-h-screen bg-ate-bg-page pb-24">
+      <header className="sticky top-0 z-30 bg-ate-bg-page/95 backdrop-blur border-b border-ate-border px-4 py-3">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => navigate("/cuenta")}
+            aria-label="Regresar"
+            className="grid place-items-center w-9 h-9 rounded-full bg-ate-bg-card border border-ate-border text-ate-text-primary"
+          >
+            <ChevronLeft size={20} />
+          </button>
+          <div className="flex items-center gap-2 text-ate-black">
+            <Truck size={18} />
+            <span className="font-bold text-ate-sm">Repartidor</span>
+          </div>
+          <div className="flex-1" />
+          <DriverHeader />
+        </div>
+
+        <nav className="flex gap-1 mt-3 -mb-px overflow-x-auto">
+          {TABS.map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) =>
+                `flex items-center gap-1.5 px-3 py-2.5 text-ate-xs font-semibold no-underline border-b-2 whitespace-nowrap ${
+                  isActive
+                    ? "border-ate-black text-ate-text-primary"
+                    : "border-transparent text-ate-text-hint"
+                }`
+              }
+            >
+              <Icon size={14} /> {label}
+            </NavLink>
+          ))}
+        </nav>
+      </header>
+
+      <main className="px-4 pt-4 animate-fade-slide-up">
+        <Outlet />
+      </main>
+    </div>
+  );
+};
+
+export const DriverIndex = () => <Navigate to="/repartidor/disponibles" replace />;
+
+export default DriverLayout;

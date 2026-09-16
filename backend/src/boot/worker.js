@@ -16,6 +16,7 @@ import phoneRoutes from "../../routes/phone.js";
 import authRoutes from "../../routes/auth.js";
 import profileRoutes from "../../routes/profile.js";
 import ordersRoutes from "../../routes/orders.js";
+import driverRoutes from "../../routes/driver.js";
 import superRoutes from "../../routes/super/index.js";
 import adminRoutes from "../../routes/admin/index.js";
 import businessesRoutes from "../../routes/businesses.js";
@@ -234,6 +235,7 @@ export function createExpressApp(pool) {
   server.use("/api", authRoutes());
   server.use("/api", profileRoutes());
   server.use("/api", ordersRoutes());
+  server.use("/api", driverRoutes());
   server.use("/api/_super", superRoutes());
   server.use("/api/admin", adminRoutes());
   server.use("/api", businessesRoutes());

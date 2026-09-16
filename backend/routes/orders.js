@@ -91,6 +91,14 @@ export default () => {
     );
     for (const member of members) channels.push(`business:${member.business_id}`);
 
+    const { rows: drivers } = await req.db(
+      "SELECT active FROM public.drivers WHERE user_id = $1",
+      [decoded.uid]
+    );
+    if (drivers[0]?.active) {
+      channels.push("drivers", `driver:${decoded.uid}`);
+    }
+
     res.writeHead(200, {
       "Content-Type": "text/event-stream",
       "Cache-Control": "no-cache, no-transform",

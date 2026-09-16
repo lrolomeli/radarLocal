@@ -7,6 +7,9 @@ const EVENT_QUERY_KEYS = [
   ["orders", "mine"],
   ["orders", "super"],
   ["orders", "admin"],
+  ["driver", "available"],
+  ["driver", "active"],
+  ["driver", "history"],
 ];
 
 export const useOrderEvents = ({ onEvent, enabled = true } = {}) => {
@@ -41,6 +44,8 @@ export const useOrderEvents = ({ onEvent, enabled = true } = {}) => {
       order_created: handle("order_created"),
       order_status_changed: handle("order_status_changed"),
       order_modified: handle("order_modified"),
+      order_available: handle("order_available"),
+      orders_changed: handle("orders_changed"),
     };
     for (const [name, listener] of Object.entries(listeners)) {
       source.addEventListener(name, listener);

@@ -1,6 +1,7 @@
 const ORDER_SELECT = `
   SELECT o.*,
          b.slug AS business_slug, b.name AS business_name, b.logo AS business_logo,
+         b.address AS business_address,
          d.first_name AS driver_first_name, d.last_name AS driver_last_name,
          a.label AS address_label, a.street, a.ext_num, a.colonia, a.city, a.zip,
          a.latitude, a.longitude,

@@ -1,0 +1,99 @@
+async function findByUserId(db, uid) {
+  const { rows } = await db("SELECT * FROM drivers WHERE user_id = $1", [uid]);
+  return rows[0] || null;
+}
+
+async function upsert(db, uid, fields) {
+  const { rows } = await db(
+    `INSERT INTO drivers (user_id, active, is_available, base_latitude, base_longitude)
+     VALUES ($1, $2, $3, $4, $5)
+     ON CONFLICT (user_id) DO UPDATE SET
+       active = EXCLUDED.active,
+       is_available = EXCLUDED.is_available,
+       base_latitude = COALESCE(EXCLUDED.base_latitude, drivers.base_latitude),
+       base_longitude = COALESCE(EXCLUDED.base_longitude, drivers.base_longitude)
+     RETURNING *`,
+    [
+      uid,
+      fields.active !== false,
+      fields.is_available === true,
+      fields.base_latitude ?? null,
+      fields.base_longitude ?? null,
+    ]
+  );
+  return rows[0];
+}
+
+async function updateAvailability(db, uid, { is_available, base_latitude, base_longitude }) {
+  const setClauses = [];
+  const values = [];
+  let i = 1;
+  if (is_available !== undefined) {
+    setClauses.push(`is_available = $${i++}`);
+    values.push(is_available === true);
+  }
+  if (base_latitude !== undefined) {
+    setClauses.push(`base_latitude = $${i++}`);
+    values.push(base_latitude);
+  }
+  if (base_longitude !== undefined) {
+    setClauses.push(`base_longitude = $${i++}`);
+    values.push(base_longitude);
+  }
+  if (!setClauses.length) return findByUserId(db, uid);
+  values.push(uid);
+  const { rows } = await db(
+    `UPDATE drivers SET ${setClauses.join(", ")} WHERE user_id = $${i} RETURNING *`,
+    values
+  );
+  return rows[0] || null;
+}
+
+async function listNotifiable(db) {
+  const { rows } = await db(
+    `SELECT d.user_id, d.base_latitude, d.base_longitude
+     FROM drivers d
+     WHERE d.active = true AND d.is_available = true
+       AND d.base_latitude IS NOT NULL AND d.base_longitude IS NOT NULL`
+  );
+  return rows;
+}
+
+async function setActive(db, uid, active) {
+  const { rows } = await db(
+    `INSERT INTO drivers (user_id, active, is_available)
+     VALUES ($1, $2, false)
+     ON CONFLICT (user_id) DO UPDATE SET active = EXCLUDED.active
+     RETURNING *`,
+    [uid, active === true]
+  );
+  return rows[0];
+}
+
+async function historyByDriver(db, uid) {
+  const { rows } = await db(
+    `SELECT order_number, delivered_at
+     FROM orders
+     WHERE driver_id = $1 AND status = 'delivered'
+     ORDER BY delivered_at DESC`,
+    [uid]
+  );
+  return rows;
+}
+
+export {
+  findByUserId,
+  upsert,
+  updateAvailability,
+  listNotifiable,
+  setActive,
+  historyByDriver,
+};
+export default {
+  findByUserId,
+  upsert,
+  updateAvailability,
+  listNotifiable,
+  setActive,
+  historyByDriver,
+};

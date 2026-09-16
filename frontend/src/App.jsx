@@ -11,6 +11,11 @@ import HomePage from "./pages/HomePage.jsx";
 import BusinessPage from "./pages/BusinessPage.jsx";
 import CartPage from "./pages/CartPage.jsx";
 import MyOrdersPage from "./pages/MyOrdersPage.jsx";
+import DriverLayout, { DriverIndex } from "./pages/driver/DriverLayout.jsx";
+import DriverAvailablePage from "./pages/driver/AvailablePage.jsx";
+import DriverActivePage from "./pages/driver/ActivePage.jsx";
+import DriverHistoryPage from "./pages/driver/HistoryPage.jsx";
+import DriverZonePage from "./pages/driver/ZonePage.jsx";
 import CheckoutPage from "./pages/CheckoutPage.jsx";
 import AdminLayout from "./pages/admin/AdminLayout.jsx";
 import ProductsPage from "./pages/admin/ProductsPage.jsx";
@@ -93,10 +98,16 @@ export default function App() {
           path="/repartidor"
           element={
             <RoleRoute allow="driver">
-              <div className="p-4 text-center text-ate-text-hint">Panel repartidor (Fase 8)</div>
+              <DriverLayout />
             </RoleRoute>
           }
-        />
+        >
+          <Route index element={<DriverIndex />} />
+          <Route path="disponibles" element={<DriverAvailablePage />} />
+          <Route path="activo" element={<DriverActivePage />} />
+          <Route path="historial" element={<DriverHistoryPage />} />
+          <Route path="zona" element={<DriverZonePage />} />
+        </Route>
 
       <Route path="/mapa" element={<MapPage />} />
       <Route path="/carrito" element={<CartPage />} />

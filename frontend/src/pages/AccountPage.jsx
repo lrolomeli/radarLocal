@@ -1,8 +1,9 @@
 import { Link } from "react-router-dom";
-import { MapPin, ChevronRight, ShoppingBag, ShieldCheck, Store, Inbox } from "lucide-react";
+import { MapPin, ChevronRight, ShoppingBag, ShieldCheck, Store, Inbox, Truck, Navigation } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { apiClient } from "../services/apiClient.js";
+import { becomeDriver } from "../services/driverService.js";
 import { useAddressGate } from "../hooks/useAddressGate.js";
 import AddressWizard from "../components/address/AddressWizard.jsx";
 import { AuthShell, secondaryBtn } from "../components/ui.jsx";
@@ -25,6 +26,16 @@ const AccountPage = () => {
 
   const startOrder = () => {
     gate.requireAddress(() => push("El checkout llega en la Fase 6", "info"));
+  };
+
+  const requestDriver = async () => {
+    try {
+      const { url, message } = await becomeDriver();
+      push(message, "info", 6000);
+      window.open(url, "_blank", "noopener");
+    } catch (err) {
+      push(err.message, "error");
+    }
   };
 
   return (
@@ -94,6 +105,37 @@ const AccountPage = () => {
             </span>
             <ChevronRight size={18} className="text-ate-text-hint" />
           </Link>
+        </section>
+      )}
+
+      {isDriver ? (
+        <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border mb-4 overflow-hidden">
+          <Link to="/repartidor" className="flex items-center gap-3 p-4 text-ate-text-primary no-underline">
+            <span className="grid place-items-center w-9 h-9 rounded-full bg-ate-bg-badge">
+              <Truck size={18} />
+            </span>
+            <span className="flex-1 text-ate-sm font-semibold">Panel repartidor</span>
+            <ChevronRight size={18} className="text-ate-text-hint" />
+          </Link>
+        </section>
+      ) : (
+        <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border mb-4 overflow-hidden">
+          <button
+            type="button"
+            onClick={requestDriver}
+            className="w-full flex items-center gap-3 p-4 text-ate-text-primary bg-transparent border-none cursor-pointer text-left"
+          >
+            <span className="grid place-items-center w-9 h-9 rounded-full bg-ate-bg-badge">
+              <Navigation size={18} />
+            </span>
+            <span className="flex-1">
+              <span className="block text-ate-sm font-semibold">Quiero ser repartidor</span>
+              <span className="block text-ate-2xs text-ate-text-hint">
+                Te contactamos por WhatsApp para tu entrenamiento.
+              </span>
+            </span>
+            <ChevronRight size={18} className="text-ate-text-hint" />
+          </button>
         </section>
       )}
 

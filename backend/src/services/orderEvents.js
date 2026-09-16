@@ -1,0 +1,49 @@
+import { publish } from "./eventsService.js";
+
+function serializeOrder(order) {
+  if (!order) return null;
+  return {
+    ...order,
+    subtotal: Number(order.subtotal),
+    delivery_fee: Number(order.delivery_fee),
+    total: Number(order.total),
+    latitude: order.latitude === null ? null : Number(order.latitude),
+    longitude: order.longitude === null ? null : Number(order.longitude),
+    items: (order.items || []).map((item) => ({
+      ...item,
+      quantity: Number(item.quantity),
+      price: Number(item.price),
+      subtotal: Number(item.subtotal),
+    })),
+  };
+}
+
+const channelsFor = (order) => ["super", `business:${order.business_id}`, `user:${order.user_id}`];
+
+const emitOrder = (order, event) =>
+  publish(channelsFor(order), event, { order: serializeOrder(order) });
+
+const broadcastDrivers = () =>
+  publish(["drivers"], "orders_changed", { at: new Date().toISOString() });
+
+function driverOrderSummary(order) {
+  return {
+    id: order.id,
+    order_number: order.order_number,
+    status: order.status,
+    business_id: order.business_id,
+    business_name: order.business_name,
+    business_slug: order.business_slug,
+    business_logo: order.business_logo,
+    business_address: order.business_address || {},
+    items_count: order.items_count,
+    subtotal: Number(order.subtotal),
+    delivery_fee: Number(order.delivery_fee),
+    total: Number(order.total),
+    payment_method: order.payment_method,
+    created_at: order.created_at,
+  };
+}
+
+export { serializeOrder, emitOrder, broadcastDrivers, driverOrderSummary, channelsFor };
+export default { serializeOrder, emitOrder, broadcastDrivers, driverOrderSummary };
