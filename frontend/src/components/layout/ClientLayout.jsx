@@ -13,13 +13,13 @@ const resolveHeader = (pathname) => {
     case "/carrito/checkout":
       return { backTo: "/carrito", title: "Checkout" };
     case "/mis-ordenes":
-      return { backTo: "/cuenta", title: "Mis pedidos" };
+      return { backTo: "/", title: "Mis pedidos" };
     case "/cuenta":
       return { backTo: "/", title: "Mi cuenta" };
     case "/cuenta/direcciones":
       return { backTo: "/cuenta", title: "Mis direcciones" };
     case "/cuenta/negocios":
-      return { backTo: "/cuenta", title: "Mis negocios" };
+      return { backTo: "/", title: "Mis negocios" };
     default:
       return { backTo: "back", title: null };
   }

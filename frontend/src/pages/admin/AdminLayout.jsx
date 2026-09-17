@@ -18,10 +18,7 @@ const AdminLayout = () => {
   const { openMenu } = useMobileMenu();
   const [switcherOpen, setSwitcherOpen] = useState(false);
 
-  const goBack = () => {
-    if (window.history.state?.idx > 0) navigate(-1);
-    else navigate("/cuenta/negocios");
-  };
+  const goBack = () => navigate("/cuenta/negocios");
 
   const { data: businesses, isLoading, isError, error } = useQuery({
     queryKey: ["admin", "businesses"],

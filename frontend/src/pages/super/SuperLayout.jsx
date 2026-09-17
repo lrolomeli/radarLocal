@@ -20,7 +20,7 @@ const SuperLayout = () => {
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => navigate("/cuenta")}
+            onClick={() => navigate("/")}
             aria-label="Regresar"
             className="ue-touch-target grid place-items-center rounded-full bg-ate-bg-card border border-ate-border text-ate-text-primary"
           >
