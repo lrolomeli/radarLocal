@@ -25,6 +25,7 @@ export const storefrontService = {
     return apiClient.get(`/businesses${qs ? `?${qs}` : ""}`);
   },
   featured: (limit = 12) => apiClient.get(`/businesses/featured?limit=${limit}`),
+  productStacks: ({ lat, lng } = {}) => apiClient.get(`/businesses/product-stacks${withLocation({ lat, lng })}`),
   mapPins: (opts) => apiClient.get(`/map/businesses${withLocation(opts)}`),
   business: (slug, { lat, lng } = {}) => apiClient.get(`/businesses/${slug}${withLocation({ lat, lng })}`),
 };

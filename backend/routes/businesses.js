@@ -29,6 +29,16 @@ export default () => {
     res.json(rows);
   }));
 
+  router.get("/businesses/product-stacks", asyncHandler(async (req, res) => {
+    const stacks = await storefrontService.listProductStacks(req.db, {
+      businesses: req.query.businesses,
+      perBusiness: req.query.per_business,
+      lat: req.query.lat,
+      lng: req.query.lng,
+    });
+    res.json(stacks);
+  }));
+
   router.get("/map/businesses", asyncHandler(async (req, res) => {
     const pins = await storefrontService.listMapPins(req.db, {
       lat: req.query.lat,

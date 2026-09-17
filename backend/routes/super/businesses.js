@@ -13,6 +13,7 @@ const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,49}$/;
 const RESERVED_SLUGS = new Set([
   "auth", "api", "admin", "super", "cuenta", "driver", "repartidor",
   "mapa", "images", "health", "cp", "geocode", "events", "static", "www",
+  "featured", "product-stacks", "negocios",
 ]);
 
 const createRules = validate({

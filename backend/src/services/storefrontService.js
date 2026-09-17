@@ -104,6 +104,63 @@ async function listFeatured(db, { limit = 12 } = {}) {
   return rows;
 }
 
+async function listProductStacks(db, { businesses = 3, perBusiness = 5, lat, lng } = {}) {
+  const businessLimit = Math.min(Math.max(parseInt(businesses, 10) || 3, 1), 3);
+  const productLimit = Math.min(Math.max(parseInt(perBusiness, 10) || 5, 1), 5);
+
+  const origin = toNum(lat) !== null && toNum(lng) !== null ? { lat: toNum(lat), lng: toNum(lng) } : null;
+
+  const { rows: candidates } = await db(
+    `SELECT DISTINCT b.id, b.slug, b.name, b.logo, b.address, b.hours, b.timezone, b.delivery_max_distance_km
+     FROM businesses b
+     JOIN products p ON p.business_id = b.id AND p.available = true
+     WHERE b.active = true`
+  );
+
+  const selected = candidates
+    .map((business) => ({ ...business, ...decorate(business, origin) }))
+    .sort((a, b) => {
+      if (a.is_open !== b.is_open) return a.is_open ? -1 : 1;
+      if (a.distance_km !== null && b.distance_km !== null) return a.distance_km - b.distance_km;
+      return a.name.localeCompare(b.name);
+    })
+    .slice(0, businessLimit);
+
+  if (!selected.length) return [];
+
+  const ids = selected.map((business) => business.id);
+  const { rows: products } = await db(
+    `SELECT p.id, p.business_id, p.name, p.description, p.price, p.image, p.is_featured, p.unit_key,
+            u.short_label AS unit_short, u.step AS unit_step, u.decimals AS unit_decimals
+     FROM products p
+     LEFT JOIN unit_definitions u ON u.key = p.unit_key
+     WHERE p.business_id = ANY($1) AND p.available = true
+     ORDER BY p.business_id, p.is_featured DESC, p.name`,
+    [ids]
+  );
+
+  const byBusiness = new Map(ids.map((id) => [id, []]));
+  for (const product of products) {
+    const list = byBusiness.get(product.business_id);
+    if (list && list.length < productLimit) list.push(product);
+  }
+
+  return selected
+    .map((business) => ({
+      business: {
+        id: business.id,
+        slug: business.slug,
+        name: business.name,
+        logo: business.logo,
+        is_open: business.is_open,
+        in_range: business.in_range,
+        distance_km: business.distance_km,
+      },
+      products: byBusiness.get(business.id) || [],
+    }))
+    .filter((stack) => stack.products.length > 0);
+}
+
 async function getStorefront(db, slug, { lat, lng } = {}) {
   const business = await businessRepo.findBySlug(db, slug, { activeOnly: true });
   if (!business) return null;
@@ -147,5 +204,5 @@ async function getStorefront(db, slug, { lat, lng } = {}) {
   };
 }
 
-export { listDirectory, listMapPins, listFeatured, getStorefront };
-export default { listDirectory, listMapPins, listFeatured, getStorefront };
+export { listDirectory, listMapPins, listFeatured, listProductStacks, getStorefront };
+export default { listDirectory, listMapPins, listFeatured, listProductStacks, getStorefront };

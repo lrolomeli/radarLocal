@@ -90,7 +90,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `auth.js` | `/api/auth/*` y `/api/me`: registro, login, verificación de email, reenvío y perfil con roles. |
-| `businesses.js` | `/api/config`, `/api/businesses`, `/api/businesses/featured`, `/api/map/businesses` y detalle por slug. |
+| `businesses.js` | `/api/config`, `/api/businesses`, `/api/businesses/featured`, `/api/businesses/product-stacks`, `/api/map/businesses` y detalle por slug. |
 | `driver.js` | `/api/driver/*`: perfil, disponibilidad, pedidos disponibles/activos/historial y accept/release/delivered. |
 | `orders.js` | `/api/orders/*`: cotización, creación, listado, detalle, edición, cancelación y SSE `/events`. |
 | `phone.js` | `/api/phone/send-code` y `/api/phone/verify-code`: OTP por Twilio o fallback local, devuelve token. |
@@ -156,7 +156,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `orderEvents.js` | Serializa pedidos y publica eventos SSE a super, negocio, cliente y repartidores. |
 | `orderService.js` | Cotiza (tarifa/distancia/horario) y crea, modifica, cancela, acepta, entrega o declara pedidos. |
 | `productService.js` | Valida y mapea productos; importa desde catálogo/CSV y exporta CSV y lotes. |
-| `storefrontService.js` | Directorio público de negocios, pines de mapa, destacados y storefront por slug con distancia/horario. |
+| `storefrontService.js` | Directorio público, pines de mapa, destacados, stacks de productos (home) y storefront por slug con distancia/horario. |
 | `superUserService.js` | Gestión de usuarios por super admin: TOTP, roles, asignación a negocios y alta de repartidor. |
 | `totpService.js` | Genera secretos/URI otpauth/QR y verifica códigos TOTP de 6 dígitos. |
 
@@ -326,6 +326,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `storefront/BusinessLogoGrid.jsx` | Grid 2×7 de logos de negocios (máx. 13) con celda final "Ver más" → `/negocios`. |
 | `storefront/BusinessMap.jsx` | Mapa Google con pines de negocios y ubicación del usuario; fallback si falta API key. |
 | `storefront/ProductRow.jsx` | Fila de producto en el escaparate: imagen, precio, `QuantityEditor` y botón agregar. |
+| `storefront/ProductStack.jsx` | Pila de la home: encabezado del negocio + fila de hasta 5 productos y tarjeta "Ver más"; al tocar un producto agrega 1 al carrito. |
 | `super/DriverZoneModal.jsx` | Modal para definir zona base de un repartidor con coordenadas o geolocalización. |
 | `super/TotpPromptModal.jsx` | Modal que solicita un código TOTP de 6 dígitos para confirmar acciones sensibles. |
 
@@ -344,6 +345,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `useAddressGate.js` | Consulta direcciones y expone `requireAddress`/gate para exigir dirección activa antes de una acción. |
 | `useOrderEvents.js` | Conexión SSE a `/events` que invalida queries de pedidos y dispara callbacks por evento. |
+| `useAddProductToCart.js` | Agrega 1 producto al carrito (valida negocio abierto/rango/conflicto) y navega a la página del negocio. |
 | `useUserLocation.js` | Geolocalización del usuario persistida en localStorage con estado y helpers request/clear. |
 
 ### `frontend/src/services/`
@@ -360,7 +362,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `driverService.js` | API de repartidor: perfil, pedidos disponibles/activo/historial, disponibilidad y acciones. |
 | `orderService.js` | API de pedidos (cotización, crear, míos, modificar, cancelar) y flujos super/admin; calcula envío. |
 | `productService.js` | API admin de productos: CRUD, bulk, importación CSV/catálogo y soporte de imagen. |
-| `storefrontService.js` | API pública del storefront: config, directorio, destacados, pines de mapa y negocio por slug. |
+| `storefrontService.js` | API pública del storefront: config, directorio, destacados, stacks de productos, pines de mapa y negocio por slug. |
 | `superUserService.js` | API super de usuarios/roles y TOTP (status, setup, verify, disable). |
 | `unitService.js` | API super de unidades de venta: listar, crear, editar, eliminar y restablecer. |
 | `upload.js` | Helpers `uploadFile` (multipart con token) y `downloadFile` (blob) para archivos. |
