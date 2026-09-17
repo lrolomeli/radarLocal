@@ -2,6 +2,7 @@ const BUSINESS_FIELDS = [
   "slug",
   "name",
   "description",
+  "category",
   "logo",
   "banner",
   "address",

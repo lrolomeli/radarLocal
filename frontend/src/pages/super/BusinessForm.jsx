@@ -9,6 +9,7 @@ import AddressSearch from "../../shared/AddressSearch.jsx";
 import HoursEditor from "../../components/hours/HoursEditor.jsx";
 import Toggle from "../../ui/Toggle.jsx";
 import { BUSINESS_ADDRESS_FIELDS } from "../../utils/addressFields.js";
+import { BUSINESS_CATEGORIES } from "../../utils/businessCategories.js";
 import { EMPTY_HOURS } from "../../utils/days.js";
 
 const MapSection = lazy(() => import("../../shared/MapSection.jsx"));
@@ -20,6 +21,7 @@ const EMPTY = {
   name: "",
   slug: "",
   description: "",
+  category: "",
   active: true,
   delivery_max_distance_km: 0.5,
   timezone: "America/Mexico_City",
@@ -65,6 +67,7 @@ const BusinessForm = () => {
           name: b.name || "",
           slug: b.slug || "",
           description: b.description || "",
+          category: b.category || "",
           active: b.active !== false,
           delivery_max_distance_km: b.delivery_max_distance_km ?? 0.5,
           timezone: b.timezone || "America/Mexico_City",
@@ -164,6 +167,7 @@ const BusinessForm = () => {
         name: form.name.trim(),
         slug: form.slug,
         description: form.description,
+        category: form.category || null,
         active: form.active,
         delivery_max_distance_km: parseFloat(form.delivery_max_distance_km) || 0,
         timezone: form.timezone,
@@ -239,6 +243,21 @@ const BusinessForm = () => {
             onChange={(e) => setField("description", e.target.value)}
             placeholder="Frutas y verduras frescas"
           />
+        </label>
+        <label className="block">
+          <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">Categoría</span>
+          <select
+            className={inputClass}
+            value={form.category}
+            onChange={(e) => setField("category", e.target.value)}
+          >
+            <option value="">Sin categoría</option>
+            {BUSINESS_CATEGORIES.map((category) => (
+              <option key={category.key} value={category.key}>
+                {category.label}
+              </option>
+            ))}
+          </select>
         </label>
         <div className="flex items-center justify-between">
           <span className="text-ate-sm font-semibold text-ate-text-primary">Negocio activo</span>

@@ -9,6 +9,7 @@ const MIGRATIONS = [
   { name: "init-schema", file: "init.sql" },
   { name: "order-number-seq", file: "migrations/order-number-seq.sql" },
   { name: "notifications", file: "migrations/notifications.sql" },
+  { name: "business-category", file: "migrations/business-category.sql" },
 ];
 
 const runSetup = async (pool) => {

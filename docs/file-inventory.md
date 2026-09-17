@@ -177,6 +177,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `catalog-seed.js` | Siembra `catalog_products` desde `data/catalogs/*.json` una sola vez (marcador `catalog-seed-v1`). |
 | `migrations/notifications.sql` | Crea la tabla `notifications` (bitácora de envíos email/WhatsApp por pedido) con sus índices. |
 | `migrations/order-number-seq.sql` | Crea la secuencia `order_number_seq` para folios legibles `AYT-000123`. |
+| `migrations/business-category.sql` | Agrega la columna `businesses.category` (giro del negocio) usada por las pills de `/negocios`. |
 
 ### `backend/scripts/`
 
@@ -386,6 +387,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `addressFields.js` | Define los campos de dirección y la variante para negocios (sin etiqueta). |
+| `businessCategories.js` | Lista fija de categorías (giro) de negocio (`BUSINESS_CATEGORIES`) y helper `categoryLabel`. |
 | `days.js` | Constantes de días, zonas horarias y estado vacío de horarios (`EMPTY_HOURS`). |
 | `distance.js` | Cálculo de distancia entre coordenadas con fórmula de Haversine. |
 | `geocoding.js` | Geocodificación con Google Maps API y extracción de componentes de dirección. |

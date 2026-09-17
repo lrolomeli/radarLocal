@@ -35,7 +35,15 @@ const validateBusinessPayload = async (body) => {
   if (body.address !== undefined && (typeof body.address !== "object" || body.address === null)) {
     return "Dirección inválida";
   }
+  if (body.category !== undefined && body.category !== null && typeof body.category !== "string") {
+    return "Categoría inválida";
+  }
   return null;
+};
+
+const cleanCategory = (value) => {
+  const category = String(value ?? "").trim();
+  return category ? category.slice(0, 40) : null;
 };
 
 export default () => {
@@ -74,6 +82,7 @@ export default () => {
       slug: cleanSlug,
       name,
       description: req.body.description || "",
+      category: cleanCategory(req.body.category),
       address: req.body.address || {},
       hours: normalizeHours(req.body.hours),
       timezone: req.body.timezone || "America/Mexico_City",
@@ -107,6 +116,7 @@ export default () => {
     for (const key of ["name", "description", "logo", "banner", "address", "timezone", "active"]) {
       if (req.body[key] !== undefined) fields[key] = req.body[key];
     }
+    if (req.body.category !== undefined) fields.category = cleanCategory(req.body.category);
     if (req.body.hours !== undefined) fields.hours = normalizeHours(req.body.hours);
     if (req.body.delivery_max_distance_km !== undefined) {
       fields.delivery_max_distance_km = parseFloat(req.body.delivery_max_distance_km);

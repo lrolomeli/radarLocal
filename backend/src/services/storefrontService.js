@@ -40,6 +40,7 @@ async function listDirectory(db, { lat, lng, search, inRange } = {}) {
     slug: business.slug,
     name: business.name,
     description: business.description,
+    category: business.category || null,
     logo: business.logo,
     banner: business.banner,
     address: {

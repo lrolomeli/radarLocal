@@ -4,12 +4,21 @@ import { useQuery } from "@tanstack/react-query";
 import { Search, MapPin, Store, Crosshair, ChevronRight } from "lucide-react";
 import { useUserLocation } from "../hooks/useUserLocation.js";
 import { storefrontService } from "../services/storefrontService.js";
+import { BUSINESS_CATEGORIES } from "../utils/businessCategories.js";
 import BusinessCard from "../components/storefront/BusinessCard.jsx";
+
+const pillClass = (active) =>
+  `shrink-0 px-3 py-1.5 rounded-ate-pill text-ate-2xs font-semibold border ${
+    active
+      ? "bg-ate-black text-white border-ate-black"
+      : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
+  }`;
 
 const DirectoryPage = () => {
   const { location, status, request } = useUserLocation();
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
+  const [activeCategory, setActiveCategory] = useState(null);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebounced(search), 250);
@@ -17,18 +26,24 @@ const DirectoryPage = () => {
   }, [search]);
 
   const { data: businesses, isLoading } = useQuery({
-    queryKey: ["storefront", "directory", location?.lat, location?.lng, debounced],
-    queryFn: () =>
-      storefrontService.directory({
-        lat: location?.lat,
-        lng: location?.lng,
-        search: debounced,
-      }),
+    queryKey: ["storefront", "directory", location?.lat, location?.lng],
+    queryFn: () => storefrontService.directory({ lat: location?.lat, lng: location?.lng }),
+  });
+
+  const presentCategories = BUSINESS_CATEGORIES.filter((category) =>
+    (businesses || []).some((business) => business.category === category.key)
+  );
+
+  const term = debounced.trim().toLowerCase();
+  const filtered = (businesses || []).filter((business) => {
+    if (activeCategory && business.category !== activeCategory) return false;
+    if (term && !business.name.toLowerCase().includes(term)) return false;
+    return true;
   });
 
   return (
     <main className="px-4 pt-4 pb-10 animate-fade-slide-up">
-      <div className="relative mb-4">
+      <div className="relative mb-3">
         <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-ate-text-hint" />
         <input
           className="w-full h-12 pl-9 pr-3 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-sm text-ate-text-primary placeholder:text-ate-text-hint focus:outline-none focus:border-ate-border-strong"
@@ -37,6 +52,24 @@ const DirectoryPage = () => {
           onChange={(e) => setSearch(e.target.value)}
         />
       </div>
+
+      {(presentCategories.length > 0 || activeCategory) && (
+        <div className="flex gap-1.5 overflow-x-auto pb-1 mb-4 -mx-4 px-4">
+          <button type="button" onClick={() => setActiveCategory(null)} className={pillClass(!activeCategory)}>
+            Todas
+          </button>
+          {presentCategories.map((category) => (
+            <button
+              key={category.key}
+              type="button"
+              onClick={() => setActiveCategory(category.key)}
+              className={pillClass(activeCategory === category.key)}
+            >
+              {category.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       <section className="mb-5">
         {location ? (
@@ -81,9 +114,9 @@ const DirectoryPage = () => {
             />
           ))}
         </div>
-      ) : businesses?.length ? (
+      ) : filtered.length ? (
         <ul className="list-none p-0 m-0 space-y-3">
-          {businesses.map((business) => (
+          {filtered.map((business) => (
             <li key={business.id}>
               <BusinessCard business={business} />
             </li>
@@ -93,7 +126,7 @@ const DirectoryPage = () => {
         <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-8 text-center">
           <Store className="mx-auto mb-2 text-ate-text-hint" size={26} />
           <p className="text-ate-sm text-ate-text-secondary m-0">
-            {debounced ? "Sin resultados." : "Todavía no hay negocios disponibles."}
+            {term || activeCategory ? "Sin resultados." : "Todavía no hay negocios disponibles."}
           </p>
         </div>
       )}
