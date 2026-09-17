@@ -1,6 +1,6 @@
 # Plan: categorías (giro) de negocio y pills en `/negocios`
 
-> **Estado:** En progreso.
+> **Estado:** Implementado — commit `17e159a` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
@@ -29,8 +29,8 @@ Pills de categoría debajo del buscador en `/negocios`, con filtrado en cliente,
 
 ## 5. Criterios de aceptación
 
-- [ ] El super admin asigna categoría a un negocio.
-- [ ] `/negocios` muestra pills de las categorías presentes, con "Todas" primero.
-- [ ] Elegir una pill filtra la lista (combinado con el buscador).
-- [ ] Negocios sin categoría solo aparecen en "Todas".
-- [ ] `npm run lint` (backend + frontend), `npm run build` y la batería de tests pasan.
+- [x] El super admin asigna categoría a un negocio.
+- [x] `/negocios` muestra pills de las categorías presentes, con "Todas" primero.
+- [x] Elegir una pill filtra la lista (combinado con el buscador).
+- [x] Negocios sin categoría solo aparecen en "Todas".
+- [x] `npm run lint` (backend + frontend), `npm run build` y la batería de tests pasan.

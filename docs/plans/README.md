@@ -27,3 +27,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/populate-scripts.md` | Implementado — scripts de operación y atajos npm (commit `15ab682`) |
 | `done/mobile-drawer-nav.md` | Implementado — header global y drawer lateral (commit `1fb5a5c`) |
 | `done/account-businesses.md` | Implementado — resumen de roles y página de negocios (commit `e359f4b`) |
+| `done/business-categories.md` | Implementado — categoría de negocio y pills en `/negocios` (commit `17e159a`) |
