@@ -22,13 +22,13 @@ const BusinessCard = ({ business }) => (
         {business.is_open ? "Abierto" : "Cerrado"}
       </span>
       {business.in_range === false && (
-        <span className="absolute bottom-2 left-2 rounded-ate-pill px-2 py-0.5 text-ate-2xs font-semibold bg-ate-red text-white">
+        <span className="absolute top-2 left-2 rounded-ate-pill px-2 py-0.5 text-ate-2xs font-semibold bg-ate-red text-white">
           Fuera de rango
         </span>
       )}
     </div>
     <div className="p-3 flex gap-3">
-      <span className="grid place-items-center w-11 h-11 shrink-0 rounded-ate-md bg-ate-bg-badge overflow-hidden -mt-7 border-2 border-ate-bg-card">
+      <span className="relative z-10 grid place-items-center w-11 h-11 shrink-0 rounded-full bg-ate-bg-badge overflow-hidden -mt-7 border-2 border-ate-bg-card">
         {business.logo ? (
           <img src={business.logo} alt="" className="w-full h-full object-cover" loading="lazy" />
         ) : (
