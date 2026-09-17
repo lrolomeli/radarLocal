@@ -111,7 +111,7 @@ describe("orders", () => {
 
     expect(res.status).toBe(403);
     expect(res.body.code).toBe("delivery_out_of_range");
-    expect(res.body.error).toContain("No es posible agregar productos de este comercio");
+    expect(res.body.error).toContain("Tu ubicación supera la distancia de reparto");
   });
 
   it("rechaza direcciones sin ubicación", async () => {

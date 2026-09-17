@@ -9,10 +9,8 @@ import { useUserLocation } from "../hooks/useUserLocation.js";
 import { useAddresses } from "../hooks/useAddressGate.js";
 import { storefrontService } from "../services/storefrontService.js";
 import { formatPrice } from "../utils/units.js";
+import { OUT_OF_RANGE_MESSAGE } from "../utils/messages.js";
 import ProductRow from "../components/storefront/ProductRow.jsx";
-
-const OUT_OF_RANGE_MESSAGE =
-  "No es posible agregar productos de este comercio por la distancia de entrega. Puedes seleccionar productos de otro negocio. Estamos trabajando para expandir nuestro servicio.";
 
 const BusinessPage = () => {
   const { slug } = useParams();

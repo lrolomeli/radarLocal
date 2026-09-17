@@ -2,9 +2,7 @@ import { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../contexts/CartContext.jsx";
 import { useToast } from "../contexts/ToastContext.jsx";
-
-const OUT_OF_RANGE_MESSAGE =
-  "No es posible agregar productos de este comercio por la distancia de entrega. Puedes seleccionar productos de otro negocio. Estamos trabajando para expandir nuestro servicio.";
+import { OUT_OF_RANGE_MESSAGE } from "../utils/messages.js";
 
 export function useAddProductToCart() {
   const navigate = useNavigate();

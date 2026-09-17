@@ -10,7 +10,7 @@ import settingsRepo from "../repositories/settingsRepository.js";
 import orderRepo from "../repositories/orderRepository.js";
 
 const OUT_OF_RANGE_MESSAGE =
-  "No es posible agregar productos de este comercio por la distancia de entrega. Puedes seleccionar productos de otro negocio. Estamos trabajando para expandir nuestro servicio.";
+  "Tu ubicación supera la distancia de reparto del negocio";
 
 const toNum = (value) => {
   if (value === null || value === undefined || value === "") return null;
