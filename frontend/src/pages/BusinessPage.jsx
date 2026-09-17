@@ -85,7 +85,10 @@ const BusinessPage = () => {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-ate-bg-page">
-        <div className="h-40 bg-ate-bg-badge animate-skeleton-pulse" />
+        <div className="h-44 bg-ate-bg-badge animate-skeleton-pulse" />
+        <div className="flex justify-center -mt-10">
+          <div className="w-20 h-20 rounded-full bg-ate-bg-card border-4 border-ate-bg-page animate-skeleton-pulse" />
+        </div>
         <div className="p-4 space-y-3">
           {[0, 1, 2].map((i) => (
             <div key={i} className="h-24 rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse" />
@@ -121,7 +124,7 @@ const BusinessPage = () => {
   return (
     <div className={`min-h-screen bg-ate-bg-page ${cartHere ? "pb-28" : "pb-10"}`}>
       <div className="relative">
-        <div className="h-40 bg-ate-bg-badge">
+        <div className="h-44 bg-ate-bg-badge">
           {business.banner ? (
             <img src={business.banner} alt="" className="w-full h-full object-cover" />
           ) : (
@@ -130,22 +133,19 @@ const BusinessPage = () => {
             </span>
           )}
         </div>
+        <span className="absolute left-1/2 -translate-x-1/2 -bottom-10 grid place-items-center w-20 h-20 rounded-full bg-ate-bg-card border-4 border-ate-bg-page overflow-hidden shadow-ate-modal">
+          {business.logo ? (
+            <img src={business.logo} alt="" className="w-full h-full object-cover" />
+          ) : (
+            <Store size={26} className="text-ate-text-hint" />
+          )}
+        </span>
       </div>
 
-      <div className="px-4 -mt-8 animate-fade-slide-up">
-        <div className="flex items-end gap-3">
-          <span className="grid place-items-center w-16 h-16 shrink-0 rounded-ate-lg bg-ate-bg-card border-2 border-ate-bg-card overflow-hidden shadow-ate-modal">
-            {business.logo ? (
-              <img src={business.logo} alt="" className="w-full h-full object-cover" />
-            ) : (
-              <Store size={22} className="text-ate-text-hint" />
-            )}
-          </span>
-        </div>
+      <div className="px-4 pt-14 animate-fade-slide-up text-center">
+        <h1 className="text-ate-xl font-bold text-ate-text-primary m-0">{business.name}</h1>
 
-        <h1 className="text-ate-xl font-bold text-ate-text-primary m-0 mt-3">{business.name}</h1>
-
-        <div className="flex flex-wrap items-center gap-2 mt-2">
+        <div className="flex flex-wrap items-center justify-center gap-2 mt-2">
           <span
             className={`rounded-ate-pill px-2 py-0.5 text-ate-2xs font-semibold text-white ${
               business.is_open ? "bg-ate-green" : "bg-ate-black"
@@ -173,14 +173,16 @@ const BusinessPage = () => {
         )}
 
         {business.address?.street && (
-          <p className="flex items-center gap-1 text-ate-2xs text-ate-text-hint mt-2 mb-0">
+          <p className="flex items-center justify-center gap-1 text-ate-2xs text-ate-text-hint mt-2 mb-0">
             <MapPin size={11} />
             {[business.address.street, business.address.ext_num, business.address.colonia, business.address.city]
               .filter(Boolean)
               .join(", ")}
           </p>
         )}
+      </div>
 
+      <div className="px-4">
         {!business.is_open && (
           <div className="flex items-start gap-2 rounded-ate-lg bg-ate-bg-badge border border-ate-border p-3 mt-4">
             <AlertTriangle size={16} className="text-ate-amber shrink-0 mt-0.5" />
