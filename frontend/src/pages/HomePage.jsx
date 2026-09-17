@@ -13,12 +13,12 @@ const HomePage = () => {
 
   const { data: businesses, isLoading } = useQuery({
     queryKey: ["storefront", "directory", location?.lat, location?.lng],
-    queryFn: () => storefrontService.directory({ lat: location?.lat, lng: location?.lng }),
+    queryFn: () => storefrontService.directory({ lat: location?.lat, lng: location?.lng, inRange: true }),
   });
 
   const { data: stacks } = useQuery({
     queryKey: ["storefront", "product-stacks", location?.lat, location?.lng],
-    queryFn: () => storefrontService.productStacks({ lat: location?.lat, lng: location?.lng }),
+    queryFn: () => storefrontService.productStacks({ lat: location?.lat, lng: location?.lng, inRange: true }),
   });
 
   return (

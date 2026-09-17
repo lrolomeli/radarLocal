@@ -104,7 +104,7 @@ async function listFeatured(db, { limit = 12 } = {}) {
   return rows;
 }
 
-async function listProductStacks(db, { businesses = 3, perBusiness = 5, lat, lng } = {}) {
+async function listProductStacks(db, { businesses = 3, perBusiness = 5, lat, lng, inRange } = {}) {
   const businessLimit = Math.min(Math.max(parseInt(businesses, 10) || 3, 1), 3);
   const productLimit = Math.min(Math.max(parseInt(perBusiness, 10) || 5, 1), 5);
 
@@ -117,14 +117,16 @@ async function listProductStacks(db, { businesses = 3, perBusiness = 5, lat, lng
      WHERE b.active = true`
   );
 
-  const selected = candidates
+  const ordered = candidates
     .map((business) => ({ ...business, ...decorate(business, origin) }))
     .sort((a, b) => {
       if (a.is_open !== b.is_open) return a.is_open ? -1 : 1;
       if (a.distance_km !== null && b.distance_km !== null) return a.distance_km - b.distance_km;
       return a.name.localeCompare(b.name);
-    })
-    .slice(0, businessLimit);
+    });
+
+  const eligible = inRange && origin ? ordered.filter((business) => business.in_range === true) : ordered;
+  const selected = eligible.slice(0, businessLimit);
 
   if (!selected.length) return [];
 

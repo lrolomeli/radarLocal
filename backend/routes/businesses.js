@@ -35,6 +35,7 @@ export default () => {
       perBusiness: req.query.per_business,
       lat: req.query.lat,
       lng: req.query.lng,
+      inRange: req.query.in_range === "1" || req.query.in_range === "true",
     });
     res.json(stacks);
   }));

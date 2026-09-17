@@ -84,6 +84,7 @@ Definidas en `index.css`: `.animate-fade-slide-up`, `.animate-skeleton-pulse` (s
 - "Mi cuenta" no enumera negocios: muestra chips de rol con conteo. No incluye accesos a Mis pedidos, Mis negocios ni al panel super admin (ya están en el drawer), ni botón "Pedir a domicilio". La lista completa de negocios (con buscador) vive en `/cuenta/negocios` y se abre desde el drawer ("Mis negocios (N)").
 - La home muestra la sección "Negocios" como grid 2×7 de logos (`BusinessLogoGrid`, máx. 13 + celda "Ver más"). El buscador y la lista completa de negocios viven en `/negocios` (`DirectoryPage`), con pills de categoría (`businessCategories.js`) que filtran en cliente debajo del buscador.
 - Debajo de "Negocios", la home muestra "Productos": hasta 3 pilas (una por negocio, en orden del directorio) de hasta 5 productos (destacados primero) más una tarjeta "Ver más" que enlaza al negocio. Tocar un producto agrega 1 al carrito (`useAddProductToCart`) y navega al negocio.
+- La home oculta los negocios **fuera de rango** (grid y pilas) cuando hay ubicación del cliente; sin ubicación se muestran todos. `/negocios` no filtra por rango (muestra el badge "Fuera de rango").
 
 ## Estado y datos
 
