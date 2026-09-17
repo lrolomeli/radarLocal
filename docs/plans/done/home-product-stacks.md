@@ -1,6 +1,6 @@
 # Plan: sección "Productos" (stacks por negocio) en la home
 
-> **Estado:** En progreso.
+> **Estado:** Implementado — commit `77de7ca` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
@@ -24,8 +24,8 @@ La home tenía "Destacados" (productos destacados globales, `GET /businesses/fea
 
 ## 4. Criterios de aceptación
 
-- [ ] La home muestra hasta 3 stacks de hasta 5 productos (destacados primero) debajo de "Negocios", con tarjeta final "Ver más".
-- [ ] Cada stack tiene encabezado del negocio y enlaza a su página.
-- [ ] Tocar un producto agrega 1 al carrito (con validaciones) y navega al negocio.
-- [ ] Sin negocios/productos, la sección no se muestra.
-- [ ] `npm run lint` (backend + frontend), `npm run build` y la batería pasan.
+- [x] La home muestra hasta 3 stacks de hasta 5 productos (destacados primero) debajo de "Negocios", con tarjeta final "Ver más".
+- [x] Cada stack tiene encabezado del negocio y enlaza a su página.
+- [x] Tocar un producto agrega 1 al carrito (con validaciones) y navega al negocio.
+- [x] Sin negocios/productos, la sección no se muestra.
+- [x] `npm run lint` (backend + frontend), `npm run build` y la batería pasan.
