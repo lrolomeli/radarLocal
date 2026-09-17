@@ -240,6 +240,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `BusinessPage.jsx` | Escaparate público de un negocio por slug: catálogo por categorías, agregar al carrito y barra de carrito. |
 | `CartPage.jsx` | Carrito: lista ítems con cantidad/nota, calcula envío y total, y dirige a checkout o login. |
 | `CheckoutPage.jsx` | Checkout: selección de dirección, cotización de envío, forma de pago y creación del pedido con confirmación. |
+| `DirectoryPage.jsx` | Directorio público en `/negocios`: buscador de negocios, ubicación y lista de `BusinessCard`. |
 | `HomePage.jsx` | Inicio del delivery: buscador, ubicación, productos destacados y directorio de negocios. |
 | `LoginPage.jsx` | Formulario de inicio de sesión por teléfono/correo y contraseña, con aviso de email verificado. |
 | `MapPage.jsx` | Mapa de negocios con filtro "en mi rango", selección de pin y acceso al negocio. |
@@ -321,6 +322,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `products/ProductForm.jsx` | Formulario modal de producto: imagen, nombre, precio, unidad, categoría, descripción y flags. |
 | `products/QuickEditModal.jsx` | Edición rápida de precio y disponibilidad de un producto. |
 | `storefront/BusinessCard.jsx` | Tarjeta de negocio para el directorio: banner, logo, estado abierto/cerrado y distancia. |
+| `storefront/BusinessLogoGrid.jsx` | Grid 2×7 de logos de negocios (máx. 13) con celda final "Ver más" → `/negocios`. |
 | `storefront/BusinessMap.jsx` | Mapa Google con pines de negocios y ubicación del usuario; fallback si falta API key. |
 | `storefront/ProductRow.jsx` | Fila de producto en el escaparate: imagen, precio, `QuantityEditor` y botón agregar. |
 | `super/DriverZoneModal.jsx` | Modal para definir zona base de un repartidor con coordenadas o geolocalización. |

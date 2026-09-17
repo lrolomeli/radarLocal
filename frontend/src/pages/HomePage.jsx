@@ -1,11 +1,10 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Search, MapPin, Store, Crosshair, Sparkles, ChevronRight } from "lucide-react";
+import { MapPin, Store, Crosshair, Sparkles, ChevronRight } from "lucide-react";
 import { useUserLocation } from "../hooks/useUserLocation.js";
 import { storefrontService } from "../services/storefrontService.js";
 import { formatPrice } from "../utils/units.js";
-import BusinessCard from "../components/storefront/BusinessCard.jsx";
+import BusinessLogoGrid from "../components/storefront/BusinessLogoGrid.jsx";
 
 const FeaturedCard = ({ item }) => (
   <Link
@@ -38,22 +37,10 @@ const FeaturedCard = ({ item }) => (
 
 const HomePage = () => {
   const { location, status, request } = useUserLocation();
-  const [search, setSearch] = useState("");
-  const [debounced, setDebounced] = useState("");
-
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(search), 250);
-    return () => clearTimeout(timer);
-  }, [search]);
 
   const { data: businesses, isLoading } = useQuery({
-    queryKey: ["storefront", "directory", location?.lat, location?.lng, debounced],
-    queryFn: () =>
-      storefrontService.directory({
-        lat: location?.lat,
-        lng: location?.lng,
-        search: debounced,
-      }),
+    queryKey: ["storefront", "directory", location?.lat, location?.lng],
+    queryFn: () => storefrontService.directory({ lat: location?.lat, lng: location?.lng }),
   });
 
   const { data: featured } = useQuery({
@@ -68,18 +55,9 @@ const HomePage = () => {
           <h1 className="text-ate-2xl font-bold text-ate-text-primary leading-tight m-0">
             Compra local,<br />te lo llevamos.
           </h1>
-          <p className="text-ate-sm text-ate-text-secondary mt-1.5 mb-3">
+          <p className="text-ate-sm text-ate-text-secondary mt-1.5 mb-0">
             Tiendas, frutas, abarrotes y más cerca de tu casa.
           </p>
-          <div className="relative">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-ate-text-hint" />
-            <input
-              className="w-full h-12 pl-9 pr-3 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-sm text-ate-text-primary placeholder:text-ate-text-hint focus:outline-none focus:border-ate-border-strong"
-              placeholder="Buscar negocio…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
         </section>
 
         <section className="mb-5">
@@ -132,26 +110,16 @@ const HomePage = () => {
         <section>
           <h2 className="text-ate-sm font-bold text-ate-text-primary m-0 mb-3">Negocios</h2>
           {isLoading ? (
-            <div className="space-y-3">
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="h-44 rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse" />
+            <div className="grid grid-cols-7 gap-x-2 gap-y-3">
+              {Array.from({ length: 14 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="aspect-square rounded-ate-md bg-ate-bg-card border border-ate-border animate-skeleton-pulse"
+                />
               ))}
             </div>
-          ) : businesses?.length ? (
-            <ul className="list-none p-0 m-0 space-y-3">
-              {businesses.map((b) => (
-                <li key={b.id}>
-                  <BusinessCard business={b} />
-                </li>
-              ))}
-            </ul>
           ) : (
-            <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-8 text-center">
-              <Store className="mx-auto mb-2 text-ate-text-hint" size={26} />
-              <p className="text-ate-sm text-ate-text-secondary m-0">
-                {debounced ? "Sin resultados." : "Todavía no hay negocios disponibles."}
-              </p>
-            </div>
+            <BusinessLogoGrid businesses={businesses || []} />
           )}
         </section>
       </main>

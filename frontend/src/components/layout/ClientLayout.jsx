@@ -8,6 +8,8 @@ const resolveHeader = (pathname) => {
       return { backTo: null, title: null };
     case "/mapa":
       return { backTo: "/", title: "Mapa" };
+    case "/negocios":
+      return { backTo: "/", title: "Negocios" };
     case "/carrito":
       return { backTo: "/", title: "Carrito" };
     case "/carrito/checkout":
