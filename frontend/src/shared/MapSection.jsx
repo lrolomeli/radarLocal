@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { APIProvider, Map, useMap } from "@vis.gl/react-google-maps";
-import { Crosshair } from "lucide-react";
+import { Crosshair, MapPinSearch } from "lucide-react";
 import { addressService } from "../services/addressService.js";
 import { GOOGLE_MAPS_API_KEY } from "../config.js";
 
@@ -67,6 +67,7 @@ const MapSection = ({
     mapCenter ? toLngLat(mapCenter[0], mapCenter[1]) : null
   );
   const [geoActive, setGeoActive] = useState(false);
+  const [searching, setSearching] = useState(false);
   const prevGeoLoading = useRef(false);
 
   useEffect(() => {
@@ -138,6 +139,17 @@ const MapSection = ({
     } else {
       if (onGeocoded) onGeocoded("error");
       if (!silent && onError) onError("Error al buscar la ubicación");
+    }
+  };
+
+  const hasAddress = Boolean(values?.street?.trim() && values?.ext_num?.trim());
+
+  const handleSearchAddress = async () => {
+    setSearching(true);
+    try {
+      await geocode(false);
+    } finally {
+      setSearching(false);
     }
   };
 
@@ -216,25 +228,43 @@ const MapSection = ({
           </svg>
         </div>
 
-        {onUseGeoLocation && (
-          <button
-            type="button"
-            onClick={onUseGeoLocation}
-            disabled={geoLoading}
-            className={`absolute bottom-3 right-3 z-[9999] w-10 h-10 rounded-full flex items-center justify-center cursor-pointer select-none disabled:opacity-50 transition-colors shadow-sm border ${
-              geoActive
-                ? "bg-ate-text-link border-ate-text-link text-white"
-                : "bg-ate-bg-card border-ate-border text-ate-text-primary hover:bg-ate-bg-badge"
-            }`}
-            aria-label="Usar mi ubicación"
-          >
-            {geoLoading ? (
-              <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-            ) : (
-              <Crosshair size={18} />
-            )}
-          </button>
-        )}
+        <div className="absolute top-3 left-3 z-[9999] flex flex-col gap-2">
+          {onUseGeoLocation && (
+            <button
+              type="button"
+              onClick={onUseGeoLocation}
+              disabled={geoLoading}
+              className={`w-10 h-10 rounded-full flex items-center justify-center cursor-pointer select-none disabled:opacity-50 transition-colors shadow-sm border ${
+                geoActive
+                  ? "bg-ate-text-link border-ate-text-link text-white"
+                  : "bg-ate-bg-card border-ate-border text-ate-text-primary hover:bg-ate-bg-badge"
+              }`}
+              aria-label="Usar mi ubicación"
+            >
+              {geoLoading ? (
+                <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              ) : (
+                <Crosshair size={18} />
+              )}
+            </button>
+          )}
+
+          {hasAddress && (
+            <button
+              type="button"
+              onClick={handleSearchAddress}
+              disabled={searching}
+              className="w-10 h-10 rounded-full flex items-center justify-center cursor-pointer select-none disabled:opacity-50 transition-colors shadow-sm border bg-ate-bg-card border-ate-border text-ate-text-primary hover:bg-ate-bg-badge"
+              aria-label="Buscar dirección en el mapa"
+            >
+              {searching ? (
+                <span className="inline-block w-4 h-4 border-2 border-ate-text-hint border-t-transparent rounded-full animate-spin" />
+              ) : (
+                <MapPinSearch size={18} />
+              )}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
