@@ -95,7 +95,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `driver.js` | `/api/driver/*`: perfil, disponibilidad, pedidos disponibles/activos/historial y accept/release/delivered. |
 | `orders.js` | `/api/orders/*`: cotización, creación, listado, detalle, edición, cancelación y SSE `/events`. |
 | `phone.js` | `/api/phone/send-code` y `/api/phone/verify-code`: OTP por Twilio o fallback local, devuelve token. |
-| `profile.js` | `/api/profile/addresses/*` (CRUD y dirección activa) y `/api/profile/become-driver`. |
+| `profile.js` | `/api/profile/addresses/*` (CRUD y dirección activa) y `/api/profile/become-driver` (solicitud para ser repartidor). |
 
 ### `backend/routes/admin/`
 
@@ -154,12 +154,12 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `driverService.js` | Perfil/disponibilidad del repartidor, listados por zona, accept/release/deliver y aviso por proximidad. |
 | `eventsService.js` | Pub/sub SSE en memoria con canales, heartbeat, publish, conteo y shutdown. |
 | `hoursService.js` | Normaliza y evalúa horarios de negocio por timezone; valida apertura con `validateBusinessHours`. |
-| `notificationService.js` | Envía y registra notificaciones de pedidos por email (SMTP) y WhatsApp (Twilio). |
+| `notificationService.js` | Envía y registra notificaciones por email (SMTP) y WhatsApp (Twilio): pedidos y solicitudes de repartidor. |
 | `orderEvents.js` | Serializa pedidos y publica eventos SSE a super, negocio, cliente y repartidores. |
 | `orderService.js` | Cotiza (tarifa/distancia/horario) y crea, modifica, cancela, acepta, entrega o declara pedidos. |
 | `productService.js` | Valida y mapea productos; importa desde catálogo/CSV y exporta CSV y lotes. |
 | `storefrontService.js` | Directorio público, pines de mapa, destacados, stacks de productos (home) y storefront por slug con distancia/horario. |
-| `superUserService.js` | Gestión de usuarios por super admin: TOTP, roles, asignación a negocios y alta de repartidor (sin zona; el repartidor la configura en su panel). |
+| `superUserService.js` | Gestión de usuarios por super admin: TOTP, roles, asignación a negocios, alta de repartidor (sin zona) y descarte de solicitudes. |
 | `totpService.js` | Genera secretos/URI otpauth/QR y verifica códigos TOTP de 6 dígitos. |
 
 ### `backend/src/utils/` y `backend/src/errors/`
@@ -181,6 +181,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/order-number-seq.sql` | Crea la secuencia `order_number_seq` para folios legibles `AYT-000123`. |
 | `migrations/business-category.sql` | Agrega la columna `businesses.category` (giro del negocio) usada por las pills de `/negocios`. |
 | `migrations/address-int-num-notes.sql` | Agrega `addresses.int_num` (número interior) y `addresses.notes` (referencias de entrega). |
+| `migrations/users-driver-request.sql` | Agrega `users.driver_requested` y `users.driver_requested_at` (solicitudes para ser repartidor). |
 
 ### `backend/scripts/`
 
@@ -239,7 +240,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `AccountPage.jsx` | Panel "Mi cuenta": datos del usuario, reenvío de verificación, accesos a direcciones/pedidos/roles, logout. |
+| `AccountPage.jsx` | Panel "Mi cuenta": datos del usuario, reenvío de verificación, direcciones, solicitud para ser repartidor y logout. |
 | `AddressesPage.jsx` | Lista y gestiona direcciones del cliente (activar, editar, eliminar) con `AddressWizard` y confirmación. |
 | `BusinessPage.jsx` | Escaparate público de un negocio por slug: catálogo por categorías, agregar al carrito y barra de carrito. |
 | `CartPage.jsx` | Carrito: lista ítems con cantidad/nota, calcula envío y total, y dirige a checkout o login. |
@@ -287,7 +288,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `DriverHeader.jsx` | Encabezado del repartidor con switch de disponibilidad que llama a `driverService`. |
 | `DriverLayout.jsx` | Layout del panel repartidor: navegación por pestañas y redirección inicial; exporta `DriverIndex`. |
 | `HistoryPage.jsx` | Historial de entregas del repartidor (número de pedido y fecha). |
-| `ZonePage.jsx` | Configura la zona base del repartidor con geolocalización y mapa, y su disponibilidad. |
+| `ZonePage.jsx` | Zona base del repartidor: disponibilidad y actualización por geolocalización (autoguardado); mapa estático ilustrativo. |
 
 ### `frontend/src/pages/super/`
 
@@ -300,7 +301,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `SuperLayout.jsx` | Layout del super admin con navegación por pestañas y `Outlet`. |
 | `TotpPage.jsx` | Configura/deshabilita TOTP mostrando QR, clave manual y verificación de código. |
 | `UnitsPage.jsx` | Gestión de unidades globales de venta: crear, editar step/visibilidad, eliminar y restablecer. |
-| `UsersPage.jsx` | Búsqueda de usuarios y cambios de rol (asignar negocio, activar repartidor) confirmados con TOTP. |
+| `UsersPage.jsx` | Usuarios y roles (asignar negocio, activar repartidor) con TOTP; filtro "Solicitudes" para revisar/descartar solicitudes de repartidor. |
 
 ### `frontend/src/components/`
 
@@ -365,11 +366,11 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `businessService.js` | API super de negocios (`/_super/businesses`), uploads de imagen y endpoints públicos. |
 | `catalogService.js` | API super del catálogo global de plantillas (`/_super/catalog`) con categorías. |
 | `categoryService.js` | API admin de categorías de productos de un negocio. |
-| `driverService.js` | API de repartidor: perfil, pedidos disponibles/activo/historial, disponibilidad y acciones. |
+| `driverService.js` | API de repartidor: perfil, pedidos disponibles/activo/historial, disponibilidad, acciones y `requestDriver`. |
 | `orderService.js` | API de pedidos (cotización, crear, míos, modificar, cancelar) y flujos super/admin; calcula envío. |
 | `productService.js` | API admin de productos: CRUD, bulk, importación CSV/catálogo y soporte de imagen. |
 | `storefrontService.js` | API pública del storefront: config, directorio, destacados, stacks de productos, pines de mapa y negocio por slug. |
-| `superUserService.js` | API super de usuarios/roles y TOTP (status, setup, verify, disable). |
+| `superUserService.js` | API super de usuarios/roles y TOTP, y descarte de solicitudes de repartidor. |
 | `unitService.js` | API super de unidades de venta: listar, crear, editar, eliminar y restablecer. |
 | `upload.js` | Helpers `uploadFile` (multipart con token) y `downloadFile` (blob) para archivos. |
 
@@ -379,7 +380,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `AddressFields.jsx` | Campos de dirección reutilizables con búsqueda de CP, selector de colonia y variantes. |
 | `AddressSearch.jsx` | Buscador de direcciones con geocodificación debounced y autocompletado de campos. |
-| `MapSection.jsx` | Mapa con pin central, geocodificación de la dirección y botón de geolocalización. |
+| `MapSection.jsx` | Mapa con pin central, geocodificación de la dirección y botones (geolocalización, buscar dirección); prop `readOnly` para modo ilustrativo. |
 
 ### `frontend/src/ui/`
 

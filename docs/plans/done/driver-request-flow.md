@@ -1,6 +1,6 @@
 # Plan: solicitud para ser repartidor
 
-> **Estado:** En progreso.
+> **Estado:** Implementado — commit `2b00a7a` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
@@ -26,8 +26,8 @@ El botón "Quiero ser repartidor" solo devolvía un deep link de WhatsApp y no g
 
 ## 4. Criterios de aceptación
 
-- [ ] Solicitar activa el flag, notifica a super admins y responde el mensaje; es idempotente.
-- [ ] El super admin ve las solicitudes y puede activar o descartar.
-- [ ] "Mi cuenta" no enlaza al panel del repartidor y muestra el botón deshabilitado tras solicitar.
-- [ ] `makeDriver` limpia la solicitud.
-- [ ] `npm run lint`, `npm run build` y la batería pasan.
+- [x] Solicitar activa el flag, notifica a super admins y responde el mensaje; es idempotente.
+- [x] El super admin ve las solicitudes y puede activar o descartar.
+- [x] "Mi cuenta" no enlaza al panel del repartidor y muestra el botón deshabilitado tras solicitar.
+- [x] `makeDriver` limpia la solicitud.
+- [x] `npm run lint`, `npm run build` y la batería pasan.

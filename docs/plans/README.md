@@ -32,3 +32,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/admin-business-settings.md` | Implementado — ajustes del negocio en el panel del admin (commit `5cbc8fd`) |
 | `done/address-int-num-notes.md` | Implementado — número interior y notas en direcciones (commit `cca64ee`) |
 | `done/driver-role-without-zone.md` | Implementado — asignar repartidor sin zona base (commit `099283a`) |
+| `done/driver-request-flow.md` | Implementado — solicitud para ser repartidor (commit `2b00a7a`) |

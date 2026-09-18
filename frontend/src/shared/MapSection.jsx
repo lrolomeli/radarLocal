@@ -62,6 +62,7 @@ const MapSection = ({
   onError,
   onGeocoded,
   geoProcessing,
+  readOnly = false,
 }) => {
   const [internalMapCenter, setInternalMapCenter] = useState(
     mapCenter ? toLngLat(mapCenter[0], mapCenter[1]) : null
@@ -205,10 +206,11 @@ const MapSection = ({
               mapTypeControl={false}
               fullscreenControl={false}
               streetViewControl={false}
-              zoomControl
-              gestureHandling="greedy"
+              disableDefaultUI={readOnly}
+              zoomControl={!readOnly}
+              gestureHandling={readOnly ? "none" : "greedy"}
               styles={darkMode ? DARK_STYLES : undefined}
-              onDragEnd={(ev) => {
+              onDragEnd={readOnly ? undefined : (ev) => {
                 const c = ev.map?.getCenter();
                 if (c) handleDragEnd(c.lat(), c.lng());
               }}
@@ -229,7 +231,7 @@ const MapSection = ({
         </div>
 
         <div className="absolute top-3 left-3 z-[9999] flex flex-col gap-2">
-          {onUseGeoLocation && (
+          {!readOnly && onUseGeoLocation && (
             <button
               type="button"
               onClick={onUseGeoLocation}
@@ -249,7 +251,7 @@ const MapSection = ({
             </button>
           )}
 
-          {hasAddress && (
+          {!readOnly && hasAddress && (
             <button
               type="button"
               onClick={handleSearchAddress}
