@@ -1,0 +1,142 @@
+import { useState, lazy, Suspense } from "react";
+import { useOutletContext } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { adminService } from "../../services/adminService.js";
+import { addressService } from "../../services/addressService.js";
+import { useToast } from "../../contexts/ToastContext.jsx";
+import AddressFields from "../../shared/AddressFields.jsx";
+import AddressSearch from "../../shared/AddressSearch.jsx";
+import { BUSINESS_ADDRESS_FIELDS } from "../../utils/addressFields.js";
+
+const MapSection = lazy(() => import("../../shared/MapSection.jsx"));
+
+const LocationPage = () => {
+  const { business } = useOutletContext();
+  const queryClient = useQueryClient();
+  const { push } = useToast();
+
+  const [address, setAddress] = useState({
+    street: "",
+    ext_num: "",
+    colonia: "",
+    city: "",
+    zip: "",
+    ...(business.address || {}),
+  });
+  const [colonias, setColonias] = useState([]);
+  const [cpLoading, setCpLoading] = useState(false);
+  const [mapCenter, setMapCenter] = useState(
+    business.address?.latitude && business.address?.longitude
+      ? [Number(business.address.latitude), Number(business.address.longitude)]
+      : null
+  );
+  const [geoLoading, setGeoLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const setAddressField = (key, value) => setAddress((a) => ({ ...a, [key]: value }));
+
+  const handleSearchSelect = (fields) => {
+    setAddress((a) => ({ ...a, ...fields }));
+    if (fields.latitude && fields.longitude) setMapCenter([fields.latitude, fields.longitude]);
+  };
+
+  const lookupZipCode = async (cp) => {
+    if (!/^\d{5}$/.test(cp || "")) return;
+    setCpLoading(true);
+    try {
+      const res = await addressService.lookupCp(cp);
+      const postcodes = res?.data?.postcodes || [];
+      if (!postcodes.length) throw new Error("no postcodes");
+      const first = postcodes[0];
+      setAddress((a) => ({
+        ...a,
+        city: first.d_ciudad || first.d_mnpio || a.city,
+        colonia: "",
+      }));
+      const names = [...new Set(postcodes.map((p) => p.d_asenta).filter(Boolean))];
+      setColonias(names);
+      if (names.length === 1) setAddressField("colonia", names[0]);
+    } catch {
+      setColonias([]);
+      push("Código postal no encontrado", "error");
+    } finally {
+      setCpLoading(false);
+    }
+  };
+
+  const useGeoLocation = () => {
+    if (!navigator.geolocation) return push("Tu navegador no soporta geolocalización", "error");
+    setGeoLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude } = pos.coords;
+        setAddress((a) => ({ ...a, latitude, longitude }));
+        setMapCenter([latitude, longitude]);
+        setGeoLoading(false);
+      },
+      () => {
+        push("No se pudo obtener tu ubicación", "error");
+        setGeoLoading(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      await adminService.updateBusiness(business.id, { address });
+      queryClient.invalidateQueries({ queryKey: ["admin", "businesses"] });
+      push("Ubicación actualizada", "success");
+    } catch (err) {
+      push(err.message, "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="pb-24">
+      <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mb-4 flex flex-col gap-3">
+        <AddressSearch onSelect={handleSearchSelect} />
+        <AddressFields
+          values={address}
+          onChange={setAddressField}
+          colonias={colonias}
+          cpLoading={cpLoading}
+          onLookupZip={lookupZipCode}
+          onSelectColonia={(name) => setAddressField("colonia", name)}
+          fields={BUSINESS_ADDRESS_FIELDS}
+          compact
+        />
+        <Suspense
+          fallback={
+            <div className="h-[220px] rounded-ate-lg bg-ate-bg-card border border-ate-border animate-pulse" />
+          }
+        >
+          <MapSection
+            values={address}
+            onChange={setAddressField}
+            mapCenter={mapCenter}
+            onMapCenterChange={setMapCenter}
+            onUseGeoLocation={useGeoLocation}
+            geoLoading={geoLoading}
+            onError={(message) => push(message, "error")}
+            compact
+          />
+        </Suspense>
+      </div>
+
+      <button
+        type="button"
+        onClick={save}
+        disabled={saving}
+        className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold disabled:opacity-50"
+      >
+        {saving ? "Guardando…" : "Guardar cambios"}
+      </button>
+    </div>
+  );
+};
+
+export default LocationPage;

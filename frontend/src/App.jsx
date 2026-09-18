@@ -26,6 +26,10 @@ import AdminLayout from "./pages/admin/AdminLayout.jsx";
 import ProductsPage from "./pages/admin/ProductsPage.jsx";
 import ImportPage from "./pages/admin/ImportPage.jsx";
 import BrandPage from "./pages/admin/BrandPage.jsx";
+import SchedulePage from "./pages/admin/SchedulePage.jsx";
+import LocationPage from "./pages/admin/LocationPage.jsx";
+import UrlPage from "./pages/admin/UrlPage.jsx";
+import ShippingPage from "./pages/admin/ShippingPage.jsx";
 import AdminOrdersPage from "./pages/admin/OrdersPage.jsx";
 import SuperLayout from "./pages/super/SuperLayout.jsx";
 import BusinessesPage from "./pages/super/BusinessesPage.jsx";
@@ -123,7 +127,6 @@ function DeliveryApp() {
           <Route path="seguridad" element={<TotpPage />} />
           <Route path="negocios" element={<BusinessesPage />} />
           <Route path="negocios/nuevo" element={<BusinessForm />} />
-          <Route path="negocios/:id" element={<BusinessForm />} />
           <Route path="unidades" element={<UnitsPage />} />
           <Route path="catalogo" element={<CatalogPage />} />
         </Route>
@@ -140,6 +143,10 @@ function DeliveryApp() {
           <Route path=":businessId/productos" element={<ProductsPage />} />
           <Route path=":businessId/importar" element={<ImportPage />} />
           <Route path=":businessId/marca" element={<BrandPage />} />
+          <Route path=":businessId/horarios" element={<SchedulePage />} />
+          <Route path=":businessId/ubicacion" element={<LocationPage />} />
+          <Route path=":businessId/url" element={<UrlPage />} />
+          <Route path=":businessId/envios" element={<ShippingPage />} />
         </Route>
 
         <Route

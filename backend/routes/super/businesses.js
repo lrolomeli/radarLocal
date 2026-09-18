@@ -6,15 +6,14 @@ import { validate } from "../../helpers/validate.js";
 import { saveImageFile } from "../../helpers/images.js";
 import { normalizeHours, isWithinHours } from "../../src/services/hoursService.js";
 import businessRepo from "../../src/repositories/businessRepository.js";
+import {
+  SLUG_RE,
+  RESERVED_SLUGS,
+  cleanCategory,
+  validateBusinessPayload,
+} from "../../helpers/business.js";
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
-
-const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,49}$/;
-const RESERVED_SLUGS = new Set([
-  "auth", "api", "admin", "super", "cuenta", "driver", "repartidor",
-  "mapa", "images", "health", "cp", "geocode", "events", "static", "www",
-  "featured", "product-stacks", "negocios",
-]);
 
 const createRules = validate({
   slug: { required: true, maxLength: 50 },
@@ -22,30 +21,6 @@ const createRules = validate({
   description: { maxLength: 1000 },
   timezone: { maxLength: 60 },
 });
-
-const validateBusinessPayload = async (body) => {
-  const radius = parseFloat(String(body.delivery_max_distance_km ?? "0.5"));
-  if (Number.isNaN(radius) || radius < 0 || radius > 999) {
-    return "El rango de entrega debe ser un número entre 0 y 999 km";
-  }
-  if (body.hours !== undefined) {
-    if (typeof body.hours !== "object" || body.hours === null) {
-      return "Horario inválido";
-    }
-  }
-  if (body.address !== undefined && (typeof body.address !== "object" || body.address === null)) {
-    return "Dirección inválida";
-  }
-  if (body.category !== undefined && body.category !== null && typeof body.category !== "string") {
-    return "Categoría inválida";
-  }
-  return null;
-};
-
-const cleanCategory = (value) => {
-  const category = String(value ?? "").trim();
-  return category ? category.slice(0, 40) : null;
-};
 
 export default () => {
   const router = express.Router();
@@ -76,7 +51,7 @@ export default () => {
     if (await businessRepo.slugExists(req.db, cleanSlug)) {
       return res.status(409).json({ error: "Este slug ya está en uso" });
     }
-    const invalid = await validateBusinessPayload(req.body);
+    const invalid = validateBusinessPayload(req.body);
     if (invalid) return res.status(400).json({ error: invalid });
 
     const business = await businessRepo.create(req.db, {
@@ -111,7 +86,7 @@ export default () => {
       }
       fields.slug = cleanSlug;
     }
-    const invalid = await validateBusinessPayload(req.body);
+    const invalid = validateBusinessPayload(req.body);
     if (invalid) return res.status(400).json({ error: invalid });
 
     for (const key of ["name", "description", "logo", "banner", "address", "timezone", "active"]) {

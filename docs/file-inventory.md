@@ -79,6 +79,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
+| `business.js` | Helpers de negocio: `SLUG_RE`, `RESERVED_SLUGS`, `cleanCategory` y `validateBusinessPayload`. |
 | `distance.js` | Calcula la distancia en km entre dos coordenadas con la fórmula de Haversine. |
 | `images.js` | Guarda imágenes subidas en `frontend/public/images/<slug>/<subdir>` y devuelve su URL pública. |
 | `notifications.js` | Envía OTP por Twilio Verify y correos de verificación por SMTP; expone transportador y helpers. |
@@ -102,8 +103,9 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `index.js` | Router `/api/admin`: aplica `authenticate`, monta submódulos y `requireBusinessAccess` en `/businesses/:id`. |
 | `ai.js` | IA del negocio: estado, parseo de catálogo desde texto y extracción de texto desde imagen (multer). |
-| `brand.js` | Marca del negocio: actualiza nombre/descripción/logo/banner y sube logo o banner. |
-| `businesses.js` | `GET /businesses`: lista todos si es super admin, o solo los que administra el usuario. |
+| `brand.js` | Marca del negocio: sube logo o banner. |
+| `business.js` | `PUT /businesses/:id`: ajustes del negocio (nombre, slug, categoría, activo, ubicación, horario, rango). |
+| `businesses.js` | `GET /businesses`: lista todos si es super admin, o solo los que administra el usuario (con campos completos). |
 | `catalog.js` | Consulta el catálogo global y sus categorías, marcando las plantillas ya importadas por el negocio. |
 | `categories.js` | CRUD de categorías del negocio: listar, crear, renombrar y eliminar. |
 | `orders.js` | Lista pedidos del negocio y marca un pedido como no surtido (`unfulfilled`) con motivo. |
@@ -265,11 +267,15 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `AdminLayout.jsx` | Layout del panel de negocio: selector de negocio, pestañas y guardia de roles con `Outlet`. |
-| `BrandPage.jsx` | Edición de marca del negocio: subir logo/banner y guardar nombre y descripción. |
+| `AdminLayout.jsx` | Layout del panel de negocio: selector de negocio, pestañas (Productos, Pedidos, Importar, Marca, Horarios, Ubicación, URL, Envíos) y guardia de roles con `Outlet`. |
+| `BrandPage.jsx` | Marca del negocio: nombre, descripción, categoría, activo, logo/banner. |
 | `ImportPage.jsx` | Herramientas de importación: CSV (importar/exportar), catálogo global e importación con IA. |
+| `LocationPage.jsx` | Ubicación del negocio: dirección y pin en el mapa. |
 | `OrdersPage.jsx` | Lista de pedidos del negocio con filtros, solo lectura, y marcado de "no surtido". |
 | `ProductsPage.jsx` | CRUD de productos: búsqueda, filtro por categoría, selección múltiple, agotar/disponer y borrado. |
+| `SchedulePage.jsx` | Horario del negocio: editor de rangos y zona horaria. |
+| `ShippingPage.jsx` | Envíos del negocio: rango de entrega (km). |
+| `UrlPage.jsx` | URL del negocio: edición del slug con validación de disponibilidad. |
 
 ### `frontend/src/pages/driver/`
 
@@ -286,8 +292,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `BusinessesPage.jsx` | Lista global de negocios con alta, edición, acceso al catálogo/página y eliminación. |
-| `BusinessForm.jsx` | Formulario de negocio: datos, slug, ubicación con geocodificación/mapa, horarios e imágenes. |
+| `BusinessesPage.jsx` | Lista global de negocios con alta, acceso al catálogo/página y eliminación. |
+| `BusinessForm.jsx` | Alta de negocio (nombre, slug, descripción, categoría); el admin completa el resto. |
 | `CatalogPage.jsx` | CRUD del catálogo global de plantillas de productos con búsqueda, categoría y toggle activo. |
 | `OrdersPage.jsx` | Lista global de pedidos con filtros y acciones aceptar, entregar y no surtido. |
 | `SuperLayout.jsx` | Layout del super admin con navegación por pestañas y `Outlet`. |
@@ -354,7 +360,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `addressService.js` | API de direcciones de perfil (`/profile/addresses`) más lookup CP y geocodificación. |
 | `adminCatalogService.js` | API admin de catálogo global, categorías y asistente IA (status, parse, extract-text). |
-| `adminService.js` | API admin del negocio: listado, unidades, marca y subida de logo/banner. |
+| `adminService.js` | API admin del negocio: listado, ajustes del negocio (`updateBusiness`), unidades y subida de logo/banner. |
 | `apiClient.js` | Cliente fetch con token Bearer, JSON, `ApiError` y `tokenStore` para localStorage. |
 | `businessService.js` | API super de negocios (`/_super/businesses`), uploads de imagen y endpoints públicos. |
 | `catalogService.js` | API super del catálogo global de plantillas (`/_super/catalog`) con categorías. |

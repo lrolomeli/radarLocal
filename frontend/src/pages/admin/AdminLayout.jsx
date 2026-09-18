@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { NavLink, Navigate, Outlet, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Store, ChevronDown, ChevronLeft, ShoppingBag, Palette, Wand2, Inbox, Menu } from "lucide-react";
+import { Store, ChevronDown, ChevronLeft, ShoppingBag, Palette, Wand2, Inbox, Menu, Clock, MapPin, Link2, Truck } from "lucide-react";
 import { adminService } from "../../services/adminService.js";
 import { useMobileMenu } from "../../contexts/MobileMenuContext.jsx";
 
@@ -10,6 +10,10 @@ const TABS = [
   { to: "ordenes", label: "Pedidos", icon: Inbox },
   { to: "importar", label: "Importar", icon: Wand2 },
   { to: "marca", label: "Marca", icon: Palette },
+  { to: "horarios", label: "Horarios", icon: Clock },
+  { to: "ubicacion", label: "Ubicación", icon: MapPin },
+  { to: "url", label: "URL", icon: Link2 },
+  { to: "envios", label: "Envíos", icon: Truck },
 ];
 
 const AdminLayout = () => {

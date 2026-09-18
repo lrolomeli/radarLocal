@@ -18,32 +18,6 @@ const findBusiness = async (req, res) => {
 export default () => {
   const router = express.Router();
 
-  router.put(
-    "/businesses/:id/brand",
-    asyncHandler(async (req, res) => {
-      const business = await findBusiness(req, res);
-      if (!business) return;
-
-      const fields = {};
-      if (req.body.name !== undefined) {
-        const name = String(req.body.name).trim();
-        if (!name) return res.status(400).json({ error: "El nombre es requerido" });
-        if (name.length > 150) return res.status(400).json({ error: "El nombre es muy largo" });
-        fields.name = name;
-      }
-      if (req.body.description !== undefined) {
-        if (String(req.body.description).length > 1000) {
-          return res.status(400).json({ error: "La descripción no puede exceder 1000 caracteres" });
-        }
-        fields.description = String(req.body.description || "");
-      }
-      if (req.body.logo !== undefined) fields.logo = req.body.logo || null;
-      if (req.body.banner !== undefined) fields.banner = req.body.banner || null;
-
-      res.json(await businessRepo.update(req.db, business.id, fields));
-    })
-  );
-
   router.post(
     "/businesses/:id/brand/logo",
     upload.single("image"),

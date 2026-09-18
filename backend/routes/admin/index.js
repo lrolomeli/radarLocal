@@ -1,6 +1,7 @@
 import express from "express";
 import { authenticate, requireBusinessAccess } from "../../middleware/auth.js";
 import businessesRoutes from "./businesses.js";
+import businessRoutes from "./business.js";
 import unitsRoutes from "./units.js";
 import categoriesRoutes from "./categories.js";
 import productsRoutes from "./products.js";
@@ -14,6 +15,7 @@ export default () => {
   router.use(authenticate);
   router.use(businessesRoutes());
   router.use("/businesses/:id", requireBusinessAccess);
+  router.use(businessRoutes());
   router.use(unitsRoutes());
   router.use(categoriesRoutes());
   router.use(productsRoutes());

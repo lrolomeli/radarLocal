@@ -79,6 +79,7 @@ Definidas en `index.css`: `.animate-fade-slide-up`, `.animate-skeleton-pulse` (s
 - En el drawer, "Cuenta" es solo Mis pedidos y Mi cuenta (Mis direcciones se llega desde Mi cuenta), y el ítem de negocios es genérico `Mis negocios (N)` → `/cuenta/negocios` (nunca enlaza a un negocio puntual ni a `/admin`).
 - El **carrito** vive en el drawer con badge (`itemsCount`), no en el header.
 - Los paneles `AdminLayout`, `SuperLayout` y `DriverLayout` conservan su header/tabs, añaden la hamburguesa para abrir el mismo drawer y un botón de volver (atrás).
+- El panel del negocio (`/admin/:businessId`) tiene las tabs Productos, Pedidos, Importar, Marca, Horarios, Ubicación, URL y Envíos: el admin edita los datos de su negocio y la URL (slug) validando que no esté ocupada. El super admin solo **crea** negocios (nombre, slug, descripción, categoría) y asigna desde Usuarios.
 - Vistas de auth (`/auth/*`, `/verify-email/:token`) quedan fuera de `ClientLayout`: sin header ni drawer.
 - Soporte por WhatsApp vía `VITE_SUPPORT_WHATSAPP` (`supportLink()` en `config.js`); si está vacío, la sección no se muestra.
 - "Mi cuenta" no enumera negocios: muestra chips de rol con conteo. No incluye accesos a Mis pedidos, Mis negocios ni al panel super admin (ya están en el drawer), ni botón "Pedir a domicilio". La lista completa de negocios (con buscador) vive en `/cuenta/negocios` y se abre desde el drawer ("Mis negocios (N)").

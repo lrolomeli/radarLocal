@@ -1,13 +1,12 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Pencil, Trash2, MapPin, Store, ShoppingBag } from "lucide-react";
+import { Plus, Trash2, MapPin, Store, ShoppingBag } from "lucide-react";
 import { businessService } from "../../services/businessService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import ConfirmDialog from "../../ui/ConfirmDialog.jsx";
 
 const BusinessesPage = () => {
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { push } = useToast();
   const [toDelete, setToDelete] = useState(null);
@@ -65,13 +64,6 @@ const BusinessesPage = () => {
                   /{b.slug} · {b.products_count} productos · radio {b.delivery_max_distance_km} km
                 </p>
                 <div className="flex flex-wrap gap-3 mt-2.5">
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/super/negocios/${b.id}`)}
-                    className="inline-flex items-center gap-1 text-ate-xs font-semibold text-ate-text-link bg-transparent border-none cursor-pointer p-0"
-                  >
-                    <Pencil size={14} /> Editar
-                  </button>
                   <Link
                     to={`/admin/${b.id}/productos`}
                     className="inline-flex items-center gap-1 text-ate-xs font-semibold text-ate-text-secondary no-underline"

@@ -4,6 +4,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Store } from "lucide-react";
 import { adminService } from "../../services/adminService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
+import Toggle from "../../ui/Toggle.jsx";
+import { BUSINESS_CATEGORIES } from "../../utils/businessCategories.js";
 
 const inputClass =
   "w-full h-11 px-3 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-sm text-ate-text-primary placeholder:text-ate-text-hint focus:outline-none focus:border-ate-border-strong";
@@ -17,6 +19,8 @@ const BrandPage = () => {
 
   const [name, setName] = useState(business.name);
   const [description, setDescription] = useState(business.description || "");
+  const [category, setCategory] = useState(business.category || "");
+  const [active, setActive] = useState(business.active !== false);
   const [logo, setLogo] = useState(business.logo || "");
   const [banner, setBanner] = useState(business.banner || "");
   const [saving, setSaving] = useState(false);
@@ -47,7 +51,12 @@ const BrandPage = () => {
     if (!name.trim()) return push("El nombre es requerido", "error");
     setSaving(true);
     try {
-      await adminService.updateBrand(business.id, { name: name.trim(), description });
+      await adminService.updateBusiness(business.id, {
+        name: name.trim(),
+        description,
+        category: category || null,
+        active,
+      });
       refresh();
       push("Marca actualizada", "success");
     } catch (err) {
@@ -134,6 +143,27 @@ const BrandPage = () => {
           placeholder="Cuéntale a tus clientes qué ofreces…"
         />
       </label>
+
+      <label className="block mb-4">
+        <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">Categoría</span>
+        <select
+          className={inputClass}
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+        >
+          <option value="">Sin categoría</option>
+          {BUSINESS_CATEGORIES.map((option) => (
+            <option key={option.key} value={option.key}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <div className="flex items-center justify-between mb-5">
+        <span className="text-ate-sm font-semibold text-ate-text-primary">Negocio activo</span>
+        <Toggle active={active} onToggle={setActive} label="Negocio activo" />
+      </div>
 
       <button
         type="button"
