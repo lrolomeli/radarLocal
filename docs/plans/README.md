@@ -29,3 +29,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/account-businesses.md` | Implementado — resumen de roles y página de negocios (commit `e359f4b`) |
 | `done/business-categories.md` | Implementado — categoría de negocio y pills en `/negocios` (commit `17e159a`) |
 | `done/home-product-stacks.md` | Implementado — sección Productos con stacks por negocio (commit `77de7ca`) |
+| `done/admin-business-settings.md` | Implementado — ajustes del negocio en el panel del admin (commit `5cbc8fd`) |

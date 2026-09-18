@@ -1,6 +1,6 @@
 # Plan: ajustes del negocio en el panel del administrador
 
-> **Estado:** En progreso.
+> **Estado:** Implementado — commit `5cbc8fd` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
@@ -25,7 +25,7 @@ La edición de un negocio (nombre, slug, descripción, categoría, activo, rango
 
 ## 4. Criterios de aceptación
 
-- [ ] El admin edita nombre, descripción, categoría, activo, logo/banner, horario, ubicación, URL y rango desde su panel.
-- [ ] El slug ocupado por otro negocio devuelve 409 y se muestra el error.
-- [ ] El super admin solo crea negocios (nombre, slug, descripción, categoría); no edita.
-- [ ] `npm run lint` (backend + frontend), `npm run build` y la batería (con el nuevo test) pasan.
+- [x] El admin edita nombre, descripción, categoría, activo, logo/banner, horario, ubicación, URL y rango desde su panel.
+- [x] El slug ocupado por otro negocio devuelve 409 y se muestra el error.
+- [x] El super admin solo crea negocios (nombre, slug, descripción, categoría); no edita.
+- [x] `npm run lint` (backend + frontend), `npm run build` y la batería (con el nuevo test) pasan.
