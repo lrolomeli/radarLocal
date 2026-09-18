@@ -152,9 +152,6 @@ async function makeDriver(db, actorUid, uid, { totp, active = true, base_latitud
   const existing = await driverRepo.findByUserId(db, uid);
 
   if (!existing) {
-    if (lat === null || lng === null) {
-      throw new ValidationError("Registra la zona base del repartidor", "base_required");
-    }
     await driverRepo.upsert(db, uid, {
       active: active !== false,
       is_available: false,

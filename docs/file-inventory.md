@@ -159,7 +159,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `orderService.js` | Cotiza (tarifa/distancia/horario) y crea, modifica, cancela, acepta, entrega o declara pedidos. |
 | `productService.js` | Valida y mapea productos; importa desde catálogo/CSV y exporta CSV y lotes. |
 | `storefrontService.js` | Directorio público, pines de mapa, destacados, stacks de productos (home) y storefront por slug con distancia/horario. |
-| `superUserService.js` | Gestión de usuarios por super admin: TOTP, roles, asignación a negocios y alta de repartidor. |
+| `superUserService.js` | Gestión de usuarios por super admin: TOTP, roles, asignación a negocios y alta de repartidor (sin zona; el repartidor la configura en su panel). |
 | `totpService.js` | Genera secretos/URI otpauth/QR y verifica códigos TOTP de 6 dígitos. |
 
 ### `backend/src/utils/` y `backend/src/errors/`
@@ -300,7 +300,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `SuperLayout.jsx` | Layout del super admin con navegación por pestañas y `Outlet`. |
 | `TotpPage.jsx` | Configura/deshabilita TOTP mostrando QR, clave manual y verificación de código. |
 | `UnitsPage.jsx` | Gestión de unidades globales de venta: crear, editar step/visibilidad, eliminar y restablecer. |
-| `UsersPage.jsx` | Búsqueda de usuarios y cambios de rol (asignar negocio, repartidor, zona) confirmados con TOTP. |
+| `UsersPage.jsx` | Búsqueda de usuarios y cambios de rol (asignar negocio, activar repartidor) confirmados con TOTP. |
 
 ### `frontend/src/components/`
 
@@ -334,7 +334,6 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `storefront/BusinessMap.jsx` | Mapa Google con pines de negocios y ubicación del usuario; fallback si falta API key. |
 | `storefront/ProductRow.jsx` | Fila de producto en el escaparate: imagen, precio, `QuantityEditor` y botón agregar. |
 | `storefront/ProductStack.jsx` | Pila de la home: encabezado del negocio + fila de hasta 5 productos y tarjeta "Ver más"; al tocar un producto agrega 1 al carrito. |
-| `super/DriverZoneModal.jsx` | Modal para definir zona base de un repartidor con coordenadas o geolocalización. |
 | `super/TotpPromptModal.jsx` | Modal que solicita un código TOTP de 6 dígitos para confirmar acciones sensibles. |
 
 ### `frontend/src/contexts/`

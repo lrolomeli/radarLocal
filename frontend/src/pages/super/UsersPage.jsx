@@ -15,7 +15,6 @@ import { superUserService, totpService } from "../../services/superUserService.j
 import { businessService } from "../../services/businessService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import TotpPromptModal from "../../components/super/TotpPromptModal.jsx";
-import DriverZoneModal from "../../components/super/DriverZoneModal.jsx";
 
 const UsersPage = () => {
   const queryClient = useQueryClient();
@@ -23,7 +22,6 @@ const UsersPage = () => {
   const [search, setSearch] = useState("");
   const [businessPick, setBusinessPick] = useState({});
   const [totpAction, setTotpAction] = useState(null);
-  const [zoneUser, setZoneUser] = useState(null);
 
   const { data: totp } = useQuery({ queryKey: ["totp", "status"], queryFn: () => totpService.status() });
   const { data: businesses } = useQuery({
@@ -102,22 +100,18 @@ const UsersPage = () => {
           <Truck size={12} /> {user.driver.active ? "Desactivar repartidor" : "Activar repartidor"}
         </button>
       );
-      items.push(
-        <button
-          key="zone"
-          type="button"
-          onClick={() => setZoneUser(user)}
-          className="px-3 h-9 rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-2xs font-semibold text-ate-text-secondary"
-        >
-          Cambiar zona
-        </button>
-      );
     } else {
       items.push(
         <button
           key="make-driver"
           type="button"
-          onClick={() => setZoneUser(user)}
+          onClick={() =>
+            run(
+              "Hacer repartidor",
+              `${user.first_name} ${user.last_name}`,
+              (totp) => superUserService.makeDriver(user.uid, { totp, active: true })
+            )
+          }
           className="px-3 h-9 rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-2xs font-semibold text-ate-text-primary inline-flex items-center gap-1"
         >
           <Truck size={12} /> Hacer repartidor
@@ -244,23 +238,6 @@ const UsersPage = () => {
           <UserMinus size={26} className="mx-auto mb-2 text-ate-text-hint" />
           <p className="text-ate-sm text-ate-text-secondary m-0">Sin usuarios que coincidan.</p>
         </div>
-      )}
-
-      {zoneUser && (
-        <DriverZoneModal
-          user={zoneUser}
-          onClose={() => setZoneUser(null)}
-          onConfirm={(coords) => {
-            const target = zoneUser;
-            setZoneUser(null);
-            run(
-              target.driver ? "Actualizar zona" : "Hacer repartidor",
-              `${target.first_name} ${target.last_name}`,
-              (totp) =>
-                superUserService.makeDriver(target.uid, { totp, active: true, ...coords })
-            );
-          }}
-        />
       )}
 
       {totpAction && (
