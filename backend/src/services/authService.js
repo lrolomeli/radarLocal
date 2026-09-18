@@ -90,6 +90,7 @@ async function register(db, payload) {
     phone: normalizedPhone,
     email_verified: false,
     is_super_admin: false,
+    driver_requested: false,
     roles: { businesses: [], driver: false },
     requires_email_verification: true,
   };
@@ -137,6 +138,7 @@ async function login(db, identifier, password) {
     last_name: user.last_name,
     email_verified: user.email_verified,
     is_super_admin: user.is_super_admin,
+    driver_requested: Boolean(user.driver_requested),
     roles,
   };
 }
@@ -200,6 +202,7 @@ async function getMe(db, uid) {
     last_name: user.last_name,
     email_verified: user.email_verified,
     is_super_admin: user.is_super_admin,
+    driver_requested: Boolean(user.driver_requested),
     roles,
   };
 }

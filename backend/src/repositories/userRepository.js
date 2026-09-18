@@ -46,6 +46,7 @@ async function listAll(db, { search } = {}) {
   const { rows } = await db(
     `SELECT u.uid, u.phone, u.email, u.first_name, u.last_name, u.is_super_admin,
             u.suspended, u.suspension_reason, u.email_verified, u.totp_enabled, u.created_at,
+            u.driver_requested, u.driver_requested_at,
             COALESCE(businesses.items, '[]') AS businesses,
             drivers.active AS driver_active,
             drivers.is_available AS driver_available,
@@ -97,6 +98,18 @@ async function setSuperAdmin(db, uid, value) {
   return rows[0] || null;
 }
 
+async function setDriverRequested(db, uid, requested) {
+  const { rows } = await db(
+    `UPDATE users
+     SET driver_requested = $1,
+         driver_requested_at = CASE WHEN $1 THEN now() ELSE NULL END
+     WHERE uid = $2
+     RETURNING *`,
+    [requested === true, uid]
+  );
+  return rows[0] || null;
+}
+
 export {
   findByUid,
   findByPhone,
@@ -107,6 +120,7 @@ export {
   listAll,
   setTotp,
   setSuperAdmin,
+  setDriverRequested,
 };
 export default {
   findByUid,
@@ -118,4 +132,5 @@ export default {
   listAll,
   setTotp,
   setSuperAdmin,
+  setDriverRequested,
 };

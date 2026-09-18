@@ -104,7 +104,7 @@ async function persist(db, event, orderId, results) {
       `UPDATE notifications SET status = $1, error = $2
        WHERE id = (
          SELECT id FROM notifications
-         WHERE event = $3 AND channel = $4 AND recipient IS NOT DISTINCT FROM $5 AND order_id = $6
+         WHERE event = $3 AND channel = $4 AND recipient IS NOT DISTINCT FROM $5 AND order_id IS NOT DISTINCT FROM $6
          ORDER BY id DESC LIMIT 1
        )`,
       [item.status, item.error || null, event, item.channel, item.recipient || null, orderId || null]
@@ -322,10 +322,41 @@ async function notifyOrderModified(db, order) {
   return dispatch(db, { event: "order_modified", orderId: order.id, entries });
 }
 
+async function resolveSuperAdmins(db) {
+  const { rows } = await db(
+    "SELECT uid, email, phone, first_name FROM users WHERE is_super_admin = true AND suspended = false"
+  );
+  return rows;
+}
+
+async function notifyDriverRequest(db, user) {
+  const supers = await resolveSuperAdmins(db);
+  const name = [user.first_name, user.last_name].filter(Boolean).join(" ") || user.email || user.phone;
+  const body = `${name} (${user.phone || user.email}) quiere ser repartidor de ${appName()}.`;
+  const entries = [];
+  for (const person of supers) {
+    entries.push({
+      channel: "email",
+      recipient: person.email,
+      role: "super",
+      subject: "Nueva solicitud de repartidor",
+      body: `Hola ${person.first_name || ""}.\n\n${body}`,
+    });
+    entries.push({
+      channel: "whatsapp",
+      recipient: person.phone,
+      role: "super",
+      body,
+    });
+  }
+  return dispatch(db, { event: "driver_request", orderId: null, entries });
+}
+
 export {
   notifyOrderCreated,
   notifyOrderStatusChanged,
   notifyOrderModified,
+  notifyDriverRequest,
   resolveRecipients,
   e164,
   money,
@@ -334,5 +365,6 @@ export default {
   notifyOrderCreated,
   notifyOrderStatusChanged,
   notifyOrderModified,
+  notifyDriverRequest,
   resolveRecipients,
 };

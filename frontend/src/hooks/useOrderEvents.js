@@ -40,12 +40,24 @@ export const useOrderEvents = ({ onEvent, enabled = true } = {}) => {
       handlerRef.current?.(event, payload);
     };
 
+    const handleDriverRequest = (raw) => {
+      let payload = null;
+      try {
+        payload = JSON.parse(raw.data);
+      } catch {
+        payload = null;
+      }
+      queryClient.invalidateQueries({ queryKey: ["super", "users"] });
+      handlerRef.current?.("driver_request", payload);
+    };
+
     const listeners = {
       order_created: handle("order_created"),
       order_status_changed: handle("order_status_changed"),
       order_modified: handle("order_modified"),
       order_available: handle("order_available"),
       orders_changed: handle("orders_changed"),
+      driver_request: handleDriverRequest,
     };
     for (const [name, listener] of Object.entries(listeners)) {
       source.addEventListener(name, listener);

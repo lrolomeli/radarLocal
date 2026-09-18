@@ -67,5 +67,12 @@ export default () => {
     );
   }));
 
+  router.post("/users/:uid/driver-request", asyncHandler(async (req, res) => {
+    if (req.body.action !== "dismiss") {
+      return res.status(400).json({ error: "Acción inválida" });
+    }
+    res.json(await superUserService.dismissDriverRequest(req.db, req.params.uid));
+  }));
+
   return router;
 };

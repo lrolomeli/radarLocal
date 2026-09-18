@@ -1,9 +1,10 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { MapPin, ChevronRight, Truck, Navigation } from "lucide-react";
+import { MapPin, ChevronRight, Navigation } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { apiClient } from "../services/apiClient.js";
-import { becomeDriver } from "../services/driverService.js";
+import { requestDriver } from "../services/driverService.js";
 import { useAddressGate } from "../hooks/useAddressGate.js";
 import AddressWizard from "../components/address/AddressWizard.jsx";
 import { secondaryBtn } from "../components/ui.jsx";
@@ -12,11 +13,14 @@ const chip =
   "rounded-ate-pill border border-ate-border bg-ate-bg-badge px-3 py-1 text-ate-2xs font-semibold text-ate-text-secondary";
 
 const AccountPage = () => {
-  const { user, logout, isSuperAdmin, businessRoles, isDriver } = useAuth();
+  const { user, logout, isSuperAdmin, businessRoles, isDriver, refreshUser } = useAuth();
   const { push } = useToast();
   const gate = useAddressGate();
+  const [justRequested, setJustRequested] = useState(false);
+  const [sending, setSending] = useState(false);
 
   const name = `${user?.first_name || ""} ${user?.last_name || ""}`.trim() || "Usuario";
+  const requested = justRequested || Boolean(user?.driver_requested);
 
   const resendVerification = async () => {
     try {
@@ -27,13 +31,18 @@ const AccountPage = () => {
     }
   };
 
-  const requestDriver = async () => {
+  const requestDriverAccount = async () => {
+    if (requested || sending) return;
+    setSending(true);
     try {
-      const { url, message } = await becomeDriver();
-      push(message, "info", 6000);
-      window.open(url, "_blank", "noopener");
+      const { message } = await requestDriver();
+      setJustRequested(true);
+      push(message, "info", 8000);
+      refreshUser();
     } catch (err) {
       push(err.message, "error");
+    } finally {
+      setSending(false);
     }
   };
 
@@ -84,33 +93,33 @@ const AccountPage = () => {
         </Link>
       </section>
 
-      {isDriver ? (
-        <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border mb-4 overflow-hidden">
-          <Link to="/repartidor" className="flex items-center gap-3 p-4 text-ate-text-primary no-underline">
-            <span className="grid place-items-center w-9 h-9 rounded-full bg-ate-bg-badge">
-              <Truck size={18} />
-            </span>
-            <span className="flex-1 text-ate-sm font-semibold">Panel repartidor</span>
-            <ChevronRight size={18} className="text-ate-text-hint" />
-          </Link>
-        </section>
-      ) : (
+      {!isDriver && (
         <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border mb-4 overflow-hidden">
           <button
             type="button"
-            onClick={requestDriver}
-            className="w-full flex items-center gap-3 p-4 text-ate-text-primary bg-transparent border-none cursor-pointer text-left"
+            onClick={requestDriverAccount}
+            disabled={requested || sending}
+            className="w-full flex items-center gap-3 p-4 bg-transparent border-none cursor-pointer text-left disabled:cursor-default"
           >
             <span className="grid place-items-center w-9 h-9 rounded-full bg-ate-bg-badge">
-              <Navigation size={18} />
+              <Navigation size={18} className="text-ate-text-primary" />
             </span>
             <span className="flex-1">
-              <span className="block text-ate-sm font-semibold">Quiero ser repartidor</span>
-              <span className="block text-ate-2xs text-ate-text-hint">
-                Te contactamos por WhatsApp para tu entrenamiento.
+              <span
+                className={`block text-ate-sm font-semibold ${
+                  requested ? "text-ate-text-hint" : "text-ate-text-primary"
+                }`}
+              >
+                {requested
+                  ? "Ya se ha enviado tu solicitud para ser repartidor"
+                  : "Quiero ser repartidor"}
               </span>
+              {!requested && (
+                <span className="block text-ate-2xs text-ate-text-hint">
+                  Revisaremos tu solicitud y te avisaremos cómo continuar.
+                </span>
+              )}
             </span>
-            <ChevronRight size={18} className="text-ate-text-hint" />
           </button>
         </section>
       )}

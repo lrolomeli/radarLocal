@@ -3,7 +3,8 @@ import { authenticate, requireNotSuspended } from "../middleware/auth.js";
 import { asyncHandler } from "../src/utils/asyncHandler.js";
 import addressRepo from "../src/repositories/addressRepository.js";
 import userRepo from "../src/repositories/userRepository.js";
-import { driverTrainingLink } from "../helpers/whatsapp.js";
+import notificationService from "../src/services/notificationService.js";
+import { publish } from "../src/services/eventsService.js";
 
 const validateAddress = (body) => {
   if (!body.street || !body.street.trim()) return "Calle es requerida";
@@ -85,10 +86,25 @@ export default () => {
     const user = await userRepo.findByUid(req.db, req.user.uid);
     if (!user) return res.status(404).json({ error: "Usuario no encontrado" });
 
-    const url = driverTrainingLink(user);
+    const { rows: drivers } = await req.db(
+      "SELECT active FROM public.drivers WHERE user_id = $1",
+      [req.user.uid]
+    );
+    if (drivers[0]?.active) {
+      return res.status(409).json({ error: "Ya eres repartidor" });
+    }
+
+    if (!user.driver_requested) {
+      await userRepo.setDriverRequested(req.db, req.user.uid, true);
+      await notificationService.notifyDriverRequest(req.db, user);
+      publish("super", "driver_request", {
+        user: { uid: user.uid, first_name: user.first_name, last_name: user.last_name },
+      });
+    }
+
     res.json({
-      url,
-      message: "Te contactaremos por WhatsApp para tu entrenamiento. Un administrador activará tu cuenta.",
+      message:
+        "Hemos registrado que deseas ser repartidor, una vez que se revise tu solicitud te notificaremos cómo continuar.",
     });
   }));
 

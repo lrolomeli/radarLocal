@@ -22,6 +22,8 @@ const publicUser = (user) => ({
   email_verified: user.email_verified,
   totp_enabled: user.totp_enabled,
   created_at: user.created_at,
+  driver_requested: Boolean(user.driver_requested),
+  driver_requested_at: user.driver_requested_at,
 });
 
 async function requireTotp(db, actorUid, token) {
@@ -168,6 +170,15 @@ async function makeDriver(db, actorUid, uid, { totp, active = true, base_latitud
     }
   }
 
+  if (active !== false) await userRepo.setDriverRequested(db, uid, false);
+
+  return getUser(db, uid);
+}
+
+async function dismissDriverRequest(db, uid) {
+  const user = await userRepo.findByUid(db, uid);
+  if (!user) throw new NotFoundError("Usuario no encontrado");
+  await userRepo.setDriverRequested(db, uid, false);
   return getUser(db, uid);
 }
 
@@ -183,6 +194,7 @@ export {
   removeBusiness,
   promote,
   makeDriver,
+  dismissDriverRequest,
 };
 export default {
   requireTotp,
@@ -196,4 +208,5 @@ export default {
   removeBusiness,
   promote,
   makeDriver,
+  dismissDriverRequest,
 };

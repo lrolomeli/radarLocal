@@ -9,11 +9,13 @@ import {
   ShieldAlert,
   UserPlus,
   UserMinus,
+  MessageCircle,
   X,
 } from "lucide-react";
 import { superUserService, totpService } from "../../services/superUserService.js";
 import { businessService } from "../../services/businessService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
+import { useOrderEvents } from "../../hooks/useOrderEvents.js";
 import TotpPromptModal from "../../components/super/TotpPromptModal.jsx";
 
 const UsersPage = () => {
@@ -22,6 +24,7 @@ const UsersPage = () => {
   const [search, setSearch] = useState("");
   const [businessPick, setBusinessPick] = useState({});
   const [totpAction, setTotpAction] = useState(null);
+  const [view, setView] = useState("all");
 
   const { data: totp } = useQuery({ queryKey: ["totp", "status"], queryFn: () => totpService.status() });
   const { data: businesses } = useQuery({
@@ -35,12 +38,34 @@ const UsersPage = () => {
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["super", "users"] });
 
+  useOrderEvents({
+    onEvent: (event, payload) => {
+      if (event === "driver_request") {
+        const name = [payload?.user?.first_name, payload?.user?.last_name].filter(Boolean).join(" ");
+        push(`Nueva solicitud de repartidor${name ? `: ${name}` : ""}`, "info", 6000);
+      }
+    },
+  });
+
   const businessName = useMemo(
     () => Object.fromEntries((businesses || []).map((b) => [b.id, b.name])),
     [businesses]
   );
 
   const run = (title, description, action) => setTotpAction({ title, description, action });
+
+  const requests = (users || []).filter((user) => user.driver_requested && !user.driver);
+  const shownUsers = view === "requests" ? requests : users || [];
+
+  const dismissRequest = async (user) => {
+    try {
+      await superUserService.dismissDriverRequest(user.uid);
+      push("Solicitud descartada", "success");
+      refresh();
+    } catch (err) {
+      push(err.message, "error");
+    }
+  };
 
   const totalActions = (user) => {
     const items = [];
@@ -117,6 +142,30 @@ const UsersPage = () => {
           <Truck size={12} /> Hacer repartidor
         </button>
       );
+
+      if (user.driver_requested) {
+        items.push(
+          <button
+            key="dismiss-request"
+            type="button"
+            onClick={() => dismissRequest(user)}
+            className="px-3 h-9 rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-2xs font-semibold text-ate-red inline-flex items-center gap-1"
+          >
+            <X size={12} /> Descartar
+          </button>
+        );
+        items.push(
+          <a
+            key="driver-whatsapp"
+            href={`https://wa.me/52${String(user.phone || "").replace(/\D/g, "")}`}
+            target="_blank"
+            rel="noreferrer"
+            className="px-3 h-9 rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-2xs font-semibold text-ate-text-secondary inline-flex items-center gap-1 no-underline"
+          >
+            <MessageCircle size={12} /> WhatsApp
+          </a>
+        );
+      }
     }
 
     return items;
@@ -147,15 +196,40 @@ const UsersPage = () => {
         />
       </div>
 
+      <div className="flex gap-2 mb-4">
+        <button
+          type="button"
+          onClick={() => setView("all")}
+          className={`rounded-ate-pill px-3 py-1.5 text-ate-2xs font-semibold border ${
+            view === "all"
+              ? "bg-ate-black text-white border-ate-black"
+              : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
+          }`}
+        >
+          Todos
+        </button>
+        <button
+          type="button"
+          onClick={() => setView("requests")}
+          className={`rounded-ate-pill px-3 py-1.5 text-ate-2xs font-semibold border ${
+            view === "requests"
+              ? "bg-ate-black text-white border-ate-black"
+              : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
+          }`}
+        >
+          Solicitudes ({requests.length})
+        </button>
+      </div>
+
       {isLoading ? (
         <div className="space-y-3">
           {[0, 1, 2].map((i) => (
             <div key={i} className="h-32 rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse" />
           ))}
         </div>
-      ) : users?.length ? (
+      ) : shownUsers.length ? (
         <ul className="list-none p-0 m-0 space-y-3">
-          {users.map((user) => (
+          {shownUsers.map((user) => (
             <li key={user.uid} className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
               <div className="flex items-start gap-3">
                 <span className="grid place-items-center w-10 h-10 shrink-0 rounded-full bg-ate-bg-badge text-ate-sm font-bold text-ate-text-secondary">
@@ -187,6 +261,11 @@ const UsersPage = () => {
                         }`}
                       >
                         <Truck size={11} /> Repartidor {user.driver.active ? "activo" : "inactivo"}
+                      </span>
+                    )}
+                    {user.driver_requested && !user.driver && (
+                      <span className="inline-flex items-center gap-1 rounded-ate-pill px-2 py-0.5 text-ate-2xs font-semibold bg-ate-amber-bg text-ate-amber">
+                        <Truck size={11} /> Solicita ser repartidor
                       </span>
                     )}
                     {user.totp_enabled && (
@@ -236,7 +315,9 @@ const UsersPage = () => {
       ) : (
         <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-8 text-center">
           <UserMinus size={26} className="mx-auto mb-2 text-ate-text-hint" />
-          <p className="text-ate-sm text-ate-text-secondary m-0">Sin usuarios que coincidan.</p>
+          <p className="text-ate-sm text-ate-text-secondary m-0">
+            {view === "requests" ? "No hay solicitudes de repartidor." : "Sin usuarios que coincidan."}
+          </p>
         </div>
       )}
 

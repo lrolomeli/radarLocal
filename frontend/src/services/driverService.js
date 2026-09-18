@@ -11,4 +11,4 @@ export const driverService = {
   deliver: (id) => apiClient.post(`/driver/orders/${id}/delivered`),
 };
 
-export const becomeDriver = () => apiClient.post("/profile/become-driver");
+export const requestDriver = () => apiClient.post("/profile/become-driver");
