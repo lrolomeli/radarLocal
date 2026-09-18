@@ -1,6 +1,6 @@
 # Plan: número interior y notas en direcciones de cliente
 
-> **Estado:** En progreso.
+> **Estado:** Implementado — commit `cca64ee` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
@@ -24,8 +24,8 @@
 
 ## 4. Criterios de aceptación
 
-- [ ] Se capturan y guardan `int_num` y `notes` en direcciones de cliente.
-- [ ] `int_num` aparece en los textos de dirección (Mis direcciones, checkout, pedidos, repartidor).
-- [ ] `notes` se ve en el checkout y en la entrega activa del repartidor.
-- [ ] Las direcciones de negocio no cambian.
-- [ ] `npm run lint`, `npm run build` y la batería pasan.
+- [x] Se capturan y guardan `int_num` y `notes` en direcciones de cliente.
+- [x] `int_num` aparece en los textos de dirección (Mis direcciones, checkout, pedidos, repartidor).
+- [x] `notes` se ve en el checkout y en la entrega activa del repartidor.
+- [x] Las direcciones de negocio no cambian.
+- [x] `npm run lint`, `npm run build` y la batería pasan.
