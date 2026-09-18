@@ -150,7 +150,7 @@ const ModifyOrderModal = ({ order, onClose, onSaved }) => {
                         {address.label || "Dirección"}
                       </span>
                       <span className="block text-ate-2xs text-ate-text-hint">
-                        {[address.street, address.ext_num, address.colonia, address.city]
+                        {[address.street, address.ext_num, address.int_num && `Int. ${address.int_num}`, address.colonia, address.city]
                           .filter(Boolean)
                           .join(", ")}
                       </span>

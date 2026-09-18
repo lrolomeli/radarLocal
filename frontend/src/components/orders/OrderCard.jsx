@@ -21,7 +21,7 @@ const OrderCard = ({
   showAddress = false,
   children,
 }) => {
-  const address = [order.street, order.ext_num, order.colonia, order.city].filter(Boolean).join(", ");
+  const address = [order.street, order.ext_num, order.int_num && `Int. ${order.int_num}`, order.colonia, order.city].filter(Boolean).join(", ");
   const driver = [order.driver_first_name, order.driver_last_name].filter(Boolean).join(" ");
 
   return (

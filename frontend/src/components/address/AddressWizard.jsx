@@ -6,7 +6,7 @@ import { addressService } from "../../services/addressService.js";
 
 const MapSection = lazy(() => import("../../shared/MapSection.jsx"));
 
-const EMPTY = { label: "Casa", street: "", ext_num: "", colonia: "", city: "", zip: "" };
+const EMPTY = { label: "Casa", street: "", ext_num: "", int_num: "", colonia: "", city: "", zip: "", notes: "" };
 
 const AddressWizard = ({ open, address, onClose, onSaved }) => {
   const [form, setForm] = useState(EMPTY);

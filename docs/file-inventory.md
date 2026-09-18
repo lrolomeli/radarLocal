@@ -180,6 +180,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/notifications.sql` | Crea la tabla `notifications` (bitácora de envíos email/WhatsApp por pedido) con sus índices. |
 | `migrations/order-number-seq.sql` | Crea la secuencia `order_number_seq` para folios legibles `AYT-000123`. |
 | `migrations/business-category.sql` | Agrega la columna `businesses.category` (giro del negocio) usada por las pills de `/negocios`. |
+| `migrations/address-int-num-notes.sql` | Agrega `addresses.int_num` (número interior) y `addresses.notes` (referencias de entrega). |
 
 ### `backend/scripts/`
 
@@ -394,7 +395,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `addressFields.js` | Define los campos de dirección y la variante para negocios (sin etiqueta). |
+| `addressFields.js` | Campos de dirección de cliente (`ADDRESS_FIELDS`, incluye número interior y notas) y variante para negocios (`BUSINESS_ADDRESS_FIELDS`). |
 | `businessCategories.js` | Lista fija de categorías (giro) de negocio (`BUSINESS_CATEGORIES`) y helper `categoryLabel`. |
 | `days.js` | Constantes de días, zonas horarias y estado vacío de horarios (`EMPTY_HOURS`). |
 | `distance.js` | Cálculo de distancia entre coordenadas con fórmula de Haversine. |

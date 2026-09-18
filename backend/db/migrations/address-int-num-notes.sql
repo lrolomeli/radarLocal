@@ -1,0 +1,2 @@
+ALTER TABLE public.addresses ADD COLUMN IF NOT EXISTS int_num VARCHAR;
+ALTER TABLE public.addresses ADD COLUMN IF NOT EXISTS notes TEXT;

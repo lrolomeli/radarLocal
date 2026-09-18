@@ -110,10 +110,15 @@ const CheckoutPage = () => {
                         {address.label || "Dirección"}
                       </span>
                       <span className="block text-ate-2xs text-ate-text-hint">
-                        {[address.street, address.ext_num, address.colonia, address.city]
+                        {[address.street, address.ext_num, address.int_num && `Int. ${address.int_num}`, address.colonia, address.city]
                           .filter(Boolean)
                           .join(", ")}
                       </span>
+                      {address.notes && (
+                        <span className="block text-ate-2xs text-ate-text-hint mt-0.5">
+                          Notas: {address.notes}
+                        </span>
+                      )}
                       {(!address.latitude || !address.longitude) && (
                         <span className="block text-ate-2xs text-ate-amber mt-0.5">
                           Sin ubicación en el mapa — edítala para poder pedir

@@ -5,6 +5,10 @@ export const ADDRESS_FIELDS = [
   { key: "colonia", label: "Colonia", placeholder: "Ej. Centro" },
   { key: "street", label: "Calle *", placeholder: "Ej. Av. Revolución" },
   { key: "ext_num", label: "Número exterior *", placeholder: "Ej. 123" },
+  { key: "int_num", label: "Número interior", placeholder: "Ej. 4B", maxLength: 20 },
+  { key: "notes", label: "Notas", placeholder: "Ej. Casa azul, portón negro", multiline: true, rows: 3, maxLength: 300 },
 ];
 
-export const BUSINESS_ADDRESS_FIELDS = ADDRESS_FIELDS.filter((f) => f.key !== "label");
+export const BUSINESS_ADDRESS_FIELDS = ADDRESS_FIELDS.filter(
+  (f) => !["label", "int_num", "notes"].includes(f.key)
+);

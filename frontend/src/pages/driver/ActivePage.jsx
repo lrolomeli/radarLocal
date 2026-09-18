@@ -66,7 +66,7 @@ const ActivePage = () => {
   return (
     <div className="pb-8 space-y-4">
       {orders.map((order) => {
-        const address = [order.street, order.ext_num, order.colonia, order.city, order.zip]
+        const address = [order.street, order.ext_num, order.int_num && `Int. ${order.int_num}`, order.colonia, order.city, order.zip]
           .filter(Boolean)
           .join(", ");
         return (
@@ -85,6 +85,9 @@ const ActivePage = () => {
               <span className="flex items-start gap-1.5 text-ate-sm font-semibold text-ate-text-primary mt-0.5">
                 <MapPin size={14} className="mt-0.5 shrink-0" /> {address || "Sin dirección"}
               </span>
+              {order.notes && (
+                <span className="block text-ate-2xs text-ate-text-hint mt-1">Notas: {order.notes}</span>
+              )}
             </div>
 
             <a

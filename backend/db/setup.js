@@ -10,6 +10,7 @@ const MIGRATIONS = [
   { name: "order-number-seq", file: "migrations/order-number-seq.sql" },
   { name: "notifications", file: "migrations/notifications.sql" },
   { name: "business-category", file: "migrations/business-category.sql" },
+  { name: "address-int-num-notes", file: "migrations/address-int-num-notes.sql" },
 ];
 
 const runSetup = async (pool) => {

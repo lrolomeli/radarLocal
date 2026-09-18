@@ -2,7 +2,7 @@ async function create(db, userId, address) {
   const fields = [];
   const values = [];
   let i = 1;
-  for (const key of ["label", "street", "ext_num", "colonia", "city", "zip", "latitude", "longitude"]) {
+  for (const key of ["label", "street", "ext_num", "int_num", "colonia", "city", "zip", "notes", "latitude", "longitude"]) {
     if (address[key] !== undefined && address[key] !== null && address[key] !== "") {
       fields.push(`${key} = $${i++}`);
       values.push(address[key]);
@@ -49,7 +49,7 @@ async function update(db, id, userId, fields) {
   const setClauses = [];
   const values = [];
   let i = 1;
-  for (const key of ["label", "street", "ext_num", "colonia", "city", "zip", "latitude", "longitude"]) {
+  for (const key of ["label", "street", "ext_num", "int_num", "colonia", "city", "zip", "notes", "latitude", "longitude"]) {
     if (fields[key] !== undefined) {
       setClauses.push(`${key} = $${i++}`);
       values.push(fields[key]);

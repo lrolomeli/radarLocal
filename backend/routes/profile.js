@@ -9,6 +9,8 @@ const validateAddress = (body) => {
   if (!body.street || !body.street.trim()) return "Calle es requerida";
   if (body.street.length > 200) return "La calle no puede exceder 200 caracteres";
   if (!body.ext_num || !body.ext_num.trim()) return "Número exterior es requerido";
+  if (body.int_num && body.int_num.length > 20) return "El número interior no puede exceder 20 caracteres";
+  if (body.notes && body.notes.length > 300) return "Las notas no pueden exceder 300 caracteres";
   if (body.zip && !/^\d{5}$/.test(body.zip)) return "El código postal debe tener 5 dígitos";
   if (
     body.latitude !== undefined &&

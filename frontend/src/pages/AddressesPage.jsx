@@ -8,7 +8,9 @@ import AddressWizard from "../components/address/AddressWizard.jsx";
 import ConfirmDialog from "../ui/ConfirmDialog.jsx";
 
 const formatAddress = (a) =>
-  [a.street, a.ext_num, a.colonia, a.city, a.zip].filter(Boolean).join(", ");
+  [a.street, a.ext_num, a.int_num && `Int. ${a.int_num}`, a.colonia, a.city, a.zip]
+    .filter(Boolean)
+    .join(", ");
 
 const AddressesPage = () => {
   const queryClient = useQueryClient();
