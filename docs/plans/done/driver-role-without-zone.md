@@ -1,6 +1,6 @@
 # Plan: asignar repartidor sin zona base
 
-> **Estado:** En progreso.
+> **Estado:** Implementado — commit `099283a` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
@@ -24,7 +24,7 @@ Para asignar el rol de repartidor, el super admin debía registrar una zona base
 
 ## 4. Criterios de aceptación
 
-- [ ] El super admin asigna repartidor sin capturar ubicación.
-- [ ] El repartidor actualiza su ubicación desde "Mi zona".
-- [ ] No queda código muerto (`DriverZoneModal` eliminado).
-- [ ] `npm run lint`, `npm run build` y la batería (con el test nuevo) pasan.
+- [x] El super admin asigna repartidor sin capturar ubicación.
+- [x] El repartidor actualiza su ubicación desde "Mi zona".
+- [x] No queda código muerto (`DriverZoneModal` eliminado).
+- [x] `npm run lint`, `npm run build` y la batería (con el test nuevo) pasan.
