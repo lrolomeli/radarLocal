@@ -132,6 +132,7 @@ Luego inicia sesión y configura el TOTP en `/super/seguridad`. Para promover a 
 - **`JWT_SECRET is not set or still has a placeholder value`**: define `JWT_SECRET`/`DB_PASSWORD` en `.env`.
 - **`undefined` de `process.env` en el contenedor**: la variable no está mapeada en `docker-compose.yml` (servicio `backend` → `environment:`).
 - **Landing en vez de app**: el hostname coincide con `VITE_BRAND_HOSTS`. En local usa `localhost` o pasa `?app=1`.
+- **`Configura VITE_GOOGLE_MAPS_API_KEY` (o cualquier `VITE_*` sin efecto)**: las variables del frontend viven en el `.env` **raíz** (`vite.config.js` usa `envDir: ".."`); reinicia el dev server (`./scripts/dev.sh restart`) después de editarlas. En producción se pasan como build args del `frontend/Dockerfile`.
 
 ## Siguientes pasos
 
