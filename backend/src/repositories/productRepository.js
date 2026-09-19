@@ -4,6 +4,7 @@ const PRODUCT_FIELDS = [
   "description",
   "sku",
   "price",
+  "public_price",
   "unit_key",
   "image",
   "images",
@@ -113,6 +114,17 @@ async function bulkDelete(db, businessId, ids) {
   return rows.length;
 }
 
+async function recomputePublicPrices(db, rate) {
+  const parsed = Number(rate);
+  const percent = Number.isFinite(parsed) && parsed >= 0 ? parsed : 5;
+  const { rowCount } = await db(
+    `UPDATE products
+     SET public_price = CEIL(ROUND(price * (1 + $1::numeric / 100), 6))`,
+    [percent]
+  );
+  return rowCount;
+}
+
 async function listCatalogIds(db, businessId) {
   const { rows } = await db(
     "SELECT catalog_id FROM products WHERE business_id = $1 AND catalog_id IS NOT NULL",
@@ -130,6 +142,7 @@ export {
   bulkSetAvailability,
   bulkDelete,
   listCatalogIds,
+  recomputePublicPrices,
 };
 export default {
   findAll,
@@ -140,4 +153,5 @@ export default {
   bulkSetAvailability,
   bulkDelete,
   listCatalogIds,
+  recomputePublicPrices,
 };

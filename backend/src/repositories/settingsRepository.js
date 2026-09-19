@@ -2,6 +2,7 @@ const DEFAULTS = {
   base_delivery_fee: 10,
   fee_items_step: 7,
   driver_notify_radius_km: 0.5,
+  commission_rate: 5,
 };
 
 async function getAll(db) {
@@ -26,6 +27,11 @@ async function getNumber(db, key, fallback) {
   return Number.isNaN(parsed) ? fallback : parsed;
 }
 
+async function getCommissionRate(db) {
+  const rate = await getNumber(db, "commission_rate", DEFAULTS.commission_rate);
+  return Number.isNaN(rate) || rate < 0 ? DEFAULTS.commission_rate : rate;
+}
+
 async function set(db, key, value) {
   const { rows } = await db(
     `INSERT INTO settings (key, value) VALUES ($1, $2)
@@ -36,5 +42,5 @@ async function set(db, key, value) {
   return rows[0];
 }
 
-export { getAll, getFeeConfig, getNumber, set, DEFAULTS };
-export default { getAll, getFeeConfig, getNumber, set, DEFAULTS };
+export { getAll, getFeeConfig, getNumber, getCommissionRate, set, DEFAULTS };
+export default { getAll, getFeeConfig, getNumber, getCommissionRate, set, DEFAULTS };

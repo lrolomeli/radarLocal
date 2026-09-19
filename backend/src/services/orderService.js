@@ -109,7 +109,7 @@ async function validateAndPrice(db, user, payload) {
   if (!ids.length) throw new ValidationError("Los productos son inválidos", "invalid_items");
 
   const { rows: products } = await db(
-    `SELECT id, name, price, unit_key, available
+    `SELECT id, name, price, public_price, unit_key, available
      FROM products
      WHERE business_id = $1 AND id = ANY($2::int[])`,
     [businessId, ids]
@@ -133,7 +133,8 @@ async function validateAndPrice(db, user, payload) {
     if (!quantity || Number.isNaN(quantity) || quantity <= 0) {
       throw new ValidationError(`Cantidad inválida para "${product.name}"`, "invalid_quantity");
     }
-    const price = Number(product.price);
+    const unitPrice = product.public_price ?? product.price;
+    const price = Number(unitPrice);
     const lineSubtotal = Math.round(price * quantity * 100) / 100;
     subtotal += lineSubtotal;
     rawCount += quantity;

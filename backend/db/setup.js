@@ -12,6 +12,7 @@ const MIGRATIONS = [
   { name: "business-category", file: "migrations/business-category.sql" },
   { name: "address-int-num-notes", file: "migrations/address-int-num-notes.sql" },
   { name: "users-driver-request", file: "migrations/users-driver-request.sql" },
+  { name: "pricing-commission", file: "migrations/pricing-commission.sql" },
 ];
 
 const runSetup = async (pool) => {

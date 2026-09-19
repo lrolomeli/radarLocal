@@ -81,6 +81,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `business.js` | Helpers de negocio: `SLUG_RE`, `RESERVED_SLUGS`, `cleanCategory` y `validateBusinessPayload`. |
 | `distance.js` | Calcula la distancia en km entre dos coordenadas con la fórmula de Haversine. |
+| `pricing.js` | Precio público con comisión: `computePublicPrice` (techo a entero, protegido contra error de punto flotante) y `DEFAULT_COMMISSION_RATE`. |
 | `images.js` | Guarda imágenes subidas en `frontend/public/images/<slug>/<subdir>` y devuelve su URL pública. |
 | `notifications.js` | Envía OTP por Twilio Verify y correos de verificación por SMTP; expone transportador y helpers. |
 | `validate.js` | Middleware de validación declarativa de body/params/query y helper de paginación. |
@@ -116,12 +117,13 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `index.js` | Router `/api/_super`; monta businesses, units, catalog, orders y users, protegidos en cada submódulo. |
+| `index.js` | Router `/api/_super`; monta businesses, units, catalog, orders, users y settings, protegidos en cada submódulo. |
 | `businesses.js` | CRUD de negocios (slug, horario, radio), miembros y subida de logo/banner; requiere super admin. |
 | `catalog.js` | CRUD del catálogo global de plantillas y listado de sus categorías. |
 | `orders.js` | Lista y consulta pedidos globales y ejecuta `accept`, `delivered` y `unfulfilled`. |
 | `units.js` | CRUD de unidades de venta, con reset de presets y validación de key/step. |
 | `users.js` | TOTP (setup/verify/disable), listado y consulta de usuarios, `promote`, asignar/quitar negocio y `make-driver`. |
+| `settings.js` | `GET/PUT /settings`: lee y actualiza settings globales (comisión); al cambiar la comisión recalcula `products.public_price`. |
 
 ### `backend/src/boot/`
 
@@ -182,6 +184,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/business-category.sql` | Agrega la columna `businesses.category` (giro del negocio) usada por las pills de `/negocios`. |
 | `migrations/address-int-num-notes.sql` | Agrega `addresses.int_num` (número interior) y `addresses.notes` (referencias de entrega). |
 | `migrations/users-driver-request.sql` | Agrega `users.driver_requested` y `users.driver_requested_at` (solicitudes para ser repartidor). |
+| `migrations/pricing-commission.sql` | Agrega el setting `commission_rate` y `products.public_price` (precio base + comisión), con backfill. |
 
 ### `backend/scripts/`
 
@@ -198,6 +201,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `helpers/db.js` | Crea la base de prueba, pool, TRUNCATE/reset de datos y helper de consultas. |
 | `helpers/env.js` | Define variables de entorno de prueba: JWT, DB, OTP deshabilitado, WhatsApp off y uploads temporales. |
 | `unit/distance.test.js` | Pruebas de Haversine: mismo punto, distancia GDL-Zapopan, distancias cortas y simetría. |
+| `unit/pricing.test.js` | Pruebas de `computePublicPrice`: techo a entero, comisión configurable, comisión 0, error de punto flotante e inválidos. |
 | `unit/fee.test.js` | Pruebas de `computeDeliveryFee`: 0 artículos, bloques de 7, base y paso configurables. |
 | `unit/hours.test.js` | Pruebas de normalización y evaluación de horarios con timezone y `validateBusinessHours`. |
 | `unit/totp.test.js` | Pruebas de TOTP: secreto base32, URI otpauth, verificación de códigos y QR data URL. |
@@ -301,6 +305,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `SuperLayout.jsx` | Layout del super admin con navegación por pestañas y `Outlet`. |
 | `TotpPage.jsx` | Configura/deshabilita TOTP mostrando QR, clave manual y verificación de código. |
 | `UnitsPage.jsx` | Gestión de unidades globales de venta: crear, editar step/visibilidad, eliminar y restablecer. |
+| `SettingsPage.jsx` | Ajustes globales: comisión sobre el precio base; al guardar recalcula los precios públicos. |
 | `UsersPage.jsx` | Usuarios y roles (asignar negocio, activar repartidor) con TOTP; filtro "Solicitudes" para revisar/descartar solicitudes de repartidor. |
 
 ### `frontend/src/components/`
@@ -371,6 +376,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `productService.js` | API admin de productos: CRUD, bulk, importación CSV/catálogo y soporte de imagen. |
 | `storefrontService.js` | API pública del storefront: config, directorio, destacados, stacks de productos, pines de mapa y negocio por slug. |
 | `superUserService.js` | API super de usuarios/roles y TOTP, y descarte de solicitudes de repartidor. |
+| `superSettingsService.js` | API super de settings globales (`/_super/settings`): leer y actualizar la comisión. |
 | `unitService.js` | API super de unidades de venta: listar, crear, editar, eliminar y restablecer. |
 | `upload.js` | Helpers `uploadFile` (multipart con token) y `downloadFile` (blob) para archivos. |
 

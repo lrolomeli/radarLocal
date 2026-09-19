@@ -89,7 +89,7 @@ async function listMapPins(db, { lat, lng, inRange } = {}) {
 
 async function listFeatured(db, { limit = 12 } = {}) {
   const { rows } = await db(
-    `SELECT p.id, p.name, p.description, p.price, p.unit_key, p.image,
+    `SELECT p.id, p.name, p.description, p.public_price AS price, p.unit_key, p.image,
             b.id AS business_id, b.slug AS business_slug, b.name AS business_name,
             b.logo AS business_logo, u.short_label AS unit_short, u.step AS unit_step,
             u.decimals AS unit_decimals
@@ -132,7 +132,7 @@ async function listProductStacks(db, { businesses = 3, perBusiness = 5, lat, lng
 
   const ids = selected.map((business) => business.id);
   const { rows: products } = await db(
-    `SELECT p.id, p.business_id, p.name, p.description, p.price, p.image, p.is_featured, p.unit_key,
+    `SELECT p.id, p.business_id, p.name, p.description, p.public_price AS price, p.image, p.is_featured, p.unit_key,
             u.short_label AS unit_short, u.step AS unit_step, u.decimals AS unit_decimals
      FROM products p
      LEFT JOIN unit_definitions u ON u.key = p.unit_key
@@ -174,7 +174,7 @@ async function getStorefront(db, slug, { lat, lng } = {}) {
     [business.id]
   );
   const { rows: products } = await db(
-    `SELECT p.id, p.category_id, p.name, p.description, p.sku, p.price, p.unit_key,
+    `SELECT p.id, p.category_id, p.name, p.description, p.sku, p.public_price AS price, p.unit_key,
             p.image, p.images, p.available, p.is_featured,
             u.step AS unit_step, u.decimals AS unit_decimals, u.short_label AS unit_short
      FROM products p

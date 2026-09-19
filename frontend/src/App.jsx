@@ -39,6 +39,7 @@ import UsersPage from "./pages/super/UsersPage.jsx";
 import TotpPage from "./pages/super/TotpPage.jsx";
 import UnitsPage from "./pages/super/UnitsPage.jsx";
 import CatalogPage from "./pages/super/CatalogPage.jsx";
+import SettingsPage from "./pages/super/SettingsPage.jsx";
 
 const MapPage = lazy(() => import("./pages/MapPage.jsx"));
 const BrandHomePage = lazy(() => import("./pages/brand/BrandHomePage.jsx"));
@@ -129,6 +130,7 @@ function DeliveryApp() {
           <Route path="negocios/nuevo" element={<BusinessForm />} />
           <Route path="unidades" element={<UnitsPage />} />
           <Route path="catalogo" element={<CatalogPage />} />
+          <Route path="ajustes" element={<SettingsPage />} />
         </Route>
 
         <Route

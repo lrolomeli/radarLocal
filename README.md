@@ -40,8 +40,12 @@ npm run make:superadmin -- 3312345678               # teléfono, email o uid
 npm run make:superadmin -- user@mail.com --revoke   # quitar el flag
 ```
 
-Luego entra a `/super` (Órdenes, Usuarios, Negocios, Unidades, Catálogo) y configura
+Luego entra a `/super` (Órdenes, Usuarios, Negocios, Unidades, Catálogo, Ajustes) y configura
 su **TOTP** en `/super/seguridad` — sin TOTP no se pueden cambiar roles.
+
+En `/super/ajustes` se define la **comisión global** (default 5%). El precio que captura el
+negocio es el precio base; el precio público es `ceil(base × (1 + comisión/100))`. Al guardar
+la comisión se recalculan todos los precios públicos.
 
 ## Tests
 

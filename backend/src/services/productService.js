@@ -3,7 +3,9 @@ import productRepo from "../repositories/productRepository.js";
 import categoryRepo from "../repositories/categoryRepository.js";
 import unitRepo from "../repositories/unitRepository.js";
 import catalogRepo from "../repositories/catalogRepository.js";
+import settingsRepo from "../repositories/settingsRepository.js";
 import { saveImageFile } from "../../helpers/images.js";
+import { computePublicPrice } from "../../helpers/pricing.js";
 
 const MAX_NAME = 150;
 const MAX_DESCRIPTION = 1000;
@@ -87,6 +89,7 @@ async function createProduct(db, business, body, file) {
   const fields = cleanFields(body);
   fields.name = String(body.name).trim();
   fields.price = toPrice(body.price);
+  fields.public_price = computePublicPrice(fields.price, await settingsRepo.getCommissionRate(db));
   if (file) fields.image = await saveImageFile(file, business.slug, "productos");
 
   const product = await productRepo.create(db, business.id, fields);
@@ -101,6 +104,9 @@ async function updateProduct(db, business, id, body, file) {
   if (invalid) return { error: invalid };
 
   const fields = cleanFields(body);
+  if (fields.price !== undefined) {
+    fields.public_price = computePublicPrice(fields.price, await settingsRepo.getCommissionRate(db));
+  }
   if (file) fields.image = await saveImageFile(file, business.slug, "productos");
   delete fields.catalog_id;
 
@@ -112,6 +118,7 @@ async function importFromCatalog(db, business, items) {
   if (!Array.isArray(items) || !items.length) return { error: "No se enviaron productos" };
 
   const already = await productRepo.listCatalogIds(db, business.id);
+  const commissionRate = await settingsRepo.getCommissionRate(db);
   const created = [];
   const skipped = [];
 
@@ -135,6 +142,7 @@ async function importFromCatalog(db, business, items) {
       name: template.name,
       description: template.description || "",
       price,
+      public_price: computePublicPrice(price, commissionRate),
       unit_key: template.unit_key || "pieces",
       image: template.image || null,
       category_id: category ? category.id : null,
@@ -149,6 +157,7 @@ async function importFromCatalog(db, business, items) {
 }
 
 async function createBatch(db, business, items) {
+  const commissionRate = await settingsRepo.getCommissionRate(db);
   const created = [];
   const errors = [];
 
@@ -177,6 +186,7 @@ async function createBatch(db, business, items) {
         name,
         description: item.description || "",
         price,
+        public_price: computePublicPrice(price, commissionRate),
         unit_key: unitKey,
         image: item.image || null,
         category_id: categoryId,
@@ -233,6 +243,7 @@ function parseCsvBuffer(buffer) {
 }
 
 async function importCsvRows(db, business, rows) {
+  const commissionRate = await settingsRepo.getCommissionRate(db);
   const result = { created: 0, updated: 0, errors: [] };
 
   for (let index = 0; index < rows.length; index++) {
@@ -255,6 +266,7 @@ async function importCsvRows(db, business, rows) {
         description: row.description || "",
         sku: row.sku ? String(row.sku).trim() : null,
         price: toPrice(row.price),
+        public_price: computePublicPrice(toPrice(row.price), commissionRate),
         unit_key: unitKey,
         available: toBool(row.available, true),
         is_featured: toBool(row.is_featured, false),
