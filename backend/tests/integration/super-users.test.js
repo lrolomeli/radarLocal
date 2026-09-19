@@ -66,4 +66,51 @@ describe("super admin: hacer repartidor", () => {
     expect(Number(res.body.driver.base_latitude)).toBeCloseTo(20.6597, 4);
     expect(Number(res.body.driver.base_longitude)).toBeCloseTo(-103.3496, 4);
   });
+
+  it("permite al super admin cambiar el nivel de reputación", async () => {
+    await makeDriver({ active: true });
+
+    const res = await http
+      .post(`/api/_super/users/${target.uid}/driver-level`, {
+        level: 7,
+        totp: authenticator.generate(TOTP_SECRET),
+      })
+      .set(bearer(admin.token));
+
+    expect(res.status).toBe(200);
+    expect(res.body.driver.reputation_level).toBe(7);
+    expect(res.body.driver.reputation_points).toBe(7);
+  });
+
+  it("rechaza niveles inválidos y usuarios que no son repartidores", async () => {
+    await makeDriver({ active: true });
+
+    const tooHigh = await http
+      .post(`/api/_super/users/${target.uid}/driver-level`, {
+        level: 12,
+        totp: authenticator.generate(TOTP_SECRET),
+      })
+      .set(bearer(admin.token));
+    expect(tooHigh.status).toBe(400);
+    expect(tooHigh.body.code).toBe("invalid_level");
+
+    const notDriver = await registerUser(app, { phone: "3355550003", first: "Cliente" });
+    const res = await http
+      .post(`/api/_super/users/${notDriver.uid}/driver-level`, {
+        level: 3,
+        totp: authenticator.generate(TOTP_SECRET),
+      })
+      .set(bearer(admin.token));
+    expect(res.status).toBe(404);
+  });
+
+  it("exige TOTP para cambiar el nivel", async () => {
+    await makeDriver({ active: true });
+
+    const res = await http
+      .post(`/api/_super/users/${target.uid}/driver-level`, { level: 4, totp: "000000" })
+      .set(bearer(admin.token));
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe("totp_invalid");
+  });
 });

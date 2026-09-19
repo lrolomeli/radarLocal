@@ -67,6 +67,15 @@ export default () => {
     );
   }));
 
+  router.post("/users/:uid/driver-level", asyncHandler(async (req, res) => {
+    res.json(
+      await superUserService.setDriverLevel(req.db, req.user.uid, req.params.uid, {
+        level: req.body.level,
+        totp: req.body.totp,
+      })
+    );
+  }));
+
   router.post("/users/:uid/driver-request", asyncHandler(async (req, res) => {
     if (req.body.action !== "dismiss") {
       return res.status(400).json({ error: "Acción inválida" });

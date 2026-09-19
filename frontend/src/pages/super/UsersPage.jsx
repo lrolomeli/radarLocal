@@ -10,6 +10,7 @@ import {
   UserPlus,
   UserMinus,
   MessageCircle,
+  Star,
   X,
 } from "lucide-react";
 import { superUserService, totpService } from "../../services/superUserService.js";
@@ -124,6 +125,34 @@ const UsersPage = () => {
         >
           <Truck size={12} /> {user.driver.active ? "Desactivar repartidor" : "Activar repartidor"}
         </button>
+      );
+      items.push(
+        <div key="level" className="flex items-center gap-1.5 h-9 px-2.5 rounded-ate-lg border border-ate-border bg-ate-bg-card">
+          <Star size={12} className="text-ate-amber fill-ate-amber" />
+          <span className="text-ate-2xs text-ate-text-secondary">Nivel</span>
+          <input
+            type="number"
+            min="0"
+            max="11"
+            step="1"
+            defaultValue={user.driver.reputation_level ?? 0}
+            onBlur={(e) => {
+              const value = Number(e.target.value);
+              const current = user.driver.reputation_level ?? 0;
+              if (Number.isInteger(value) && value >= 0 && value <= 11 && value !== current) {
+                run(
+                  "Cambiar nivel de reputación",
+                  `${user.first_name} ${user.last_name} · nivel ${current} → ${value}`,
+                  (totp) => superUserService.setDriverLevel(user.uid, { level: value, totp })
+                );
+              } else if (value !== current) {
+                e.target.value = current;
+              }
+            }}
+            className="w-12 h-7 px-1 text-ate-2xs text-center rounded-ate-sm border border-ate-border bg-ate-bg-badge text-ate-text-primary outline-none"
+            aria-label={`Nivel de reputación de ${user.first_name}`}
+          />
+        </div>
       );
     } else {
       items.push(

@@ -51,7 +51,10 @@ async function listAll(db, { search } = {}) {
             drivers.active AS driver_active,
             drivers.is_available AS driver_available,
             drivers.base_latitude AS driver_base_latitude,
-            drivers.base_longitude AS driver_base_longitude
+            drivers.base_longitude AS driver_base_longitude,
+            drivers.reputation_points AS driver_reputation_points,
+            drivers.reputation_level AS driver_reputation_level,
+            drivers.blocked_until AS driver_blocked_until
      FROM users u
      LEFT JOIN LATERAL (
        SELECT json_agg(json_build_object('id', b.id, 'name', b.name, 'slug', b.slug, 'role', m.role)

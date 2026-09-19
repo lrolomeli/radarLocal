@@ -11,6 +11,8 @@ export const superUserService = {
   removeBusiness: (uid, { business_id, totp }) =>
     apiClient.post(`/_super/users/${uid}/businesses`, { business_id, action: "remove", totp }),
   makeDriver: (uid, payload) => apiClient.post(`/_super/users/${uid}/make-driver`, payload),
+  setDriverLevel: (uid, { level, totp }) =>
+    apiClient.post(`/_super/users/${uid}/driver-level`, { level, totp }),
   dismissDriverRequest: (uid) =>
     apiClient.post(`/_super/users/${uid}/driver-request`, { action: "dismiss" }),
 };

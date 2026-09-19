@@ -1,8 +1,10 @@
 import totpService from "./totpService.js";
+import { levelFromPoints } from "../../helpers/driverReputation.js";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors/AppError.js";
 import userRepo from "../repositories/userRepository.js";
 import businessRepo from "../repositories/businessRepository.js";
 import driverRepo from "../repositories/driverRepository.js";
+import settingsRepo from "../repositories/settingsRepository.js";
 
 const toNum = (value) => {
   if (value === null || value === undefined || value === "") return null;
@@ -89,6 +91,9 @@ async function listUsers(db, { search } = {}) {
             is_available: row.driver_available,
             base_latitude: row.driver_base_latitude,
             base_longitude: row.driver_base_longitude,
+            reputation_points: Number(row.driver_reputation_points) || 0,
+            reputation_level: levelFromPoints(row.driver_reputation_points),
+            blocked_until: row.driver_blocked_until || null,
           },
   }));
 }
@@ -116,6 +121,9 @@ async function getUser(db, uid) {
           is_available: driver.is_available,
           base_latitude: driver.base_latitude,
           base_longitude: driver.base_longitude,
+          reputation_points: Number(driver.reputation_points) || 0,
+          reputation_level: levelFromPoints(driver.reputation_points),
+          blocked_until: driver.blocked_until || null,
         }
       : null,
   };
@@ -175,6 +183,25 @@ async function makeDriver(db, actorUid, uid, { totp, active = true, base_latitud
   return getUser(db, uid);
 }
 
+async function setDriverLevel(db, actorUid, uid, { level, totp }) {
+  await requireTotp(db, actorUid, totp);
+
+  const existing = await driverRepo.findByUserId(db, uid);
+  if (!existing) throw new NotFoundError("El usuario no es repartidor", "not_a_driver");
+
+  const config = await settingsRepo.getDriverConfig(db);
+  const parsed = Number(level);
+  if (!Number.isInteger(parsed) || parsed < 0 || parsed > config.maxLevel) {
+    throw new ValidationError(
+      `El nivel debe ser un entero entre 0 y ${config.maxLevel}`,
+      "invalid_level"
+    );
+  }
+
+  await driverRepo.setReputation(db, uid, parsed, levelFromPoints(parsed, config), null);
+  return getUser(db, uid);
+}
+
 async function dismissDriverRequest(db, uid) {
   const user = await userRepo.findByUid(db, uid);
   if (!user) throw new NotFoundError("Usuario no encontrado");
@@ -194,6 +221,7 @@ export {
   removeBusiness,
   promote,
   makeDriver,
+  setDriverLevel,
   dismissDriverRequest,
 };
 export default {
@@ -208,5 +236,6 @@ export default {
   removeBusiness,
   promote,
   makeDriver,
+  setDriverLevel,
   dismissDriverRequest,
 };

@@ -124,7 +124,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `catalog.js` | CRUD del catálogo global de plantillas y listado de sus categorías. |
 | `orders.js` | Lista y consulta pedidos globales y ejecuta `accept`, `delivered` y `unfulfilled`. |
 | `units.js` | CRUD de unidades de venta, con reset de presets y validación de key/step. |
-| `users.js` | TOTP (setup/verify/disable), listado y consulta de usuarios, `promote`, asignar/quitar negocio y `make-driver`. |
+| `users.js` | TOTP (setup/verify/disable), listado y consulta de usuarios, `promote`, asignar/quitar negocio, `make-driver` y `driver-level` (nivel de reputación). |
 | `settings.js` | `GET/PUT /settings`: lee y actualiza settings globales (comisión); al cambiar la comisión recalcula `products.public_price`. |
 
 ### `backend/src/boot/`
@@ -315,7 +315,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `TotpPage.jsx` | Configura/deshabilita TOTP mostrando QR, clave manual y verificación de código. |
 | `UnitsPage.jsx` | Gestión de unidades globales de venta: crear, editar step/visibilidad, eliminar y restablecer. |
 | `SettingsPage.jsx` | Ajustes globales: comisión sobre el precio base; al guardar recalcula los precios públicos. |
-| `UsersPage.jsx` | Usuarios y roles (asignar negocio, activar repartidor) con TOTP; filtro "Solicitudes" para revisar/descartar solicitudes de repartidor. |
+| `UsersPage.jsx` | Usuarios y roles (asignar negocio, activar repartidor, editar nivel de reputación) con TOTP; filtro "Solicitudes" para revisar/descartar solicitudes de repartidor. |
 
 ### `frontend/src/components/`
 
