@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { MapPin, Wallet, PackageCheck, Undo2, Route, Store, Phone, MessageCircle } from "lucide-react";
+import { MapPin, Wallet, PackageCheck, XCircle, Route, Store, Phone, MessageCircle } from "lucide-react";
 import { driverService } from "../../services/driverService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { useOrderEvents } from "../../hooks/useOrderEvents.js";
 import { formatPrice } from "../../utils/units.js";
+import ConfirmDialog from "../../ui/ConfirmDialog.jsx";
 
 const waitFor = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -14,6 +15,7 @@ const ActivePage = () => {
   const { push } = useToast();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const [rejecting, setRejecting] = useState(null);
 
   const { data: orders, isLoading } = useQuery({
     queryKey: ["driver", "active"],
@@ -40,10 +42,11 @@ const ActivePage = () => {
     }
   };
 
-  const release = (order) =>
+  const reject = (order) =>
     run(async () => {
       await driverService.release(order.id);
-      push("Renunciaste al pedido", "info");
+      push("Rechazaste el pedido", "info");
+      setRejecting(null);
     });
 
   const unfulfill = (order) =>
@@ -194,7 +197,14 @@ const ActivePage = () => {
                 Cobrar {formatPrice(order.total)}
               </span>
               <span className="inline-flex items-center gap-1 text-ate-2xs text-ate-text-hint">
-                <Wallet size={13} /> Ganancia {formatPrice(order.delivery_fee)}
+                <Wallet size={13} /> Ganancia {formatPrice(order.earnings ?? order.delivery_fee)}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between mt-1 text-ate-2xs text-ate-text-hint">
+              <span>Envío {formatPrice(order.delivery_fee)}</span>
+              <span>
+                Comisión {formatPrice(order.earnings_breakdown?.commission ?? 0)}
               </span>
             </div>
 
@@ -266,16 +276,27 @@ const ActivePage = () => {
 
               <button
                 type="button"
-                onClick={() => release(order)}
+                onClick={() => setRejecting(order)}
                 disabled={busy}
-                className="w-full ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-text-secondary text-ate-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                className="w-full ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-red text-ate-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
               >
-                <Undo2 size={14} /> Renunciar
+                <XCircle size={14} /> Rechazar
               </button>
             </div>
           </article>
         );
       })}
+
+      <ConfirmDialog
+        open={Boolean(rejecting)}
+        destructive
+        title="¿Rechazar el pedido?"
+        message={`Si rechazas ${rejecting?.order_number || "este pedido"} que ya aceptaste, se afectará tu reputación: perderás 1 punto/nivel. Si estás en nivel 0, quedarás bloqueado para recibir pedidos temporalmente.`}
+        confirmLabel="Sí, rechazar"
+        cancelLabel="No, continuar"
+        onCancel={() => setRejecting(null)}
+        onConfirm={() => reject(rejecting)}
+      />
     </div>
   );
 };

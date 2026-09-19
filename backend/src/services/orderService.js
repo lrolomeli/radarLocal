@@ -146,6 +146,7 @@ async function validateAndPrice(db, user, payload) {
 
   const priced = [];
   let subtotal = 0;
+  let commissionAmount = 0;
   let rawCount = 0;
 
   for (const item of items) {
@@ -164,6 +165,8 @@ async function validateAndPrice(db, user, payload) {
     const unitPrice = product.public_price ?? product.price;
     const price = Number(unitPrice);
     const lineSubtotal = Math.round(price * quantity * 100) / 100;
+    const basePrice = Number(product.price) || 0;
+    commissionAmount += (price - basePrice) * quantity;
     subtotal += lineSubtotal;
     rawCount += quantity;
     priced.push({
@@ -178,6 +181,7 @@ async function validateAndPrice(db, user, payload) {
   }
 
   subtotal = Math.round(subtotal * 100) / 100;
+  commissionAmount = Math.round(commissionAmount * 100) / 100;
   const reputation = await getReputation(db, user.uid);
   if (subtotal > reputation.limit) {
     throw new ForbiddenError(
@@ -199,6 +203,7 @@ async function validateAndPrice(db, user, payload) {
     subtotal,
     deliveryFee,
     total,
+    commissionAmount,
     distanceKm: Math.round(distanceKm * 100) / 100,
     reputation,
   };
@@ -240,6 +245,7 @@ async function create(db, tx, user, payload) {
       subtotal: result.subtotal,
       delivery_fee: result.deliveryFee,
       total: result.total,
+      commission_amount: result.commissionAmount,
       payment_method: "cash",
     });
     await orderRepo.insertItems(q, created.id, result.items);
@@ -323,6 +329,7 @@ async function update(db, tx, user, orderId, payload) {
       subtotal: result.subtotal,
       delivery_fee: result.deliveryFee,
       total: result.total,
+      commission_amount: result.commissionAmount,
       address_id: result.address.id,
     });
   });
@@ -376,6 +383,7 @@ async function deliver(db, user, orderId) {
     delivered_at: new Date(),
   });
   await awardReputation(db, updated);
+  await driverService.awardDriverPoint(db, updated.driver_id);
   const full = await orderRepo.findById(db, updated.id);
   emitOrder(full, "order_status_changed");
   return serializeOrder(full);

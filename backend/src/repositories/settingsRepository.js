@@ -8,6 +8,9 @@ const DEFAULTS = {
   reputation_base_limit: 125,
   reputation_limit_step: 25,
   reputation_max_order: 1000,
+  driver_commission_share: 50,
+  driver_block_days: 2,
+  driver_max_level: 11,
 };
 
 async function getAll(db) {
@@ -37,6 +40,19 @@ async function getNumber(db, key, fallback) {
 async function getCommissionRate(db) {
   const rate = await getNumber(db, "commission_rate", DEFAULTS.commission_rate);
   return Number.isNaN(rate) || rate < 0 ? DEFAULTS.commission_rate : rate;
+}
+
+async function getDriverConfig(db) {
+  const [share, blockDays, maxLevel] = await Promise.all([
+    getNumber(db, "driver_commission_share", DEFAULTS.driver_commission_share),
+    getNumber(db, "driver_block_days", DEFAULTS.driver_block_days),
+    getNumber(db, "driver_max_level", DEFAULTS.driver_max_level),
+  ]);
+  return {
+    commissionShare: share >= 0 ? share : DEFAULTS.driver_commission_share,
+    blockDays: blockDays >= 0 ? blockDays : DEFAULTS.driver_block_days,
+    maxLevel: maxLevel > 0 ? maxLevel : DEFAULTS.driver_max_level,
+  };
 }
 
 async function getReputationConfig(db) {
@@ -71,6 +87,7 @@ export {
   getNumber,
   getCommissionRate,
   getReputationConfig,
+  getDriverConfig,
   set,
   DEFAULTS,
 };
@@ -80,6 +97,7 @@ export default {
   getNumber,
   getCommissionRate,
   getReputationConfig,
+  getDriverConfig,
   set,
   DEFAULTS,
 };

@@ -6,6 +6,7 @@ import {
   createBusiness,
   createDriver,
   createProduct,
+  makeSuperAdmin,
   registerUser,
   resetData,
   setupTestApp,
@@ -27,6 +28,12 @@ beforeAll(async () => {
 afterAll(async () => {
   await pool.end();
 });
+
+const superAdminToken = async () => {
+  const admin = await registerUser(app, { phone: "3333330099", first: "Super" });
+  await makeSuperAdmin(pool, admin.uid);
+  return admin.token;
+};
 
 const newOrder = async () => {
   const res = await http
@@ -116,6 +123,10 @@ describe("repartidores", () => {
     const far = await registerUser(app, { phone: "3333330009", first: "Lejos" });
     await createDriver(pool, near.uid);
     await createDriver(pool, far.uid, { lat: 20.75, lng: -103.4 });
+    await pool.query(
+      "UPDATE drivers SET reputation_points = 11, reputation_level = 11 WHERE user_id = ANY($1)",
+      [[near.uid, far.uid]]
+    );
 
     const nearList = await http.get("/api/driver/orders/available").set(bearer(near.token));
     expect(nearList.status).toBe(200);
@@ -147,6 +158,7 @@ describe("repartidores", () => {
     const order = await newOrder();
     const driver = await registerUser(app, { phone: "3333330010", first: "Repa" });
     await createDriver(pool, driver.uid);
+    await pool.query("UPDATE drivers SET reputation_points = 11, reputation_level = 11 WHERE user_id = $1", [driver.uid]);
 
     const accepted = await http.post(`/api/driver/orders/${order.id}/accept`).set(bearer(driver.token));
     expect(accepted.status).toBe(200);
@@ -225,6 +237,123 @@ describe("repartidores", () => {
 
     const otherHistory = await http.get("/api/driver/orders/history").set(bearer(other.token));
     expect(otherHistory.body).toHaveLength(0);
+  });
+
+  it("acredita 1 punto/nivel al repartidor al entregar", async () => {
+    const order = await newOrder();
+    const driver = await registerUser(app, { phone: "3333330021", first: "Repa" });
+    await createDriver(pool, driver.uid);
+
+    const before = await http.get("/api/driver/me").set(bearer(driver.token));
+    expect(before.body.reputation_points).toBe(0);
+    expect(before.body.reputation_level).toBe(0);
+    expect(before.body.max_earnings).toBe(20);
+
+    await http.post(`/api/driver/orders/${order.id}/accept`).set(bearer(driver.token));
+    await http.post(`/api/driver/orders/${order.id}/at-store`).set(bearer(driver.token));
+    await http.post(`/api/driver/orders/${order.id}/on-the-way`).set(bearer(driver.token));
+    await http.post(`/api/driver/orders/${order.id}/arrived`).set(bearer(driver.token));
+    await http
+      .post(`/api/driver/orders/${order.id}/delivered`)
+      .set(bearer(driver.token))
+      .send({ code: order.delivery_code });
+
+    const after = await http.get("/api/driver/me").set(bearer(driver.token));
+    expect(after.body.reputation_points).toBe(1);
+    expect(after.body.reputation_level).toBe(1);
+    expect(after.body.max_earnings).toBe(30);
+  });
+
+  it("resta 1 punto al rechazar y bloquea en nivel 0", async () => {
+    const order = await newOrder();
+    const driver = await registerUser(app, { phone: "3333330022", first: "Repa" });
+    await createDriver(pool, driver.uid);
+    await pool.query("UPDATE drivers SET reputation_points = 5, reputation_level = 5 WHERE user_id = $1", [driver.uid]);
+
+    await http.post(`/api/driver/orders/${order.id}/accept`).set(bearer(driver.token));
+
+    const rejected = await http.post(`/api/driver/orders/${order.id}/release`).set(bearer(driver.token));
+    expect(rejected.status).toBe(200);
+    expect(rejected.body.status).toBe("pending");
+    expect(rejected.body.driver_id).toBeNull();
+
+    const after = await http.get("/api/driver/me").set(bearer(driver.token));
+    expect(after.body.reputation_points).toBe(4);
+    expect(after.body.reputation_level).toBe(4);
+    expect(after.body.blocked).toBe(false);
+
+    const { rows } = await pool.query(
+      "SELECT channel, event, recipient_role FROM notifications WHERE event = 'driver_blocked'"
+    );
+    expect(rows).toHaveLength(0);
+  });
+
+  it("bloquea 2 días y notifica por correo al rechazar en nivel 0", async () => {
+    const order = await newOrder();
+    const driver = await registerUser(app, { phone: "3333330023", first: "Repa" });
+    await createDriver(pool, driver.uid);
+
+    await http.post(`/api/driver/orders/${order.id}/accept`).set(bearer(driver.token));
+    const rejected = await http.post(`/api/driver/orders/${order.id}/release`).set(bearer(driver.token));
+    expect(rejected.status).toBe(200);
+
+    const after = await http.get("/api/driver/me").set(bearer(driver.token));
+    expect(after.body.reputation_points).toBe(0);
+    expect(after.body.reputation_level).toBe(0);
+    expect(after.body.blocked).toBe(true);
+    expect(after.body.blocked_until).toBeTruthy();
+
+    const { rows } = await pool.query(
+      "SELECT channel, event, recipient_role FROM notifications WHERE event = 'driver_blocked'"
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0].channel).toBe("email");
+    expect(rows[0].recipient_role).toBe("driver");
+
+    const blockedOrder = await newOrder();
+    const denied = await http.post(`/api/driver/orders/${blockedOrder.id}/accept`).set(bearer(driver.token));
+    expect(denied.status).toBe(403);
+    expect(denied.body.code).toBe("driver_blocked");
+
+    const avail = await http.get("/api/driver/orders/available").set(bearer(driver.token));
+    expect(avail.body).toHaveLength(0);
+  });
+
+  it("filtra órdenes que superan la ganancia máxima del nivel", async () => {
+    const order = await newOrder();
+    const driver = await registerUser(app, { phone: "3333330024", first: "Repa" });
+    await createDriver(pool, driver.uid);
+
+    expect(order.delivery_fee).toBeGreaterThan(20);
+    const level0 = await http.get("/api/driver/orders/available").set(bearer(driver.token));
+    expect(level0.body).toHaveLength(0);
+
+    await pool.query("UPDATE drivers SET reputation_points = 11, reputation_level = 11 WHERE user_id = $1", [driver.uid]);
+    const level11 = await http.get("/api/driver/orders/available").set(bearer(driver.token));
+    expect(level11.body).toHaveLength(1);
+    expect(level11.body[0].earnings).toBeGreaterThan(20);
+  });
+
+  it("expone el desglose de ganancia (envío + comisión)", async () => {
+    await http.put("/api/_super/settings", { commission_rate: 5 }).set(bearer(await superAdminToken()));
+    await pool.query(
+      `UPDATE products SET public_price = CEIL(ROUND(price * 1.05, 6)) WHERE id = $1`,
+      [product.id]
+    );
+
+    const order = await newOrder();
+    const driver = await registerUser(app, { phone: "3333330025", first: "Repa" });
+    await createDriver(pool, driver.uid);
+    await pool.query("UPDATE drivers SET reputation_points = 11, reputation_level = 11 WHERE user_id = $1", [driver.uid]);
+
+    const list = await http.get("/api/driver/orders/available").set(bearer(driver.token));
+    expect(list.body).toHaveLength(1);
+    const summary = list.body[0];
+    expect(summary.earnings_breakdown.delivery_fee).toBe(order.delivery_fee);
+    expect(summary.earnings_breakdown.commission).toBeGreaterThan(0);
+    expect(summary.earnings).toBe(
+      Math.round((summary.earnings_breakdown.delivery_fee + summary.earnings_breakdown.commission) * 100) / 100
+    );
   });
 
   it("impide tomar una segunda orden con una activa", async () => {

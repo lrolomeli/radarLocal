@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Truck, CheckCircle2 } from "lucide-react";
+import { Truck, CheckCircle2, Star, Ban } from "lucide-react";
 import { driverService } from "../../services/driverService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import Toggle from "../../ui/Toggle.jsx";
@@ -25,6 +25,15 @@ const DriverHeader = () => {
 
   return (
     <div className="flex items-center gap-2">
+      {profile?.blocked ? (
+        <span className="inline-flex items-center gap-1 text-ate-2xs font-semibold text-ate-red">
+          <Ban size={13} /> Bloqueado
+        </span>
+      ) : (
+        <span className="inline-flex items-center gap-1 text-ate-2xs font-semibold text-ate-text-secondary">
+          <Star size={13} className="text-ate-amber fill-ate-amber" /> Nivel {profile?.reputation_level ?? 0}
+        </span>
+      )}
       <span className="inline-flex items-center gap-1 text-ate-2xs font-semibold text-ate-text-secondary">
         {profile?.is_available ? (
           <CheckCircle2 size={13} className="text-ate-green" />

@@ -1,13 +1,19 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Store, Inbox, Check, Navigation, Star, Route, Wallet } from "lucide-react";
+import { Store, Inbox, Check, Navigation, Star, Route, Wallet, Ban } from "lucide-react";
 import { driverService } from "../../services/driverService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { useOrderEvents } from "../../hooks/useOrderEvents.js";
 import { formatPrice } from "../../utils/units.js";
 
+const formatDateTime = (value) => {
+  if (!value) return "";
+  return new Intl.DateTimeFormat("es-MX", { dateStyle: "long", timeStyle: "short" }).format(new Date(value));
+};
+
 const AvailablePage = () => {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { push } = useToast();
   const [accepting, setAccepting] = useState(null);
@@ -37,6 +43,7 @@ const AvailablePage = () => {
       push(`Tomaste el pedido ${order.order_number}`, "success");
       queryClient.invalidateQueries({ queryKey: ["driver"] });
       queryClient.invalidateQueries({ queryKey: ["orders"] });
+      navigate("/repartidor/activo");
     } catch (err) {
       push(err.message, "error", 6000);
       queryClient.invalidateQueries({ queryKey: ["driver", "available"] });
@@ -46,7 +53,6 @@ const AvailablePage = () => {
   };
 
   const hasBase = profile?.base_latitude != null && profile?.base_longitude != null;
-  const radius = profile?.radius_km ?? 0.5;
 
   return (
     <div className="pb-8">
@@ -69,9 +75,25 @@ const AvailablePage = () => {
         </p>
       )}
 
-      <p className="text-ate-xs text-ate-text-hint mt-0 mb-3">
-        Pedidos a menos de {radius} km de tu zona. Verás los datos del cliente al aceptar.
-      </p>
+      {profile?.blocked && (
+        <div className="flex items-start gap-2 rounded-ate-lg bg-ate-red/10 border border-ate-red/30 p-3 mb-4">
+          <Ban size={16} className="text-ate-red shrink-0 mt-0.5" />
+          <p className="text-ate-xs text-ate-red m-0">
+            Estás bloqueado para recibir pedidos${profile.blocked_until ? ` hasta el ${formatDateTime(profile.blocked_until)}` : ""}.
+            Rechazaste un pedido en nivel 0.
+          </p>
+        </div>
+      )}
+
+      {!profile?.blocked && hasBase && (
+        <p className="text-ate-xs text-ate-text-hint mt-0 mb-3">
+          Nivel {profile?.reputation_level ?? 0} · {profile?.reputation_points ?? 0} puntos · ganas hasta{" "}
+          {profile?.max_earnings === null || profile?.max_earnings === undefined
+            ? "cualquier monto"
+            : formatPrice(profile.max_earnings)}{" "}
+          por entrega. Verás los datos del cliente al aceptar.
+        </p>
+      )}
 
       {isLoading ? (
         <div className="space-y-3">
@@ -104,6 +126,13 @@ const AvailablePage = () => {
                   </span>
                   <span className="flex items-center gap-1 text-ate-text-secondary">
                     <Route size={12} /> {order.distance_to_customer_km ?? "—"} km al cliente
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 mt-2">
+                  <span className="text-ate-2xs text-ate-text-hint">
+                    Envío {formatPrice(order.earnings_breakdown?.delivery_fee ?? order.delivery_fee)}
+                    {order.earnings_breakdown ? ` · Comisión ${formatPrice(order.earnings_breakdown.commission)}` : ""}
                   </span>
                 </div>
 

@@ -83,6 +83,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `distance.js` | Calcula la distancia en km entre dos coordenadas con la fórmula de Haversine. |
 | `pricing.js` | Precio público con comisión: `computePublicPrice` (techo a entero, protegido contra error de punto flotante) y `DEFAULT_COMMISSION_RATE`. |
 | `reputation.js` | Reputación del cliente: `reputationLevel` (puntos/100) y `reputationLimit` (`min(1000, 125 + 25·Σ)`). |
+| `driverReputation.js` | Reputación del repartidor: `levelFromPoints` (1 punto = 1 nivel, tope 11), `maxEarningsForLevel` (tabla 20→∞) y `commissionShare`. |
 | `images.js` | Guarda imágenes subidas en `frontend/public/images/<slug>/<subdir>` y devuelve su URL pública. |
 | `notifications.js` | Envía OTP por Twilio Verify y correos de verificación por SMTP; expone transportador y helpers. |
 | `validate.js` | Middleware de validación declarativa de body/params/query y helper de paginación. |
@@ -189,6 +190,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/delivery-fee.sql` | Agrega settings del envío compuesto: `delivery_meters_per_peso`, `delivery_peso_per_product` y `delivery_peso_per_kg`. |
 | `migrations/reputation.sql` | Agrega `users.reputation_points`/`reputation_level` y settings de reputación. |
 | `migrations/order-flow.sql` | Agrega `orders.delivery_code`, `at_store_at`, `on_the_way_at` y `arrived_at` con backfill del código. |
+| `migrations/driver-reputation.sql` | Agrega reputación/bloqueo en `drivers`, `orders.commission_amount` (snapshot) y settings de repartidor. |
 
 ### `backend/scripts/`
 
@@ -207,6 +209,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `unit/distance.test.js` | Pruebas de Haversine: mismo punto, distancia GDL-Zapopan, distancias cortas y simetría. |
 | `unit/pricing.test.js` | Pruebas de `computePublicPrice`: techo a entero, comisión configurable, comisión 0, error de punto flotante e inválidos. |
 | `unit/reputation.test.js` | Pruebas de nivel y límite de reputación: umbrales, ejemplo del flujo, tope 1000 y config. |
+| `unit/driverReputation.test.js` | Pruebas del repartidor: 1 punto = 1 nivel, tope 11, tabla de ganancia máxima y comisión compartida. |
 | `unit/fee.test.js` | Pruebas de `computeDeliveryFee`: componente de distancia con techo, $1 por producto, $2 por kilo, tarifas configurables y ejemplo del flujo. |
 | `unit/hours.test.js` | Pruebas de normalización y evaluación de horarios con timezone y `validateBusinessHours`. |
 | `unit/totp.test.js` | Pruebas de TOTP: secreto base32, URI otpauth, verificación de códigos y QR data URL. |
@@ -293,8 +296,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `ActivePage.jsx` | Entrega activa: datos del cliente (teléfono/WhatsApp), rutas a tienda y domicilio, flujo progresivo (llegué a tienda → en camino → estoy afuera), código de entrega y renunciar. |
-| `AvailablePage.jsx` | Pedidos disponibles en la zona: reputación del cliente, distancia a la tienda y al cliente, ganancia y aceptar. |
+| `ActivePage.jsx` | Entrega activa: datos del cliente (teléfono/WhatsApp), rutas a tienda y domicilio, flujo progresivo, desglose de ganancia y botón Rechazar con confirmación. |
+| `AvailablePage.jsx` | Pedidos disponibles en la zona: reputación del cliente, distancias, ganancia desglosada, nivel/bloqueo y aceptar (navega a Mi entrega). |
 | `DriverHeader.jsx` | Encabezado del repartidor con switch de disponibilidad que llama a `driverService`. |
 | `DriverLayout.jsx` | Layout del panel repartidor: navegación por pestañas y redirección inicial; exporta `DriverIndex`. |
 | `HistoryPage.jsx` | Historial de entregas del repartidor (número de pedido y fecha). |

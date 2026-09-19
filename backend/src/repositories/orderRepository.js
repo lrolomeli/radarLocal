@@ -34,11 +34,11 @@ const ORDER_GROUP = "GROUP BY o.id, b.id, d.uid, ucust.uid, a.id";
 
 async function createOrder(q, data) {
   const { rows } = await q(
-    `INSERT INTO orders
+     `INSERT INTO orders
        (order_number, user_id, business_id, status, address_id, items_count,
-        subtotal, delivery_fee, total, payment_method, delivery_code)
+        subtotal, delivery_fee, total, commission_amount, payment_method, delivery_code)
      VALUES
-       ('AYT-' || lpad(nextval('order_number_seq')::text, 6, '0'), $1, $2, 'pending', $3, $4, $5, $6, $7, $8,
+       ('AYT-' || lpad(nextval('order_number_seq')::text, 6, '0'), $1, $2, 'pending', $3, $4, $5, $6, $7, $8, $9,
         lpad((floor(random() * 1000000))::int::text, 6, '0'))
      RETURNING *`,
     [
@@ -49,6 +49,7 @@ async function createOrder(q, data) {
       data.subtotal,
       data.delivery_fee,
       data.total,
+      data.commission_amount || 0,
       data.payment_method || "cash",
     ]
   );
@@ -143,9 +144,16 @@ async function updateStatus(q, id, fields) {
   return rows[0] || null;
 }
 
-async function updateTotals(q, id, { items_count, subtotal, delivery_fee, total, address_id }) {
-  const setClauses = ["items_count = $1", "subtotal = $2", "delivery_fee = $3", "total = $4", "updated_at = now()"];
-  const values = [items_count, subtotal, delivery_fee, total];
+async function updateTotals(q, id, { items_count, subtotal, delivery_fee, total, commission_amount, address_id }) {
+  const setClauses = [
+    "items_count = $1",
+    "subtotal = $2",
+    "delivery_fee = $3",
+    "total = $4",
+    "commission_amount = $5",
+    "updated_at = now()",
+  ];
+  const values = [items_count, subtotal, delivery_fee, total, commission_amount || 0];
   if (address_id !== undefined) {
     setClauses.push(`address_id = $${values.length + 1}`);
     values.push(address_id);

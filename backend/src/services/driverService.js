@@ -1,5 +1,10 @@
 import { haversine } from "../../helpers/distance.js";
 import { reputationLevel } from "../../helpers/reputation.js";
+import {
+  levelFromPoints,
+  maxEarningsForLevel,
+  commissionShare,
+} from "../../helpers/driverReputation.js";
 import { publish } from "./eventsService.js";
 import { emitOrder, broadcastDrivers, driverOrderSummary, serializeOrder } from "./orderEvents.js";
 import notificationService from "./notificationService.js";
@@ -34,16 +39,42 @@ async function getProfile(db, uid) {
     "driver_notify_radius_km",
     NOTE_RADIUS_DEFAULT
   );
+  const config = await settingsRepo.getDriverConfig(db);
+  const level = levelFromPoints(driver?.reputation_points ?? 0, config);
+  const blockedUntil = driver?.blocked_until ? new Date(driver.blocked_until) : null;
+  const blocked = Boolean(blockedUntil && blockedUntil > new Date());
   return {
     active: Boolean(driver?.active),
     is_available: Boolean(driver?.is_available),
     base_latitude: driver?.base_latitude ?? null,
     base_longitude: driver?.base_longitude ?? null,
     radius_km: radiusKm,
+    reputation_points: Number(driver?.reputation_points) || 0,
+    reputation_level: level,
+    max_earnings: maxEarningsForLevel(level),
+    blocked,
+    blocked_until: blocked ? blockedUntil : null,
   };
 }
 
-const toSummary = (order, driver, reputation) => {
+async function earningsBreakdown(db, order) {
+  const config = await settingsRepo.getDriverConfig(db);
+  const deliveryFee = Number(order.delivery_fee) || 0;
+  const commission = commissionShare(order.commission_amount, config.commissionShare);
+  return {
+    delivery_fee: deliveryFee,
+    commission,
+    total: Math.round((deliveryFee + commission) * 100) / 100,
+  };
+}
+
+async function isBlocked(db, uid) {
+  const driver = await driverRepo.findByUserId(db, uid);
+  if (!driver?.blocked_until) return false;
+  return new Date(driver.blocked_until) > new Date();
+}
+
+const toSummary = async (db, order, driver, reputation) => {
   const customerLat = toNum(order.latitude);
   const customerLng = toNum(order.longitude);
   const distanceToStore =
@@ -57,6 +88,7 @@ const toSummary = (order, driver, reputation) => {
           order
         );
   const distanceFromDriverToStore = distanceFromBase(driver, order);
+  const earnings = await earningsBreakdown(db, order);
 
   return {
     id: order.id,
@@ -71,7 +103,8 @@ const toSummary = (order, driver, reputation) => {
     subtotal: Number(order.subtotal),
     delivery_fee: Number(order.delivery_fee),
     total: Number(order.total),
-    earnings: Number(order.delivery_fee),
+    earnings: earnings.total,
+    earnings_breakdown: earnings,
     payment_method: order.payment_method,
     created_at: order.created_at,
     client_reputation: reputation
@@ -119,24 +152,33 @@ const distanceFromBase = (driver, order) => {
 async function listAvailable(db, uid) {
   const driver = await driverRepo.findByUserId(db, uid);
   if (!driver || !driver.active || !driver.is_available) return [];
+  if (await isBlocked(db, uid)) return [];
 
   const baseLat = toNum(driver.base_latitude);
   const baseLng = toNum(driver.base_longitude);
   if (baseLat === null || baseLng === null) return [];
 
   const radiusKm = await settingsRepo.getNumber(db, "driver_notify_radius_km", NOTE_RADIUS_DEFAULT);
+  const reputation = await settingsRepo.getReputationConfig(db);
+  const driverConfig = await settingsRepo.getDriverConfig(db);
+  const level = levelFromPoints(driver.reputation_points, driverConfig);
+  const maxEarnings = maxEarningsForLevel(level);
 
   const pending = await orderRepo.findAll(db, { status: "pending" });
-  const reputation = await settingsRepo.getReputationConfig(db);
-
-  return pending
+  const candidates = pending
     .filter((order) => !order.driver_id)
     .map((order) => ({ order, distance: distanceFromBase(driver, order) }))
-    .filter(({ distance }) => distance !== null && distance <= radiusKm)
-    .map(({ order }) => {
-      const points = Number(order.client_reputation_points) || 0;
-      return toSummary(order, driver, { level: reputationLevel(points, reputation) });
+    .filter(({ distance }) => distance !== null && distance <= radiusKm);
+
+  const summaries = [];
+  for (const { order } of candidates) {
+    const points = Number(order.client_reputation_points) || 0;
+    const summary = await toSummary(db, order, driver, {
+      level: reputationLevel(points, reputation),
     });
+    if (summary.earnings <= maxEarnings) summaries.push(summary);
+  }
+  return summaries;
 }
 
 async function listActive(db, uid) {
@@ -163,6 +205,12 @@ async function acceptOrder(db, user, orderId) {
     throw new ForbiddenError(
       "Estás marcado como no disponible. Actívate para tomar pedidos.",
       "driver_unavailable"
+    );
+  }
+  if (await isBlocked(db, user.uid)) {
+    throw new ForbiddenError(
+      "Tienes un bloqueo temporal por rechazar un pedido en nivel 0.",
+      "driver_blocked"
     );
   }
 
@@ -223,17 +271,35 @@ async function releaseOrder(db, user, orderId) {
 
   const { rows } = await db(
     `UPDATE orders
-     SET driver_id = NULL, status = 'pending', accepted_at = NULL, updated_at = now()
-     WHERE id = $1 AND driver_id = $2 AND status = 'accepted'
+     SET driver_id = NULL, status = 'pending', accepted_at = NULL,
+         at_store_at = NULL, on_the_way_at = NULL, arrived_at = NULL, updated_at = now()
+     WHERE id = $1 AND driver_id = $2
+       AND status IN ('accepted', 'at_store', 'on_the_way', 'arrived')
      RETURNING id`,
     [id, user.uid]
   );
   if (!rows.length) throw new ConflictError("No tienes este pedido asignado", "not_your_delivery");
 
+  const driverConfig = await settingsRepo.getDriverConfig(db);
+  const driver = await driverRepo.findByUserId(db, user.uid);
+  const points = Math.max(0, (Number(driver?.reputation_points) || 0) - 1);
+  const level = levelFromPoints(points, driverConfig);
+
+  let blockedUntil = null;
+  if (level <= 0) {
+    blockedUntil = new Date(Date.now() + driverConfig.blockDays * 24 * 60 * 60 * 1000);
+  }
+  await driverRepo.setReputation(db, user.uid, points, level, blockedUntil);
+
   const full = await orderRepo.findById(db, id);
   emitOrder(full, "order_status_changed");
   await notifyDriversInZone(db, full);
   broadcastDrivers();
+
+  if (blockedUntil) {
+    await safeNotify(notificationService.notifyDriverBlocked(db, user.uid, { blockedUntil, order: full }));
+  }
+
   return serializeOrder(full);
 }
 
@@ -298,7 +364,8 @@ async function deliverOrder(db, user, orderId, code) {
     delivered_at: new Date(),
   });
   const full = await orderRepo.findById(db, updated.id);
-  await awardReputation(db, full);
+  await awardCustomerReputation(db, full);
+  await awardDriverPoint(db, user.uid);
   emitOrder(full, "order_status_changed");
   await safeNotify(notificationService.notifyOrderStatusChanged(db, full, { actorUid: user.uid }));
   return serializeOrder(full);
@@ -321,12 +388,20 @@ async function unfulfillOrder(db, user, orderId, reason) {
   return serializeOrder(full);
 }
 
-async function awardReputation(db, order) {
+async function awardCustomerReputation(db, order) {
   const config = await settingsRepo.getReputationConfig(db);
   const current = await userRepo.findByUid(db, order.user_id);
   const points = Number(current?.reputation_points) || 0;
   const earned = Number(order.subtotal) || 0;
   await userRepo.addReputationPoints(db, order.user_id, earned, reputationLevel(points + earned, config));
+}
+
+async function awardDriverPoint(db, uid) {
+  const driverConfig = await settingsRepo.getDriverConfig(db);
+  const driver = await driverRepo.findByUserId(db, uid);
+  const points = (Number(driver?.reputation_points) || 0) + 1;
+  const level = levelFromPoints(points, driverConfig);
+  await driverRepo.setReputation(db, uid, points, level, null);
 }
 
 async function setAvailability(db, uid, payload) {
@@ -362,6 +437,7 @@ export {
   arrived,
   deliverOrder,
   unfulfillOrder,
+  awardDriverPoint,
   notifyDriversInZone,
   toSummary,
   distanceFromBase,
@@ -379,5 +455,6 @@ export default {
   arrived,
   deliverOrder,
   unfulfillOrder,
+  awardDriverPoint,
   notifyDriversInZone,
 };

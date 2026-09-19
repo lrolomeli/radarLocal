@@ -352,11 +352,48 @@ async function notifyDriverRequest(db, user) {
   return dispatch(db, { event: "driver_request", orderId: null, entries });
 }
 
+async function notifyDriverBlocked(db, driverUid, { blockedUntil, order } = {}) {
+  const { rows } = await db(
+    "SELECT first_name, email, phone FROM users WHERE uid = $1",
+    [driverUid]
+  );
+  const driver = rows[0];
+  if (!driver?.email) return [];
+
+  const until = blockedUntil ? new Date(blockedUntil) : null;
+  const dateText = until
+    ? new Intl.DateTimeFormat("es-MX", { dateStyle: "long", timeStyle: "short" }).format(until)
+    : "";
+  const body = [
+    `Hola ${driver.first_name || ""}.`,
+    "",
+    `Rechazaste el pedido ${order?.order_number || ""} estando en nivel 0.`,
+    `Por eso tu cuenta quedó bloqueada para recibir pedidos hasta el ${dateText}.`,
+    "",
+    "Recuerda: cada entrega suma 1 punto y cada rechazo resta 1 punto. Entrega pedidos para recuperar tu nivel.",
+  ].join("\n");
+
+  return dispatch(db, {
+    event: "driver_blocked",
+    orderId: order?.id || null,
+    entries: [
+      {
+        channel: "email",
+        recipient: driver.email,
+        role: "driver",
+        subject: "Bloqueo temporal por rechazar un pedido",
+        body,
+      },
+    ],
+  });
+}
+
 export {
   notifyOrderCreated,
   notifyOrderStatusChanged,
   notifyOrderModified,
   notifyDriverRequest,
+  notifyDriverBlocked,
   resolveRecipients,
   e164,
   money,
@@ -366,5 +403,6 @@ export default {
   notifyOrderStatusChanged,
   notifyOrderModified,
   notifyDriverRequest,
+  notifyDriverBlocked,
   resolveRecipients,
 };

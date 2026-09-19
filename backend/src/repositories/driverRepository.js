@@ -59,6 +59,22 @@ async function listNotifiable(db) {
   return rows;
 }
 
+async function setReputation(db, uid, points, level, blockedUntil = undefined) {
+  const setClauses = ["reputation_points = $1", "reputation_level = $2"];
+  const values = [points, level];
+  if (blockedUntil !== undefined) {
+    setClauses.push(`blocked_until = $${values.length + 1}`);
+    values.push(blockedUntil);
+  }
+  values.push(uid);
+  const { rows } = await db(
+    `UPDATE drivers SET ${setClauses.join(", ")} WHERE user_id = $${values.length}
+     RETURNING reputation_points, reputation_level, blocked_until`,
+    values
+  );
+  return rows[0] || null;
+}
+
 async function setActive(db, uid, active) {
   const { rows } = await db(
     `INSERT INTO drivers (user_id, active, is_available)
@@ -86,6 +102,7 @@ export {
   upsert,
   updateAvailability,
   listNotifiable,
+  setReputation,
   setActive,
   historyByDriver,
 };
@@ -94,6 +111,7 @@ export default {
   upsert,
   updateAvailability,
   listNotifiable,
+  setReputation,
   setActive,
   historyByDriver,
 };
