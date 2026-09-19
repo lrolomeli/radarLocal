@@ -34,4 +34,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/driver-role-without-zone.md` | Implementado — asignar repartidor sin zona base (commit `099283a`) |
 | `done/driver-request-flow.md` | Implementado — solicitud para ser repartidor (commit `2b00a7a`) |
 | `done/business-flow-alignment.md` | Implementado — comisión, envío compuesto, reputación y flujo del repartidor (commits `0f1afeb`, `3101732`, `4e98de6`, `e477e3a`) |
-| `done/driver-rejection-reputation.md` | Implementado — reputación del repartidor, ganancia desglosada y rechazo con bloqueo (commit pendiente) |
+| `done/driver-rejection-reputation.md` | Implementado — reputación del repartidor, ganancia desglosada y rechazo con bloqueo (commit `46bbc28`) |

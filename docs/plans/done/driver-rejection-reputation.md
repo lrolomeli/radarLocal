@@ -1,6 +1,6 @@
 # Reputación del repartidor, ganancia desglosada y rechazo consciente
 
-> **Estado:** Implementado — commit `SHA`.
+> **Estado:** Implementado — commit `46bbc28`.
 
 ## Contexto
 
