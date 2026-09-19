@@ -62,8 +62,8 @@ Se auditó la app y se detectó que varias piezas no existen o difieren del fluj
 ## Progreso
 
 - **Fase 1 — Precios y comisión**: implementada — commit `0f1afeb`.
-- **Fase 2 — Envío por distancia y productos**: en progreso.
-- Fase 3 — Reputación: pendiente.
+- **Fase 2 — Envío por distancia y productos**: implementada — commit `3101732`.
+- **Fase 3 — Reputación**: implementada — commit `SHA`.
 - Fase 4 — Confirmación: pendiente.
 - Fase 5 — Flujo del repartidor: pendiente.
 

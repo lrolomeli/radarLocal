@@ -2,8 +2,10 @@ import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { JWT_SECRET } from "../../middleware/auth.js";
+import { reputationLevel, reputationLimit } from "../../helpers/reputation.js";
 import userRepo from "../repositories/userRepository.js";
 import phoneVerificationRepo from "../repositories/phoneVerificationRepository.js";
+import settingsRepo from "../repositories/settingsRepository.js";
 import { normalizePhone } from "../utils/phone.js";
 
 import {
@@ -139,6 +141,7 @@ async function login(db, identifier, password) {
     email_verified: user.email_verified,
     is_super_admin: user.is_super_admin,
     driver_requested: Boolean(user.driver_requested),
+    reputation: await buildReputation(db, user),
     roles,
   };
 }
@@ -190,6 +193,13 @@ async function resendVerification(db, uid) {
   return user;
 }
 
+async function buildReputation(db, user) {
+  const config = await settingsRepo.getReputationConfig(db);
+  const points = Number(user.reputation_points) || 0;
+  const level = reputationLevel(points, config);
+  return { points, level, limit: reputationLimit(level, config) };
+}
+
 async function getMe(db, uid) {
   const user = await userRepo.findByUid(db, uid);
   if (!user) throw new ForbiddenError("not_registered");
@@ -203,6 +213,7 @@ async function getMe(db, uid) {
     email_verified: user.email_verified,
     is_super_admin: user.is_super_admin,
     driver_requested: Boolean(user.driver_requested),
+    reputation: await buildReputation(db, user),
     roles,
   };
 }

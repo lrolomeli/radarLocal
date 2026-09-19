@@ -1,4 +1,5 @@
 import { haversine } from "../../helpers/distance.js";
+import { reputationLevel } from "../../helpers/reputation.js";
 import { publish } from "./eventsService.js";
 import { emitOrder, broadcastDrivers, driverOrderSummary, serializeOrder } from "./orderEvents.js";
 import notificationService from "./notificationService.js";
@@ -6,6 +7,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from ".
 import driverRepo from "../repositories/driverRepository.js";
 import orderRepo from "../repositories/orderRepository.js";
 import settingsRepo from "../repositories/settingsRepository.js";
+import userRepo from "../repositories/userRepository.js";
 
 const toNum = (value) => {
   if (value === null || value === undefined || value === "") return null;
@@ -223,9 +225,18 @@ async function deliverOrder(db, user, orderId) {
   if (!rows.length) throw new ConflictError("No tienes este pedido en reparto", "not_your_delivery");
 
   const full = await orderRepo.findById(db, id);
+  await awardReputation(db, full);
   emitOrder(full, "order_status_changed");
   await safeNotify(notificationService.notifyOrderStatusChanged(db, full, { actorUid: user.uid }));
   return serializeOrder(full);
+}
+
+async function awardReputation(db, order) {
+  const config = await settingsRepo.getReputationConfig(db);
+  const current = await userRepo.findByUid(db, order.user_id);
+  const points = Number(current?.reputation_points) || 0;
+  const earned = Number(order.subtotal) || 0;
+  await userRepo.addReputationPoints(db, order.user_id, earned, reputationLevel(points + earned, config));
 }
 
 async function setAvailability(db, uid, payload) {

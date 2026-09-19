@@ -82,6 +82,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `business.js` | Helpers de negocio: `SLUG_RE`, `RESERVED_SLUGS`, `cleanCategory` y `validateBusinessPayload`. |
 | `distance.js` | Calcula la distancia en km entre dos coordenadas con la fórmula de Haversine. |
 | `pricing.js` | Precio público con comisión: `computePublicPrice` (techo a entero, protegido contra error de punto flotante) y `DEFAULT_COMMISSION_RATE`. |
+| `reputation.js` | Reputación del cliente: `reputationLevel` (puntos/100) y `reputationLimit` (`min(1000, 125 + 25·Σ)`). |
 | `images.js` | Guarda imágenes subidas en `frontend/public/images/<slug>/<subdir>` y devuelve su URL pública. |
 | `notifications.js` | Envía OTP por Twilio Verify y correos de verificación por SMTP; expone transportador y helpers. |
 | `validate.js` | Middleware de validación declarativa de body/params/query y helper de paginación. |
@@ -186,6 +187,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/users-driver-request.sql` | Agrega `users.driver_requested` y `users.driver_requested_at` (solicitudes para ser repartidor). |
 | `migrations/pricing-commission.sql` | Agrega el setting `commission_rate` y `products.public_price` (precio base + comisión), con backfill. |
 | `migrations/delivery-fee.sql` | Agrega settings del envío compuesto: `delivery_meters_per_peso`, `delivery_peso_per_product` y `delivery_peso_per_kg`. |
+| `migrations/reputation.sql` | Agrega `users.reputation_points`/`reputation_level` y settings de reputación. |
 
 ### `backend/scripts/`
 
@@ -203,6 +205,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `helpers/env.js` | Define variables de entorno de prueba: JWT, DB, OTP deshabilitado, WhatsApp off y uploads temporales. |
 | `unit/distance.test.js` | Pruebas de Haversine: mismo punto, distancia GDL-Zapopan, distancias cortas y simetría. |
 | `unit/pricing.test.js` | Pruebas de `computePublicPrice`: techo a entero, comisión configurable, comisión 0, error de punto flotante e inválidos. |
+| `unit/reputation.test.js` | Pruebas de nivel y límite de reputación: umbrales, ejemplo del flujo, tope 1000 y config. |
 | `unit/fee.test.js` | Pruebas de `computeDeliveryFee`: componente de distancia con techo, $1 por producto, $2 por kilo, tarifas configurables y ejemplo del flujo. |
 | `unit/hours.test.js` | Pruebas de normalización y evaluación de horarios con timezone y `validateBusinessHours`. |
 | `unit/totp.test.js` | Pruebas de TOTP: secreto base32, URI otpauth, verificación de códigos y QR data URL. |
@@ -322,6 +325,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `brand/MexicoMap.jsx` | Ilustración SVG de México resaltando Jalisco para la landing de marca. |
 | `cart/CartItemRow.jsx` | Fila de ítem del carrito: imagen, precio, `QuantityEditor`, nota y eliminar. |
 | `cart/OrderConfirmationModal.jsx` | Modal post-pedido con número, resumen y accesos a "mis pedidos" o seguir comprando. |
+| `cart/ReputationLimitModal.jsx` | Modal de límite de reputación: nivel con estrellas, subtotal, límite y mensaje para completar más compras. |
 | `hours/HoursEditor.jsx` | Editor de horarios: zona horaria, rangos apertura/cierre y asignación de horario por día. |
 | `layout/AppHeader.jsx` | Header global: atrás/logo, título, slot de acciones y botón hamburguesa. |
 | `layout/AppDrawer.jsx` | Drawer lateral derecho con navegación esencial por rol, sesión y soporte. |

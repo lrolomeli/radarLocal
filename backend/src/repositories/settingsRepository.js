@@ -4,6 +4,10 @@ const DEFAULTS = {
   delivery_meters_per_peso: 25,
   delivery_peso_per_product: 1,
   delivery_peso_per_kg: 2,
+  reputation_points_per_level: 100,
+  reputation_base_limit: 125,
+  reputation_limit_step: 25,
+  reputation_max_order: 1000,
 };
 
 async function getAll(db) {
@@ -35,6 +39,22 @@ async function getCommissionRate(db) {
   return Number.isNaN(rate) || rate < 0 ? DEFAULTS.commission_rate : rate;
 }
 
+async function getReputationConfig(db) {
+  const [pointsPerLevel, baseLimit, limitStep, maxOrder] = await Promise.all([
+    getNumber(db, "reputation_points_per_level", DEFAULTS.reputation_points_per_level),
+    getNumber(db, "reputation_base_limit", DEFAULTS.reputation_base_limit),
+    getNumber(db, "reputation_limit_step", DEFAULTS.reputation_limit_step),
+    getNumber(db, "reputation_max_order", DEFAULTS.reputation_max_order),
+  ]);
+  return {
+    pointsPerLevel:
+      pointsPerLevel > 0 ? pointsPerLevel : DEFAULTS.reputation_points_per_level,
+    baseLimit: baseLimit >= 0 ? baseLimit : DEFAULTS.reputation_base_limit,
+    limitStep: limitStep >= 0 ? limitStep : DEFAULTS.reputation_limit_step,
+    maxOrder: maxOrder > 0 ? maxOrder : DEFAULTS.reputation_max_order,
+  };
+}
+
 async function set(db, key, value) {
   const { rows } = await db(
     `INSERT INTO settings (key, value) VALUES ($1, $2)
@@ -45,5 +65,21 @@ async function set(db, key, value) {
   return rows[0];
 }
 
-export { getAll, getDeliveryConfig, getNumber, getCommissionRate, set, DEFAULTS };
-export default { getAll, getDeliveryConfig, getNumber, getCommissionRate, set, DEFAULTS };
+export {
+  getAll,
+  getDeliveryConfig,
+  getNumber,
+  getCommissionRate,
+  getReputationConfig,
+  set,
+  DEFAULTS,
+};
+export default {
+  getAll,
+  getDeliveryConfig,
+  getNumber,
+  getCommissionRate,
+  getReputationConfig,
+  set,
+  DEFAULTS,
+};

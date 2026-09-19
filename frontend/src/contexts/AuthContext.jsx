@@ -64,6 +64,7 @@ export const AuthProvider = ({ children }) => {
   const isSuperAdmin = !!user?.is_super_admin;
   const businessRoles = user?.roles?.businesses || [];
   const isDriver = !!user?.roles?.driver?.active;
+  const reputation = user?.reputation || null;
 
   return (
     <AuthContext.Provider
@@ -74,6 +75,7 @@ export const AuthProvider = ({ children }) => {
         isSuperAdmin,
         businessRoles,
         isDriver,
+        reputation,
         login,
         logout,
         refreshUser,

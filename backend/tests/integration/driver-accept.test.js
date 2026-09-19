@@ -195,6 +195,20 @@ describe("repartidores", () => {
     expect(otherHistory.body).toHaveLength(0);
   });
 
+  it("acredita reputación al cliente al entregar", async () => {
+    const order = await newOrder();
+    const driver = await registerUser(app, { phone: "3333330014", first: "Repa" });
+    await createDriver(pool, driver.uid);
+
+    await http.post(`/api/driver/orders/${order.id}/accept`).set(bearer(driver.token));
+    await http.post(`/api/driver/orders/${order.id}/delivered`).set(bearer(driver.token));
+
+    const me = await http.get("/api/me").set(bearer(customer.token));
+    expect(me.body.reputation.points).toBe(order.subtotal);
+    expect(me.body.reputation.level).toBe(0);
+    expect(me.body.reputation.limit).toBe(125);
+  });
+
   it("permite al super admin aceptar y entregar (sin zona)", async () => {
     const order = await newOrder();
     const superAdmin = await registerUser(app, { phone: "3333330013", first: "Super" });

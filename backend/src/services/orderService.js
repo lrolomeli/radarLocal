@@ -1,4 +1,5 @@
 import { haversine } from "../../helpers/distance.js";
+import { reputationLevel, reputationLimit } from "../../helpers/reputation.js";
 import { isWithinHours } from "./hoursService.js";
 import { emitOrder, broadcastDrivers, serializeOrder } from "./orderEvents.js";
 import notificationService from "./notificationService.js";
@@ -8,6 +9,7 @@ import businessRepo from "../repositories/businessRepository.js";
 import addressRepo from "../repositories/addressRepository.js";
 import settingsRepo from "../repositories/settingsRepository.js";
 import orderRepo from "../repositories/orderRepository.js";
+import userRepo from "../repositories/userRepository.js";
 
 const OUT_OF_RANGE_MESSAGE =
   "Tu ubicación supera la distancia de reparto del negocio";
@@ -44,6 +46,17 @@ function computeDeliveryFee(distanceKm, items, config = {}) {
   }, 0);
 
   return distanceFee + productFee;
+}
+
+async function getReputation(db, uid) {
+  const [user, config] = await Promise.all([
+    userRepo.findByUid(db, uid),
+    settingsRepo.getReputationConfig(db),
+  ]);
+  const points = Number(user?.reputation_points) || 0;
+  const level = reputationLevel(points, config);
+  const limit = reputationLimit(level, config);
+  return { points, level, limit, config };
 }
 
 async function isBusinessAdmin(db, uid, businessId) {
@@ -165,6 +178,13 @@ async function validateAndPrice(db, user, payload) {
   }
 
   subtotal = Math.round(subtotal * 100) / 100;
+  const reputation = await getReputation(db, user.uid);
+  if (subtotal > reputation.limit) {
+    throw new ForbiddenError(
+      "Completa más compras para poder agregar más productos a tu carrito",
+      "reputation_limit"
+    );
+  }
   const itemsCount = Math.ceil(rawCount);
   const deliveryConfig = await settingsRepo.getDeliveryConfig(db);
   const deliveryFee =
@@ -180,6 +200,7 @@ async function validateAndPrice(db, user, payload) {
     deliveryFee,
     total,
     distanceKm: Math.round(distanceKm * 100) / 100,
+    reputation,
   };
 }
 
@@ -199,6 +220,11 @@ async function quote(db, user, payload) {
     delivery_fee: result.deliveryFee,
     total: result.total,
     items: result.items,
+    reputation: {
+      points: result.reputation.points,
+      level: result.reputation.level,
+      limit: result.reputation.limit,
+    },
   };
 }
 
@@ -327,6 +353,15 @@ async function accept(db, user, orderId) {
   return serializeOrder(full);
 }
 
+async function awardReputation(db, order) {
+  const config = await settingsRepo.getReputationConfig(db);
+  const current = await userRepo.findByUid(db, order.user_id);
+  const points = Number(current?.reputation_points) || 0;
+  const nextPoints = points + (Number(order.subtotal) || 0);
+  const level = reputationLevel(nextPoints, config);
+  await userRepo.addReputationPoints(db, order.user_id, Number(order.subtotal) || 0, level);
+}
+
 async function deliver(db, user, orderId) {
   const { order, isSuper } = await loadOrderForUser(db, user, orderId);
   if (order.status !== "accepted") {
@@ -340,6 +375,7 @@ async function deliver(db, user, orderId) {
     status: "delivered",
     delivered_at: new Date(),
   });
+  await awardReputation(db, updated);
   const full = await orderRepo.findById(db, updated.id);
   emitOrder(full, "order_status_changed");
   return serializeOrder(full);
@@ -379,6 +415,8 @@ export {
   unfulfill,
   validateAndPrice,
   serializeOrder,
+  getReputation,
+  awardReputation,
   OUT_OF_RANGE_MESSAGE,
 };
 export default {
@@ -394,5 +432,7 @@ export default {
   unfulfill,
   validateAndPrice,
   serializeOrder,
+  getReputation,
+  awardReputation,
   OUT_OF_RANGE_MESSAGE,
 };

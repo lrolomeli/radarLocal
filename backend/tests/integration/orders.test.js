@@ -213,6 +213,24 @@ describe("orders", () => {
     expect(again.body.code).toBe("already_cancelled");
   });
 
+  it("bloquea pedidos que superan el límite de reputación", async () => {
+    const many = await http
+      .post("/api/orders/quote", orderPayload({ items: [{ product_id: product.id, quantity: 30 }] }))
+      .set(bearer(customer.token));
+
+    expect(many.status).toBe(403);
+    expect(many.body.code).toBe("reputation_limit");
+    expect(many.body.error).toContain("Completa más compras");
+  });
+
+  it("expone la reputación y su límite en el quote", async () => {
+    const res = await http
+      .post("/api/orders/quote", orderPayload())
+      .set(bearer(customer.token));
+
+    expect(res.body.reputation).toEqual({ points: 0, level: 0, limit: 125 });
+  });
+
   it("notifica al cliente (email + WhatsApp) al crear la orden", async () => {
     const created = await http.post("/api/orders", orderPayload()).set(bearer(customer.token));
 

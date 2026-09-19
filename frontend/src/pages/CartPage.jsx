@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ShoppingBag, Store, ArrowRight, Trash2 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext.jsx";
@@ -5,9 +6,10 @@ import { useCart } from "../contexts/CartContext.jsx";
 import { formatPrice } from "../utils/units.js";
 import HeaderAction from "../components/layout/HeaderAction.jsx";
 import CartItemRow from "../components/cart/CartItemRow.jsx";
+import ReputationLimitModal from "../components/cart/ReputationLimitModal.jsx";
 
 const CartPage = () => {
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn, reputation } = useAuth();
   const {
     business,
     items,
@@ -17,8 +19,11 @@ const CartPage = () => {
     removeItem,
     clear,
   } = useCart();
+  const [showLimit, setShowLimit] = useState(false);
 
   const total = subtotal;
+  const limit = reputation?.limit ?? null;
+  const reachesLimit = isLoggedIn && limit !== null && subtotal > limit;
 
   if (!items.length) {
     return (
@@ -104,16 +109,41 @@ const CartPage = () => {
             El envío depende de tu distancia y de los productos; lo confirma el servidor.
           </p>
         </section>
+
+        {reachesLimit && (
+          <button
+            type="button"
+            onClick={() => setShowLimit(true)}
+            className="w-full mt-4 rounded-ate-lg bg-ate-amber-bg border border-ate-border p-3 text-left cursor-pointer"
+          >
+            <span className="block text-ate-xs font-semibold text-ate-text-primary">
+              Superaste tu límite de compra
+            </span>
+            <span className="block text-ate-2xs text-ate-text-secondary mt-0.5">
+              Tu límite por pedido es {formatPrice(limit)}. Toca para ver cómo subir de nivel.
+            </span>
+          </button>
+        )}
       </main>
 
       <div className="fixed bottom-0 inset-x-0 z-40 bg-ate-bg-page/95 backdrop-blur border-t border-ate-border p-4 max-w-[480px] mx-auto">
         {isLoggedIn ? (
-          <Link
-            to="/carrito/checkout"
-            className="block w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold text-center leading-[3rem] no-underline"
-          >
-            Continuar · {formatPrice(total)}
-          </Link>
+          reachesLimit ? (
+            <button
+              type="button"
+              onClick={() => setShowLimit(true)}
+              className="block w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold text-center leading-[3rem] opacity-70"
+            >
+              Límite alcanzado
+            </button>
+          ) : (
+            <Link
+              to="/carrito/checkout"
+              className="block w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold text-center leading-[3rem] no-underline"
+            >
+              Continuar · {formatPrice(total)}
+            </Link>
+          )
         ) : (
           <Link
             to="/auth/login"
@@ -124,6 +154,13 @@ const CartPage = () => {
           </Link>
         )}
       </div>
+
+      <ReputationLimitModal
+        open={showLimit}
+        onClose={() => setShowLimit(false)}
+        reputation={reputation}
+        subtotal={subtotal}
+      />
     </div>
   );
 };

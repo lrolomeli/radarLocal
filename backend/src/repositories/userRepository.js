@@ -98,6 +98,18 @@ async function setSuperAdmin(db, uid, value) {
   return rows[0] || null;
 }
 
+async function addReputationPoints(db, uid, points, level) {
+  const { rows } = await db(
+    `UPDATE users
+     SET reputation_points = reputation_points + $1,
+         reputation_level = $2
+     WHERE uid = $3
+     RETURNING reputation_points, reputation_level`,
+    [points, level, uid]
+  );
+  return rows[0] || null;
+}
+
 async function setDriverRequested(db, uid, requested) {
   const { rows } = await db(
     `UPDATE users
@@ -120,6 +132,7 @@ export {
   listAll,
   setTotp,
   setSuperAdmin,
+  addReputationPoints,
   setDriverRequested,
 };
 export default {
@@ -132,5 +145,6 @@ export default {
   listAll,
   setTotp,
   setSuperAdmin,
+  addReputationPoints,
   setDriverRequested,
 };
