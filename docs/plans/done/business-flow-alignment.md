@@ -1,5 +1,7 @@
 # Alineación del flujo de negocio (comisión, envío, reputación, reparto)
 
+> **Estado:** Implementado — commits `0f1afeb`, `3101732`, `4e98de6`, `e477e3a`.
+
 ## Contexto
 
 El flujo del negocio descrito por el usuario define: alta de producto con precio/unidad, comisión global sobre el precio, catálogo público con precio ajustado, pedido del cliente, envío compuesto, reputación del cliente con límite por orden, y el ciclo completo del repartidor con código de entrega.
@@ -64,9 +66,9 @@ Se auditó la app y se detectó que varias piezas no existen o difieren del fluj
 - **Fase 1 — Precios y comisión**: implementada — commit `0f1afeb`.
 - **Fase 2 — Envío por distancia y productos**: implementada — commit `3101732`.
 - **Fase 3 — Reputación**: implementada — commit `4e98de6`.
-- **Fase 4 — Confirmación**: implementada — commit `SHA`.
-- **Fase 5 — Flujo del repartidor**: implementada — commit `SHA`.
-- Pruebas finales y cierre: en progreso.
+- **Fase 4 — Confirmación**: implementada — commit `e477e3a`.
+- **Fase 5 — Flujo del repartidor**: implementada — commit `e477e3a`.
+- Pruebas finales y cierre: `./scripts/run-all-tests.sh unit` en verde (backend lint+Jest, frontend lint+build, health checks).
 
 ## Criterios de aceptación
 
