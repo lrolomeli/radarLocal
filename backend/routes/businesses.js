@@ -7,10 +7,11 @@ export default () => {
   const router = express.Router();
 
   router.get("/config", asyncHandler(async (req, res) => {
-    const fee = await settingsRepo.getFeeConfig(req.db);
+    const delivery = await settingsRepo.getDeliveryConfig(req.db);
     res.json({
-      base_delivery_fee: fee.baseFee,
-      fee_items_step: fee.itemsStep,
+      delivery_meters_per_peso: delivery.metersPerPeso,
+      delivery_peso_per_product: delivery.pesoPerProduct,
+      delivery_peso_per_kg: delivery.pesoPerKg,
     });
   }));
 

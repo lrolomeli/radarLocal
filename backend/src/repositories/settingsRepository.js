@@ -1,8 +1,9 @@
 const DEFAULTS = {
-  base_delivery_fee: 10,
-  fee_items_step: 7,
   driver_notify_radius_km: 0.5,
   commission_rate: 5,
+  delivery_meters_per_peso: 25,
+  delivery_peso_per_product: 1,
+  delivery_peso_per_kg: 2,
 };
 
 async function getAll(db) {
@@ -10,14 +11,16 @@ async function getAll(db) {
   return rows.reduce((acc, row) => ({ ...acc, [row.key]: row.value }), {});
 }
 
-async function getFeeConfig(db) {
-  const settings = await getAll(db);
-  const base = parseFloat(settings.base_delivery_fee);
-  const step = parseFloat(settings.fee_items_step);
+async function getDeliveryConfig(db) {
+  const [metersPerPeso, pesoPerProduct, pesoPerKg] = await Promise.all([
+    getNumber(db, "delivery_meters_per_peso", DEFAULTS.delivery_meters_per_peso),
+    getNumber(db, "delivery_peso_per_product", DEFAULTS.delivery_peso_per_product),
+    getNumber(db, "delivery_peso_per_kg", DEFAULTS.delivery_peso_per_kg),
+  ]);
   return {
-    baseFee: Number.isNaN(base) || base < 0 ? DEFAULTS.base_delivery_fee : base,
-    itemsStep:
-      Number.isNaN(step) || step < 1 ? DEFAULTS.fee_items_step : step,
+    metersPerPeso: metersPerPeso > 0 ? metersPerPeso : DEFAULTS.delivery_meters_per_peso,
+    pesoPerProduct: pesoPerProduct >= 0 ? pesoPerProduct : DEFAULTS.delivery_peso_per_product,
+    pesoPerKg: pesoPerKg >= 0 ? pesoPerKg : DEFAULTS.delivery_peso_per_kg,
   };
 }
 
@@ -42,5 +45,5 @@ async function set(db, key, value) {
   return rows[0];
 }
 
-export { getAll, getFeeConfig, getNumber, getCommissionRate, set, DEFAULTS };
-export default { getAll, getFeeConfig, getNumber, getCommissionRate, set, DEFAULTS };
+export { getAll, getDeliveryConfig, getNumber, getCommissionRate, set, DEFAULTS };
+export default { getAll, getDeliveryConfig, getNumber, getCommissionRate, set, DEFAULTS };

@@ -26,9 +26,24 @@ const safeNotify = async (promise) => {
   }
 };
 
-function computeDeliveryFee(itemsCount, { baseFee, itemsStep }) {
-  if (!itemsCount || itemsCount <= 0) return 0;
-  return baseFee * Math.max(1, Math.ceil(itemsCount / itemsStep));
+function computeDeliveryFee(distanceKm, items, config = {}) {
+  const metersPerPeso = config.metersPerPeso ?? 25;
+  const pesoPerProduct = config.pesoPerProduct ?? 1;
+  const pesoPerKg = config.pesoPerKg ?? 2;
+
+  const distanceMeters = Number(distanceKm) * 1000;
+  const distanceFee =
+    Number.isFinite(distanceMeters) && distanceMeters > 0
+      ? Math.ceil(distanceMeters / metersPerPeso)
+      : 0;
+
+  const productFee = (items || []).reduce((sum, item) => {
+    const quantity = Number(item.quantity) || 0;
+    const rate = item.unit_key === "kg" ? pesoPerKg : pesoPerProduct;
+    return sum + rate * quantity;
+  }, 0);
+
+  return distanceFee + productFee;
 }
 
 async function isBusinessAdmin(db, uid, businessId) {
@@ -151,8 +166,9 @@ async function validateAndPrice(db, user, payload) {
 
   subtotal = Math.round(subtotal * 100) / 100;
   const itemsCount = Math.ceil(rawCount);
-  const feeConfig = await settingsRepo.getFeeConfig(db);
-  const deliveryFee = Math.round(computeDeliveryFee(itemsCount, feeConfig) * 100) / 100;
+  const deliveryConfig = await settingsRepo.getDeliveryConfig(db);
+  const deliveryFee =
+    Math.round(computeDeliveryFee(distanceKm, priced, deliveryConfig) * 100) / 100;
   const total = Math.round((subtotal + deliveryFee) * 100) / 100;
 
   return {

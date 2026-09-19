@@ -1,34 +1,43 @@
 import { computeDeliveryFee } from "../../src/services/orderService.js";
 
 describe("computeDeliveryFee", () => {
-  const config = { baseFee: 10, itemsStep: 7 };
+  const config = { metersPerPeso: 25, pesoPerProduct: 1, pesoPerKg: 2 };
 
-  it("cobra 0 sin artículos", () => {
-    expect(computeDeliveryFee(0, config)).toBe(0);
+  it("cobra 0 sin distancia ni productos", () => {
+    expect(computeDeliveryFee(0, [], config)).toBe(0);
   });
 
-  it("cobra 1 tarifa base de 1 a 7 artículos", () => {
-    expect(computeDeliveryFee(1, config)).toBe(10);
-    expect(computeDeliveryFee(7, config)).toBe(10);
+  it("aplica el ejemplo del flujo: 256 m y 4 medios kilos → 15", () => {
+    const items = [{ unit_key: "kg", quantity: 0.5 }, { unit_key: "kg", quantity: 0.5 },
+      { unit_key: "kg", quantity: 0.5 }, { unit_key: "kg", quantity: 0.5 }];
+    expect(computeDeliveryFee(0.256, items, config)).toBe(15);
   });
 
-  it("cobra 2 tarifas con 8 artículos (8 → $20)", () => {
-    expect(computeDeliveryFee(8, config)).toBe(20);
-    expect(computeDeliveryFee(14, config)).toBe(20);
+  it("redondea la distancia con techo: 256 m → 11", () => {
+    expect(computeDeliveryFee(0.256, [], config)).toBe(11);
   });
 
-  it("escala por bloques de 7", () => {
-    expect(computeDeliveryFee(15, config)).toBe(30);
-    expect(computeDeliveryFee(21, config)).toBe(30);
-    expect(computeDeliveryFee(22, config)).toBe(40);
+  it("cobra 1 peso por producto no-kg", () => {
+    expect(computeDeliveryFee(0, [{ unit_key: "pieces", quantity: 3 }], config)).toBe(3);
+    expect(computeDeliveryFee(0, [{ unit_key: "l", quantity: 2 }], config)).toBe(2);
   });
 
-  it("usa la base configurable", () => {
-    expect(computeDeliveryFee(8, { baseFee: 15, itemsStep: 7 })).toBe(30);
+  it("cobra 2 pesos por kilo", () => {
+    expect(computeDeliveryFee(0, [{ unit_key: "kg", quantity: 2 }], config)).toBe(4);
+    expect(computeDeliveryFee(0, [{ unit_key: "kg", quantity: 0.25 }], config)).toBe(0.5);
   });
 
-  it("soporta pasos distintos de 7", () => {
-    expect(computeDeliveryFee(3, { baseFee: 10, itemsStep: 3 })).toBe(10);
-    expect(computeDeliveryFee(4, { baseFee: 10, itemsStep: 3 })).toBe(20);
+  it("suma distancia y productos", () => {
+    const items = [{ unit_key: "kg", quantity: 1 }, { unit_key: "pieces", quantity: 1 }];
+    expect(computeDeliveryFee(0.1, items, config)).toBe(4 + 3);
+  });
+
+  it("usa tarifas configurables", () => {
+    const custom = { metersPerPeso: 10, pesoPerProduct: 2, pesoPerKg: 5 };
+    expect(computeDeliveryFee(0.05, [{ unit_key: "kg", quantity: 1 }], custom)).toBe(5 + 5);
+  });
+
+  it("soporta config vacía con defaults", () => {
+    expect(computeDeliveryFee(0.05, [{ unit_key: "pieces", quantity: 1 }])).toBe(2 + 1);
   });
 });

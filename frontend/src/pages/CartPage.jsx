@@ -1,10 +1,7 @@
 import { Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
 import { ShoppingBag, Store, ArrowRight, Trash2 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { useCart } from "../contexts/CartContext.jsx";
-import { storefrontService } from "../services/storefrontService.js";
-import { computeDeliveryFee } from "../services/orderService.js";
 import { formatPrice } from "../utils/units.js";
 import HeaderAction from "../components/layout/HeaderAction.jsx";
 import CartItemRow from "../components/cart/CartItemRow.jsx";
@@ -15,21 +12,13 @@ const CartPage = () => {
     business,
     items,
     subtotal,
-    itemsCount,
     setQuantity,
     setNote,
     removeItem,
     clear,
   } = useCart();
 
-  const { data: config } = useQuery({
-    queryKey: ["storefront", "config"],
-    queryFn: () => storefrontService.config(),
-    staleTime: 5 * 60 * 1000,
-  });
-
-  const deliveryFee = computeDeliveryFee(itemsCount, config);
-  const total = Math.round((subtotal + deliveryFee) * 100) / 100;
+  const total = subtotal;
 
   if (!items.length) {
     return (
@@ -103,18 +92,16 @@ const CartPage = () => {
               <dd className="text-ate-text-primary m-0">{formatPrice(subtotal)}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-ate-text-secondary">
-                Envío <span className="text-ate-text-hint">({itemsCount} artículos)</span>
-              </dt>
-              <dd className="text-ate-text-primary m-0">{formatPrice(deliveryFee)}</dd>
+              <dt className="text-ate-text-secondary">Envío</dt>
+              <dd className="text-ate-text-hint m-0">Se calcula al confirmar tu dirección</dd>
             </div>
             <div className="flex justify-between pt-2 border-t border-ate-border">
-              <dt className="font-bold text-ate-text-primary">Total</dt>
+              <dt className="font-bold text-ate-text-primary">Subtotal</dt>
               <dd className="font-bold text-ate-text-primary m-0">{formatPrice(total)}</dd>
             </div>
           </dl>
           <p className="text-ate-2xs text-ate-text-hint mt-2 mb-0">
-            El costo de envío lo confirma el servidor al crear el pedido.
+            El envío depende de tu distancia y de los productos; lo confirma el servidor.
           </p>
         </section>
       </main>

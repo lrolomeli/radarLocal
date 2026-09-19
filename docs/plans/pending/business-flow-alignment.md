@@ -59,6 +59,14 @@ Se auditó la app y se detectó que varias piezas no existen o difieren del fluj
 ### Fase 5 — Flujo del repartidor (puntos 11–15)
 - `driverService`: ganancia, distancias, reputación, ocultar datos del cliente; regla 1 orden activa; estados `at_store`/`on_the_way`/`arrived`; unfulfilled por repartidor; verificación del código.
 
+## Progreso
+
+- **Fase 1 — Precios y comisión**: implementada — commit `0f1afeb`.
+- **Fase 2 — Envío por distancia y productos**: en progreso.
+- Fase 3 — Reputación: pendiente.
+- Fase 4 — Confirmación: pendiente.
+- Fase 5 — Flujo del repartidor: pendiente.
+
 ## Criterios de aceptación
 
 - Precio público siempre entero con techo; cambiar la comisión recalcula el catálogo.

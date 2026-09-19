@@ -27,9 +27,22 @@ export const orderService = {
     apiClient.post(`/admin/businesses/${businessId}/orders/${id}/unfulfilled`, { reason }),
 };
 
-export const computeDeliveryFee = (itemsCount, config) => {
-  const base = Number(config?.base_delivery_fee) || 0;
-  const step = Number(config?.fee_items_step) || 7;
-  if (!itemsCount || itemsCount <= 0) return 0;
-  return base * Math.max(1, Math.ceil(itemsCount / step));
+export const computeDeliveryFee = (distanceKm, items, config = {}) => {
+  const metersPerPeso = Number(config?.delivery_meters_per_peso) || 25;
+  const pesoPerProduct = Number(config?.delivery_peso_per_product) || 1;
+  const pesoPerKg = Number(config?.delivery_peso_per_kg) || 2;
+
+  const distanceMeters = Number(distanceKm) * 1000;
+  const distanceFee =
+    Number.isFinite(distanceMeters) && distanceMeters > 0
+      ? Math.ceil(distanceMeters / metersPerPeso)
+      : 0;
+
+  const productFee = (items || []).reduce((sum, item) => {
+    const quantity = Number(item.quantity) || 0;
+    const rate = item.unit_key === "kg" ? pesoPerKg : pesoPerProduct;
+    return sum + rate * quantity;
+  }, 0);
+
+  return distanceFee + productFee;
 };

@@ -43,7 +43,12 @@ const DATA_TABLES = [
 export async function resetData(pool) {
   await pool.query(`TRUNCATE ${DATA_TABLES.join(", ")} RESTART IDENTITY CASCADE`);
   await pool.query(
-    `INSERT INTO settings (key, value) VALUES ('base_delivery_fee','10'), ('fee_items_step','7'), ('driver_notify_radius_km','5')
+    `INSERT INTO settings (key, value) VALUES
+       ('driver_notify_radius_km','5'),
+       ('commission_rate','0'),
+       ('delivery_meters_per_peso','25'),
+       ('delivery_peso_per_product','1'),
+       ('delivery_peso_per_kg','2')
      ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`
   );
   await pool.query(

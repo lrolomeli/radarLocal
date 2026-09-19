@@ -48,26 +48,38 @@ describe("orders", () => {
     expect((await http.post("/api/orders", orderPayload())).status).toBe(401);
   });
 
-  it("cotiza el envío en el servidor (8 artículos → $20)", async () => {
+  it("cotiza el envío compuesto (distancia + productos)", async () => {
     const res = await http
       .post("/api/orders/quote", orderPayload({ items: [{ product_id: product.id, quantity: 8 }] }))
       .set(bearer(customer.token));
 
     expect(res.status).toBe(200);
     expect(res.body.subtotal).toBe(40);
-    expect(res.body.delivery_fee).toBe(20);
-    expect(res.body.total).toBe(60);
+    // Distancia por defecto del helper ≈ 814 m → ceil(814/25) = 33; 8 piezas × $1 = $8.
+    expect(res.body.delivery_fee).toBe(41);
+    expect(res.body.total).toBe(81);
     expect(res.body.items_count).toBe(8);
     expect(res.body.distance_km).toBeGreaterThan(0);
   });
 
-  it("cobra una sola tarifa base por 7 artículos", async () => {
+  it("cobra el envío por productos no-kg a $1 cada uno", async () => {
     const res = await http
       .post("/api/orders/quote", orderPayload({ items: [{ product_id: product.id, quantity: 7 }] }))
       .set(bearer(customer.token));
 
-    expect(res.body.delivery_fee).toBe(10);
-    expect(res.body.total).toBe(45);
+    expect(res.body.delivery_fee).toBe(33 + 7);
+    expect(res.body.total).toBe(35 + 40);
+  });
+
+  it("cobra $2 por kilo y suma la distancia", async () => {
+    const kg = await createProduct(pool, business.id, { name: "Pechuga", price: 27, unit: "kg" });
+    const res = await http
+      .post("/api/orders/quote", orderPayload({ items: [{ product_id: kg.id, quantity: 2 }] }))
+      .set(bearer(customer.token));
+
+    expect(res.body.subtotal).toBe(54);
+    expect(res.body.delivery_fee).toBe(33 + 4);
+    expect(res.body.total).toBe(54 + 37);
   });
 
   it("crea la orden pendiente con número legible y totales del servidor", async () => {
@@ -86,8 +98,8 @@ describe("orders", () => {
     expect(res.body.status).toBe("pending");
     expect(res.body.order_number).toMatch(/^AYT-\d{6}$/);
     expect(res.body.subtotal).toBe(40);
-    expect(res.body.delivery_fee).toBe(20);
-    expect(res.body.total).toBe(60);
+    expect(res.body.delivery_fee).toBe(33 + 8);
+    expect(res.body.total).toBe(40 + 41);
     expect(res.body.payment_method).toBe("cash");
     expect(res.body.items[0].note).toBe("sin bolsa");
     expect(res.body.business.slug).toBe(business.slug);
@@ -174,8 +186,8 @@ describe("orders", () => {
       .set(bearer(customer.token));
     expect(modified.status).toBe(200);
     expect(modified.body.items_count).toBe(8);
-    expect(modified.body.delivery_fee).toBe(20);
-    expect(modified.body.total).toBe(60);
+    expect(modified.body.delivery_fee).toBe(33 + 8);
+    expect(modified.body.total).toBe(40 + 41);
   });
 
   it("impide modificar o cancelar órdenes ajenas", async () => {

@@ -185,6 +185,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/address-int-num-notes.sql` | Agrega `addresses.int_num` (número interior) y `addresses.notes` (referencias de entrega). |
 | `migrations/users-driver-request.sql` | Agrega `users.driver_requested` y `users.driver_requested_at` (solicitudes para ser repartidor). |
 | `migrations/pricing-commission.sql` | Agrega el setting `commission_rate` y `products.public_price` (precio base + comisión), con backfill. |
+| `migrations/delivery-fee.sql` | Agrega settings del envío compuesto: `delivery_meters_per_peso`, `delivery_peso_per_product` y `delivery_peso_per_kg`. |
 
 ### `backend/scripts/`
 
@@ -202,13 +203,14 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `helpers/env.js` | Define variables de entorno de prueba: JWT, DB, OTP deshabilitado, WhatsApp off y uploads temporales. |
 | `unit/distance.test.js` | Pruebas de Haversine: mismo punto, distancia GDL-Zapopan, distancias cortas y simetría. |
 | `unit/pricing.test.js` | Pruebas de `computePublicPrice`: techo a entero, comisión configurable, comisión 0, error de punto flotante e inválidos. |
-| `unit/fee.test.js` | Pruebas de `computeDeliveryFee`: 0 artículos, bloques de 7, base y paso configurables. |
+| `unit/fee.test.js` | Pruebas de `computeDeliveryFee`: componente de distancia con techo, $1 por producto, $2 por kilo, tarifas configurables y ejemplo del flujo. |
 | `unit/hours.test.js` | Pruebas de normalización y evaluación de horarios con timezone y `validateBusinessHours`. |
 | `unit/totp.test.js` | Pruebas de TOTP: secreto base32, URI otpauth, verificación de códigos y QR data URL. |
 | `unit/whatsapp.test.js` | Pruebas de `driverTrainingLink` con link, query existente, teléfono alterno y sin datos. |
 | `integration/auth.test.js` | Flujo teléfono→registro→login (email/teléfono), duplicados, token inválido y `GET /me` con roles. |
 | `integration/driver-accept.test.js` | Aceptación atómica, validaciones de repartidor/zona, listados, release/delivered e historial. |
-| `integration/orders.test.js` | Cotización, creación con totales del servidor, rango, productos, edición/cancelación y notificaciones. |
+| `integration/orders.test.js` | Cotización con envío compuesto, creación con totales del servidor, rango, productos, edición/cancelación y notificaciones. |
+| `integration/settings.test.js` | Settings del super admin: comisión, recálculo de `public_price` y precio con comisión en el storefront público. |
 
 ---
 
