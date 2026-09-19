@@ -113,7 +113,7 @@ docker compose up -d --build frontend   # rebuild solo frontend
 docker compose down
 ```
 
-Servicios: `db` (PostgreSQL 16), `backend` (API Express cluster) y `frontend` (build de Vite + nginx, único puerto publicado vía `HTTP_PORT`, default 80). El volumen `uploads` se comparte entre backend (escritura) y frontend (lectura).
+Servicios: `db` (PostgreSQL 16), `backend` (API Express cluster) y `frontend` (build de Vite + nginx, único puerto publicado vía `HTTP_PORT`, default 80). El volumen `uploads` se comparte entre backend (escritura) y frontend (lectura). El frontend también conecta a `proxy-net` (red externa de `infra-proxy`); si se usa ese reverse proxy, Caddy lo alcanza como `ecd-frontend:80` y define `HTTP_PORT` a un puerto no conflictivo (Caddy ocupa 80/443).
 
 Después del primer arranque, crea el super admin dentro del contenedor:
 

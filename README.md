@@ -72,7 +72,7 @@ Servicios:
 |---|---|---|
 | `db` | PostgreSQL 16 | volumen `pgdata`, healthcheck |
 | `backend` | API Express (cluster) | escribe uploads en el volumen `uploads` |
-| `frontend` | build de Vite + nginx | único puerto publicado (`HTTP_PORT`, default 80) |
+| `frontend` | build de Vite + nginx | único puerto publicado (`HTTP_PORT`, default 80) y conecta a `proxy-net` (red externa del proxy inverso compartido, `infra-proxy`) |
 
 Nginx sirve **dos dominios** desde el mismo build (`deploy/nginx/ecomdelivery.conf`):
 `aytencargo.com` + `www.aytencargo.com` (landing) y `delivery.aytencargo.com` (app).
@@ -91,6 +91,12 @@ Cada server block:
 Las imágenes subidas viven en el volumen `uploads`, compartido entre `backend`
 (escritura) y `frontend` (lectura). Sin TLS en el contenedor: la terminación TLS
 se hace en el proxy inverso de la infraestructura.
+
+Cuando se usa el reverse proxy compartido (`infra-proxy`, Caddy en la red externa
+`proxy-net`), el frontend se alcanza como `ecd-frontend:80` y **no debe publicar**
+el puerto 80 del host (Caddy lo ocupa): define `HTTP_PORT` a un puerto libre
+(ej. `8080`). Caddy conserva el `Host` original, así el SPA sigue decidiendo
+landing vs app por hostname.
 
 Después del primer arranque, crea el super admin dentro del contenedor:
 

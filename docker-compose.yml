@@ -107,6 +107,11 @@ services:
     volumes:
       # Same volume the backend writes uploads to (read-only here)
       - uploads:/var/www/uploads:ro
+    networks:
+      # Frontend es el entrypoint público: la red por defecto (backend) y la
+      # externa del reverse proxy compartido (infra-proxy → Caddy)
+      - default
+      - proxy-net
     logging:
       driver: json-file
       options:
@@ -116,3 +121,7 @@ services:
 volumes:
   pgdata:
   uploads:
+
+networks:
+  proxy-net:
+    external: true
