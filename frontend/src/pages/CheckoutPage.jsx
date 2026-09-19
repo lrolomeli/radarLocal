@@ -20,6 +20,7 @@ const CheckoutPage = () => {
   const [addressId, setAddressId] = useState(null);
   const [showWizard, setShowWizard] = useState(false);
   const [confirmed, setConfirmed] = useState(null);
+  const [showConfirm, setShowConfirm] = useState(false);
 
   useEffect(() => {
     if (addressId || !addresses?.length) return;
@@ -203,13 +204,52 @@ const CheckoutPage = () => {
       <div className="fixed bottom-0 inset-x-0 z-40 bg-ate-bg-page/95 backdrop-blur border-t border-ate-border p-4 max-w-[480px] mx-auto">
         <button
           type="button"
-          onClick={() => mutation.mutate()}
+          onClick={() => setShowConfirm(true)}
           disabled={mutation.isPending || quoting || quoteError || !addressId || !selectedAddress?.latitude}
           className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold disabled:opacity-50"
         >
           {mutation.isPending ? "Creando pedido…" : `Confirmar pedido · ${formatPrice(total)}`}
         </button>
       </div>
+
+      {showConfirm && (
+        <div className="fixed inset-0 z-[700] flex items-end justify-center">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setShowConfirm(false)} aria-hidden="true" />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Confirmar pedido"
+            className="relative w-full max-w-[480px] bg-ate-bg-card rounded-t-ate-lg p-6 pb-8 flex flex-col items-center text-center animate-fade-slide-up"
+          >
+            <AlertTriangle size={28} className="text-ate-amber" />
+            <h2 className="text-ate-base font-bold text-ate-text-primary m-0 mt-3">
+              ¿Procedemos con tu pedido?
+            </h2>
+            <p className="text-ate-sm text-ate-text-secondary mt-2 mb-5">
+              Cuando un repartidor acepte tu pedido, ya no podrás hacerle cambios ni cancelar.
+            </p>
+            <div className="w-full flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowConfirm(false);
+                  mutation.mutate();
+                }}
+                className="flex-1 ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold"
+              >
+                Sí, Aytencargo
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowConfirm(false)}
+                className="flex-1 ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-text-primary text-ate-sm font-semibold"
+              >
+                Espera, por favor
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {showWizard && (
         <AddressWizard

@@ -19,6 +19,7 @@ const OrderCard = ({
   showBusiness = false,
   showDriver = false,
   showAddress = false,
+  showDeliveryCode = false,
   children,
 }) => {
   const address = [order.street, order.ext_num, order.int_num && `Int. ${order.int_num}`, order.colonia, order.city].filter(Boolean).join(", ");
@@ -45,6 +46,20 @@ const OrderCard = ({
             El negocio no ha podido surtir tu mercancía.
             {order.unfulfilled_reason ? ` Motivo: ${order.unfulfilled_reason}` : ""}
           </p>
+        </div>
+      )}
+
+      {showDeliveryCode && order.delivery_code && !["cancelled", "unfulfilled"].includes(order.status) && (
+        <div className="rounded-ate-lg bg-ate-bg-badge border border-ate-border p-3 mt-3 text-center">
+          <span className="block text-ate-2xs uppercase tracking-wide text-ate-text-hint">
+            Código de entrega
+          </span>
+          <span className="block text-ate-lg font-bold text-ate-text-primary tracking-[0.3em]">
+            {order.delivery_code}
+          </span>
+          <span className="block text-ate-2xs text-ate-text-hint mt-0.5">
+            Dáselo al repartidor cuando recibas tu pedido.
+          </span>
         </div>
       )}
 

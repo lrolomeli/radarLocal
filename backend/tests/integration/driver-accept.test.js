@@ -110,7 +110,7 @@ describe("repartidores", () => {
     expect(res.body.code).toBe("out_of_zone");
   });
 
-  it("solo lista disponibles del área y sin dirección del cliente", async () => {
+  it("solo lista disponibles del área y sin datos del cliente", async () => {
     const order = await newOrder();
     const near = await registerUser(app, { phone: "3333330008", first: "Cerca" });
     const far = await registerUser(app, { phone: "3333330009", first: "Lejos" });
@@ -123,6 +123,10 @@ describe("repartidores", () => {
     expect(nearList.body[0].order_number).toBe(order.order_number);
     expect(nearList.body[0]).not.toHaveProperty("street");
     expect(nearList.body[0]).not.toHaveProperty("latitude");
+    expect(nearList.body[0]).not.toHaveProperty("items");
+    expect(nearList.body[0]).not.toHaveProperty("client_phone");
+    expect(nearList.body[0].client_reputation).toEqual({ level: 0, stars: 0 });
+    expect(nearList.body[0].earnings).toBe(order.delivery_fee);
     expect(nearList.body[0].business_address.street).toBe("Av. Hidalgo");
 
     const farList = await http.get("/api/driver/orders/available").set(bearer(far.token));
@@ -165,7 +169,7 @@ describe("repartidores", () => {
     expect(releaseAgain.body.code).toBe("not_your_delivery");
   });
 
-  it("al entregar el historial expone solo número y fecha", async () => {
+  it("recorre los estados y entrega solo con el código correcto", async () => {
     const order = await newOrder();
     const driver = await registerUser(app, { phone: "3333330011", first: "Repa" });
     const other = await registerUser(app, { phone: "3333330012", first: "Otro" });
@@ -175,13 +179,41 @@ describe("repartidores", () => {
     await http.post(`/api/driver/orders/${order.id}/accept`).set(bearer(driver.token));
 
     const wrongDriver = await http
-      .post(`/api/driver/orders/${order.id}/delivered`)
+      .post(`/api/driver/orders/${order.id}/at-store`)
       .set(bearer(other.token));
-    expect(wrongDriver.status).toBe(409);
+    expect(wrongDriver.status).toBe(403);
+
+    const skipped = await http
+      .post(`/api/driver/orders/${order.id}/arrived`)
+      .set(bearer(driver.token));
+    expect(skipped.status).toBe(409);
+
+    const atStore = await http
+      .post(`/api/driver/orders/${order.id}/at-store`)
+      .set(bearer(driver.token));
+    expect(atStore.body.status).toBe("at_store");
+
+    const onTheWay = await http
+      .post(`/api/driver/orders/${order.id}/on-the-way`)
+      .set(bearer(driver.token));
+    expect(onTheWay.body.status).toBe("on_the_way");
+
+    const arrived = await http
+      .post(`/api/driver/orders/${order.id}/arrived`)
+      .set(bearer(driver.token));
+    expect(arrived.body.status).toBe("arrived");
+
+    const wrongCode = await http
+      .post(`/api/driver/orders/${order.id}/delivered`)
+      .set(bearer(driver.token))
+      .send({ code: "000000" });
+    expect(wrongCode.status).toBe(400);
+    expect(wrongCode.body.code).toBe("invalid_delivery_code");
 
     const delivered = await http
       .post(`/api/driver/orders/${order.id}/delivered`)
-      .set(bearer(driver.token));
+      .set(bearer(driver.token))
+      .send({ code: order.delivery_code });
     expect(delivered.status).toBe(200);
     expect(delivered.body.status).toBe("delivered");
     expect(delivered.body.delivered_at).toBeTruthy();
@@ -195,13 +227,32 @@ describe("repartidores", () => {
     expect(otherHistory.body).toHaveLength(0);
   });
 
+  it("impide tomar una segunda orden con una activa", async () => {
+    const first = await newOrder();
+    const second = await newOrder();
+    const driver = await registerUser(app, { phone: "3333330020", first: "Repa" });
+    await createDriver(pool, driver.uid);
+
+    await http.post(`/api/driver/orders/${first.id}/accept`).set(bearer(driver.token));
+
+    const blocked = await http.post(`/api/driver/orders/${second.id}/accept`).set(bearer(driver.token));
+    expect(blocked.status).toBe(409);
+    expect(blocked.body.code).toBe("driver_has_active_order");
+  });
+
   it("acredita reputación al cliente al entregar", async () => {
     const order = await newOrder();
     const driver = await registerUser(app, { phone: "3333330014", first: "Repa" });
     await createDriver(pool, driver.uid);
 
     await http.post(`/api/driver/orders/${order.id}/accept`).set(bearer(driver.token));
-    await http.post(`/api/driver/orders/${order.id}/delivered`).set(bearer(driver.token));
+    await http.post(`/api/driver/orders/${order.id}/at-store`).set(bearer(driver.token));
+    await http.post(`/api/driver/orders/${order.id}/on-the-way`).set(bearer(driver.token));
+    await http.post(`/api/driver/orders/${order.id}/arrived`).set(bearer(driver.token));
+    await http
+      .post(`/api/driver/orders/${order.id}/delivered`)
+      .set(bearer(driver.token))
+      .send({ code: order.delivery_code });
 
     const me = await http.get("/api/me").set(bearer(customer.token));
     expect(me.body.reputation.points).toBe(order.subtotal);
@@ -219,6 +270,10 @@ describe("repartidores", () => {
       .set(bearer(superAdmin.token));
     expect(accepted.status).toBe(200);
     expect(accepted.body.driver_id).toBe(superAdmin.uid);
+
+    await http.post(`/api/driver/orders/${order.id}/at-store`).set(bearer(superAdmin.token));
+    await http.post(`/api/driver/orders/${order.id}/on-the-way`).set(bearer(superAdmin.token));
+    await http.post(`/api/driver/orders/${order.id}/arrived`).set(bearer(superAdmin.token));
 
     const delivered = await http
       .post(`/api/_super/orders/${order.id}/delivered`)

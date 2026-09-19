@@ -18,9 +18,9 @@ const OrderConfirmationModal = ({ order }) => {
         <span className="grid place-items-center w-16 h-16 rounded-full bg-ate-green/10 mb-3">
           <CheckCircle2 size={30} className="text-ate-green" />
         </span>
-        <h2 className="text-ate-lg font-bold text-ate-text-primary m-0">¡Pedido confirmado!</h2>
+        <h2 className="text-ate-lg font-bold text-ate-text-primary m-0">¡Listo!</h2>
         <p className="text-ate-sm text-ate-text-secondary mt-1.5 mb-4">
-          El negocio revisará tu pedido y te avisaremos cuando lo acepten.
+          Revisa <button type="button" onClick={() => navigate("/mis-ordenes", { replace: true })} className="text-ate-text-link font-semibold bg-transparent border-none cursor-pointer p-0">Tus pedidos</button> para ver el estado y el código de entrega para el repartidor.
         </p>
 
         <div className="w-full rounded-ate-lg bg-ate-bg-badge border border-ate-border p-4 mb-5">
@@ -30,6 +30,16 @@ const OrderConfirmationModal = ({ order }) => {
           <span className="block text-ate-xl font-bold text-ate-text-primary tracking-tight">
             {order.order_number}
           </span>
+          {order.delivery_code && (
+            <>
+              <span className="block text-ate-2xs uppercase tracking-wide text-ate-text-hint mt-3">
+                Código de entrega
+              </span>
+              <span className="block text-ate-lg font-bold text-ate-text-primary tracking-[0.3em]">
+                {order.delivery_code}
+              </span>
+            </>
+          )}
           <div className="flex items-center justify-center gap-3 mt-2 text-ate-2xs text-ate-text-secondary">
             <span className="inline-flex items-center gap-1">
               <Store size={12} /> {order.business?.name}

@@ -8,7 +8,11 @@ export const driverService = {
   setAvailability: (payload) => apiClient.put("/driver/availability", payload),
   accept: (id) => apiClient.post(`/driver/orders/${id}/accept`),
   release: (id) => apiClient.post(`/driver/orders/${id}/release`),
-  deliver: (id) => apiClient.post(`/driver/orders/${id}/delivered`),
+  atStore: (id) => apiClient.post(`/driver/orders/${id}/at-store`),
+  onTheWay: (id) => apiClient.post(`/driver/orders/${id}/on-the-way`),
+  arrived: (id) => apiClient.post(`/driver/orders/${id}/arrived`),
+  deliver: (id, code) => apiClient.post(`/driver/orders/${id}/delivered`, { code }),
+  unfulfill: (id, reason) => apiClient.post(`/driver/orders/${id}/unfulfilled`, { reason }),
 };
 
 export const requestDriver = () => apiClient.post("/profile/become-driver");

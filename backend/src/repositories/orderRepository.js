@@ -3,6 +3,9 @@ const ORDER_SELECT = `
          b.slug AS business_slug, b.name AS business_name, b.logo AS business_logo,
          b.address AS business_address,
          d.first_name AS driver_first_name, d.last_name AS driver_last_name,
+         ucust.reputation_points AS client_reputation_points,
+         ucust.first_name AS client_first_name, ucust.last_name AS client_last_name,
+         ucust.phone AS client_phone,
          a.label AS address_label, a.street, a.ext_num, a.int_num, a.colonia, a.city, a.zip, a.notes,
          a.latitude, a.longitude,
          COALESCE(
@@ -23,18 +26,20 @@ const ORDER_SELECT = `
   LEFT JOIN order_products op ON op.order_id = o.id
   LEFT JOIN businesses b ON b.id = o.business_id
   LEFT JOIN users d ON d.uid = o.driver_id
+  LEFT JOIN users ucust ON ucust.uid = o.user_id
   LEFT JOIN addresses a ON a.id = o.address_id
 `;
 
-const ORDER_GROUP = "GROUP BY o.id, b.id, d.uid, a.id";
+const ORDER_GROUP = "GROUP BY o.id, b.id, d.uid, ucust.uid, a.id";
 
 async function createOrder(q, data) {
   const { rows } = await q(
     `INSERT INTO orders
        (order_number, user_id, business_id, status, address_id, items_count,
-        subtotal, delivery_fee, total, payment_method)
+        subtotal, delivery_fee, total, payment_method, delivery_code)
      VALUES
-       ('AYT-' || lpad(nextval('order_number_seq')::text, 6, '0'), $1, $2, 'pending', $3, $4, $5, $6, $7, $8)
+       ('AYT-' || lpad(nextval('order_number_seq')::text, 6, '0'), $1, $2, 'pending', $3, $4, $5, $6, $7, $8,
+        lpad((floor(random() * 1000000))::int::text, 6, '0'))
      RETURNING *`,
     [
       data.user_id,
@@ -113,6 +118,9 @@ const STATUS_FIELDS = {
   driver_id: "driver_id",
   unfulfilled_reason: "unfulfilled_reason",
   accepted_at: "accepted_at",
+  at_store_at: "at_store_at",
+  on_the_way_at: "on_the_way_at",
+  arrived_at: "arrived_at",
   delivered_at: "delivered_at",
 };
 

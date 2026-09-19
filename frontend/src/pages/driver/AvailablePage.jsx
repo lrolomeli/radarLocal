@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Store, MapPin, Inbox, Check, Navigation } from "lucide-react";
+import { Store, Inbox, Check, Navigation, Star, Route, Wallet } from "lucide-react";
 import { driverService } from "../../services/driverService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { useOrderEvents } from "../../hooks/useOrderEvents.js";
@@ -70,7 +70,7 @@ const AvailablePage = () => {
       )}
 
       <p className="text-ate-xs text-ate-text-hint mt-0 mb-3">
-        Pedidos a menos de {radius} km de tu zona. Verás la dirección exacta al aceptar.
+        Pedidos a menos de {radius} km de tu zona. Verás los datos del cliente al aceptar.
       </p>
 
       {isLoading ? (
@@ -81,51 +81,48 @@ const AvailablePage = () => {
         </div>
       ) : orders?.length ? (
         <ul className="list-none p-0 m-0 space-y-3">
-          {orders.map((order) => (
-            <li key={order.id} className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
-              <div className="flex items-start justify-between gap-3">
-                <span className="text-ate-sm font-bold text-ate-text-primary">{order.order_number}</span>
-                <span className="rounded-ate-pill px-2 py-0.5 text-ate-2xs font-semibold bg-ate-amber-bg text-ate-amber">
-                  {order.delivery_distance_km} km
-                </span>
-              </div>
+          {orders.map((order) => {
+            const stars = order.client_reputation?.stars ?? 0;
+            return (
+              <li key={order.id} className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <span className="text-ate-sm font-bold text-ate-text-primary">{order.order_number}</span>
+                  <span className="inline-flex items-center gap-0.5" aria-label={`Reputación nivel ${stars}`}>
+                    {Array.from({ length: Math.max(1, Math.min(stars, 5)) }).map((_, i) => (
+                      <Star key={i} size={13} className="text-ate-amber fill-ate-amber" />
+                    ))}
+                  </span>
+                </div>
 
-              <span className="flex items-center gap-1.5 text-ate-xs font-semibold text-ate-text-primary mt-2">
-                <Store size={13} /> {order.business_name}
-              </span>
-              {order.business_address?.street && (
-                <span className="flex items-start gap-1 text-ate-2xs text-ate-text-hint mt-0.5">
-                  <MapPin size={11} className="mt-0.5 shrink-0" />
-                  {[order.business_address.street, order.business_address.ext_num, order.business_address.colonia]
-                    .filter(Boolean)
-                    .join(", ")}
-                  <span className="text-ate-text-hint">(recoger aquí)</span>
+                <span className="flex items-center gap-1.5 text-ate-xs font-semibold text-ate-text-primary mt-2">
+                  <Store size={13} /> {order.business_name}
                 </span>
-              )}
 
-              <ul className="list-none p-0 m-0 mt-2.5 space-y-1">
-                {order.items.map((item, index) => (
-                  <li key={`${item.product_id}-${index}`} className="text-ate-xs text-ate-text-secondary">
-                    {item.quantity} × {item.name}
-                  </li>
-                ))}
-              </ul>
+                <div className="mt-2.5 grid grid-cols-2 gap-2 text-ate-2xs">
+                  <span className="flex items-center gap-1 text-ate-text-secondary">
+                    <Route size={12} /> {order.distance_to_store_km ?? "—"} km a la tienda
+                  </span>
+                  <span className="flex items-center gap-1 text-ate-text-secondary">
+                    <Route size={12} /> {order.distance_to_customer_km ?? "—"} km al cliente
+                  </span>
+                </div>
 
-              <div className="flex items-center justify-between gap-2 mt-3 pt-3 border-t border-ate-border">
-                <span className="text-ate-2xs text-ate-text-hint">
-                  {order.items_count} artículos · cobrar {formatPrice(order.total)}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => accept(order)}
-                  disabled={accepting === order.id}
-                  className="ue-touch-target px-4 rounded-ate-lg bg-ate-black text-white text-ate-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50"
-                >
-                  <Check size={14} /> {accepting === order.id ? "Aceptando…" : "Aceptar"}
-                </button>
-              </div>
-            </li>
-          ))}
+                <div className="flex items-center justify-between gap-2 mt-3 pt-3 border-t border-ate-border">
+                  <span className="inline-flex items-center gap-1 text-ate-xs font-bold text-ate-green">
+                    <Wallet size={13} /> Ganancia {formatPrice(order.earnings ?? order.delivery_fee)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => accept(order)}
+                    disabled={accepting === order.id}
+                    className="ue-touch-target px-4 rounded-ate-lg bg-ate-black text-white text-ate-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50"
+                  >
+                    <Check size={14} /> {accepting === order.id ? "Aceptando…" : "Aceptar"}
+                  </button>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-8 text-center">

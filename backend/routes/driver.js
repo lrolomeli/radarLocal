@@ -36,8 +36,24 @@ export default () => {
     res.json(await driverService.releaseOrder(req.db, req.user, req.params.id));
   }));
 
+  router.post("/driver/orders/:id/at-store", asyncHandler(async (req, res) => {
+    res.json(await driverService.atStore(req.db, req.user, req.params.id));
+  }));
+
+  router.post("/driver/orders/:id/on-the-way", asyncHandler(async (req, res) => {
+    res.json(await driverService.onTheWay(req.db, req.user, req.params.id));
+  }));
+
+  router.post("/driver/orders/:id/arrived", asyncHandler(async (req, res) => {
+    res.json(await driverService.arrived(req.db, req.user, req.params.id));
+  }));
+
   router.post("/driver/orders/:id/delivered", asyncHandler(async (req, res) => {
-    res.json(await driverService.deliverOrder(req.db, req.user, req.params.id));
+    res.json(await driverService.deliverOrder(req.db, req.user, req.params.id, req.body?.code));
+  }));
+
+  router.post("/driver/orders/:id/unfulfilled", asyncHandler(async (req, res) => {
+    res.json(await driverService.unfulfillOrder(req.db, req.user, req.params.id, req.body?.reason));
   }));
 
   return router;

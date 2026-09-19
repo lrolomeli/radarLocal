@@ -15,6 +15,7 @@ const MIGRATIONS = [
   { name: "pricing-commission", file: "migrations/pricing-commission.sql" },
   { name: "delivery-fee", file: "migrations/delivery-fee.sql" },
   { name: "reputation", file: "migrations/reputation.sql" },
+  { name: "order-flow", file: "migrations/order-flow.sql" },
 ];
 
 const runSetup = async (pool) => {

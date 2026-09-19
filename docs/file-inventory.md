@@ -94,7 +94,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `auth.js` | `/api/auth/*` y `/api/me`: registro, login, verificación de email, reenvío y perfil con roles. |
 | `businesses.js` | `/api/config`, `/api/businesses`, `/api/businesses/featured`, `/api/businesses/product-stacks`, `/api/map/businesses` y detalle por slug. |
-| `driver.js` | `/api/driver/*`: perfil, disponibilidad, pedidos disponibles/activos/historial y accept/release/delivered. |
+| `driver.js` | `/api/driver/*`: perfil, disponibilidad, pedidos disponibles/activos/historial, accept/release, transiciones `at-store`/`on-the-way`/`arrived`, `delivered` con código y `unfulfilled`. |
 | `orders.js` | `/api/orders/*`: cotización, creación, listado, detalle, edición, cancelación y SSE `/events`. |
 | `phone.js` | `/api/phone/send-code` y `/api/phone/verify-code`: OTP por Twilio o fallback local, devuelve token. |
 | `profile.js` | `/api/profile/addresses/*` (CRUD y dirección activa) y `/api/profile/become-driver` (solicitud para ser repartidor). |
@@ -141,7 +141,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `catalogRepository.js` | CRUD del catálogo global de plantillas y listado de sus categorías únicas. |
 | `categoryRepository.js` | CRUD de categorías por negocio, `ensure` por nombre y desasignación de productos al borrar. |
 | `driverRepository.js` | Alta/actualización de repartidores, disponibilidad, zona base, listado notificable e historial. |
-| `orderRepository.js` | CRUD de pedidos y `order_products`, folio `AYT-*`, actualización de estado y totales. |
+| `orderRepository.js` | CRUD de pedidos y `order_products`, folio `AYT-*`, `delivery_code`, actualización de estado (incluye `at_store`/`on_the_way`/`arrived`) y totales. |
 | `phoneVerificationRepository.js` | Persistencia de códigos/tokens de verificación telefónica y conteo reciente por número. |
 | `productRepository.js` | CRUD de productos por negocio, bulk delete/disponibilidad y set de `catalog_id` importados. |
 | `settingsRepository.js` | Lee settings globales (tarifas base/paso, radio de notificación) y hace upsert de valores. |
@@ -154,7 +154,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `aiService.js` | Integración con Gemini: parsea catálogos de texto a JSON y extrae texto de imágenes. |
 | `authService.js` | Registro/login con bcrypt+JWT, roles del usuario, verificación de email y perfil (`getMe`). |
-| `driverService.js` | Perfil/disponibilidad del repartidor, listados por zona, accept/release/deliver y aviso por proximidad. |
+| `driverService.js` | Perfil/disponibilidad del repartidor, listados por zona (sin datos del cliente), una orden activa, transiciones `at_store`/`on_the_way`/`arrived`, entrega con código y aviso por proximidad. |
 | `eventsService.js` | Pub/sub SSE en memoria con canales, heartbeat, publish, conteo y shutdown. |
 | `hoursService.js` | Normaliza y evalúa horarios de negocio por timezone; valida apertura con `validateBusinessHours`. |
 | `notificationService.js` | Envía y registra notificaciones por email (SMTP) y WhatsApp (Twilio): pedidos y solicitudes de repartidor. |
@@ -188,6 +188,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/pricing-commission.sql` | Agrega el setting `commission_rate` y `products.public_price` (precio base + comisión), con backfill. |
 | `migrations/delivery-fee.sql` | Agrega settings del envío compuesto: `delivery_meters_per_peso`, `delivery_peso_per_product` y `delivery_peso_per_kg`. |
 | `migrations/reputation.sql` | Agrega `users.reputation_points`/`reputation_level` y settings de reputación. |
+| `migrations/order-flow.sql` | Agrega `orders.delivery_code`, `at_store_at`, `on_the_way_at` y `arrived_at` con backfill del código. |
 
 ### `backend/scripts/`
 
@@ -292,8 +293,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `ActivePage.jsx` | Entrega activa del repartidor: dirección, ruta en Maps, ítems y acciones renunciar/entregado. |
-| `AvailablePage.jsx` | Pedidos disponibles en la zona del repartidor, con distancia y acción de aceptar. |
+| `ActivePage.jsx` | Entrega activa: datos del cliente (teléfono/WhatsApp), rutas a tienda y domicilio, flujo progresivo (llegué a tienda → en camino → estoy afuera), código de entrega y renunciar. |
+| `AvailablePage.jsx` | Pedidos disponibles en la zona: reputación del cliente, distancia a la tienda y al cliente, ganancia y aceptar. |
 | `DriverHeader.jsx` | Encabezado del repartidor con switch de disponibilidad que llama a `driverService`. |
 | `DriverLayout.jsx` | Layout del panel repartidor: navegación por pestañas y redirección inicial; exporta `DriverIndex`. |
 | `HistoryPage.jsx` | Historial de entregas del repartidor (número de pedido y fecha). |
