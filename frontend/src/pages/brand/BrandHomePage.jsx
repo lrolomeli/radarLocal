@@ -1,19 +1,12 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Truck, Store, MapPin, ArrowRight, Heart } from "lucide-react";
 import { BRAND_NAME, deliveryLink } from "../../config.js";
 import { storefrontService } from "../../services/storefrontService.js";
-import LocalCommerceModal from "../../components/brand/LocalCommerceModal.jsx";
 import Logo from "../../components/layout/Logo.jsx";
 
 const BrandHomePage = () => {
-  // El modal aparece en cada visita/recarga: sin persistencia.
-  const [modalOpen, setModalOpen] = useState(true);
   const [search, setSearch] = useState("");
-
-  useEffect(() => {
-    setModalOpen(true);
-  }, []);
 
   const { data: businesses, isLoading } = useQuery({
     queryKey: ["brand", "directory"],
@@ -23,10 +16,6 @@ const BrandHomePage = () => {
   const filtered = (businesses || []).filter((business) =>
     business.name.toLowerCase().includes(search.trim().toLowerCase())
   );
-
-  const goToDelivery = (path = "") => {
-    window.location.href = deliveryLink(path);
-  };
 
   return (
     <div className="min-h-screen bg-ate-bg-page">
@@ -67,13 +56,6 @@ const BrandHomePage = () => {
             >
               Explorar negocios
             </a>
-            <button
-              type="button"
-              onClick={() => setModalOpen(true)}
-              className="ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-text-primary text-ate-sm font-semibold px-6"
-            >
-              ¿Por qué local?
-            </button>
           </div>
         </section>
 
@@ -166,12 +148,6 @@ const BrandHomePage = () => {
           )}
         </section>
       </main>
-
-      <LocalCommerceModal
-        open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        onExplore={() => goToDelivery()}
-      />
     </div>
   );
 };
