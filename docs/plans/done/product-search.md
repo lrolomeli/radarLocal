@@ -1,6 +1,6 @@
 # Plan: buscador de productos en la home
 
-> **Estado:** Pendiente (en implementación).
+> **Estado:** Implementado — commit `9abee93` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
@@ -23,11 +23,11 @@ La home del delivery (`frontend/src/pages/HomePage.jsx`) muestra el grid de nego
 
 ## 4. Criterios de aceptación
 
-- [ ] Tocar el buscador abre un modal con input enfocado y cierre con `Esc`/backdrop.
-- [ ] Con texto (debounce) lista productos coincidentes con su negocio; estados de carga, vacío y error.
-- [ ] Tocar un producto agrega 1 al carrito y abre el negocio.
-- [ ] Con ubicación solo aparecen negocios en rango; sin ubicación, todos.
-- [ ] `npm run lint` (backend + frontend), `npm run build` y `npm test` pasan.
+- [x] Tocar el buscador abre un modal con input enfocado y cierre con `Esc`/backdrop.
+- [x] Con texto (debounce) lista productos coincidentes con su negocio; estados de carga, vacío y error.
+- [x] Tocar un producto agrega 1 al carrito y abre el negocio.
+- [x] Con ubicación solo aparecen negocios en rango; sin ubicación, todos.
+- [x] `npm run lint` (backend + frontend), `npm run build` y `npm test` pasan.
 
 ## 5. Verificación
 

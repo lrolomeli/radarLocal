@@ -37,3 +37,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/driver-rejection-reputation.md` | Implementado — reputación del repartidor, ganancia desglosada y rechazo con bloqueo (commit `46bbc28`) |
 | `done/coverage-gate-add-to-cart.md` | Implementado — gate de cobertura por ubicación al agregar al carrito (commit `8046518`) |
 | `done/brand-landing-redesign.md` | Implementado — rediseño de la landing de marca y logo alineado al tema (commit `41f62f1`) |
+| `done/product-search.md` | Implementado — buscador de productos en la home (commit `9abee93`) |
