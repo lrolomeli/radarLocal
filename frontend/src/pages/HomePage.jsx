@@ -1,15 +1,17 @@
-import { Link } from "react-router-dom";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { MapPin, Crosshair, ChevronRight } from "lucide-react";
+import { Search } from "lucide-react";
 import { useLocation } from "../contexts/LocationContext.jsx";
 import { useAddProductToCart } from "../hooks/useAddProductToCart.js";
 import { storefrontService } from "../services/storefrontService.js";
 import BusinessLogoGrid from "../components/storefront/BusinessLogoGrid.jsx";
 import ProductStack from "../components/storefront/ProductStack.jsx";
+import ProductSearchModal from "../components/storefront/ProductSearchModal.jsx";
 
 const HomePage = () => {
-  const { location, status, request } = useLocation();
+  const { location } = useLocation();
   const { addToCart, pending: addingToCart } = useAddProductToCart();
+  const [searchOpen, setSearchOpen] = useState(false);
 
   const { data: businesses, isLoading } = useQuery({
     queryKey: ["storefront", "directory", location?.lat, location?.lng],
@@ -26,45 +28,18 @@ const HomePage = () => {
       <main className="px-4 animate-fade-slide-up">
         <section className="pt-3 pb-4">
           <h1 className="text-ate-2xl font-bold text-ate-text-primary leading-tight m-0">
-            Compra local,<br />te lo llevamos.
+            Encuentra lo que buscas.
           </h1>
-          <p className="text-ate-sm text-ate-text-secondary mt-1.5 mb-0">
+          <p className="text-ate-sm text-ate-text-secondary mt-1.5 mb-3">
             Tiendas, frutas, abarrotes y más cerca de tu casa.
           </p>
-        </section>
-
-        <section className="mb-5">
-          {location ? (
-            <div className="flex items-center gap-2 rounded-ate-lg bg-ate-bg-badge border border-ate-border px-3 py-2.5">
-              <Crosshair size={15} className="text-ate-green shrink-0" />
-              <span className="flex-1 text-ate-xs text-ate-text-secondary">
-                Mostrando negocios cerca de ti
-              </span>
-              <Link to="/mapa" className="text-ate-xs font-semibold text-ate-text-link no-underline">
-                Ver mapa
-              </Link>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={request}
-              disabled={status === "requesting"}
-              className="w-full flex items-center gap-2 rounded-ate-lg bg-ate-bg-card border border-ate-border px-3 py-3 text-left disabled:opacity-60"
-            >
-              <MapPin size={16} className="text-ate-black shrink-0" />
-              <span className="flex-1">
-                <span className="block text-ate-xs font-semibold text-ate-text-primary">
-                  Activa tu ubicación
-                </span>
-                <span className="block text-ate-2xs text-ate-text-hint">
-                  {status === "denied"
-                    ? "No pudimos obtener tu ubicación. Puedes ver todos los negocios."
-                    : "Para mostrarte los negocios dentro de tu rango de entrega."}
-                </span>
-              </span>
-              <ChevronRight size={16} className="text-ate-text-hint" />
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            className="w-full flex items-center gap-2 h-12 px-4 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-sm text-ate-text-hint text-left"
+          >
+            <Search size={16} className="shrink-0" /> Buscar productos…
+          </button>
         </section>
 
         <section className="mb-6">
@@ -97,6 +72,8 @@ const HomePage = () => {
           </section>
         )}
       </main>
+
+      <ProductSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
     </div>
   );
 };

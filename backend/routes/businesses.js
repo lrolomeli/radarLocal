@@ -41,6 +41,17 @@ export default () => {
     res.json(stacks);
   }));
 
+  router.get("/businesses/products", asyncHandler(async (req, res) => {
+    const rows = await storefrontService.searchProducts(req.db, {
+      search: req.query.search,
+      lat: req.query.lat,
+      lng: req.query.lng,
+      inRange: req.query.in_range === "1" || req.query.in_range === "true",
+      limit: req.query.limit,
+    });
+    res.json(rows);
+  }));
+
   router.get("/map/businesses", asyncHandler(async (req, res) => {
     const pins = await storefrontService.listMapPins(req.db, {
       lat: req.query.lat,

@@ -163,6 +163,66 @@ async function listProductStacks(db, { businesses = 3, perBusiness = 5, lat, lng
     .filter((stack) => stack.products.length > 0);
 }
 
+async function searchProducts(db, { search, lat, lng, inRange, limit } = {}) {
+  const term = String(search ?? "").trim();
+  if (!term) return [];
+
+  const max = Math.min(Math.max(parseInt(limit, 10) || 30, 1), 50);
+  const origin = toNum(lat) !== null && toNum(lng) !== null ? { lat: toNum(lat), lng: toNum(lng) } : null;
+
+  const { rows } = await db(
+    `SELECT p.id, p.name, p.description, COALESCE(p.public_price, p.price) AS price, p.image,
+            p.is_featured, p.unit_key,
+            u.short_label AS unit_short, u.step AS unit_step, u.decimals AS unit_decimals,
+            b.id AS business_id, b.slug AS business_slug, b.name AS business_name, b.logo AS business_logo,
+            b.address, b.hours, b.timezone, b.delivery_max_distance_km
+     FROM products p
+     JOIN businesses b ON b.id = p.business_id
+     LEFT JOIN unit_definitions u ON u.key = p.unit_key
+     WHERE p.available = true
+       AND b.active = true
+       AND (p.name ILIKE $1 OR p.description ILIKE $1)
+     ORDER BY p.is_featured DESC, p.name
+     LIMIT $2`,
+    [`%${term}%`, max]
+  );
+
+  const results = rows.map((row) => {
+    const meta = decorate(
+      {
+        address: row.address,
+        hours: row.hours,
+        timezone: row.timezone,
+        delivery_max_distance_km: row.delivery_max_distance_km,
+      },
+      origin
+    );
+    return {
+      id: row.id,
+      name: row.name,
+      description: row.description,
+      price: row.price,
+      image: row.image,
+      is_featured: row.is_featured,
+      unit_key: row.unit_key,
+      unit_short: row.unit_short,
+      unit_step: row.unit_step,
+      unit_decimals: row.unit_decimals,
+      business: {
+        id: row.business_id,
+        slug: row.business_slug,
+        name: row.business_name,
+        logo: row.business_logo,
+        is_open: meta.is_open,
+        in_range: meta.in_range,
+        distance_km: meta.distance_km,
+      },
+    };
+  });
+
+  return inRange && origin ? results.filter((row) => row.business.in_range === true) : results;
+}
+
 async function getStorefront(db, slug, { lat, lng } = {}) {
   const business = await businessRepo.findBySlug(db, slug, { activeOnly: true });
   if (!business) return null;
@@ -206,5 +266,5 @@ async function getStorefront(db, slug, { lat, lng } = {}) {
   };
 }
 
-export { listDirectory, listMapPins, listFeatured, listProductStacks, getStorefront };
-export default { listDirectory, listMapPins, listFeatured, listProductStacks, getStorefront };
+export { listDirectory, listMapPins, listFeatured, listProductStacks, searchProducts, getStorefront };
+export default { listDirectory, listMapPins, listFeatured, listProductStacks, searchProducts, getStorefront };

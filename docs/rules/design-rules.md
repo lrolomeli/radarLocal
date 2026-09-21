@@ -62,7 +62,7 @@ Espaciado: escala `--spacing-ate-*` (`xs` 4px … `3xl` 32px). Divisores con `bo
 
 ## Animaciones
 
-Definidas en `index.css`: `.animate-fade-slide-up`, `.animate-skeleton-pulse` (skeletons). Se desactivan bajo `prefers-reduced-motion`.
+Definidas en `index.css`: `.animate-fade-slide-up`, `.animate-skeleton-pulse` (skeletons), `.animate-drawer-in` y `.animate-spotlight-in` + `.animate-backdrop-in` (buscador estilo Spotlight). Se desactivan bajo `prefers-reduced-motion`.
 
 ## Routing y guards
 
@@ -84,10 +84,11 @@ Definidas en `index.css`: `.animate-fade-slide-up`, `.animate-skeleton-pulse` (s
 - Vistas de auth (`/auth/*`, `/verify-email/:token`) quedan fuera de `ClientLayout`: sin header ni drawer.
 - Soporte por WhatsApp vía `VITE_SUPPORT_WHATSAPP` (`supportLink()` en `config.js`); si está vacío, la sección no se muestra.
 - "Mi cuenta" no enumera negocios: muestra chips de rol con conteo. No incluye accesos a Mis pedidos, Mis negocios ni al panel super admin (ya están en el drawer), ni botón "Pedir a domicilio". La lista completa de negocios (con buscador) vive en `/cuenta/negocios` y se abre desde el drawer ("Mis negocios (N)").
+- La home abre con el título "Encuentra lo que buscas." y un buscador de productos (`ProductSearchModal`) debajo del subtítulo: al tocarlo se abre un modal con input (debounce) que lista coincidencias de distintos negocios; tocar un producto agrega 1 al carrito y abre el negocio. Con ubicación filtra por rango; sin ubicación busca en todos.
 - La home muestra la sección "Negocios" como grid 2×7 de logos (`BusinessLogoGrid`, máx. 13 + celda "Ver más"). El buscador y la lista completa de negocios viven en `/negocios` (`DirectoryPage`), con pills de categoría (`businessCategories.js`) que filtran en cliente debajo del buscador.
 - Debajo de "Negocios", la home muestra "Productos": hasta 3 pilas (una por negocio, en orden del directorio) de hasta 5 productos (destacados primero) más una tarjeta "Ver más" que enlaza al negocio. Tocar un producto agrega 1 al carrito (`useAddProductToCart`) y navega al negocio.
 - **Cobertura al agregar**: si no se conoce la ubicación (`in_range == null`), `useRangeGate` pide geolocalización al tocar agregar, revalida `in_range` contra `GET /businesses/:slug?lat&lng` y solo entonces permite agregar. Bloquea fuera de rango, negocio sin coordenadas y ubicación denegada (con mensaje y reintento). El registro se mantiene al final (checkout). La landing de marca no pide ubicación.
-- La home oculta los negocios **fuera de rango** (grid y pilas) cuando hay ubicación del cliente; sin ubicación se muestran todos. `/negocios` no filtra por rango (muestra el badge "Fuera de rango").
+- La home no muestra banner de ubicación: la geolocalización se pide al agregar (coverage gate) o desde `/negocios` y `/mapa`, que sí conservan su banner. La home oculta los negocios **fuera de rango** (grid y pilas) cuando hay ubicación del cliente; sin ubicación se muestran todos. `/negocios` no filtra por rango (muestra el badge "Fuera de rango").
 
 ## Estado y datos
 

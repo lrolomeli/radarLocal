@@ -1,0 +1,83 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "@jest/globals";
+import { api, createBusiness, createProduct, resetData, setupTestApp } from "../helpers/api.js";
+
+let app;
+let pool;
+let http;
+
+beforeAll(async () => {
+  ({ app, pool } = await setupTestApp());
+  http = api(app);
+});
+
+afterAll(async () => {
+  await pool.end();
+});
+
+beforeEach(async () => {
+  await resetData(pool);
+});
+
+describe("storefront product search", () => {
+  it("devuelve productos disponibles de negocios activos", async () => {
+    const business = await createBusiness(pool, { name: "Frutería Test" });
+    await createProduct(pool, business.id, { name: "Manzana roja", price: 10 });
+    await createProduct(pool, business.id, { name: "Plátano", price: 8 });
+
+    const res = await http.get("/api/businesses/products?search=manzana");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(1);
+    expect(res.body[0].name).toBe("Manzana roja");
+    expect(res.body[0].business.slug).toBe(business.slug);
+    expect(res.body[0].business.name).toBe("Frutería Test");
+  });
+
+  it("excluye productos no disponibles y negocios inactivos", async () => {
+    const active = await createBusiness(pool, { name: "Activo" });
+    await createProduct(pool, active.id, { name: "Producto activo", price: 5 });
+    const unavailable = await createProduct(pool, active.id, { name: "Producto agotado", price: 5 });
+    await pool.query("UPDATE products SET available = false WHERE id = $1", [unavailable.id]);
+
+    const inactive = await createBusiness(pool, { name: "Inactivo" });
+    await createProduct(pool, inactive.id, { name: "Producto inactivo", price: 5 });
+    await pool.query("UPDATE businesses SET active = false WHERE id = $1", [inactive.id]);
+
+    const res = await http.get("/api/businesses/products?search=producto");
+    const names = res.body.map((row) => row.name);
+
+    expect(names).toContain("Producto activo");
+    expect(names).not.toContain("Producto agotado");
+    expect(names).not.toContain("Producto inactivo");
+  });
+
+  it("respeta el rango de entrega cuando se envía ubicación", async () => {
+    const near = await createBusiness(pool, { name: "Cerca", maxKm: 5 });
+    await createProduct(pool, near.id, { name: "Producto cercano", price: 5 });
+
+    const far = await createBusiness(pool, { name: "Lejos", maxKm: 0.1 });
+    await createProduct(pool, far.id, { name: "Producto lejano", price: 5 });
+    await pool.query(
+      "UPDATE businesses SET address = jsonb_set(address, '{latitude}', '21.5') WHERE id = $1",
+      [far.id]
+    );
+
+    const res = await http.get(
+      "/api/businesses/products?search=producto&lat=20.6597&lng=-103.3496&in_range=1"
+    );
+    const names = res.body.map((row) => row.name);
+
+    expect(names).toContain("Producto cercano");
+    expect(names).not.toContain("Producto lejano");
+  });
+
+  it("devuelve vacío sin término de búsqueda", async () => {
+    const business = await createBusiness(pool);
+    await createProduct(pool, business.id, { name: "Algo", price: 5 });
+
+    const res = await http.get("/api/businesses/products");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual([]);
+  });
+});

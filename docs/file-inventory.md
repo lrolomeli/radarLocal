@@ -94,7 +94,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `auth.js` | `/api/auth/*` y `/api/me`: registro, login, verificación de email, reenvío y perfil con roles. |
-| `businesses.js` | `/api/config`, `/api/businesses`, `/api/businesses/featured`, `/api/businesses/product-stacks`, `/api/map/businesses` y detalle por slug. |
+| `businesses.js` | `/api/config`, `/api/businesses`, `/api/businesses/featured`, `/api/businesses/product-stacks`, `/api/businesses/products` (búsqueda), `/api/map/businesses` y detalle por slug. |
 | `driver.js` | `/api/driver/*`: perfil, disponibilidad, pedidos disponibles/activos/historial, accept/release, transiciones `at-store`/`on-the-way`/`arrived`, `delivered` con código y `unfulfilled`. |
 | `orders.js` | `/api/orders/*`: cotización, creación, listado, detalle, edición, cancelación y SSE `/events`. |
 | `phone.js` | `/api/phone/send-code` y `/api/phone/verify-code`: OTP por Twilio o fallback local, devuelve token. |
@@ -162,7 +162,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `orderEvents.js` | Serializa pedidos y publica eventos SSE a super, negocio, cliente y repartidores. |
 | `orderService.js` | Cotiza (tarifa/distancia/horario) y crea, modifica, cancela, acepta, entrega o declara pedidos. |
 | `productService.js` | Valida y mapea productos; importa desde catálogo/CSV y exporta CSV y lotes. |
-| `storefrontService.js` | Directorio público, pines de mapa, destacados, stacks de productos (home) y storefront por slug con distancia/horario. |
+| `storefrontService.js` | Directorio público, pines de mapa, destacados, stacks de productos (home), búsqueda de productos y storefront por slug con distancia/horario. |
 | `superUserService.js` | Gestión de usuarios por super admin: TOTP, roles, asignación a negocios, alta de repartidor (sin zona) y descarte de solicitudes. |
 | `totpService.js` | Genera secretos/URI otpauth/QR y verifica códigos TOTP de 6 dígitos. |
 
@@ -259,7 +259,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `CartPage.jsx` | Carrito: lista ítems con cantidad/nota, calcula envío y total, y dirige a checkout o login. |
 | `CheckoutPage.jsx` | Checkout: selección de dirección, cotización de envío, forma de pago y creación del pedido con confirmación. |
 | `DirectoryPage.jsx` | Directorio público en `/negocios`: buscador de negocios, ubicación y lista de `BusinessCard`. |
-| `HomePage.jsx` | Inicio del delivery: buscador, ubicación, productos destacados y directorio de negocios. |
+| `HomePage.jsx` | Inicio del delivery: buscador de productos, grid de negocios y pilas de productos. |
 | `LoginPage.jsx` | Formulario de inicio de sesión por teléfono/correo y contraseña, con aviso de email verificado. |
 | `MapPage.jsx` | Mapa de negocios con filtro "en mi rango", selección de pin y acceso al negocio. |
 | `MyOrdersPage.jsx` | Lista los pedidos del cliente con estado, modificación y cancelación, escuchando eventos SSE. |
@@ -354,6 +354,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `storefront/BusinessMap.jsx` | Mapa Google con pines de negocios y ubicación del usuario; fallback si falta API key. |
 | `storefront/ProductRow.jsx` | Fila de producto en el escaparate: imagen, precio, `QuantityEditor` y botón agregar. |
 | `storefront/ProductStack.jsx` | Pila de la home: encabezado del negocio + fila de hasta 5 productos y tarjeta "Ver más"; al tocar un producto agrega 1 al carrito. |
+| `storefront/ProductSearchModal.jsx` | Modal de búsqueda de productos: input con debounce y resultados de distintos negocios; al tocar agrega 1 al carrito y abre el negocio. |
 | `super/TotpPromptModal.jsx` | Modal que solicita un código TOTP de 6 dígitos para confirmar acciones sensibles. |
 
 ### `frontend/src/contexts/`
@@ -389,7 +390,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `driverService.js` | API de repartidor: perfil, pedidos disponibles/activo/historial, disponibilidad, acciones y `requestDriver`. |
 | `orderService.js` | API de pedidos (cotización, crear, míos, modificar, cancelar) y flujos super/admin; calcula envío. |
 | `productService.js` | API admin de productos: CRUD, bulk, importación CSV/catálogo y soporte de imagen. |
-| `storefrontService.js` | API pública del storefront: config, directorio, destacados, stacks de productos, pines de mapa y negocio por slug. |
+| `storefrontService.js` | API pública del storefront: config, directorio, destacados, stacks de productos, búsqueda de productos, pines de mapa y negocio por slug. |
 | `superUserService.js` | API super de usuarios/roles y TOTP, y descarte de solicitudes de repartidor. |
 | `superSettingsService.js` | API super de settings globales (`/_super/settings`): leer y actualizar la comisión. |
 | `unitService.js` | API super de unidades de venta: listar, crear, editar, eliminar y restablecer. |
