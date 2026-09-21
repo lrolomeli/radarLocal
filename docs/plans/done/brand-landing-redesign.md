@@ -1,6 +1,6 @@
 # Plan: rediseño de la landing de marca
 
-> **Estado:** Pendiente (en implementación).
+> **Estado:** Implementado — commit `41f62f1` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
@@ -33,10 +33,10 @@ El rango de entrega es configurable por negocio (`delivery_max_distance_km`, def
 
 ## 4. Criterios de aceptación
 
-- [ ] Hero con fondo de página, eyebrow "El delivery tapatío", fila de proceso, titular serif, CTAs, chips, disclaimer y tira de logos condicional.
-- [ ] Pilares, promesa, directorio buscable, CTA final claro y footer.
-- [ ] Todo con tokens `ate-*`, flat, mobile-only, targets 44px, contraste AA y jerarquía de headings correcta.
-- [ ] `npm run lint` y `npm run build` pasan.
+- [x] Hero con fondo de página, eyebrow "El delivery tapatío", fila de proceso, titular serif, CTAs, chips, disclaimer y tira de logos condicional.
+- [x] Pilares, promesa, directorio buscable, CTA final claro y footer.
+- [x] Todo con tokens `ate-*`, flat, mobile-only, targets 44px, contraste AA y jerarquía de headings correcta.
+- [x] `npm run lint` y `npm run build` pasan.
 
 ## 5. Verificación
 

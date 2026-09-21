@@ -36,3 +36,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/business-flow-alignment.md` | Implementado — comisión, envío compuesto, reputación y flujo del repartidor (commits `0f1afeb`, `3101732`, `4e98de6`, `e477e3a`) |
 | `done/driver-rejection-reputation.md` | Implementado — reputación del repartidor, ganancia desglosada y rechazo con bloqueo (commit `46bbc28`) |
 | `done/coverage-gate-add-to-cart.md` | Implementado — gate de cobertura por ubicación al agregar al carrito (commit `8046518`) |
+| `done/brand-landing-redesign.md` | Implementado — rediseño de la landing de marca y logo alineado al tema (commit `41f62f1`) |
