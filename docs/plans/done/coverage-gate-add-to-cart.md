@@ -1,6 +1,6 @@
 # Plan: gate de cobertura al agregar al carrito
 
-> **Estado:** Implementado — pendiente de commit.
+> **Estado:** Implementado — commit `8046518` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
