@@ -276,7 +276,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `BrandHomePage.jsx` | Landing de marca: hero, beneficios, directorio buscable y modal de comercio local; enlaza al delivery. |
+| `BrandHomePage.jsx` | Landing de marca: hero, beneficios y directorio buscable; enlaza al delivery. |
 
 ### `frontend/src/pages/admin/`
 
@@ -325,8 +325,6 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `RoleRoute.jsx` | Guardia de ruta por rol (`superadmin`, `admin`, `driver`) que redirige si no está permitido. |
 | `ui.jsx` | Primitivas de UI compartidas: `AuthShell`, `Field`, `inputClass` y botones primario/secundario. |
 | `address/AddressWizard.jsx` | Modal de dos pasos para crear/editar dirección: búsqueda, campos CP/colonia y ubicación en mapa. |
-| `brand/LocalCommerceModal.jsx` | Modal de bienvenida de marca "Apoya el Comercio Local" con mapa e invitación a explorar. |
-| `brand/MexicoMap.jsx` | Ilustración SVG de México resaltando Jalisco para la landing de marca. |
 | `cart/CartItemRow.jsx` | Fila de ítem del carrito: imagen, precio, `QuantityEditor`, nota y eliminar. |
 | `cart/OrderConfirmationModal.jsx` | Modal post-pedido con número, resumen y accesos a "mis pedidos" o seguir comprando. |
 | `cart/ReputationLimitModal.jsx` | Modal de límite de reputación: nivel con estrellas, subtotal, límite y mensaje para completar más compras. |
@@ -358,6 +356,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `AuthContext.jsx` | Sesión: carga `/me`, guarda token/usuario, expone login/logout, roles y flags derivados. |
 | `CartContext.jsx` | Carrito persistido en localStorage: agregar/reemplazar, cantidades, notas y totales por negocio. |
+| `LocationContext.jsx` | Ubicación del cliente compartida (provider): persistida en localStorage con estado y helpers request/clear. |
 | `MobileMenuContext.jsx` | Estado abierto/cerrado del drawer lateral (`openMenu`/`closeMenu`/`isOpen`). |
 | `ToastContext.jsx` | Notificaciones toast con `push`, auto-cierre y render de mensajes info/error/success. |
 
@@ -367,8 +366,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `useAddressGate.js` | Consulta direcciones y expone `requireAddress`/gate para exigir dirección activa antes de una acción. |
 | `useOrderEvents.js` | Conexión SSE a `/events` que invalida queries de pedidos y dispara callbacks por evento. |
-| `useAddProductToCart.js` | Agrega 1 producto al carrito (valida negocio abierto/rango/conflicto) y navega a la página del negocio. |
-| `useUserLocation.js` | Geolocalización del usuario persistida en localStorage con estado y helpers request/clear. |
+| `useAddProductToCart.js` | Agrega 1 producto al carrito validando cobertura por ubicación (gate on-demand), negocio abierto y conflicto; navega al negocio. |
+| `useRangeGate.js` | Gate de cobertura: pide la ubicación si falta, revalida `in_range` contra el server y bloquea fuera de rango/sin coordenadas. |
 
 ### `frontend/src/services/`
 
@@ -416,7 +415,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `days.js` | Constantes de días, zonas horarias y estado vacío de horarios (`EMPTY_HOURS`). |
 | `distance.js` | Cálculo de distancia entre coordenadas con fórmula de Haversine. |
 | `geocoding.js` | Geocodificación con Google Maps API y extracción de componentes de dirección. |
-| `messages.js` | Mensajes compartidos de UI (ej. `OUT_OF_RANGE_MESSAGE`). |
+| `messages.js` | Mensajes compartidos de UI (`OUT_OF_RANGE_MESSAGE`, `LOCATION_REQUIRED_MESSAGE`, `BUSINESS_WITHOUT_LOCATION_MESSAGE`). |
 | `postalCode.js` | Consulta de códigos postales en API externa y normalización de colonias/municipio. |
 | `units.js` | Unidades fallback, búsqueda de unidad, formateo de precios MXN y precio con unidad. |
 

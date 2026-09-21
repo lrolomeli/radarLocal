@@ -2,7 +2,7 @@ import { Plus, Star } from "lucide-react";
 import QuantityEditor from "../../ui/QuantityEditor.jsx";
 import { formatPrice } from "../../utils/units.js";
 
-const ProductRow = ({ product, quantity, onQuantityChange, onAdd }) => {
+const ProductRow = ({ product, quantity, onQuantityChange, onAdd, disabled = false }) => {
   const unit = {
     step: product.unit_step,
     decimals: product.unit_decimals,
@@ -39,8 +39,9 @@ const ProductRow = ({ product, quantity, onQuantityChange, onAdd }) => {
           <button
             type="button"
             onClick={onAdd}
+            disabled={disabled}
             aria-label={`Agregar ${product.name}`}
-            className="grid place-items-center w-9 h-9 shrink-0 rounded-full bg-ate-black text-white"
+            className="grid place-items-center w-9 h-9 shrink-0 rounded-full bg-ate-black text-white disabled:opacity-60"
           >
             <Plus size={17} />
           </button>

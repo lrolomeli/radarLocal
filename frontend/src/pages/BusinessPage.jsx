@@ -5,11 +5,11 @@ import { Store, Clock, MapPin, AlertTriangle, ShoppingCart } from "lucide-react"
 import { useToast } from "../contexts/ToastContext.jsx";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { useCart } from "../contexts/CartContext.jsx";
-import { useUserLocation } from "../hooks/useUserLocation.js";
+import { useLocation } from "../contexts/LocationContext.jsx";
 import { useAddresses } from "../hooks/useAddressGate.js";
+import { useRangeGate } from "../hooks/useRangeGate.js";
 import { storefrontService } from "../services/storefrontService.js";
 import { formatPrice } from "../utils/units.js";
-import { OUT_OF_RANGE_MESSAGE } from "../utils/messages.js";
 import ProductRow from "../components/storefront/ProductRow.jsx";
 
 const BusinessPage = () => {
@@ -18,7 +18,8 @@ const BusinessPage = () => {
   const { push } = useToast();
   const { isLoggedIn } = useAuth();
   const cart = useCart();
-  const { location: geoLocation } = useUserLocation();
+  const { location: geoLocation } = useLocation();
+  const { ensureInRange, pending: checkingRange } = useRangeGate();
   const addrQuery = useAddresses({ enabled: isLoggedIn });
   const activeAddress = (addrQuery.data || []).find((a) => a.is_active);
   const [quantities, setQuantities] = useState({});
@@ -59,11 +60,13 @@ const BusinessPage = () => {
   const quantityOf = (id) => quantities[id] ?? 0;
   const setQuantity = (id, value) => setQuantities((prev) => ({ ...prev, [id]: value }));
 
-  const addToCart = (product) => {
+  const addToCart = async (product) => {
     const quantity = quantityOf(product.id);
     if (!quantity) return push("Elige una cantidad primero", "error");
     if (!data.business.is_open) return push("El negocio está cerrado en este momento", "error");
-    if (data.business.in_range === false) return push(OUT_OF_RANGE_MESSAGE, "error", 7000);
+
+    const inRange = await ensureInRange(data.business);
+    if (!inRange) return;
 
     const result = cart.addItem(data.business, product, quantity);
     if (!result.ok && result.reason === "other_business") {
@@ -233,6 +236,7 @@ const BusinessPage = () => {
                     quantity={quantityOf(product.id)}
                     onQuantityChange={(value) => setQuantity(product.id, value)}
                     onAdd={() => addToCart(product)}
+                    disabled={checkingRange}
                   />
                 ))}
               </ul>

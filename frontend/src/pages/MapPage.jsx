@@ -2,13 +2,13 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Crosshair, Store, MapPin, ArrowRight } from "lucide-react";
-import { useUserLocation } from "../hooks/useUserLocation.js";
+import { useLocation } from "../contexts/LocationContext.jsx";
 import { storefrontService } from "../services/storefrontService.js";
 import HeaderAction from "../components/layout/HeaderAction.jsx";
 import BusinessMap from "../components/storefront/BusinessMap.jsx";
 
 const MapPage = () => {
-  const { location, status, request } = useUserLocation();
+  const { location, status, request } = useLocation();
   const [inRangeOnly, setInRangeOnly] = useState(false);
   const [selected, setSelected] = useState(null);
 

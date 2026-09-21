@@ -2,23 +2,23 @@ import { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../contexts/CartContext.jsx";
 import { useToast } from "../contexts/ToastContext.jsx";
-import { OUT_OF_RANGE_MESSAGE } from "../utils/messages.js";
+import { useRangeGate } from "./useRangeGate.js";
 
 export function useAddProductToCart() {
   const navigate = useNavigate();
   const cart = useCart();
   const { push } = useToast();
+  const { ensureInRange, pending } = useRangeGate();
 
-  return useCallback(
-    (business, product, quantity = 1) => {
+  const addToCart = useCallback(
+    async (business, product, quantity = 1) => {
       if (!business?.is_open) {
         push("El negocio está cerrado en este momento", "error");
         return;
       }
-      if (business.in_range === false) {
-        push(OUT_OF_RANGE_MESSAGE, "error", 7000);
-        return;
-      }
+
+      const inRange = await ensureInRange(business);
+      if (!inRange) return;
 
       const result = cart.addItem(business, product, quantity);
       if (!result.ok && result.reason === "other_business") {
@@ -39,6 +39,8 @@ export function useAddProductToCart() {
       push(`${quantity} ${product.unit_short || ""} de ${product.name} agregado`, "success");
       navigate(`/${business.slug}`);
     },
-    [cart, navigate, push]
+    [cart, ensureInRange, navigate, push]
   );
+
+  return { addToCart, pending };
 }

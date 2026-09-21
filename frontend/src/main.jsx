@@ -6,6 +6,7 @@ import { AuthProvider } from "./contexts/AuthContext.jsx";
 import { ToastProvider } from "./contexts/ToastContext.jsx";
 import { CartProvider } from "./contexts/CartContext.jsx";
 import { MobileMenuProvider } from "./contexts/MobileMenuContext.jsx";
+import { LocationProvider } from "./contexts/LocationContext.jsx";
 import App from "./App.jsx";
 import "./index.css";
 
@@ -23,7 +24,9 @@ ReactDOM.createRoot(document.getElementById("root")).render(
           <AuthProvider>
             <CartProvider>
               <MobileMenuProvider>
-                <App />
+                <LocationProvider>
+                  <App />
+                </LocationProvider>
               </MobileMenuProvider>
             </CartProvider>
           </AuthProvider>

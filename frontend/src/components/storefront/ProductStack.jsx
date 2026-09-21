@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Store, Plus, ChevronRight } from "lucide-react";
 import { formatPrice } from "../../utils/units.js";
 
-const ProductStack = ({ stack, onAdd }) => {
+const ProductStack = ({ stack, onAdd, adding = false }) => {
   const { business, products } = stack;
 
   return (
@@ -26,7 +26,8 @@ const ProductStack = ({ stack, onAdd }) => {
             key={product.id}
             type="button"
             onClick={() => onAdd(business, product)}
-            className="shrink-0 w-40 text-left rounded-ate-lg bg-ate-bg-card border border-ate-border overflow-hidden p-0"
+            disabled={adding}
+            className="shrink-0 w-40 text-left rounded-ate-lg bg-ate-bg-card border border-ate-border overflow-hidden p-0 disabled:opacity-60"
           >
             <span className="block h-24 bg-ate-bg-badge">
               {product.image ? (

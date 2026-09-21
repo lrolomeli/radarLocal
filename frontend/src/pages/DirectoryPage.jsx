@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Search, MapPin, Store, Crosshair, ChevronRight } from "lucide-react";
-import { useUserLocation } from "../hooks/useUserLocation.js";
+import { useLocation } from "../contexts/LocationContext.jsx";
 import { storefrontService } from "../services/storefrontService.js";
 import { BUSINESS_CATEGORIES } from "../utils/businessCategories.js";
 import BusinessCard from "../components/storefront/BusinessCard.jsx";
@@ -15,7 +15,7 @@ const pillClass = (active) =>
   }`;
 
 const DirectoryPage = () => {
-  const { location, status, request } = useUserLocation();
+  const { location, status, request } = useLocation();
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
   const [activeCategory, setActiveCategory] = useState(null);

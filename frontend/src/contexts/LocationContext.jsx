@@ -1,10 +1,18 @@
-import { useCallback, useState } from "react";
+import { createContext, useCallback, useContext, useState } from "react";
 
-const KEY = "ecd_location";
+const STORAGE_KEY = "ecd_location";
+
+const LocationContext = createContext(null);
+
+export const useLocation = () => {
+  const ctx = useContext(LocationContext);
+  if (!ctx) throw new Error("useLocation must be used within LocationProvider");
+  return ctx;
+};
 
 export const readStoredLocation = () => {
   try {
-    const value = JSON.parse(localStorage.getItem(KEY));
+    const value = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if (value && typeof value.lat === "number" && typeof value.lng === "number") return value;
     return null;
   } catch {
@@ -12,7 +20,7 @@ export const readStoredLocation = () => {
   }
 };
 
-export const useUserLocation = () => {
+export const LocationProvider = ({ children }) => {
   const [location, setLocation] = useState(readStoredLocation);
   const [status, setStatus] = useState(readStoredLocation() ? "ready" : "idle");
 
@@ -28,7 +36,7 @@ export const useUserLocation = () => {
         navigator.geolocation.getCurrentPosition(
           (pos) => {
             const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-            localStorage.setItem(KEY, JSON.stringify(loc));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(loc));
             setLocation(loc);
             setStatus("ready");
             resolve(loc);
@@ -44,10 +52,14 @@ export const useUserLocation = () => {
   );
 
   const clear = useCallback(() => {
-    localStorage.removeItem(KEY);
+    localStorage.removeItem(STORAGE_KEY);
     setLocation(null);
     setStatus("idle");
   }, []);
 
-  return { location, status, request, clear };
+  return (
+    <LocationContext.Provider value={{ location, status, request, clear }}>
+      {children}
+    </LocationContext.Provider>
+  );
 };

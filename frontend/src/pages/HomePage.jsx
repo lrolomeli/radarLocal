@@ -1,15 +1,15 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { MapPin, Crosshair, ChevronRight } from "lucide-react";
-import { useUserLocation } from "../hooks/useUserLocation.js";
+import { useLocation } from "../contexts/LocationContext.jsx";
 import { useAddProductToCart } from "../hooks/useAddProductToCart.js";
 import { storefrontService } from "../services/storefrontService.js";
 import BusinessLogoGrid from "../components/storefront/BusinessLogoGrid.jsx";
 import ProductStack from "../components/storefront/ProductStack.jsx";
 
 const HomePage = () => {
-  const { location, status, request } = useUserLocation();
-  const addToCart = useAddProductToCart();
+  const { location, status, request } = useLocation();
+  const { addToCart, pending: addingToCart } = useAddProductToCart();
 
   const { data: businesses, isLoading } = useQuery({
     queryKey: ["storefront", "directory", location?.lat, location?.lng],
@@ -87,7 +87,12 @@ const HomePage = () => {
           <section>
             <h2 className="text-ate-sm font-bold text-ate-text-primary m-0 mb-3">Productos</h2>
             {stacks.map((stack) => (
-              <ProductStack key={stack.business.id} stack={stack} onAdd={addToCart} />
+              <ProductStack
+                key={stack.business.id}
+                stack={stack}
+                onAdd={addToCart}
+                adding={addingToCart}
+              />
             ))}
           </section>
         )}
