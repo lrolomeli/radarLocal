@@ -13,6 +13,7 @@
 
 @theme {
   --color-ate-black: #8b7b6a;
+  --color-ate-ink: #6b5b4a;
   --color-ate-white: #ffffff;
   --color-ate-green: #8b7b6a;
   --color-ate-amber: #d4750a;
@@ -38,6 +39,7 @@
   --font-ate-display: Georgia, 'Times New Roman', serif;
   --font-ate-brand: 'Inter', sans-serif;
 
+  --text-ate-3xs: 11px;
   --text-ate-2xs: 12px;
   --text-ate-xs: 13px;
   --text-ate-sm: 15px;
@@ -47,6 +49,7 @@
   --text-ate-xl: 24px;
   --text-ate-2xl: 28px;
   --text-ate-3xl: 32px;
+  --text-ate-4xl: 40px;
 
   --radius-ate-sm: 6px;
   --radius-ate-md: 10px;

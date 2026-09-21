@@ -276,7 +276,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `BrandHomePage.jsx` | Landing de marca: hero, beneficios y directorio buscable; enlaza al delivery. |
+| `BrandHomePage.jsx` | Landing de marca: compone hero, cómo funciona, pilares, promesa, directorio buscable, CTA y footer; enlaza al delivery. |
 
 ### `frontend/src/pages/admin/`
 
@@ -325,6 +325,12 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `RoleRoute.jsx` | Guardia de ruta por rol (`superadmin`, `admin`, `driver`) que redirige si no está permitido. |
 | `ui.jsx` | Primitivas de UI compartidas: `AuthShell`, `Field`, `inputClass` y botones primario/secundario. |
 | `address/AddressWizard.jsx` | Modal de dos pasos para crear/editar dirección: búsqueda, campos CP/colonia y ubicación en mapa. |
+| `brand/BrandHero.jsx` | Hero de la landing: fondo de página, eyebrow "El delivery tapatío", fila de proceso (tienda → paquete → bici → casa), titular serif, CTAs, chips, aviso de que no opera los negocios y tira de logos reales (3+). |
+| `brand/BrandPillars.jsx` | Cards "Por qué Aytencargo": todos los comercios, precio justo, reparto digno y cercanía. |
+| `brand/BrandPromise.jsx` | Banda con la promesa de marca. |
+| `brand/BrandDirectory.jsx` | Directorio buscable de negocios con enlace a "ver todos" en el delivery. |
+| `brand/BrandCta.jsx` | CTA final en card claro hacia el delivery. |
+| `brand/BrandFooter.jsx` | Footer de la landing: logo, nombre y origen. |
 | `cart/CartItemRow.jsx` | Fila de ítem del carrito: imagen, precio, `QuantityEditor`, nota y eliminar. |
 | `cart/OrderConfirmationModal.jsx` | Modal post-pedido con número, resumen y accesos a "mis pedidos" o seguir comprando. |
 | `cart/ReputationLimitModal.jsx` | Modal de límite de reputación: nivel con estrellas, subtotal, límite y mensaje para completar más compras. |
@@ -333,7 +339,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `layout/AppDrawer.jsx` | Drawer lateral derecho con navegación esencial por rol, sesión y soporte. |
 | `layout/ClientLayout.jsx` | Shell de las vistas cliente (`AppHeader` + `Outlet`) con metadata de header por ruta. |
 | `layout/HeaderAction.jsx` | Portal al slot del header para que una página aporte sus acciones. |
-| `layout/Logo.jsx` | Bloque logo + nombre (`fillogo.svg` en caja clara) reutilizado en header, auth, landing y drawer. |
+| `layout/Logo.jsx` | Logo de marca (`fillogo.svg` en color de tema, sin caja) reutilizado en header, auth, landing y drawer. |
 | `orders/ModifyOrderModal.jsx` | Modal para modificar un pedido pendiente: cantidades, notas y dirección, recalculando total. |
 | `orders/OrderCard.jsx` | Tarjeta reutilizable de pedido: número, estado, ítems, totales y extras configurables. |
 | `orders/OrderStatusBadge.jsx` | Badge de color/etiqueta según estado del pedido; exporta `statusLabel`. |

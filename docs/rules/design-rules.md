@@ -24,6 +24,7 @@ React 19 + Vite 6 + Tailwind CSS 4 + React Router 7 + TanStack Query 5. Los toke
 | `bg-ate-bg-input` | `#fffcf8` | Inputs |
 | `bg-ate-bg-badge` | `#ede8e2` | Botones secundarios/badges |
 | `bg-ate-black` | `#8b7b6a` | Botón primario CTA |
+| `bg-ate-ink` | `#6b5b4a` | Fondo del hero/CTA de la landing (texto blanco, AA) |
 | `bg-ate-white` | `#ffffff` | Blanco |
 | `bg-ate-amber-bg` | `#fff8e6` | Fondo de aviso |
 | `bg-ate-red` | `#d32f2f` | Errores, alertas |
@@ -43,7 +44,7 @@ También existen `--brand`, `--brand-light`, `--brand-dark` y `--text-primary` e
 
 Fuente base: system UI (`--font-ue`). Fuentes de marca: `--font-ate-display` (serif) para la landing, `--font-ate-brand` (Inter).
 
-Escala: `text-ate-2xs` (12px), `text-ate-xs` (13px), `text-ate-sm` (15px), `text-ate-base` (16px), `text-ate-md` (17px), `text-ate-lg` (20px), `text-ate-xl` (24px), `text-ate-2xl` (28px), `text-ate-3xl` (32px). Pesos: 400 y 700.
+Escala: `text-ate-3xs` (11px), `text-ate-2xs` (12px), `text-ate-xs` (13px), `text-ate-sm` (15px), `text-ate-base` (16px), `text-ate-md` (17px), `text-ate-lg` (20px), `text-ate-xl` (24px), `text-ate-2xl` (28px), `text-ate-3xl` (32px), `text-ate-4xl` (40px). Pesos: 400 y 700.
 
 ## Bordes, radii y sombras
 
@@ -97,8 +98,18 @@ Definidas en `index.css`: `.animate-fade-slide-up`, `.animate-skeleton-pulse` (s
 
 ## Marca
 
-- El bloque logo + nombre usa `components/layout/Logo.jsx`: imagen `/images/fillogo.svg` dentro de una caja clara (`bg-ate-bg-badge`). Se usa en header, auth, landing y drawer; también es el favicon.
+- El bloque logo + nombre usa `components/layout/Logo.jsx`: imagen `/images/fillogo.svg` en color de marca (`#8b7b6a`), sin caja de fondo. Se usa en header, auth, landing y drawer; también es el favicon.
 - El nombre viene de `APP_NAME` / `BRAND_NAME` (`VITE_APP_NAME` / `VITE_BRAND_NAME`), default **"Aytencargo"**. No escribir el nombre a mano en componentes.
+
+## Landing de marca
+
+- Vive en `pages/brand/BrandHomePage.jsx` y se compone de secciones en `components/brand/`: `BrandHero`, `BrandPillars`, `BrandPromise`, `BrandDirectory`, `BrandCta`, `BrandFooter`.
+- El hero usa el fondo de página (`bg-ate-bg-page`); eyebrow en pill `bg-ate-ink`, titular en `font-ate-display text-ate-3xl`, fila de proceso decorativa (tienda → paquete → bici → casa), el aviso de que Aytencargo no opera los negocios (los productos pueden agotarse) y tira de logos reales solo si hay 3+ negocios con logo.
+- Sobre fondo claro: titulares en `text-ate-text-primary` (grande), cuerpo en `text-ate-text-secondary` y CTAs en `bg-ate-ink text-white` (AA); no usar ámbar como fondo con texto oscuro.
+- El CTA final es un card claro (`bg-ate-bg-card border-ate-border`), no un bloque marrón.
+- El rango de entrega es configurable por negocio: el copy no promete una distancia fija (usar "comercios más cercanos").
+- La landing es neutral: no pide ubicación (la cobertura se valida al agregar al carrito).
+- No usar la palabra "barrio": usar "vecindario".
 
 ## Lo que NO debes hacer
 
