@@ -264,8 +264,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `HomePage.jsx` | Inicio del delivery: buscador de productos, pedidos en curso del cliente (seguimiento en 3 pasos), grid de negocios y pilas de productos. |
 | `LoginPage.jsx` | Formulario de inicio de sesión por teléfono/correo y contraseña, con aviso de email verificado. |
 | `MapPage.jsx` | Mapa de negocios con filtro "en mi rango", selección de pin y acceso al negocio. |
-| `MyOrdersPage.jsx` | Lista los pedidos del cliente con estado, modificación y cancelación, escuchando eventos SSE. |
-| `OrderDetailPage.jsx` | Detalle de un pedido (`/mis-ordenes/:id`): stepper de seguimiento, datos completos y acciones de modificar/cancelar si está pendiente. |
+| `MyOrdersPage.jsx` | Lista los pedidos del cliente con estado, repartidor (nombre + teléfono en curso), modificación y cancelación, escuchando eventos SSE. |
+| `OrderDetailPage.jsx` | Detalle de un pedido (`/mis-ordenes/:id`): `OrderCard` con checkpoint (`showProgress`), datos completos, repartidor y acciones de modificar/cancelar si está pendiente. |
 | `RegisterPage.jsx` | Registro por pasos: teléfono, código SMS, datos personales y correo/contraseña. |
 | `VerifyEmailPage.jsx` | Verifica el email mediante el token de la URL y muestra éxito/error con acceso a login. |
 
@@ -344,9 +344,10 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `layout/HeaderAction.jsx` | Portal al slot del header para que una página aporte sus acciones. |
 | `layout/Logo.jsx` | Logo de marca (`fillogo.svg` en color de tema, sin caja) reutilizado en header, auth, landing y drawer. |
 | `orders/ModifyOrderModal.jsx` | Modal para modificar un pedido pendiente: cantidades, notas y dirección, recalculando total. |
-| `orders/OrderCard.jsx` | Tarjeta reutilizable de pedido: número, estado, ítems, totales y extras configurables. |
+| `orders/OrderCard.jsx` | Tarjeta reutilizable de pedido: número, estado, ítems, totales y extras configurables (`showBusiness`, `showDriver`, `showAddress`, `showDeliveryCode`, `showProgress`). Con `showDriver` muestra nombre + teléfono del repartidor (llamar/WhatsApp) mientras está en curso. |
+| `orders/OrderProgress.jsx` | Checkpoint reutilizable: stepper de 5 pasos (realizado, aceptado, en la tienda, en camino, en la puerta) con avance a medio camino en el conector y la nota del estado. |
 | `orders/OrderStatusBadge.jsx` | Badge de color/etiqueta según estado del pedido; exporta `statusLabel`. |
-| `orders/OrderTrackingCard.jsx` | Card compacto de seguimiento en la home: stepper de 5 pasos (realizado, aceptado, en la tienda, en camino, en la puerta) con breathing en el paso activo, nota, repartidor y código de entrega; todo el card enlaza al detalle. |
+| `orders/OrderTrackingCard.jsx` | Card compacto de seguimiento en la home: `OrderProgress` + código de entrega arriba a la derecha y breathing en el borde mientras está en curso; todo el card enlaza al detalle. |
 | `orders/UnfulfilledModal.jsx` | Modal para marcar un pedido como no surtido capturando un motivo opcional. |
 | `products/AiImportModal.jsx` | Importación con IA: escanear foto/pegar lista, revisar productos detectados y guardarlos. |
 | `products/CatalogImportModal.jsx` | Selección de plantillas del catálogo global con precio propio e importación al negocio. |

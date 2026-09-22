@@ -47,6 +47,7 @@ Reglas específicas del backend (Express + PostgreSQL, ES modules). No aplican a
 - **Usuario global**: `public.users` (un solo rol global `is_super_admin`). Los roles por negocio viven en `public.business_members`; los repartidores en `public.drivers` (`active`).
 - **Middleware** (`middleware/auth.js`): `authenticate`, `requireSuperAdmin`, `requireBusinessAdmin`, `requireBusinessAccess` (super admin **o** admin del negocio), `requireDriver`, `requireNotSuspended`.
 - **Acciones sensibles del super admin exigen TOTP** (promover admin, asignar negocio, convertir en repartidor, activar/desactivar): el body debe incluir `totp`; si falla → 403.
+- **Teléfono del repartidor:** solo se expone al cliente en `GET /orders/mine` y `GET /orders/:id` mientras el pedido está en curso (`accepted`, `at_store`, `on_the_way`, `arrived`). `serializeOrder` (`orderEvents.js`) borra `driver_phone` salvo que se pida con `includeDriverPhone` y el status sea activo; el SSE, admin, super y driver no lo reciben.
 
 ## Errores y validación
 

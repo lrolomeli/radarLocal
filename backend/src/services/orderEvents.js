@@ -1,8 +1,10 @@
 import { publish } from "./eventsService.js";
 
-function serializeOrder(order) {
+const ACTIVE_DRIVER_STATUSES = ["accepted", "at_store", "on_the_way", "arrived"];
+
+function serializeOrder(order, { includeDriverPhone = false } = {}) {
   if (!order) return null;
-  return {
+  const data = {
     ...order,
     subtotal: Number(order.subtotal),
     delivery_fee: Number(order.delivery_fee),
@@ -16,6 +18,10 @@ function serializeOrder(order) {
       subtotal: Number(item.subtotal),
     })),
   };
+  if (!includeDriverPhone || !ACTIVE_DRIVER_STATUSES.includes(order.status)) {
+    delete data.driver_phone;
+  }
+  return data;
 }
 
 const channelsFor = (order) => ["super", `business:${order.business_id}`, `user:${order.user_id}`];

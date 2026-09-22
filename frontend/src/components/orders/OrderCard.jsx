@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
-import { Store, MapPin, AlertTriangle, Clock } from "lucide-react";
+import { Store, MapPin, AlertTriangle, Clock, Phone, MessageCircle } from "lucide-react";
 import { formatPrice } from "../../utils/units.js";
 import OrderStatusBadge from "./OrderStatusBadge.jsx";
+import OrderProgress from "./OrderProgress.jsx";
 
 const formatDate = (value) => {
   if (!value) return "";
@@ -20,10 +21,12 @@ const OrderCard = ({
   showDriver = false,
   showAddress = false,
   showDeliveryCode = false,
+  showProgress = false,
   children,
 }) => {
   const address = [order.street, order.ext_num, order.int_num && `Int. ${order.int_num}`, order.colonia, order.city].filter(Boolean).join(", ");
   const driver = [order.driver_first_name, order.driver_last_name].filter(Boolean).join(" ");
+  const driverDigits = String(order.driver_phone || "").replace(/\D/g, "");
 
   return (
     <article className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
@@ -63,6 +66,8 @@ const OrderCard = ({
         </div>
       )}
 
+      {showProgress && <OrderProgress order={order} className="mt-3" />}
+
       <div className="mt-3 space-y-1.5">
         {showBusiness && (
           <Link
@@ -73,7 +78,27 @@ const OrderCard = ({
           </Link>
         )}
         {showDriver && driver && (
-          <span className="block text-ate-2xs text-ate-text-hint">Repartidor: {driver}</span>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="text-ate-2xs text-ate-text-hint">Repartidor: {driver}</span>
+            {driverDigits && (
+              <>
+                <a
+                  href={`tel:${driverDigits}`}
+                  className="inline-flex items-center gap-1 text-ate-2xs font-semibold text-ate-text-link no-underline"
+                >
+                  <Phone size={12} /> {order.driver_phone}
+                </a>
+                <a
+                  href={`https://wa.me/52${driverDigits}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-ate-2xs font-semibold text-ate-green no-underline"
+                >
+                  <MessageCircle size={12} /> WhatsApp
+                </a>
+              </>
+            )}
+          </div>
         )}
         {showAddress && address && (
           <span className="flex items-start gap-1 text-ate-2xs text-ate-text-hint">

@@ -294,12 +294,12 @@ async function create(db, tx, user, payload) {
 
 async function listMine(db, user) {
   const rows = await orderRepo.findByUser(db, user.uid);
-  return rows.map(serializeOrder);
+  return rows.map((order) => serializeOrder(order, { includeDriverPhone: true }));
 }
 
 async function getOrder(db, user, orderId) {
   const { order } = await loadOrderForUser(db, user, orderId);
-  return serializeOrder(order);
+  return serializeOrder(order, { includeDriverPhone: true });
 }
 
 async function cancel(db, tx, user, orderId) {

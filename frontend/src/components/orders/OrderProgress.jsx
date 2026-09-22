@@ -1,0 +1,66 @@
+import { Check } from "lucide-react";
+
+const STEPS = ["Realizado", "Aceptado", "En la tienda", "En camino", "En la puerta"];
+
+const TRACKING = {
+  pending: { done: 1, note: "Esperando que un repartidor acepte tu pedido." },
+  accepted: { done: 2, note: "Tu pedido fue aceptado." },
+  at_store: { done: 3, note: "El repartidor llegó a la tienda." },
+  on_the_way: { done: 4, note: "El repartidor va camino a tu domicilio." },
+  arrived: { done: 5, note: "El repartidor llegó a tu domicilio." },
+  delivered: { done: 5, note: "¡Tu pedido fue entregado!" },
+};
+
+const OrderProgress = ({ order, className = "" }) => {
+  const tracking = TRACKING[order.status];
+  if (!tracking) return null;
+  const { done, note } = tracking;
+
+  return (
+    <div className={className}>
+      <ol className="list-none p-0 m-0 flex">
+        {STEPS.map((label, index) => {
+          const completed = index < done;
+          return (
+            <li key={label} className="flex-1 flex flex-col items-center relative">
+              {index > 0 && (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-2.5 right-1/2 w-full h-0.5 bg-ate-border"
+                  />
+                  {index < done && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-2.5 right-1/2 w-full h-0.5 bg-ate-black"
+                    />
+                  )}
+                  {index === done && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-2.5 right-full w-1/2 h-0.5 bg-ate-black"
+                    />
+                  )}
+                </>
+              )}
+              <span
+                className={`relative z-10 w-5 h-5 rounded-full grid place-items-center text-ate-3xs font-bold ${
+                  completed ? "bg-ate-black text-white" : "bg-ate-bg-badge text-ate-text-hint"
+                }`}
+              >
+                {completed ? <Check size={11} /> : index + 1}
+              </span>
+              <span className="mt-1 text-ate-3xs text-center leading-tight text-ate-text-hint">
+                {label}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+
+      <p className="text-ate-2xs text-ate-text-secondary text-center mt-2.5 mb-0">{note}</p>
+    </div>
+  );
+};
+
+export default OrderProgress;

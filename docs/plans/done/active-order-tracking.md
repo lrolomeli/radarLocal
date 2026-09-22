@@ -21,8 +21,8 @@ Estados reales del pedido (`orderRepository.js`, `db/migrations/order-flow.sql`)
 | D7 | Refresco | Montar `useOrderEvents` en la home (invalida `["orders","mine"]`) |
 | D8 | Tap en el card | Todo el card es link a la página de detalle `/mis-ordenes/:id` |
 | D9 | Detalle | Nueva `OrderDetailPage` (ruta privada) con stepper + `OrderCard` completo y acciones Modificar/Cancelar si `pending` |
-| D10 | Estilo | Card compacto, sin badge de estado, con breathing (animación) en el paso activo |
-| D11 | Animación | `.animate-breathe` en `index.css`, desactivada con `prefers-reduced-motion` |
+| D10 | Estilo | Card compacto, sin badge de estado; cada status marca el paso **alcanzado** (no el siguiente) y el conector avanza a medio camino hacia el siguiente |
+| D11 | Animación | Breathing en el **borde del card** (`.animate-breathe-border` en `index.css`) mientras está en curso; desactivada con `prefers-reduced-motion` |
 
 ## 3. Cambios
 
@@ -39,7 +39,7 @@ Estados reales del pedido (`orderRepository.js`, `db/migrations/order-flow.sql`)
 ## 4. Criterios de aceptación
 
 - [x] La home muestra un card compacto por cada pedido activo del cliente (solo con sesión).
-- [x] El stepper de 5 pasos refleja el estado (`pending/accepted/at_store/on_the_way/arrived`) con breathing en el activo.
+- [x] El stepper de 5 pasos refleja el estado alcanzado (`pending/accepted/at_store/on_the_way/arrived`) con avance a medio camino y breathing en el borde del card.
 - [x] El código de entrega se muestra pequeño arriba a la derecha.
 - [x] Tocar el card navega a `/mis-ordenes/:id` con el detalle y acciones si está pendiente.
 - [x] El card y el detalle se actualizan en vivo ante cambios de estado (SSE).

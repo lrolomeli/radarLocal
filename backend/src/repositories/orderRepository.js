@@ -2,7 +2,7 @@ const ORDER_SELECT = `
   SELECT o.*,
          b.slug AS business_slug, b.name AS business_name, b.logo AS business_logo,
          b.address AS business_address,
-         d.first_name AS driver_first_name, d.last_name AS driver_last_name,
+         d.first_name AS driver_first_name, d.last_name AS driver_last_name, d.phone AS driver_phone,
          ucust.reputation_points AS client_reputation_points,
          ucust.first_name AS client_first_name, ucust.last_name AS client_last_name,
          ucust.phone AS client_phone,

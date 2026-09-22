@@ -4,6 +4,7 @@ import {
   bearer,
   createAddress,
   createBusiness,
+  createDriver,
   createProduct,
   makeSuperAdmin,
   registerUser,
@@ -321,5 +322,38 @@ describe("orders", () => {
     expect(rows.filter((row) => row.recipient_role === "customer")).toHaveLength(2);
     expect(rows.filter((row) => row.recipient_role === "super")).toHaveLength(1);
     expect(rows.filter((row) => row.recipient_role === "business")).toHaveLength(1);
+  });
+
+  it("expone el teléfono del repartidor al cliente solo mientras el pedido está en curso", async () => {
+    const created = await http.post("/api/orders", orderPayload()).set(bearer(customer.token));
+    const orderId = created.body.id;
+
+    const driver = await registerUser(app, { phone: "3322220003", first: "Repa" });
+    await createDriver(pool, driver.uid);
+
+    const pending = await http.get(`/api/orders/${orderId}`).set(bearer(customer.token));
+    expect(pending.body.driver_phone).toBeUndefined();
+
+    await http.post(`/api/driver/orders/${orderId}/accept`).set(bearer(driver.token));
+
+    const accepted = await http.get(`/api/orders/${orderId}`).set(bearer(customer.token));
+    expect(accepted.body.status).toBe("accepted");
+    expect(accepted.body.driver_first_name).toBe("Repa");
+    expect(accepted.body.driver_phone).toBe("3322220003");
+
+    const mine = await http.get("/api/orders/mine").set(bearer(customer.token));
+    expect(mine.body[0].driver_phone).toBe("3322220003");
+
+    await http.post(`/api/driver/orders/${orderId}/at-store`).set(bearer(driver.token));
+    await http.post(`/api/driver/orders/${orderId}/on-the-way`).set(bearer(driver.token));
+    await http.post(`/api/driver/orders/${orderId}/arrived`).set(bearer(driver.token));
+    await http
+      .post(`/api/driver/orders/${orderId}/delivered`)
+      .set(bearer(driver.token))
+      .send({ code: created.body.delivery_code });
+
+    const delivered = await http.get(`/api/orders/${orderId}`).set(bearer(customer.token));
+    expect(delivered.body.status).toBe("delivered");
+    expect(delivered.body.driver_phone).toBeUndefined();
   });
 });

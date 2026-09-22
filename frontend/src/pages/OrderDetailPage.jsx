@@ -6,7 +6,6 @@ import { orderService } from "../services/orderService.js";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { useOrderEvents } from "../hooks/useOrderEvents.js";
 import OrderCard from "../components/orders/OrderCard.jsx";
-import OrderTrackingCard from "../components/orders/OrderTrackingCard.jsx";
 import ModifyOrderModal from "../components/orders/ModifyOrderModal.jsx";
 
 const OrderDetailPage = () => {
@@ -69,9 +68,7 @@ const OrderDetailPage = () => {
   return (
     <div className="min-h-screen bg-ate-bg-page pb-10">
       <main className="px-4 pt-2 animate-fade-slide-up">
-        <OrderTrackingCard order={order} showCode={false} />
-
-        <OrderCard order={order} showBusiness showDriver showAddress showDeliveryCode>
+        <OrderCard order={order} showBusiness showDriver showAddress showDeliveryCode showProgress>
           {order.status === "pending" && (
             <>
               <button
