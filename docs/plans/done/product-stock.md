@@ -1,6 +1,6 @@
 # Plan: stock (inventario) por producto
 
-> **Estado:** En implementación — repo `ecomdelivery`.
+> **Estado:** Implementado — commit `961cc1f` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
@@ -34,7 +34,7 @@ Se agrega inventario por producto con descuento al vender y reposición al cance
 - [x] Admin fija stock decimal o vacío en formulario, quick edit y CSV (import/export).
 - [x] Storefront oculta productos con stock 0; checkout rechaza existencia insuficiente (`insufficient_stock`).
 - [x] Crear descuenta; cancelar/no surtido reponen; modificar ajusta; seguro ante concurrencia.
-- [ ] `./scripts/run-all-tests.sh unit` pasa.
+- [x] `./scripts/run-all-tests.sh unit` pasa.
 
 ## 5. Verificación
 

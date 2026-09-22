@@ -40,3 +40,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/product-search.md` | Implementado — buscador de productos en la home (commit `9abee93`) |
 | `done/image-optimization.md` | Implementado — procesamiento de imágenes con sharp y límites por tipo (commit `13d9ae9`) |
 | `done/business-logo-display.md` | Implementado — `BusinessLogo`, logos sin fondo y logo en `/cuenta/negocios` (commit `24b5d33`) |
+| `done/product-stock.md` | Implementado — stock por producto, descuento y reposición (commit `961cc1f`) |
