@@ -43,3 +43,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/product-stock.md` | Implementado — stock por producto, descuento y reposición (commit `961cc1f`) |
 | `done/active-order-tracking.md` | Implementado — seguimiento del pedido en la home (stepper de 5 pasos) y página de detalle (commit `f57945b`) |
 | `done/order-driver-contact.md` | Implementado — contacto del repartidor (nombre + teléfono) y checkpoint dentro del detalle (commit `def15c8`) |
+| `done/order-created-notifications.md` | Implementado — cliente por correo; admins del negocio por correo + WhatsApp (commit `eb43e13`) |

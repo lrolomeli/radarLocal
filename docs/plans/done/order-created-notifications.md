@@ -1,6 +1,6 @@
 # Plan: notificaciones al crear un pedido
 
-> **Estado:** En implementación.
+> **Estado:** Implementado — commit `eb43e13` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
@@ -23,8 +23,8 @@ Al crear un pedido, `notifyOrderCreated` (`notificationService.js`) notificaba a
 
 ## 4. Criterios de aceptación
 
-- [ ] El cliente recibe una sola notificación (correo) al crear el pedido.
-- [ ] Los admins del negocio reciben correo y WhatsApp.
-- [ ] Los super admins reciben solo WhatsApp.
-- [ ] Los cambios de estado (aceptado/entregado/no surtido) no cambian.
-- [ ] `./scripts/run-all-tests.sh unit` pasa.
+- [x] El cliente recibe una sola notificación (correo) al crear el pedido.
+- [x] Los admins del negocio reciben correo y WhatsApp.
+- [x] Los super admins reciben solo WhatsApp.
+- [x] Los cambios de estado (aceptado/entregado/no surtido) no cambian.
+- [x] `./scripts/run-all-tests.sh unit` pasa.
