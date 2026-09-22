@@ -70,6 +70,7 @@ const MapSection = ({
   const [geoActive, setGeoActive] = useState(false);
   const [searching, setSearching] = useState(false);
   const prevGeoLoading = useRef(false);
+  const userInteractedRef = useRef(false);
 
   useEffect(() => {
     if (prevGeoLoading.current && !geoLoading) setGeoActive(true);
@@ -210,7 +211,16 @@ const MapSection = ({
               zoomControl={!readOnly}
               gestureHandling={readOnly ? "none" : "greedy"}
               styles={darkMode ? DARK_STYLES : undefined}
-              onDragEnd={readOnly ? undefined : (ev) => {
+              onDragstart={readOnly ? undefined : () => {
+                userInteractedRef.current = true;
+              }}
+              onDragend={readOnly ? undefined : (ev) => {
+                const c = ev.map?.getCenter();
+                if (c) handleDragEnd(c.lat(), c.lng());
+              }}
+              onIdle={readOnly ? undefined : (ev) => {
+                if (!userInteractedRef.current) return;
+                userInteractedRef.current = false;
                 const c = ev.map?.getCenter();
                 if (c) handleDragEnd(c.lat(), c.lng());
               }}
