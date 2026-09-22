@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
-import { Store, Plus, ChevronRight } from "lucide-react";
+import { Plus, ChevronRight } from "lucide-react";
 import { formatPrice } from "../../utils/units.js";
+import BusinessLogo from "../../ui/BusinessLogo.jsx";
 
 const ProductStack = ({ stack, onAdd, adding = false }) => {
   const { business, products } = stack;
@@ -8,13 +9,7 @@ const ProductStack = ({ stack, onAdd, adding = false }) => {
   return (
     <div className="mb-6">
       <Link to={`/${business.slug}`} className="flex items-center gap-2.5 mb-3 no-underline">
-        <span className="grid place-items-center w-8 h-8 shrink-0 rounded-full bg-ate-bg-badge overflow-hidden">
-          {business.logo ? (
-            <img src={business.logo} alt="" className="w-full h-full object-cover" />
-          ) : (
-            <Store size={16} className="text-ate-text-primary" />
-          )}
-        </span>
+        <BusinessLogo logo={business.logo} className="w-8 h-8 rounded-full" iconSize={16} />
         <span className="flex-1 min-w-0 text-ate-sm font-bold text-ate-text-primary truncate">
           {business.name}
         </span>

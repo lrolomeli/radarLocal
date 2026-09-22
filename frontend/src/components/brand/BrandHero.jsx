@@ -1,5 +1,6 @@
 import { Store, Package, Bike, House, ArrowRight } from "lucide-react";
 import { BRAND_NAME, deliveryLink } from "../../config.js";
+import BusinessLogo from "../../ui/BusinessLogo.jsx";
 
 const CHIPS = ["Sin cuenta para explorar", "Precio justo", "Reparto digno"];
 
@@ -80,9 +81,9 @@ const BrandHero = ({ businesses = [] }) => {
                   <a
                     href={deliveryLink(`/${business.slug}`)}
                     aria-label={business.name}
-                    className="block w-11 h-11 rounded-ate-md bg-ate-bg-badge overflow-hidden"
+                    className="block"
                   >
-                    <img src={business.logo} alt="" className="w-full h-full object-cover" />
+                    <BusinessLogo logo={business.logo} className="w-11 h-11 rounded-ate-md" />
                   </a>
                 </li>
               ))}

@@ -1,5 +1,6 @@
-import { Store, MapPin, ArrowRight } from "lucide-react";
+import { MapPin, ArrowRight } from "lucide-react";
 import { deliveryLink } from "../../config.js";
+import BusinessLogo from "../../ui/BusinessLogo.jsx";
 
 const BrandDirectory = ({ businesses = [], isLoading, search, onSearchChange }) => (
   <section id="directorio" className="px-5 pb-10 scroll-mt-20">
@@ -32,13 +33,11 @@ const BrandDirectory = ({ businesses = [], isLoading, search, onSearchChange }) 
               href={deliveryLink(`/${business.slug}`)}
               className="flex items-center gap-3 rounded-ate-lg bg-ate-bg-card border border-ate-border p-3 no-underline"
             >
-              <span className="grid place-items-center w-12 h-12 shrink-0 rounded-ate-md bg-ate-bg-badge overflow-hidden">
-                {business.logo ? (
-                  <img src={business.logo} alt="" className="w-full h-full object-cover" />
-                ) : (
-                  <Store size={18} className="text-ate-text-hint" />
-                )}
-              </span>
+              <BusinessLogo
+                logo={business.logo}
+                className="w-12 h-12 rounded-ate-md"
+                iconClassName="text-ate-text-hint"
+              />
               <span className="flex-1 min-w-0">
                 <span className="flex items-center gap-2">
                   <span className="text-ate-sm font-semibold text-ate-text-primary truncate">

@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Crosshair, Store, MapPin, ArrowRight } from "lucide-react";
+import { Crosshair, MapPin, ArrowRight } from "lucide-react";
 import { useLocation } from "../contexts/LocationContext.jsx";
 import { storefrontService } from "../services/storefrontService.js";
 import HeaderAction from "../components/layout/HeaderAction.jsx";
 import BusinessMap from "../components/storefront/BusinessMap.jsx";
+import BusinessLogo from "../ui/BusinessLogo.jsx";
 
 const MapPage = () => {
   const { location, status, request } = useLocation();
@@ -78,13 +79,11 @@ const MapPage = () => {
             to={`/${selected.slug}`}
             className="flex items-center gap-3 rounded-ate-lg bg-ate-bg-card border border-ate-border p-3 no-underline"
           >
-            <span className="grid place-items-center w-11 h-11 shrink-0 rounded-ate-md bg-ate-bg-badge overflow-hidden">
-              {selected.logo ? (
-                <img src={selected.logo} alt="" className="w-full h-full object-cover" />
-              ) : (
-                <Store size={18} className="text-ate-text-hint" />
-              )}
-            </span>
+            <BusinessLogo
+              logo={selected.logo}
+              className="w-11 h-11 rounded-ate-md"
+              iconClassName="text-ate-text-hint"
+            />
             <span className="flex-1 min-w-0">
               <span className="block text-ate-sm font-semibold text-ate-text-primary truncate">
                 {selected.name}

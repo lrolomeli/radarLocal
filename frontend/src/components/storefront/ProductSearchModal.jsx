@@ -5,6 +5,7 @@ import { useLocation } from "../../contexts/LocationContext.jsx";
 import { useAddProductToCart } from "../../hooks/useAddProductToCart.js";
 import { storefrontService } from "../../services/storefrontService.js";
 import { formatPrice } from "../../utils/units.js";
+import BusinessLogo from "../../ui/BusinessLogo.jsx";
 
 const ProductSearchModal = ({ open, onClose }) => {
   const { location } = useLocation();
@@ -143,17 +144,12 @@ const ProductSearchModal = ({ open, onClose }) => {
                         {product.name}
                       </span>
                       <span className="flex items-center gap-1.5 mt-0.5 min-w-0">
-                        <span className="grid place-items-center w-4 h-4 shrink-0 rounded-full bg-ate-bg-badge overflow-hidden">
-                          {product.business.logo ? (
-                            <img
-                              src={product.business.logo}
-                              alt=""
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <Store size={9} className="text-ate-text-hint" />
-                          )}
-                        </span>
+                        <BusinessLogo
+                          logo={product.business.logo}
+                          className="w-4 h-4 rounded-full"
+                          iconSize={9}
+                          iconClassName="text-ate-text-hint"
+                        />
                         <span className="text-ate-2xs text-ate-text-hint truncate">
                           {product.business.name}
                         </span>

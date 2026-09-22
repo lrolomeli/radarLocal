@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { Store, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
+import BusinessLogo from "../../ui/BusinessLogo.jsx";
 
 const MAX_BUSINESSES = 13;
 
@@ -15,11 +16,13 @@ const BusinessLogoGrid = ({ businesses = [] }) => {
           aria-label={business.name}
           className="aspect-square grid place-items-center no-underline"
         >
-          {business.logo ? (
-            <img src={business.logo} alt="" loading="lazy" className="w-full h-full object-contain" />
-          ) : (
-            <Store size={22} className="text-ate-text-hint" />
-          )}
+          <BusinessLogo
+            logo={business.logo}
+            className="w-full h-full"
+            fallbackBg={false}
+            iconClassName="text-ate-text-hint"
+            iconSize={22}
+          />
         </Link>
       ))}
 

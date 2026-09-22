@@ -11,6 +11,7 @@ import { useRangeGate } from "../hooks/useRangeGate.js";
 import { storefrontService } from "../services/storefrontService.js";
 import { formatPrice } from "../utils/units.js";
 import ProductRow from "../components/storefront/ProductRow.jsx";
+import BusinessLogo from "../ui/BusinessLogo.jsx";
 
 const BusinessPage = () => {
   const { slug } = useParams();
@@ -134,13 +135,12 @@ const BusinessPage = () => {
             </span>
           )}
         </div>
-        <span className="absolute left-1/2 -translate-x-1/2 -bottom-10 grid place-items-center w-20 h-20 rounded-full bg-ate-bg-card border-4 border-ate-bg-page overflow-hidden shadow-ate-modal">
-          {business.logo ? (
-            <img src={business.logo} alt="" className="w-full h-full object-cover" />
-          ) : (
-            <Store size={26} className="text-ate-text-hint" />
-          )}
-        </span>
+        <BusinessLogo
+          logo={business.logo}
+          className="absolute left-1/2 -translate-x-1/2 -bottom-10 w-20 h-20 rounded-full border-4 border-ate-bg-page shadow-ate-modal"
+          iconSize={26}
+          iconClassName="text-ate-text-hint"
+        />
       </div>
 
       <div className="px-4 pt-14 animate-fade-slide-up text-center">

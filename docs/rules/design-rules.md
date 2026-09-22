@@ -100,6 +100,7 @@ Definidas en `index.css`: `.animate-fade-slide-up`, `.animate-skeleton-pulse` (s
 ## Marca
 
 - El bloque logo + nombre usa `components/layout/Logo.jsx`: imagen `/images/fillogo.svg` en color de marca (`#8b7b6a`), sin caja de fondo. Se usa en header, auth, landing y drawer; también es el favicon.
+- El **logo de un negocio** se renderiza siempre con `ui/BusinessLogo.jsx` (nunca `<img>`/`<Store>` sueltos). Con logo muestra la imagen `object-contain` **sin fondo** para que los PNG transparentes se fusionen con el fondo real; sin logo muestra `Store` sobre `bg-ate-bg-badge`. Los contenedores no deben llevar `bg-*` propio: el fondo solo lo aporta el fallback.
 - El nombre viene de `APP_NAME` / `BRAND_NAME` (`VITE_APP_NAME` / `VITE_BRAND_NAME`), default **"Aytencargo"**. No escribir el nombre a mano en componentes.
 
 ## Landing de marca

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Search, Store, ChevronRight } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext.jsx";
+import BusinessLogo from "../../ui/BusinessLogo.jsx";
 
 const roleLabel = (role) => (role === "super" ? "Super admin" : "Admin");
 
@@ -37,9 +38,7 @@ const MyBusinessesPage = () => {
                 to={`/admin/${b.id}/productos`}
                 className="flex items-center gap-3 rounded-ate-lg bg-ate-bg-card border border-ate-border p-3 no-underline"
               >
-                <span className="grid place-items-center w-11 h-11 shrink-0 rounded-ate-md bg-ate-bg-badge">
-                  <Store size={18} className="text-ate-text-primary" />
-                </span>
+                <BusinessLogo logo={b.logo} className="w-11 h-11 rounded-ate-md" />
                 <span className="flex-1 min-w-0">
                   <span className="block text-ate-sm font-semibold text-ate-text-primary truncate">
                     {b.name}

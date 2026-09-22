@@ -5,6 +5,7 @@ import { Plus, Trash2, MapPin, Store, ShoppingBag } from "lucide-react";
 import { businessService } from "../../services/businessService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import ConfirmDialog from "../../ui/ConfirmDialog.jsx";
+import BusinessLogo from "../../ui/BusinessLogo.jsx";
 
 const BusinessesPage = () => {
   const queryClient = useQueryClient();
@@ -40,13 +41,7 @@ const BusinessesPage = () => {
         <ul className="list-none p-0 m-0 space-y-3">
           {businesses.map((b) => (
             <li key={b.id} className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 flex gap-3">
-              <span className="grid place-items-center w-10 h-10 shrink-0 rounded-ate-md bg-ate-bg-badge overflow-hidden">
-                {b.logo ? (
-                  <img src={b.logo} alt="" className="w-full h-full object-cover" />
-                ) : (
-                  <Store size={18} className="text-ate-text-primary" />
-                )}
-              </span>
+              <BusinessLogo logo={b.logo} className="w-10 h-10 rounded-ate-md" />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
                   <span className="text-ate-sm font-semibold text-ate-text-primary truncate">{b.name}</span>

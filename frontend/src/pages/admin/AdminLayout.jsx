@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Store, ChevronDown, ChevronLeft, ShoppingBag, Palette, Wand2, Inbox, Menu, Clock, MapPin, Link2, Truck } from "lucide-react";
 import { adminService } from "../../services/adminService.js";
 import { useMobileMenu } from "../../contexts/MobileMenuContext.jsx";
+import BusinessLogo from "../../ui/BusinessLogo.jsx";
 
 const TABS = [
   { to: "productos", label: "Productos", icon: ShoppingBag },
@@ -79,13 +80,11 @@ const AdminLayout = () => {
           >
             <ChevronLeft size={20} />
           </button>
-          <span className="grid place-items-center w-10 h-10 shrink-0 rounded-ate-md bg-ate-bg-badge overflow-hidden">
-            {business.logo ? (
-              <img src={business.logo} alt="" className="w-full h-full object-cover" />
-            ) : (
-              <Store size={18} className="text-ate-text-hint" />
-            )}
-          </span>
+          <BusinessLogo
+            logo={business.logo}
+            className="w-10 h-10 rounded-ate-md"
+            iconClassName="text-ate-text-hint"
+          />
           <button
             type="button"
             onClick={() => businesses.length > 1 && setSwitcherOpen((v) => !v)}

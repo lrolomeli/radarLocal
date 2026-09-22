@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ShoppingBag, Store, ArrowRight, Trash2 } from "lucide-react";
+import { ShoppingBag, ArrowRight, Trash2 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { useCart } from "../contexts/CartContext.jsx";
 import { formatPrice } from "../utils/units.js";
 import HeaderAction from "../components/layout/HeaderAction.jsx";
 import CartItemRow from "../components/cart/CartItemRow.jsx";
 import ReputationLimitModal from "../components/cart/ReputationLimitModal.jsx";
+import BusinessLogo from "../ui/BusinessLogo.jsx";
 
 const CartPage = () => {
   const { isLoggedIn, reputation } = useAuth();
@@ -61,13 +62,12 @@ const CartPage = () => {
           to={`/${business.slug}`}
           className="flex items-center gap-2 rounded-ate-lg bg-ate-bg-badge border border-ate-border px-3 py-2.5 mt-2 mb-4 no-underline"
         >
-          <span className="grid place-items-center w-8 h-8 shrink-0 rounded-ate-md bg-ate-bg-card overflow-hidden">
-            {business.logo ? (
-              <img src={business.logo} alt="" className="w-full h-full object-cover" />
-            ) : (
-              <Store size={15} className="text-ate-text-hint" />
-            )}
-          </span>
+          <BusinessLogo
+            logo={business.logo}
+            className="w-8 h-8 rounded-ate-md"
+            iconSize={15}
+            iconClassName="text-ate-text-hint"
+          />
           <span className="flex-1 text-ate-xs font-semibold text-ate-text-primary truncate">
             {business.name}
           </span>

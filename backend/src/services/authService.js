@@ -150,18 +150,18 @@ async function getUserRoles(db, user) {
   const businesses = [];
   if (user.is_super_admin) {
     const { rows } = await db(
-      `SELECT b.id, b.slug, b.name FROM public.businesses b WHERE b.active = true ORDER BY b.name`
+      `SELECT b.id, b.slug, b.name, b.logo FROM public.businesses b WHERE b.active = true ORDER BY b.name`
     );
-    for (const b of rows) businesses.push({ id: b.id, slug: b.slug, name: b.name, role: "super" });
+    for (const b of rows) businesses.push({ id: b.id, slug: b.slug, name: b.name, logo: b.logo, role: "super" });
   } else {
     const { rows } = await db(
-      `SELECT b.id, b.slug, b.name, bm.role FROM public.business_members bm
+      `SELECT b.id, b.slug, b.name, b.logo, bm.role FROM public.business_members bm
        JOIN public.businesses b ON b.id = bm.business_id
        WHERE bm.user_id = $1 AND b.active = true
        ORDER BY b.name`,
       [user.uid]
     );
-    for (const b of rows) businesses.push({ id: b.id, slug: b.slug, name: b.name, role: b.role });
+    for (const b of rows) businesses.push({ id: b.id, slug: b.slug, name: b.name, logo: b.logo, role: b.role });
   }
 
   const { rows: driverRows } = await db(

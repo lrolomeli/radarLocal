@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Store, Clock, MapPin } from "lucide-react";
+import BusinessLogo from "../../ui/BusinessLogo.jsx";
 
 const BusinessCard = ({ business }) => (
   <Link
@@ -28,13 +29,10 @@ const BusinessCard = ({ business }) => (
       )}
     </div>
     <div className="p-3 flex gap-3">
-      <span className="relative z-10 grid place-items-center w-11 h-11 shrink-0 rounded-full bg-ate-bg-badge overflow-hidden -mt-7 border-2 border-ate-bg-card">
-        {business.logo ? (
-          <img src={business.logo} alt="" className="w-full h-full object-cover" loading="lazy" />
-        ) : (
-          <Store size={18} className="text-ate-text-primary" />
-        )}
-      </span>
+      <BusinessLogo
+        logo={business.logo}
+        className="relative z-10 w-11 h-11 rounded-full -mt-7 border-2 border-ate-bg-card"
+      />
       <div className="flex-1 min-w-0">
         <span className="block text-ate-sm font-semibold text-ate-text-primary truncate">
           {business.name}

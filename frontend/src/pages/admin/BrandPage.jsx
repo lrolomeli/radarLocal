@@ -1,10 +1,11 @@
 import { useRef, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { ImagePlus, Store } from "lucide-react";
+import { ImagePlus } from "lucide-react";
 import { adminService } from "../../services/adminService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import Toggle from "../../ui/Toggle.jsx";
+import BusinessLogo from "../../ui/BusinessLogo.jsx";
 import { BUSINESS_CATEGORIES } from "../../utils/businessCategories.js";
 
 const inputClass =
@@ -102,14 +103,15 @@ const BrandPage = () => {
         <button
           type="button"
           onClick={() => logoRef.current?.click()}
-          className="relative grid place-items-center w-20 h-20 shrink-0 rounded-full overflow-hidden border border-dashed border-ate-border bg-ate-bg-badge"
+          className="relative grid place-items-center w-20 h-20 shrink-0 rounded-full overflow-hidden border border-dashed border-ate-border"
           aria-label="Subir logo"
         >
-          {logo ? (
-            <img src={logo} alt="" className="w-full h-full object-cover" />
-          ) : (
-            <Store size={20} className="text-ate-text-hint" />
-          )}
+          <BusinessLogo
+            logo={logo}
+            className="w-full h-full"
+            iconSize={20}
+            iconClassName="text-ate-text-hint"
+          />
           {uploading === "logo" && (
             <span className="absolute inset-0 grid place-items-center bg-black/40 text-white text-ate-2xs">
               …
