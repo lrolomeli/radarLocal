@@ -4,8 +4,15 @@ import { asyncHandler } from "../../src/utils/asyncHandler.js";
 import businessRepo from "../../src/repositories/businessRepository.js";
 import productRepo from "../../src/repositories/productRepository.js";
 import productService from "../../src/services/productService.js";
+import { MAX_UPLOAD_BYTES, imageFileFilter } from "../../helpers/images.js";
 
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
+const imageUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_UPLOAD_BYTES },
+  fileFilter: imageFileFilter,
+});
+
+const csvUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
 
 const findBusiness = async (req, res) => {
   const business = await businessRepo.findById(req.db, req.businessId);
@@ -45,7 +52,7 @@ export default () => {
 
   router.post(
     "/businesses/:id/products/csv",
-    upload.single("file"),
+    csvUpload.single("file"),
     asyncHandler(async (req, res) => {
       const business = await findBusiness(req, res);
       if (!business) return;
@@ -114,7 +121,7 @@ export default () => {
 
   router.post(
     "/businesses/:id/products",
-    upload.single("image"),
+    imageUpload.single("image"),
     asyncHandler(async (req, res) => {
       const business = await findBusiness(req, res);
       if (!business) return;
@@ -126,7 +133,7 @@ export default () => {
 
   router.put(
     "/businesses/:id/products/:productId",
-    upload.single("image"),
+    imageUpload.single("image"),
     asyncHandler(async (req, res) => {
       const business = await findBusiness(req, res);
       if (!business) return;

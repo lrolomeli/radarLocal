@@ -63,6 +63,8 @@ Reglas específicas del backend (Express + PostgreSQL, ES modules). No aplican a
 ## Imágenes
 
 - `helpers/images.js` guarda en `frontend/public/images/<slug>/<subdir>` (dev) o `UPLOADS_DIR`/`ASSETS_DIR` (producción) y devuelve la URL pública. Nginx sirve `/images/` desde el volumen `uploads` con fallback a las imágenes del build.
+- **Procesamiento con `sharp`:** `saveImageFile` corrige orientación EXIF, redimensiona con `fit: "inside"` sin agrandar y recomprime a WebP q80. Presets por `subDir`: `productos` 1200×1200, `logo` 512×512, `banner` 1920×1080. Un buffer no decodificable lanza `ValidationError` (400).
+- **Límites de subida:** `MAX_UPLOAD_BYTES` (20 MB) para imágenes; las rutas de logo/banner/producto aplican `imageFileFilter` (solo `image/webp|jpeg|png|gif|avif`). El CSV de productos conserva su propio multer (5 MB).
 
 ## Env vars
 

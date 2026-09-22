@@ -84,7 +84,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `pricing.js` | Precio público con comisión: `computePublicPrice` (techo a entero, protegido contra error de punto flotante) y `DEFAULT_COMMISSION_RATE`. |
 | `reputation.js` | Reputación del cliente: `reputationLevel` (puntos/100) y `reputationLimit` (`min(1000, 125 + 25·Σ)`). |
 | `driverReputation.js` | Reputación del repartidor: `levelFromPoints` (1 punto = 1 nivel, tope 11), `maxEarningsForLevel` (tabla 20→∞) y `commissionShare`. |
-| `images.js` | Guarda imágenes subidas en `frontend/public/images/<slug>/<subdir>` y devuelve su URL pública. |
+| `images.js` | Procesa y guarda imágenes subidas con `sharp` (rota EXIF, redimensiona por tipo, WebP q80) en `frontend/public/images/<slug>/<subdir>` y devuelve su URL pública; expone `MAX_UPLOAD_BYTES` e `imageFileFilter`. |
 | `notifications.js` | Envía OTP por Twilio Verify y correos de verificación por SMTP; expone transportador y helpers. |
 | `validate.js` | Middleware de validación declarativa de body/params/query y helper de paginación. |
 | `whatsapp.js` | Genera el enlace `wa.me` de contacto para entrenamiento de repartidores con mensaje prellenado. |
@@ -213,6 +213,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `unit/fee.test.js` | Pruebas de `computeDeliveryFee`: componente de distancia con techo, $1 por producto, $2 por kilo, tarifas configurables y ejemplo del flujo. |
 | `unit/hours.test.js` | Pruebas de normalización y evaluación de horarios con timezone y `validateBusinessHours`. |
 | `unit/totp.test.js` | Pruebas de TOTP: secreto base32, URI otpauth, verificación de códigos y QR data URL. |
+| `unit/images.test.js` | Pruebas de `saveImageFile`: resize por tipo, salida WebP, sin agrandar y rechazo de buffers no-imagen. |
 | `unit/whatsapp.test.js` | Pruebas de `driverTrainingLink` con link, query existente, teléfono alterno y sin datos. |
 | `integration/auth.test.js` | Flujo teléfono→registro→login (email/teléfono), duplicados, token inválido y `GET /me` con roles. |
 | `integration/driver-accept.test.js` | Aceptación atómica, validaciones de repartidor/zona, listados, release/delivered e historial. |
@@ -308,7 +309,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `BusinessesPage.jsx` | Lista global de negocios con alta, acceso al catálogo/página y eliminación. |
-| `BusinessForm.jsx` | Alta de negocio (nombre, slug, descripción, categoría); el admin completa el resto. |
+| `BusinessForm.jsx` | Alta de negocio (nombre, slug, descripción, categoría); al crear redirige al panel de administrador (`/admin/:id/marca`) para completar el resto. |
 | `CatalogPage.jsx` | CRUD del catálogo global de plantillas de productos con búsqueda, categoría y toggle activo. |
 | `OrdersPage.jsx` | Lista global de pedidos con filtros y acciones aceptar, entregar y no surtido. |
 | `SuperLayout.jsx` | Layout del super admin con navegación por pestañas y `Outlet`. |

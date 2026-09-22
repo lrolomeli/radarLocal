@@ -10,7 +10,7 @@ const RoleRoute = ({ allow, children }) => {
 
   let allowed = false;
   if (allow === "superadmin") allowed = isSuperAdmin;
-  if (allow === "admin") allowed = businessRoles.length > 0;
+  if (allow === "admin") allowed = isSuperAdmin || businessRoles.length > 0;
   if (allow === "driver") allowed = isDriver;
 
   if (!allowed) return <Navigate to="/" replace />;

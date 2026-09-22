@@ -114,7 +114,7 @@ const ProductForm = ({ businessId, product, categories, units, onClose, onSaved,
           <div className="flex-1">
             <span className={labelClass}>Imagen</span>
             <p className="text-ate-2xs text-ate-text-hint m-0">
-              JPG, PNG o WebP. Se guarda en la carpeta del negocio.
+              JPG, PNG o WebP. Cualquier resolución; se optimiza automáticamente.
             </p>
             {preview && (
               <button

@@ -94,7 +94,9 @@ const BrandPage = () => {
         className="hidden"
         onChange={(e) => upload("banner", e.target.files?.[0])}
       />
-      <p className="text-ate-2xs text-ate-text-hint mt-1.5 mb-4">Banner (se muestra en la página del negocio)</p>
+      <p className="text-ate-2xs text-ate-text-hint mt-1.5 mb-4">
+        Banner (se muestra en la página del negocio; cualquier resolución, se optimiza)
+      </p>
 
       <div className="flex items-center gap-4 mb-5">
         <button
@@ -124,7 +126,7 @@ const BrandPage = () => {
         <div>
           <span className="block text-ate-sm font-semibold text-ate-text-primary">Logo</span>
           <span className="block text-ate-2xs text-ate-text-hint">
-            Toca para {logo ? "cambiar" : "subir"} el logo del negocio.
+            Toca para {logo ? "cambiar" : "subir"} el logo del negocio (cualquier resolución, se optimiza).
           </span>
         </div>
       </div>

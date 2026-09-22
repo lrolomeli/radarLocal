@@ -110,7 +110,7 @@ const RegisterPage = () => {
         password,
       });
       login(data.token, data);
-      navigate("/cuenta", { replace: true });
+      navigate("/", { replace: true });
     } catch (err) {
       setError(err.message);
       setLoading(false);

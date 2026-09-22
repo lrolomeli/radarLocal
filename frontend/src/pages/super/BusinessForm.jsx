@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ChevronLeft } from "lucide-react";
 import { businessService } from "../../services/businessService.js";
+import { useAuth } from "../../contexts/AuthContext.jsx";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { BUSINESS_CATEGORIES } from "../../utils/businessCategories.js";
 
@@ -21,6 +22,7 @@ const EMPTY = { name: "", slug: "", description: "", category: "" };
 
 const BusinessForm = () => {
   const navigate = useNavigate();
+  const { refreshUser } = useAuth();
   const { push } = useToast();
   const [form, setForm] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
@@ -37,14 +39,15 @@ const BusinessForm = () => {
     }
     setSaving(true);
     try {
-      await businessService.create({
+      const business = await businessService.create({
         name: form.name.trim(),
         slug: form.slug,
         description: form.description,
         category: form.category || null,
       });
       push("Negocio creado", "success");
-      navigate("/super/negocios");
+      await refreshUser();
+      navigate(`/admin/${business.id}/marca`);
     } catch (err) {
       setError(err.message);
       setSaving(false);
@@ -63,7 +66,7 @@ const BusinessForm = () => {
 
       <h2 className="text-ate-lg font-bold text-ate-text-primary mb-1">Nuevo negocio</h2>
       <p className="text-ate-xs text-ate-text-hint mb-4">
-        El administrador del negocio completa ubicación, horarios, envíos e imágenes desde su panel.
+        Al crear el negocio te llevaremos a su panel para completar ubicación, horarios, envíos e imágenes.
       </p>
 
       <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mb-4 flex flex-col gap-4">

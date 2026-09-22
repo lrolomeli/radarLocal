@@ -1,10 +1,14 @@
 import express from "express";
 import multer from "multer";
 import { asyncHandler } from "../../src/utils/asyncHandler.js";
-import { saveImageFile } from "../../helpers/images.js";
+import { saveImageFile, MAX_UPLOAD_BYTES, imageFileFilter } from "../../helpers/images.js";
 import businessRepo from "../../src/repositories/businessRepository.js";
 
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_UPLOAD_BYTES },
+  fileFilter: imageFileFilter,
+});
 
 const findBusiness = async (req, res) => {
   const business = await businessRepo.findById(req.db, req.businessId);
