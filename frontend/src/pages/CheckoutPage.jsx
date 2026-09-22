@@ -1,23 +1,27 @@
 import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { MapPin, Plus, Wallet, AlertTriangle, ArrowLeft } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { MapPin, Wallet, AlertTriangle, ArrowLeft, ChevronRight } from "lucide-react";
 import { useCart } from "../contexts/CartContext.jsx";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { useAddresses } from "../hooks/useAddressGate.js";
 import { orderService } from "../services/orderService.js";
 import { formatPrice } from "../utils/units.js";
+import { formatAddress } from "../utils/addressFields.js";
 import HeaderAction from "../components/layout/HeaderAction.jsx";
 import AddressWizard from "../components/address/AddressWizard.jsx";
+import AddressPickerModal from "../components/address/AddressPickerModal.jsx";
 import OrderConfirmationModal from "../components/cart/OrderConfirmationModal.jsx";
 
 const CheckoutPage = () => {
   const navigate = useNavigate();
   const { push } = useToast();
+  const queryClient = useQueryClient();
   const { business, items, subtotal, clear } = useCart();
   const { data: addresses, isLoading: loadingAddresses } = useAddresses();
 
   const [addressId, setAddressId] = useState(null);
+  const [showPicker, setShowPicker] = useState(false);
   const [showWizard, setShowWizard] = useState(false);
   const [confirmed, setConfirmed] = useState(null);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -65,7 +69,7 @@ const CheckoutPage = () => {
   const total = quote?.total ?? subtotal;
 
   return (
-    <div className="min-h-screen bg-ate-bg-page pb-40">
+    <div className="min-h-screen bg-ate-bg-page pb-[calc(10rem+env(safe-area-inset-bottom,0px))]">
       <HeaderAction>
         <span className="text-ate-2xs text-ate-text-hint">
           {items.length} {items.length === 1 ? "producto" : "productos"}
@@ -87,63 +91,51 @@ const CheckoutPage = () => {
           </h2>
           {loadingAddresses ? (
             <div className="h-16 rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse" />
-          ) : addresses?.length ? (
-            <ul className="list-none p-0 m-0 space-y-2">
-              {addresses.map((address) => (
-                <li key={address.id}>
-                  <button
-                    type="button"
-                    onClick={() => setAddressId(address.id)}
-                    className={`w-full text-left rounded-ate-lg border p-3 flex gap-3 items-start ${
-                      addressId === address.id
-                        ? "border-ate-black bg-ate-bg-badge"
-                        : "border-ate-border bg-ate-bg-card"
-                    }`}
-                  >
-                    <MapPin
-                      size={16}
-                      className={`shrink-0 mt-0.5 ${
-                        address.latitude && address.longitude ? "text-ate-green" : "text-ate-amber"
-                      }`}
-                    />
-                    <span className="flex-1 min-w-0">
-                      <span className="block text-ate-xs font-semibold text-ate-text-primary">
-                        {address.label || "Dirección"}
-                      </span>
-                      <span className="block text-ate-2xs text-ate-text-hint">
-                        {[address.street, address.ext_num, address.int_num && `Int. ${address.int_num}`, address.colonia, address.city]
-                          .filter(Boolean)
-                          .join(", ")}
-                      </span>
-                      {address.notes && (
-                        <span className="block text-ate-2xs text-ate-text-hint mt-0.5">
-                          Notas: {address.notes}
-                        </span>
-                      )}
-                      {(!address.latitude || !address.longitude) && (
-                        <span className="block text-ate-2xs text-ate-amber mt-0.5">
-                          Sin ubicación en el mapa — edítala para poder pedir
-                        </span>
-                      )}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
           ) : (
-            <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 text-center">
-              <p className="text-ate-sm text-ate-text-secondary m-0">
-                Necesitas una dirección de entrega.
-              </p>
-            </div>
+            <button
+              type="button"
+              onClick={() => setShowPicker(true)}
+              className="w-full text-left rounded-ate-lg border border-ate-border bg-ate-bg-card p-3 flex gap-3 items-center"
+            >
+              <MapPin
+                size={16}
+                className={`shrink-0 ${
+                  selectedAddress
+                    ? selectedAddress.latitude && selectedAddress.longitude
+                      ? "text-ate-green"
+                      : "text-ate-amber"
+                    : "text-ate-text-hint"
+                }`}
+              />
+              <span className="flex-1 min-w-0">
+                {selectedAddress ? (
+                  <>
+                    <span className="block text-ate-xs font-semibold text-ate-text-primary">
+                      {selectedAddress.label || "Dirección"}
+                    </span>
+                    <span className="block text-ate-2xs text-ate-text-hint">
+                      {formatAddress(selectedAddress)}
+                    </span>
+                    {(!selectedAddress.latitude || !selectedAddress.longitude) && (
+                      <span className="block text-ate-2xs text-ate-amber mt-0.5">
+                        Sin ubicación en el mapa — edítala para poder pedir
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <span className="block text-ate-xs font-semibold text-ate-text-link">
+                      Agregar dirección de entrega
+                    </span>
+                    <span className="block text-ate-2xs text-ate-text-hint">
+                      Necesitas una dirección para poder pedir.
+                    </span>
+                  </>
+                )}
+              </span>
+              <ChevronRight size={16} className="shrink-0 text-ate-text-hint" />
+            </button>
           )}
-          <button
-            type="button"
-            onClick={() => setShowWizard(true)}
-            className="mt-2 inline-flex items-center gap-1 text-ate-xs font-semibold text-ate-text-link bg-transparent border-none cursor-pointer p-0"
-          >
-            <Plus size={13} /> Agregar dirección
-          </button>
         </section>
 
         <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mb-4">
@@ -201,12 +193,12 @@ const CheckoutPage = () => {
         )}
       </main>
 
-      <div className="fixed bottom-0 inset-x-0 z-40 bg-ate-bg-page/95 backdrop-blur border-t border-ate-border p-4 max-w-[480px] mx-auto">
+      <div className="fixed bottom-0 inset-x-0 z-40 bg-ate-bg-page/95 backdrop-blur border-t border-ate-border px-4 pt-4 ue-safe-bottom [--ue-safe-bottom-base:1rem] max-w-[480px] mx-auto">
         <button
           type="button"
           onClick={() => setShowConfirm(true)}
           disabled={mutation.isPending || quoting || quoteError || !addressId || !selectedAddress?.latitude}
-          className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold disabled:opacity-50"
+          className="w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold disabled:opacity-50"
         >
           {mutation.isPending ? "Creando pedido…" : `Confirmar pedido · ${formatPrice(total)}`}
         </button>
@@ -256,12 +248,28 @@ const CheckoutPage = () => {
           open={showWizard}
           address={null}
           onClose={() => setShowWizard(false)}
-          onSaved={() => {
+          onSaved={(saved) => {
+            queryClient.invalidateQueries({ queryKey: ["addresses"] });
             setShowWizard(false);
-            setAddressId(null);
+            setAddressId(saved?.id ?? null);
           }}
         />
       )}
+
+      <AddressPickerModal
+        open={showPicker}
+        addresses={addresses}
+        selectedId={addressId}
+        onSelect={(id) => {
+          setAddressId(id);
+          setShowPicker(false);
+        }}
+        onAddNew={() => {
+          setShowPicker(false);
+          setShowWizard(true);
+        }}
+        onClose={() => setShowPicker(false)}
+      />
     </div>
   );
 };

@@ -6,11 +6,7 @@ import { addressService } from "../services/addressService.js";
 import { useToast } from "../contexts/ToastContext.jsx";
 import AddressWizard from "../components/address/AddressWizard.jsx";
 import ConfirmDialog from "../ui/ConfirmDialog.jsx";
-
-const formatAddress = (a) =>
-  [a.street, a.ext_num, a.int_num && `Int. ${a.int_num}`, a.colonia, a.city, a.zip]
-    .filter(Boolean)
-    .join(", ");
+import { formatAddress } from "../utils/addressFields.js";
 
 const AddressesPage = () => {
   const queryClient = useQueryClient();
@@ -137,7 +133,7 @@ const AddressesPage = () => {
       <button
         type="button"
         onClick={openNew}
-        className="fixed bottom-6 left-1/2 -translate-x-1/2 w-[calc(100%-2.5rem)] max-w-[440px] ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold grid place-items-center shadow-ate-modal"
+        className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 w-[calc(100%-2.5rem)] max-w-[440px] ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold grid place-items-center shadow-ate-modal"
       >
         <span className="inline-flex items-center gap-2">
           <Plus size={18} /> Agregar dirección

@@ -1,15 +1,19 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Trash2, MapPin, ChevronRight } from "lucide-react";
 import { orderService } from "../../services/orderService.js";
 import { storefrontService } from "../../services/storefrontService.js";
 import { useAddresses } from "../../hooks/useAddressGate.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import QuantityEditor from "../../ui/QuantityEditor.jsx";
 import { formatPrice, findUnit } from "../../utils/units.js";
+import { formatAddress } from "../../utils/addressFields.js";
+import AddressWizard from "../address/AddressWizard.jsx";
+import AddressPickerModal from "../address/AddressPickerModal.jsx";
 
 const ModifyOrderModal = ({ order, onClose, onSaved }) => {
   const { push } = useToast();
+  const queryClient = useQueryClient();
   const { data: addresses } = useAddresses();
   const { data: storefront } = useQuery({
     queryKey: ["storefront", "business", order.business_slug],
@@ -28,9 +32,12 @@ const ModifyOrderModal = ({ order, onClose, onSaved }) => {
     }))
   );
   const [addressId, setAddressId] = useState(order.address_id);
+  const [showPicker, setShowPicker] = useState(false);
+  const [showWizard, setShowWizard] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const units = storefront?.units || [];
+  const selectedAddress = addresses?.find((a) => a.id === addressId) || null;
 
   const setQuantity = (productId, quantity) =>
     setItems((prev) => prev.map((i) => (i.product_id === productId ? { ...i, quantity } : i)));
@@ -129,37 +136,44 @@ const ModifyOrderModal = ({ order, onClose, onSaved }) => {
             </p>
           )}
 
-          {addresses?.length > 0 && (
-            <section className="mt-4">
-              <h3 className="text-ate-xs font-semibold text-ate-text-secondary mb-2">
-                Dirección de entrega
-              </h3>
-              <ul className="list-none p-0 m-0 space-y-2">
-                {addresses.map((address) => (
-                  <li key={address.id}>
-                    <button
-                      type="button"
-                      onClick={() => setAddressId(address.id)}
-                      className={`w-full text-left rounded-ate-lg border p-3 ${
-                        addressId === address.id
-                          ? "border-ate-black bg-ate-bg-badge"
-                          : "border-ate-border bg-ate-bg-card"
-                      }`}
-                    >
-                      <span className="block text-ate-xs font-semibold text-ate-text-primary">
-                        {address.label || "Dirección"}
-                      </span>
-                      <span className="block text-ate-2xs text-ate-text-hint">
-                        {[address.street, address.ext_num, address.int_num && `Int. ${address.int_num}`, address.colonia, address.city]
-                          .filter(Boolean)
-                          .join(", ")}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+          <section className="mt-4">
+            <h3 className="text-ate-xs font-semibold text-ate-text-secondary mb-2">
+              Dirección de entrega
+            </h3>
+            <button
+              type="button"
+              onClick={() => setShowPicker(true)}
+              className="w-full text-left rounded-ate-lg border border-ate-border bg-ate-bg-card p-3 flex gap-3 items-center"
+            >
+              <MapPin
+                size={16}
+                className={`shrink-0 ${
+                  selectedAddress
+                    ? selectedAddress.latitude && selectedAddress.longitude
+                      ? "text-ate-green"
+                      : "text-ate-amber"
+                    : "text-ate-text-hint"
+                }`}
+              />
+              <span className="flex-1 min-w-0">
+                {selectedAddress ? (
+                  <>
+                    <span className="block text-ate-xs font-semibold text-ate-text-primary">
+                      {selectedAddress.label || "Dirección"}
+                    </span>
+                    <span className="block text-ate-2xs text-ate-text-hint">
+                      {formatAddress(selectedAddress)}
+                    </span>
+                  </>
+                ) : (
+                  <span className="block text-ate-xs font-semibold text-ate-text-link">
+                    Agregar dirección de entrega
+                  </span>
+                )}
+              </span>
+              <ChevronRight size={16} className="shrink-0 text-ate-text-hint" />
+            </button>
+          </section>
         </div>
 
         <div className="p-4 border-t border-ate-border">
@@ -186,6 +200,34 @@ const ModifyOrderModal = ({ order, onClose, onSaved }) => {
           </div>
         </div>
       </div>
+
+      <AddressPickerModal
+        open={showPicker}
+        addresses={addresses}
+        selectedId={addressId}
+        onSelect={(id) => {
+          setAddressId(id);
+          setShowPicker(false);
+        }}
+        onAddNew={() => {
+          setShowPicker(false);
+          setShowWizard(true);
+        }}
+        onClose={() => setShowPicker(false)}
+      />
+
+      {showWizard && (
+        <AddressWizard
+          open={showWizard}
+          address={null}
+          onClose={() => setShowWizard(false)}
+          onSaved={(saved) => {
+            queryClient.invalidateQueries({ queryKey: ["addresses"] });
+            setShowWizard(false);
+            setAddressId(saved?.id ?? addressId);
+          }}
+        />
+      )}
     </div>
   );
 };
