@@ -1,6 +1,6 @@
 # Plan: contacto del repartidor para el cliente
 
-> **Estado:** En implementación.
+> **Estado:** Implementado — commit `def15c8` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
@@ -27,9 +27,9 @@ El backend exponía `client_phone` pero no el teléfono del repartidor; `users.p
 
 ## 4. Criterios de aceptación
 
-- [ ] `GET /orders/mine` y `GET /orders/:id` incluyen `driver_phone` solo con el pedido en curso.
-- [ ] SSE, admin, super y driver no reciben `driver_phone`.
-- [ ] "Mis pedidos" y detalle muestran nombre + teléfono con llamar/WhatsApp cuando está en curso.
-- [ ] La home no muestra al repartidor en el card de seguimiento.
-- [ ] El detalle muestra el checkpoint (stepper + nota) dentro de `OrderCard`, debajo del código de entrega.
-- [ ] `./scripts/run-all-tests.sh unit` pasa.
+- [x] `GET /orders/mine` y `GET /orders/:id` incluyen `driver_phone` solo con el pedido en curso.
+- [x] SSE, admin, super y driver no reciben `driver_phone`.
+- [x] "Mis pedidos" y detalle muestran nombre + teléfono con llamar/WhatsApp cuando está en curso.
+- [x] La home no muestra al repartidor en el card de seguimiento.
+- [x] El detalle muestra el checkpoint (stepper + nota) dentro de `OrderCard`, debajo del código de entrega.
+- [x] `./scripts/run-all-tests.sh unit` pasa.
