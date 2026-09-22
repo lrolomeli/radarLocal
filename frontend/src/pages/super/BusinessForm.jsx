@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
 import { businessService } from "../../services/businessService.js";
 import { useAuth } from "../../contexts/AuthContext.jsx";
@@ -22,6 +23,7 @@ const EMPTY = { name: "", slug: "", description: "", category: "" };
 
 const BusinessForm = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { refreshUser } = useAuth();
   const { push } = useToast();
   const [form, setForm] = useState(EMPTY);
@@ -46,6 +48,8 @@ const BusinessForm = () => {
         category: form.category || null,
       });
       push("Negocio creado", "success");
+      queryClient.invalidateQueries({ queryKey: ["admin", "businesses"] });
+      queryClient.invalidateQueries({ queryKey: ["super", "businesses"] });
       await refreshUser();
       navigate(`/admin/${business.id}/marca`);
     } catch (err) {

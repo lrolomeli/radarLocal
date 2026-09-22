@@ -16,6 +16,13 @@ const TABS = [
   { to: "envios", label: "Envíos", icon: Truck },
 ];
 
+const AdminSkeleton = () => (
+  <div className="min-h-screen bg-ate-bg-page p-4 space-y-3">
+    <div className="h-14 rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse" />
+    <div className="h-40 rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse" />
+  </div>
+);
+
 const AdminLayout = () => {
   const { businessId } = useParams();
   const navigate = useNavigate();
@@ -24,18 +31,13 @@ const AdminLayout = () => {
 
   const goBack = () => navigate("/cuenta/negocios");
 
-  const { data: businesses, isLoading, isError, error } = useQuery({
+  const { data: businesses, isLoading, isFetching, isError, error } = useQuery({
     queryKey: ["admin", "businesses"],
     queryFn: () => adminService.listBusinesses(),
   });
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen bg-ate-bg-page p-4 space-y-3">
-        <div className="h-14 rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse" />
-        <div className="h-40 rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse" />
-      </div>
-    );
+    return <AdminSkeleton />;
   }
 
   if (isError) {
@@ -61,6 +63,7 @@ const AdminLayout = () => {
 
   const business = businesses.find((b) => b.id === Number(businessId));
   if (!business) {
+    if (isFetching) return <AdminSkeleton />;
     return <Navigate to={`/admin/${businesses[0].id}/productos`} replace />;
   }
 
