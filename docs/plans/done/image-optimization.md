@@ -1,6 +1,6 @@
 # Optimización de imágenes subidas
 
-> **Estado:** Implementado — pendiente de commit
+> **Estado:** Implementado — commit `13d9ae9`
 
 ## Contexto
 
