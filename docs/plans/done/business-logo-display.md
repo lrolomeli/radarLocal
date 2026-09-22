@@ -1,6 +1,6 @@
 # Plan: visualización de logo de negocio y fondos de PNG
 
-> **Estado:** En implementación — repo `ecomdelivery`.
+> **Estado:** Implementado — commit `24b5d33` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
@@ -31,7 +31,7 @@
 - [x] Donde hay logo no se ve caja de fondo (blending con el fondo real).
 - [x] Sin logo se mantiene el fallback `Store` sobre `bg-ate-bg-badge`.
 - [x] Logos con `object-contain` (sin recorte).
-- [ ] `npm run lint` (backend + frontend) y `./scripts/run-all-tests.sh unit` pasan.
+- [x] `npm run lint` (backend + frontend) y `./scripts/run-all-tests.sh unit` pasan.
 
 ## 5. Verificación
 

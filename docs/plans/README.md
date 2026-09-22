@@ -39,3 +39,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/brand-landing-redesign.md` | Implementado — rediseño de la landing de marca y logo alineado al tema (commit `41f62f1`) |
 | `done/product-search.md` | Implementado — buscador de productos en la home (commit `9abee93`) |
 | `done/image-optimization.md` | Implementado — procesamiento de imágenes con sharp y límites por tipo (commit `13d9ae9`) |
+| `done/business-logo-display.md` | Implementado — `BusinessLogo`, logos sin fondo y logo en `/cuenta/negocios` (commit `24b5d33`) |
