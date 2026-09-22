@@ -1,6 +1,6 @@
 # Plan: card de seguimiento de pedido (3 pasos) en la home
 
-> **Estado:** En implementación.
+> **Estado:** Implementado — commit `f57945b` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
@@ -38,11 +38,11 @@ Estados reales del pedido (`orderRepository.js`, `db/migrations/order-flow.sql`)
 
 ## 4. Criterios de aceptación
 
-- [ ] La home muestra un card compacto por cada pedido activo del cliente (solo con sesión).
-- [ ] El stepper de 5 pasos refleja el estado (`pending/accepted/at_store/on_the_way/arrived`) con breathing en el activo.
-- [ ] El código de entrega se muestra pequeño arriba a la derecha.
-- [ ] Tocar el card navega a `/mis-ordenes/:id` con el detalle y acciones si está pendiente.
-- [ ] El card y el detalle se actualizan en vivo ante cambios de estado (SSE).
-- [ ] Al pasar a `delivered`, `cancelled` o `unfulfilled`, el card desaparece.
-- [ ] La animación se desactiva con `prefers-reduced-motion`.
-- [ ] `npm run lint` y `npm run build` (frontend) pasan.
+- [x] La home muestra un card compacto por cada pedido activo del cliente (solo con sesión).
+- [x] El stepper de 5 pasos refleja el estado (`pending/accepted/at_store/on_the_way/arrived`) con breathing en el activo.
+- [x] El código de entrega se muestra pequeño arriba a la derecha.
+- [x] Tocar el card navega a `/mis-ordenes/:id` con el detalle y acciones si está pendiente.
+- [x] El card y el detalle se actualizan en vivo ante cambios de estado (SSE).
+- [x] Al pasar a `delivered`, `cancelled` o `unfulfilled`, el card desaparece.
+- [x] La animación se desactiva con `prefers-reduced-motion`.
+- [x] `npm run lint` y `npm run build` (frontend) pasan.
