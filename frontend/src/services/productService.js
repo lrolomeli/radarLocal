@@ -18,7 +18,7 @@ export const productService = {
       : apiClient.post(`${base(businessId)}/products`, data),
   update: (businessId, id, data, file) =>
     file
-      ? uploadFile(`${base(businessId)}/products/${id}`, file, "image", flatten(data))
+      ? uploadFile(`${base(businessId)}/products/${id}`, file, "image", flatten(data), "PUT")
       : apiClient.put(`${base(businessId)}/products/${id}`, data),
   remove: (businessId, id) => apiClient.delete(`${base(businessId)}/products/${id}`),
   bulk: (businessId, payload) => apiClient.post(`${base(businessId)}/products/bulk`, payload),

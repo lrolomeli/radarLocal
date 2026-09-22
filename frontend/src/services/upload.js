@@ -1,4 +1,4 @@
-export async function uploadFile(path, file, field = "image", extra = {}) {
+export async function uploadFile(path, file, field = "image", extra = {}, method = "POST") {
   const form = new FormData();
   form.append(field, file);
   for (const [key, value] of Object.entries(extra)) {
@@ -6,7 +6,7 @@ export async function uploadFile(path, file, field = "image", extra = {}) {
   }
   const token = localStorage.getItem("ecd_token");
   const res = await fetch(`/api${path}`, {
-    method: "POST",
+    method,
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     body: form,
   });
