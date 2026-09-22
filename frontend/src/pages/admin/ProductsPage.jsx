@@ -100,7 +100,7 @@ const ProductsPage = () => {
   };
 
   return (
-    <div className="pb-24">
+    <div className="pb-[calc(6rem+env(safe-area-inset-bottom,0px))]">
       <div className="flex gap-2 mb-3">
         <div className="relative flex-1">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-ate-text-hint" />
@@ -273,14 +273,14 @@ const ProductsPage = () => {
             setEditing(null);
             setShowForm(true);
           }}
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 w-[calc(100%-2.5rem)] max-w-[440px] ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold inline-flex items-center justify-center gap-2 shadow-ate-modal"
+          className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 w-[calc(100%-2.5rem)] max-w-[440px] ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold inline-flex items-center justify-center gap-2 shadow-ate-modal"
         >
           <Plus size={18} /> Nuevo producto
         </button>
       )}
 
       {selectMode && selected.length > 0 && (
-        <div className="fixed bottom-0 inset-x-0 z-40 bg-ate-bg-card border-t border-ate-border p-3 flex gap-2 max-w-[480px] mx-auto">
+        <div className="fixed bottom-0 inset-x-0 z-40 bg-ate-bg-card border-t border-ate-border px-3 pt-3 ue-safe-bottom flex gap-2 max-w-[480px] mx-auto">
           <button
             type="button"
             onClick={() => bulkAvailability(false)}
@@ -291,7 +291,7 @@ const ProductsPage = () => {
           <button
             type="button"
             onClick={() => bulkAvailability(true)}
-            className="flex-1 ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-xs font-semibold"
+            className="flex-1 ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-xs font-semibold"
           >
             Disponible
           </button>

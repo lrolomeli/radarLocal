@@ -46,7 +46,7 @@ const CartPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-ate-bg-page pb-40">
+    <div className="min-h-screen bg-ate-bg-page pb-[calc(10rem+env(safe-area-inset-bottom,0px))]">
       <HeaderAction>
         <button
           type="button"
@@ -126,20 +126,20 @@ const CartPage = () => {
         )}
       </main>
 
-      <div className="fixed bottom-0 inset-x-0 z-40 bg-ate-bg-page/95 backdrop-blur border-t border-ate-border p-4 max-w-[480px] mx-auto">
+      <div className="fixed bottom-0 inset-x-0 z-40 bg-ate-bg-page/95 backdrop-blur border-t border-ate-border px-4 pt-4 ue-safe-bottom [--ue-safe-bottom-base:1rem] max-w-[480px] mx-auto">
         {isLoggedIn ? (
           reachesLimit ? (
             <button
               type="button"
               onClick={() => setShowLimit(true)}
-              className="block w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold text-center leading-[3rem] opacity-70"
+              className="block w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold text-center leading-[3rem] opacity-70"
             >
               Límite alcanzado
             </button>
           ) : (
             <Link
               to="/carrito/checkout"
-              className="block w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold text-center leading-[3rem] no-underline"
+              className="block w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold text-center leading-[3rem] no-underline"
             >
               Continuar · {formatPrice(total)}
             </Link>

@@ -124,7 +124,7 @@ const BusinessPage = () => {
   const cartHere = cart.businessId === business.id && cart.count > 0;
 
   return (
-    <div className={`min-h-screen bg-ate-bg-page ${cartHere ? "pb-28" : "pb-10"}`}>
+    <div className={`min-h-screen bg-ate-bg-page ${cartHere ? "pb-[calc(7rem+env(safe-area-inset-bottom,0px))]" : "pb-10"}`}>
       <div className="relative">
         <div className="h-44 bg-ate-bg-badge">
           {business.banner ? (
@@ -255,7 +255,7 @@ const BusinessPage = () => {
       {cartHere && (
         <Link
           to="/carrito"
-          className="fixed bottom-0 inset-x-0 z-40 max-w-[480px] mx-auto bg-ate-black text-white px-4 py-3 flex items-center justify-between no-underline"
+          className="fixed bottom-0 inset-x-0 z-40 max-w-[480px] mx-auto bg-ate-ink text-white px-4 pt-3 ue-safe-bottom flex items-center justify-between no-underline"
         >
           <span className="text-ate-sm font-semibold">
             {cart.count % 1 === 0 ? cart.count : cart.count.toFixed(1)} artículos ·{" "}
