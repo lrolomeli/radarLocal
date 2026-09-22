@@ -61,7 +61,7 @@ export default () => {
     authenticate,
     requireNotSuspended,
     asyncHandler(async (req, res) => {
-      res.json(await orderService.cancel(req.db, req.user, req.params.id));
+      res.json(await orderService.cancel(req.db, req.tx, req.user, req.params.id));
     })
   );
 

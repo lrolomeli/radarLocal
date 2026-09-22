@@ -21,6 +21,7 @@ const ProductForm = ({ businessId, product, categories, units, onClose, onSaved,
     unit_key: product?.unit_key || "pieces",
     category_id: product?.category_id ? String(product.category_id) : "",
     description: product?.description || "",
+    stock: product?.stock ?? "",
     available: product?.available !== false,
     is_featured: Boolean(product?.is_featured),
   });
@@ -59,6 +60,9 @@ const ProductForm = ({ businessId, product, categories, units, onClose, onSaved,
     if (form.price === "" || Number.isNaN(parseFloat(form.price))) {
       return push("El precio es requerido", "error");
     }
+    if (form.stock !== "" && (Number.isNaN(Number(form.stock)) || Number(form.stock) < 0)) {
+      return push("El stock es inválido", "error");
+    }
     setSaving(true);
     try {
       const payload = {
@@ -67,6 +71,7 @@ const ProductForm = ({ businessId, product, categories, units, onClose, onSaved,
         unit_key: form.unit_key,
         category_id: form.category_id || null,
         description: form.description,
+        stock: form.stock === "" ? null : Number(form.stock),
         available: form.available,
         is_featured: form.is_featured,
         image: clearedImage && !file ? null : undefined,
@@ -213,6 +218,23 @@ const ProductForm = ({ businessId, product, categories, units, onClose, onSaved,
             </div>
           )}
         </div>
+
+        <label className="block">
+          <span className={labelClass}>Stock</span>
+          <input
+            className={inputClass}
+            type="number"
+            min="0"
+            step="0.001"
+            inputMode="decimal"
+            placeholder="Vacío = ilimitado"
+            value={form.stock}
+            onChange={(e) => setForm((f) => ({ ...f, stock: e.target.value }))}
+          />
+          <span className="block text-ate-2xs text-ate-text-hint mt-1">
+            Déjalo vacío para no controlar inventario.
+          </span>
+        </label>
 
         <label className="block">
           <span className={labelClass}>Descripción</span>

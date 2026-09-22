@@ -16,9 +16,10 @@ const ORDER_SELECT = `
                'unit_key', op.unit_key,
                'quantity', op.quantity,
                'price', op.price,
-               'subtotal', op.subtotal,
-               'note', op.note
-             ) ORDER BY op.ctid
+                'subtotal', op.subtotal,
+                'note', op.note,
+                'stock_tracked', op.stock_tracked
+              ) ORDER BY op.ctid
            ) FILTER (WHERE op.order_id IS NOT NULL),
            '[]'
          ) AS items
@@ -59,7 +60,7 @@ async function createOrder(q, data) {
 async function insertItems(q, orderId, items) {
   const values = [];
   const placeholders = items.map((item, index) => {
-    const base = index * 7;
+    const base = index * 8;
     values.push(
       orderId,
       item.product_id,
@@ -67,12 +68,13 @@ async function insertItems(q, orderId, items) {
       item.unit_key,
       item.quantity,
       item.price,
-      item.note ?? null
+      item.note ?? null,
+      Boolean(item.stock_tracked)
     );
-    return `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5}, $${base + 6}, round($${base + 5}::numeric * $${base + 6}::numeric, 2), $${base + 7})`;
+    return `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5}, $${base + 6}, round($${base + 5}::numeric * $${base + 6}::numeric, 2), $${base + 7}, $${base + 8})`;
   });
   const { rows } = await q(
-    `INSERT INTO order_products (order_id, product_id, name, unit_key, quantity, price, subtotal, note)
+    `INSERT INTO order_products (order_id, product_id, name, unit_key, quantity, price, subtotal, note, stock_tracked)
      VALUES ${placeholders.join(", ")}
      RETURNING *`,
     values

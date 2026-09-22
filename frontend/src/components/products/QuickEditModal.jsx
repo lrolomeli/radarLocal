@@ -10,6 +10,7 @@ const inputClass =
 const QuickEditModal = ({ businessId, product, units, onClose, onSaved }) => {
   const { push } = useToast();
   const [price, setPrice] = useState(product.price ?? "");
+  const [stock, setStock] = useState(product.stock ?? "");
   const [available, setAvailable] = useState(product.available !== false);
   const [saving, setSaving] = useState(false);
 
@@ -18,10 +19,14 @@ const QuickEditModal = ({ businessId, product, units, onClose, onSaved }) => {
   const save = async () => {
     const parsed = parseFloat(price);
     if (Number.isNaN(parsed) || parsed < 0) return push("Precio inválido", "error");
+    if (stock !== "" && (Number.isNaN(Number(stock)) || Number(stock) < 0)) {
+      return push("Stock inválido", "error");
+    }
     setSaving(true);
     try {
       const updated = await productService.update(businessId, product.id, {
         price: parsed,
+        stock: stock === "" ? null : Number(stock),
         available,
       });
       push("Cambios guardados", "success");
@@ -68,6 +73,23 @@ const QuickEditModal = ({ businessId, product, units, onClose, onSaved }) => {
               onKeyDown={(e) => e.key === "Enter" && save()}
             />
           </div>
+        </label>
+
+        <label className="block">
+          <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
+            Stock
+          </span>
+          <input
+            className={inputClass}
+            type="number"
+            min="0"
+            step="0.001"
+            inputMode="decimal"
+            placeholder="Vacío = ilimitado"
+            value={stock}
+            onChange={(e) => setStock(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && save()}
+          />
         </label>
 
         <div className="flex items-center justify-between">

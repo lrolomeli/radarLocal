@@ -38,6 +38,7 @@ describe("storefront product search", () => {
     await createProduct(pool, active.id, { name: "Producto activo", price: 5 });
     const unavailable = await createProduct(pool, active.id, { name: "Producto agotado", price: 5 });
     await pool.query("UPDATE products SET available = false WHERE id = $1", [unavailable.id]);
+    await createProduct(pool, active.id, { name: "Producto sin stock", price: 5, stock: 0 });
 
     const inactive = await createBusiness(pool, { name: "Inactivo" });
     await createProduct(pool, inactive.id, { name: "Producto inactivo", price: 5 });
@@ -48,6 +49,7 @@ describe("storefront product search", () => {
 
     expect(names).toContain("Producto activo");
     expect(names).not.toContain("Producto agotado");
+    expect(names).not.toContain("Producto sin stock");
     expect(names).not.toContain("Producto inactivo");
   });
 

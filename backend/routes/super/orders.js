@@ -30,7 +30,7 @@ export default () => {
   }));
 
   router.post("/orders/:id/unfulfilled", asyncHandler(async (req, res) => {
-    res.json(await orderService.unfulfill(req.db, req.user, req.params.id, req.body.reason));
+    res.json(await orderService.unfulfill(req.db, req.tx, req.user, req.params.id, req.body.reason));
   }));
 
   return router;

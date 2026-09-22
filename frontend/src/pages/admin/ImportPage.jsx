@@ -86,7 +86,7 @@ const ImportPage = () => {
       <Card
         icon={FileSpreadsheet}
         title="CSV"
-        description="Columnas: name, category, price, unit, description, sku, available, is_featured, image. La columna id actualiza productos existentes."
+        description="Columnas: name, category, price, unit, stock, description, sku, available, is_featured, image. La columna id actualiza productos existentes; stock vacío = ilimitado."
       >
         <div className="flex gap-2">
           <button

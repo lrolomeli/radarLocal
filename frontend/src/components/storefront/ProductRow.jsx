@@ -8,6 +8,8 @@ const ProductRow = ({ product, quantity, onQuantityChange, onAdd, disabled = fal
     decimals: product.unit_decimals,
     short_label: product.unit_short,
   };
+  const soldOut =
+    product.stock !== null && product.stock !== undefined && Number(product.stock) <= 0;
 
   return (
     <li className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-3 flex gap-3">
@@ -27,6 +29,9 @@ const ProductRow = ({ product, quantity, onQuantityChange, onAdd, disabled = fal
         {product.description && (
           <span className="text-ate-2xs text-ate-text-hint line-clamp-1">{product.description}</span>
         )}
+        {soldOut && (
+          <span className="text-ate-2xs font-semibold text-ate-red mt-0.5">Agotado</span>
+        )}
         <span className="text-ate-sm font-bold text-ate-text-primary mt-1">
           {formatPrice(product.price)}
           {product.unit_short && (
@@ -39,7 +44,7 @@ const ProductRow = ({ product, quantity, onQuantityChange, onAdd, disabled = fal
           <button
             type="button"
             onClick={onAdd}
-            disabled={disabled}
+            disabled={disabled || soldOut}
             aria-label={`Agregar ${product.name}`}
             className="grid place-items-center w-9 h-9 shrink-0 rounded-full bg-ate-black text-white disabled:opacity-60"
           >

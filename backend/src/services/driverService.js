@@ -11,6 +11,7 @@ import notificationService from "./notificationService.js";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors/AppError.js";
 import driverRepo from "../repositories/driverRepository.js";
 import orderRepo from "../repositories/orderRepository.js";
+import productRepo from "../repositories/productRepository.js";
 import settingsRepo from "../repositories/settingsRepository.js";
 import userRepo from "../repositories/userRepository.js";
 
@@ -371,15 +372,20 @@ async function deliverOrder(db, user, orderId, code) {
   return serializeOrder(full);
 }
 
-async function unfulfillOrder(db, user, orderId, reason) {
+async function unfulfillOrder(db, tx, user, orderId, reason) {
   const order = await loadOwnOrder(db, user.uid, orderId);
   if (!["accepted", "at_store"].includes(order.status)) {
     throw new ConflictError("Solo puedes marcarlo antes de salir de la tienda", "invalid_status");
   }
 
-  const updated = await orderRepo.updateStatus(db, order.id, {
-    status: "unfulfilled",
-    unfulfilled_reason: reason ? String(reason).slice(0, 500) : "Producto no disponible en la tienda",
+  const updated = await tx(async (q) => {
+    for (const item of order.items || []) {
+      if (item.stock_tracked) await productRepo.restoreStock(q, item.product_id, item.quantity);
+    }
+    return orderRepo.updateStatus(q, order.id, {
+      status: "unfulfilled",
+      unfulfilled_reason: reason ? String(reason).slice(0, 500) : "Producto no disponible en la tienda",
+    });
   });
   const full = await orderRepo.findById(db, updated.id);
   emitOrder(full, "order_status_changed");

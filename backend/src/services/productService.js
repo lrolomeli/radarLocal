@@ -23,6 +23,13 @@ const toPrice = (value) => {
   return Number.isNaN(n) ? null : n;
 };
 
+const toStock = (value) => {
+  if (value === undefined) return undefined;
+  if (value === null || value === "") return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+};
+
 async function resolveUnitKey(db, value) {
   if (!value) return "pieces";
   const raw = String(value).trim();
@@ -53,6 +60,10 @@ async function validatePayload(db, businessId, body, { partial = false } = {}) {
   if (body.sku !== undefined && body.sku !== null && String(body.sku).length > MAX_SKU) {
     return `El SKU no puede exceder ${MAX_SKU} caracteres`;
   }
+  if (body.stock !== undefined && body.stock !== null && body.stock !== "") {
+    const stock = Number(body.stock);
+    if (!Number.isFinite(stock) || stock < 0) return "El stock es inválido";
+  }
   if (body.unit_key !== undefined && body.unit_key !== null) {
     const unit = await unitRepo.findByKey(db, body.unit_key);
     if (!unit) return "Unidad de venta inválida";
@@ -75,6 +86,7 @@ const cleanFields = (body) => {
   if (body.images !== undefined) fields.images = body.images;
   if (body.available !== undefined) fields.available = toBool(body.available, true);
   if (body.is_featured !== undefined) fields.is_featured = toBool(body.is_featured, false);
+  if (body.stock !== undefined) fields.stock = toStock(body.stock);
   if (body.category_id !== undefined) {
     fields.category_id =
       body.category_id === null || body.category_id === "" ? null : parseInt(body.category_id, 10);
@@ -192,6 +204,7 @@ async function createBatch(db, business, items) {
         category_id: categoryId,
         available: toBool(item.available, true),
         is_featured: toBool(item.is_featured, false),
+        stock: toStock(item.stock),
       });
       created.push(product);
     } catch (err) {
@@ -210,6 +223,7 @@ const CSV_HEADERS = [
   "sku",
   "price",
   "unit_key",
+  "stock",
   "available",
   "is_featured",
   "image",
@@ -236,6 +250,7 @@ function parseCsvBuffer(buffer) {
     sku: pick(row, ["sku"]),
     price: pick(row, ["price", "precio"]),
     unit_key: pick(row, ["unit_key", "unidad", "unit"]),
+    stock: pick(row, ["stock", "inventario", "existencia", "existencias"]),
     available: pick(row, ["available", "disponible"]),
     is_featured: pick(row, ["is_featured", "destacado"]),
     image: pick(row, ["image", "imagen"]),
@@ -268,6 +283,7 @@ async function importCsvRows(db, business, rows) {
         price: toPrice(row.price),
         public_price: computePublicPrice(toPrice(row.price), commissionRate),
         unit_key: unitKey,
+        stock: toStock(row.stock),
         available: toBool(row.available, true),
         is_featured: toBool(row.is_featured, false),
         image: row.image || null,
@@ -316,6 +332,7 @@ function productsToCsv(products) {
         p.sku,
         p.price,
         p.unit_key,
+        p.stock,
         p.available,
         p.is_featured,
         p.image,

@@ -123,6 +123,7 @@ CREATE TABLE IF NOT EXISTS products (
   available BOOLEAN DEFAULT true,
   is_featured BOOLEAN DEFAULT false,
   catalog_id INTEGER,
+  stock NUMERIC(10,3),
   created_at TIMESTAMP DEFAULT now()
 );
 
@@ -188,7 +189,8 @@ CREATE TABLE IF NOT EXISTS order_products (
   quantity NUMERIC(10,3) NOT NULL,
   price NUMERIC(10,2) NOT NULL,
   subtotal NUMERIC(10,2) NOT NULL,
-  note TEXT
+  note TEXT,
+  stock_tracked BOOLEAN NOT NULL DEFAULT false
 );
 
 CREATE INDEX IF NOT EXISTS idx_order_products_order ON order_products(order_id);

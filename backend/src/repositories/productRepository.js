@@ -11,6 +11,7 @@ const PRODUCT_FIELDS = [
   "available",
   "is_featured",
   "catalog_id",
+  "stock",
 ];
 
 const JSONB_FIELDS = new Set(["images"]);
@@ -133,6 +134,25 @@ async function listCatalogIds(db, businessId) {
   return new Set(rows.map((r) => r.catalog_id));
 }
 
+async function decrementStock(q, businessId, id, quantity) {
+  const { rows } = await q(
+    `UPDATE products
+     SET stock = stock - $1
+     WHERE id = $2 AND business_id = $3 AND stock IS NOT NULL AND stock >= $1
+     RETURNING id`,
+    [quantity, id, businessId]
+  );
+  return rows.length > 0;
+}
+
+async function restoreStock(q, id, quantity) {
+  const { rows } = await q(
+    "UPDATE products SET stock = stock + $1 WHERE id = $2 AND stock IS NOT NULL RETURNING id",
+    [quantity, id]
+  );
+  return rows.length > 0;
+}
+
 export {
   findAll,
   findById,
@@ -143,6 +163,8 @@ export {
   bulkDelete,
   listCatalogIds,
   recomputePublicPrices,
+  decrementStock,
+  restoreStock,
 };
 export default {
   findAll,
@@ -154,4 +176,6 @@ export default {
   bulkDelete,
   listCatalogIds,
   recomputePublicPrices,
+  decrementStock,
+  restoreStock,
 };

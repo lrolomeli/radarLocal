@@ -53,7 +53,7 @@ export default () => {
   }));
 
   router.post("/driver/orders/:id/unfulfilled", asyncHandler(async (req, res) => {
-    res.json(await driverService.unfulfillOrder(req.db, req.user, req.params.id, req.body?.reason));
+    res.json(await driverService.unfulfillOrder(req.db, req.tx, req.user, req.params.id, req.body?.reason));
   }));
 
   return router;

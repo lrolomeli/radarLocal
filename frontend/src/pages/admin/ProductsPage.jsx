@@ -169,6 +169,8 @@ const ProductsPage = () => {
         <ul className="list-none p-0 m-0 grid grid-cols-2 gap-3">
           {products.map((product) => {
             const isSelected = selected.includes(product.id);
+            const hasStock = product.stock !== null && product.stock !== undefined;
+            const soldOut = !product.available || (hasStock && Number(product.stock) <= 0);
             return (
               <li
                 key={product.id}
@@ -208,7 +210,7 @@ const ProductsPage = () => {
                       <Star size={13} className="text-ate-amber" />
                     </span>
                   )}
-                  {!product.available && (
+                  {soldOut && (
                     <span className="absolute inset-x-0 bottom-0 bg-ate-black/75 text-white text-ate-2xs text-center py-1">
                       Agotado
                     </span>
@@ -220,6 +222,9 @@ const ProductsPage = () => {
                   </span>
                   <span className="text-ate-2xs text-ate-text-hint truncate">
                     {categoryMap[product.category_id] || "Sin categoría"}
+                  </span>
+                  <span className="text-ate-2xs text-ate-text-hint">
+                    {hasStock ? `Stock: ${Number(product.stock)}` : "Stock: ilimitado"}
                   </span>
                   <span className="text-ate-sm font-bold text-ate-text-primary mt-auto">
                     {formatPrice(product.price)}

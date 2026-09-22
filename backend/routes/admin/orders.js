@@ -22,6 +22,7 @@ export default () => {
     asyncHandler(async (req, res) => {
       const order = await orderService.unfulfill(
         req.db,
+        req.tx,
         req.user,
         req.params.orderId,
         req.body.reason

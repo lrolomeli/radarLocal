@@ -9,6 +9,7 @@ import businessRepo from "../repositories/businessRepository.js";
 import addressRepo from "../repositories/addressRepository.js";
 import settingsRepo from "../repositories/settingsRepository.js";
 import orderRepo from "../repositories/orderRepository.js";
+import productRepo from "../repositories/productRepository.js";
 import userRepo from "../repositories/userRepository.js";
 
 const OUT_OF_RANGE_MESSAGE =
@@ -88,6 +89,20 @@ async function loadOrderForUser(db, user, orderId, { requireOwnership = false } 
   return { order, isSuper, isOwner };
 }
 
+async function applyStock(q, businessId, items, direction) {
+  for (const item of items || []) {
+    if (!item.stock_tracked) continue;
+    if (direction === "decrement") {
+      const ok = await productRepo.decrementStock(q, businessId, item.product_id, item.quantity);
+      if (!ok) {
+        throw new ValidationError(`"${item.name}" no tiene suficiente existencia`, "insufficient_stock");
+      }
+    } else {
+      await productRepo.restoreStock(q, item.product_id, item.quantity);
+    }
+  }
+}
+
 async function validateAndPrice(db, user, payload) {
   const businessId = parseInt(payload.business_id, 10);
   if (!businessId) throw new ValidationError("El negocio es requerido", "business_required");
@@ -137,7 +152,7 @@ async function validateAndPrice(db, user, payload) {
   if (!ids.length) throw new ValidationError("Los productos son inválidos", "invalid_items");
 
   const { rows: products } = await db(
-    `SELECT id, name, price, public_price, unit_key, available
+    `SELECT id, name, price, public_price, unit_key, available, stock
      FROM products
      WHERE business_id = $1 AND id = ANY($2::int[])`,
     [businessId, ids]
@@ -162,6 +177,13 @@ async function validateAndPrice(db, user, payload) {
     if (!quantity || Number.isNaN(quantity) || quantity <= 0) {
       throw new ValidationError(`Cantidad inválida para "${product.name}"`, "invalid_quantity");
     }
+    const stockTracked = product.stock !== null && product.stock !== undefined;
+    if (stockTracked && quantity > Number(product.stock)) {
+      throw new ValidationError(
+        `"${product.name}" no tiene suficiente existencia`,
+        "insufficient_stock"
+      );
+    }
     const unitPrice = product.public_price ?? product.price;
     const price = Number(unitPrice);
     const lineSubtotal = Math.round(price * quantity * 100) / 100;
@@ -177,6 +199,7 @@ async function validateAndPrice(db, user, payload) {
       price,
       subtotal: lineSubtotal,
       note: item.note ? String(item.note).slice(0, 300) : null,
+      stock_tracked: stockTracked,
     });
   }
 
@@ -237,6 +260,7 @@ async function create(db, tx, user, payload) {
   const result = await validateAndPrice(db, user, payload);
 
   const order = await tx(async (q) => {
+    await applyStock(q, result.business.id, result.items, "decrement");
     const created = await orderRepo.createOrder(q, {
       user_id: user.uid,
       business_id: result.business.id,
@@ -278,7 +302,7 @@ async function getOrder(db, user, orderId) {
   return serializeOrder(order);
 }
 
-async function cancel(db, user, orderId) {
+async function cancel(db, tx, user, orderId) {
   const { order, isSuper, isOwner } = await loadOrderForUser(db, user, orderId, {
     requireOwnership: false,
   });
@@ -298,7 +322,10 @@ async function cancel(db, user, orderId) {
     );
   }
 
-  const updated = await orderRepo.updateStatus(db, order.id, { status: "cancelled", driver_id: null });
+  const updated = await tx(async (q) => {
+    await applyStock(q, order.business_id, order.items, "restore");
+    return orderRepo.updateStatus(q, order.id, { status: "cancelled", driver_id: null });
+  });
   const full = await orderRepo.findById(db, updated.id);
   emitOrder(full, "order_status_changed");
   broadcastDrivers();
@@ -315,22 +342,23 @@ async function update(db, tx, user, orderId, payload) {
     );
   }
 
-  const result = await validateAndPrice(db, user, {
-    business_id: order.business_id,
-    address_id: payload.address_id ?? order.address_id,
-    items: payload.items,
-  });
-
   await tx(async (q) => {
+    await applyStock(q, order.business_id, order.items, "restore");
+    const priced = await validateAndPrice(q, user, {
+      business_id: order.business_id,
+      address_id: payload.address_id ?? order.address_id,
+      items: payload.items,
+    });
+    await applyStock(q, order.business_id, priced.items, "decrement");
     await orderRepo.deleteItems(q, order.id);
-    await orderRepo.insertItems(q, order.id, result.items);
+    await orderRepo.insertItems(q, order.id, priced.items);
     await orderRepo.updateTotals(q, order.id, {
-      items_count: result.itemsCount,
-      subtotal: result.subtotal,
-      delivery_fee: result.deliveryFee,
-      total: result.total,
-      commission_amount: result.commissionAmount,
-      address_id: result.address.id,
+      items_count: priced.itemsCount,
+      subtotal: priced.subtotal,
+      delivery_fee: priced.deliveryFee,
+      total: priced.total,
+      commission_amount: priced.commissionAmount,
+      address_id: priced.address.id,
     });
   });
 
@@ -389,7 +417,7 @@ async function deliver(db, user, orderId) {
   return serializeOrder(full);
 }
 
-async function unfulfill(db, user, orderId, reason) {
+async function unfulfill(db, tx, user, orderId, reason) {
   const { order, isSuper } = await loadOrderForUser(db, user, orderId);
   if (!isSuper && !(await isBusinessAdmin(db, user.uid, order.business_id))) {
     throw new ForbiddenError("No puedes marcar este pedido como no surtido", "forbidden");
@@ -398,10 +426,13 @@ async function unfulfill(db, user, orderId, reason) {
     throw new ConflictError("El pedido ya está cerrado", "order_closed");
   }
 
-  const updated = await orderRepo.updateStatus(db, order.id, {
-    status: "unfulfilled",
-    unfulfilled_reason: reason ? String(reason).slice(0, 500) : null,
-    driver_id: null,
+  const updated = await tx(async (q) => {
+    await applyStock(q, order.business_id, order.items, "restore");
+    return orderRepo.updateStatus(q, order.id, {
+      status: "unfulfilled",
+      unfulfilled_reason: reason ? String(reason).slice(0, 500) : null,
+      driver_id: null,
+    });
   });
   const full = await orderRepo.findById(db, updated.id);
   emitOrder(full, "order_status_changed");

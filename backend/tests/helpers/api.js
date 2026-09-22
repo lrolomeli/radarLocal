@@ -77,15 +77,19 @@ export async function createBusiness(pool, { name = "Tienda Test", maxKm = 5 } =
   return rows[0];
 }
 
-export async function createProduct(pool, businessId, { name = "Manzana", price = 5, unit = "pieces" } = {}) {
+export async function createProduct(
+  pool,
+  businessId,
+  { name = "Manzana", price = 5, unit = "pieces", stock = null } = {}
+) {
   const { rows } = await pool.query(
-    `INSERT INTO products (business_id, name, price, public_price, unit_key, available)
+    `INSERT INTO products (business_id, name, price, public_price, unit_key, available, stock)
      VALUES (
        $1, $2, $3,
        CEIL(ROUND($3 * (1 + (SELECT value::numeric FROM settings WHERE key = 'commission_rate') / 100), 6)),
-       $4, true
+       $4, true, $5
      ) RETURNING *`,
-    [businessId, name, price, unit]
+    [businessId, name, price, unit, stock]
   );
   return rows[0];
 }

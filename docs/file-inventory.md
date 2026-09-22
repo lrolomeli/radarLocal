@@ -160,8 +160,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `hoursService.js` | Normaliza y evalúa horarios de negocio por timezone; valida apertura con `validateBusinessHours`. |
 | `notificationService.js` | Envía y registra notificaciones por email (SMTP) y WhatsApp (Twilio): pedidos y solicitudes de repartidor. |
 | `orderEvents.js` | Serializa pedidos y publica eventos SSE a super, negocio, cliente y repartidores. |
-| `orderService.js` | Cotiza (tarifa/distancia/horario) y crea, modifica, cancela, acepta, entrega o declara pedidos. |
-| `productService.js` | Valida y mapea productos; importa desde catálogo/CSV y exporta CSV y lotes. |
+| `orderService.js` | Cotiza (tarifa/distancia/horario) y crea, modifica, cancela, acepta, entrega o declara pedidos; valida, descuenta y repone stock. |
+| `productService.js` | Valida y mapea productos (incluido `stock`); importa desde catálogo/CSV y exporta CSV y lotes. |
 | `storefrontService.js` | Directorio público, pines de mapa, destacados, stacks de productos (home), búsqueda de productos y storefront por slug con distancia/horario. |
 | `superUserService.js` | Gestión de usuarios por super admin: TOTP, roles, asignación a negocios, alta de repartidor (sin zona) y descarte de solicitudes. |
 | `totpService.js` | Genera secretos/URI otpauth/QR y verifica códigos TOTP de 6 dígitos. |
@@ -191,6 +191,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/reputation.sql` | Agrega `users.reputation_points`/`reputation_level` y settings de reputación. |
 | `migrations/order-flow.sql` | Agrega `orders.delivery_code`, `at_store_at`, `on_the_way_at` y `arrived_at` con backfill del código. |
 | `migrations/driver-reputation.sql` | Agrega reputación/bloqueo en `drivers`, `orders.commission_amount` (snapshot) y settings de repartidor. |
+| `migrations/product-stock.sql` | Agrega `products.stock` (inventario, `NULL` = ilimitado) y `order_products.stock_tracked` (snapshot para reponer). |
 
 ### `backend/scripts/`
 
@@ -288,7 +289,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `ImportPage.jsx` | Herramientas de importación: CSV (importar/exportar), catálogo global e importación con IA. |
 | `LocationPage.jsx` | Ubicación del negocio: dirección y pin en el mapa. |
 | `OrdersPage.jsx` | Lista de pedidos del negocio con filtros, solo lectura, y marcado de "no surtido". |
-| `ProductsPage.jsx` | CRUD de productos: búsqueda, filtro por categoría, selección múltiple, agotar/disponer y borrado. |
+| `ProductsPage.jsx` | CRUD de productos: búsqueda, filtro por categoría, stock, selección múltiple, agotar/disponer y borrado. |
 | `SchedulePage.jsx` | Horario del negocio: editor de rangos y zona horaria. |
 | `ShippingPage.jsx` | Envíos del negocio: rango de entrega (km). |
 | `UrlPage.jsx` | URL del negocio: edición del slug con validación de disponibilidad. |

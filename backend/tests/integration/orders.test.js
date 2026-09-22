@@ -171,6 +171,63 @@ describe("orders", () => {
     expect(soldOut.body.code).toBe("product_unavailable");
   });
 
+  it("no descuenta stock en productos sin control de inventario", async () => {
+    const created = await http.post("/api/orders", orderPayload()).set(bearer(customer.token));
+
+    expect(created.status).toBe(201);
+    const { rows } = await pool.query("SELECT stock FROM products WHERE id = $1", [product.id]);
+    expect(rows[0].stock).toBeNull();
+  });
+
+  it("descuenta stock al crear y lo repone al cancelar", async () => {
+    await pool.query("UPDATE products SET stock = 10 WHERE id = $1", [product.id]);
+
+    const created = await http
+      .post("/api/orders", orderPayload({ items: [{ product_id: product.id, quantity: 3 }] }))
+      .set(bearer(customer.token));
+    expect(created.status).toBe(201);
+
+    let { rows } = await pool.query("SELECT stock FROM products WHERE id = $1", [product.id]);
+    expect(Number(rows[0].stock)).toBe(7);
+
+    const cancelled = await http
+      .post(`/api/orders/${created.body.id}/cancel`)
+      .set(bearer(customer.token));
+    expect(cancelled.status).toBe(200);
+
+    ({ rows } = await pool.query("SELECT stock FROM products WHERE id = $1", [product.id]));
+    expect(Number(rows[0].stock)).toBe(10);
+  });
+
+  it("rechaza cantidades mayores al stock disponible", async () => {
+    await pool.query("UPDATE products SET stock = 2 WHERE id = $1", [product.id]);
+
+    const res = await http
+      .post("/api/orders", orderPayload({ items: [{ product_id: product.id, quantity: 3 }] }))
+      .set(bearer(customer.token));
+
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe("insufficient_stock");
+  });
+
+  it("ajusta el stock al modificar un pedido pendiente", async () => {
+    await pool.query("UPDATE products SET stock = 10 WHERE id = $1", [product.id]);
+
+    const created = await http
+      .post("/api/orders", orderPayload({ items: [{ product_id: product.id, quantity: 2 }] }))
+      .set(bearer(customer.token));
+    let { rows } = await pool.query("SELECT stock FROM products WHERE id = $1", [product.id]);
+    expect(Number(rows[0].stock)).toBe(8);
+
+    const modified = await http
+      .put(`/api/orders/${created.body.id}`, { items: [{ product_id: product.id, quantity: 5 }] })
+      .set(bearer(customer.token));
+    expect(modified.status).toBe(200);
+
+    ({ rows } = await pool.query("SELECT stock FROM products WHERE id = $1", [product.id]));
+    expect(Number(rows[0].stock)).toBe(5);
+  });
+
   it("lista y permite modificar mientras está pendiente", async () => {
     const created = await http.post("/api/orders", orderPayload()).set(bearer(customer.token));
     const orderId = created.body.id;

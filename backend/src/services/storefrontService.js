@@ -89,7 +89,7 @@ async function listMapPins(db, { lat, lng, inRange } = {}) {
 
 async function listFeatured(db, { limit = 12 } = {}) {
   const { rows } = await db(
-    `SELECT p.id, p.name, p.description, p.public_price AS price, p.unit_key, p.image,
+    `SELECT p.id, p.name, p.description, p.public_price AS price, p.unit_key, p.image, p.stock,
             b.id AS business_id, b.slug AS business_slug, b.name AS business_name,
             b.logo AS business_logo, u.short_label AS unit_short, u.step AS unit_step,
             u.decimals AS unit_decimals
@@ -97,6 +97,7 @@ async function listFeatured(db, { limit = 12 } = {}) {
      JOIN businesses b ON b.id = p.business_id
      LEFT JOIN unit_definitions u ON u.key = p.unit_key
      WHERE p.is_featured = true AND p.available = true AND b.active = true
+       AND (p.stock IS NULL OR p.stock > 0)
      ORDER BY p.created_at DESC
      LIMIT $1`,
     [Math.min(Math.max(parseInt(limit, 10) || 12, 1), 50)]
@@ -114,6 +115,7 @@ async function listProductStacks(db, { businesses = 3, perBusiness = 5, lat, lng
     `SELECT DISTINCT b.id, b.slug, b.name, b.logo, b.address, b.hours, b.timezone, b.delivery_max_distance_km
      FROM businesses b
      JOIN products p ON p.business_id = b.id AND p.available = true
+       AND (p.stock IS NULL OR p.stock > 0)
      WHERE b.active = true`
   );
 
@@ -132,11 +134,12 @@ async function listProductStacks(db, { businesses = 3, perBusiness = 5, lat, lng
 
   const ids = selected.map((business) => business.id);
   const { rows: products } = await db(
-    `SELECT p.id, p.business_id, p.name, p.description, p.public_price AS price, p.image, p.is_featured, p.unit_key,
+    `SELECT p.id, p.business_id, p.name, p.description, p.public_price AS price, p.image, p.is_featured, p.unit_key, p.stock,
             u.short_label AS unit_short, u.step AS unit_step, u.decimals AS unit_decimals
      FROM products p
      LEFT JOIN unit_definitions u ON u.key = p.unit_key
      WHERE p.business_id = ANY($1) AND p.available = true
+       AND (p.stock IS NULL OR p.stock > 0)
      ORDER BY p.business_id, p.is_featured DESC, p.name`,
     [ids]
   );
@@ -172,7 +175,7 @@ async function searchProducts(db, { search, lat, lng, inRange, limit } = {}) {
 
   const { rows } = await db(
     `SELECT p.id, p.name, p.description, COALESCE(p.public_price, p.price) AS price, p.image,
-            p.is_featured, p.unit_key,
+            p.is_featured, p.unit_key, p.stock,
             u.short_label AS unit_short, u.step AS unit_step, u.decimals AS unit_decimals,
             b.id AS business_id, b.slug AS business_slug, b.name AS business_name, b.logo AS business_logo,
             b.address, b.hours, b.timezone, b.delivery_max_distance_km
@@ -180,6 +183,7 @@ async function searchProducts(db, { search, lat, lng, inRange, limit } = {}) {
      JOIN businesses b ON b.id = p.business_id
      LEFT JOIN unit_definitions u ON u.key = p.unit_key
      WHERE p.available = true
+       AND (p.stock IS NULL OR p.stock > 0)
        AND b.active = true
        AND (p.name ILIKE $1 OR p.description ILIKE $1)
      ORDER BY p.is_featured DESC, p.name
@@ -235,11 +239,12 @@ async function getStorefront(db, slug, { lat, lng } = {}) {
   );
   const { rows: products } = await db(
     `SELECT p.id, p.category_id, p.name, p.description, p.sku, p.public_price AS price, p.unit_key,
-            p.image, p.images, p.available, p.is_featured,
+            p.image, p.images, p.available, p.is_featured, p.stock,
             u.step AS unit_step, u.decimals AS unit_decimals, u.short_label AS unit_short
      FROM products p
      LEFT JOIN unit_definitions u ON u.key = p.unit_key
      WHERE p.business_id = $1 AND p.available = true
+       AND (p.stock IS NULL OR p.stock > 0)
      ORDER BY p.is_featured DESC, p.name`,
     [business.id]
   );
