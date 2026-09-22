@@ -14,6 +14,7 @@ React 19 + Vite 6 + Tailwind CSS 4 + React Router 7 + TanStack Query 5. Los toke
 4. Sentence case siempre.
 5. **Mobile only**: no se construye versión desktop. `body` está limitado a `max-width: 480px` centrado, una columna.
 6. Accesibilidad: targets táctiles de al menos 44px (helper `.ue-touch-target`), labels accesibles y soporte de `prefers-reduced-motion`.
+7. **Elementos fijos inferiores**: toda barra anclada con `fixed bottom-0` y todo botón flotante con `fixed bottom-*` debe reservar el área segura del sistema con `env(safe-area-inset-bottom)` (helper `.ue-safe-bottom` para barras, base configurable con `--ue-safe-bottom-base`; en flotantes, `bottom-[calc(<base>+env(safe-area-inset-bottom,0px))]`). El contenedor de la página suma el mismo `env(safe-area-inset-bottom)` a su padding inferior para que el último contenido no quede tapado. Los CTA con texto blanco usan `bg-ate-ink` (contraste AA), no `bg-ate-black`.
 
 ## Paleta
 
@@ -89,6 +90,9 @@ Definidas en `index.css`: `.animate-fade-slide-up`, `.animate-skeleton-pulse` (s
 - Debajo de "Negocios", la home muestra "Productos": hasta 3 pilas (una por negocio, en orden del directorio) de hasta 5 productos (destacados primero) más una tarjeta "Ver más" que enlaza al negocio. Tocar un producto agrega 1 al carrito (`useAddProductToCart`) y navega al negocio.
 - **Cobertura al agregar**: si no se conoce la ubicación (`in_range == null`), `useRangeGate` pide geolocalización al tocar agregar, revalida `in_range` contra `GET /businesses/:slug?lat&lng` y solo entonces permite agregar. Bloquea fuera de rango, negocio sin coordenadas y ubicación denegada (con mensaje y reintento). El registro se mantiene al final (checkout). La landing de marca no pide ubicación.
 - La home no muestra banner de ubicación: la geolocalización se pide al agregar (coverage gate) o desde `/negocios` y `/mapa`, que sí conservan su banner. La home oculta los negocios **fuera de rango** (grid y pilas) cuando hay ubicación del cliente; sin ubicación se muestran todos. `/negocios` no filtra por rango (muestra el badge "Fuera de rango").
+- La **dirección de entrega** en checkout y en "Modificar pedido" se elige con `AddressPickerModal` (bottom-sheet): un card resumen muestra la dirección seleccionada (o "Agregar dirección de entrega") y abre el selector; ahí se elige una existente (un toque selecciona y cierra) o se agrega una nueva vía `AddressWizard`. Al guardar una nueva se invalida `["addresses"]` y se selecciona automáticamente.
+- La home muestra la sección **"Tus pedidos en curso"** (solo con sesión) con un `OrderTrackingCard` compacto por pedido activo (`pending`, `accepted`, `at_store`, `on_the_way`, `arrived`): stepper de 5 pasos (**Realizado · Aceptado · En la tienda · En camino · En la puerta**) con breathing en el paso activo, nota del estado, repartidor y código de entrega pequeño arriba a la derecha. Todo el card es un link a `/mis-ordenes/:id` (detalle). Se refresca en vivo con `useOrderEvents` (invalida `["orders","mine"]` y `["orders","detail"]`). Los pedidos `delivered`, `cancelled` y `unfulfilled` no se muestran.
+- La página de detalle de pedido `/mis-ordenes/:id` (`OrderDetailPage`, bajo `PrivateRoute`) muestra el stepper + `OrderCard` completo y permite Modificar/Cancelar si el pedido está `pending`.
 
 ## Estado y datos
 

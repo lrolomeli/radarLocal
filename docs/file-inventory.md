@@ -261,10 +261,11 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `CartPage.jsx` | Carrito: lista ítems con cantidad/nota, calcula envío y total, y dirige a checkout o login. |
 | `CheckoutPage.jsx` | Checkout: selección de dirección, cotización de envío, forma de pago y creación del pedido con confirmación. |
 | `DirectoryPage.jsx` | Directorio público en `/negocios`: buscador de negocios, ubicación y lista de `BusinessCard`. |
-| `HomePage.jsx` | Inicio del delivery: buscador de productos, grid de negocios y pilas de productos. |
+| `HomePage.jsx` | Inicio del delivery: buscador de productos, pedidos en curso del cliente (seguimiento en 3 pasos), grid de negocios y pilas de productos. |
 | `LoginPage.jsx` | Formulario de inicio de sesión por teléfono/correo y contraseña, con aviso de email verificado. |
 | `MapPage.jsx` | Mapa de negocios con filtro "en mi rango", selección de pin y acceso al negocio. |
 | `MyOrdersPage.jsx` | Lista los pedidos del cliente con estado, modificación y cancelación, escuchando eventos SSE. |
+| `OrderDetailPage.jsx` | Detalle de un pedido (`/mis-ordenes/:id`): stepper de seguimiento, datos completos y acciones de modificar/cancelar si está pendiente. |
 | `RegisterPage.jsx` | Registro por pasos: teléfono, código SMS, datos personales y correo/contraseña. |
 | `VerifyEmailPage.jsx` | Verifica el email mediante el token de la URL y muestra éxito/error con acceso a login. |
 
@@ -345,6 +346,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `orders/ModifyOrderModal.jsx` | Modal para modificar un pedido pendiente: cantidades, notas y dirección, recalculando total. |
 | `orders/OrderCard.jsx` | Tarjeta reutilizable de pedido: número, estado, ítems, totales y extras configurables. |
 | `orders/OrderStatusBadge.jsx` | Badge de color/etiqueta según estado del pedido; exporta `statusLabel`. |
+| `orders/OrderTrackingCard.jsx` | Card compacto de seguimiento en la home: stepper de 5 pasos (realizado, aceptado, en la tienda, en camino, en la puerta) con breathing en el paso activo, nota, repartidor y código de entrega; todo el card enlaza al detalle. |
 | `orders/UnfulfilledModal.jsx` | Modal para marcar un pedido como no surtido capturando un motivo opcional. |
 | `products/AiImportModal.jsx` | Importación con IA: escanear foto/pegar lista, revisar productos detectados y guardarlos. |
 | `products/CatalogImportModal.jsx` | Selección de plantillas del catálogo global con precio propio e importación al negocio. |

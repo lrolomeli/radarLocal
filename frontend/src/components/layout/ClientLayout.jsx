@@ -3,6 +3,9 @@ import AppHeader from "./AppHeader.jsx";
 import { useMobileMenu } from "../../contexts/MobileMenuContext.jsx";
 
 const resolveHeader = (pathname) => {
+  if (pathname.startsWith("/mis-ordenes/")) {
+    return { backTo: "/mis-ordenes", title: "Detalle del pedido" };
+  }
   switch (pathname) {
     case "/":
       return { backTo: null, title: null };

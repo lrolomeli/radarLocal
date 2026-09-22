@@ -5,6 +5,7 @@ import { API_BASE_URL } from "../config.js";
 
 const EVENT_QUERY_KEYS = [
   ["orders", "mine"],
+  ["orders", "detail"],
   ["orders", "super"],
   ["orders", "admin"],
   ["driver", "available"],

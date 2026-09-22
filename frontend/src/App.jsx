@@ -16,6 +16,7 @@ import DirectoryPage from "./pages/DirectoryPage.jsx";
 import BusinessPage from "./pages/BusinessPage.jsx";
 import CartPage from "./pages/CartPage.jsx";
 import MyOrdersPage from "./pages/MyOrdersPage.jsx";
+import OrderDetailPage from "./pages/OrderDetailPage.jsx";
 import DriverLayout, { DriverIndex } from "./pages/driver/DriverLayout.jsx";
 import DriverAvailablePage from "./pages/driver/AvailablePage.jsx";
 import DriverActivePage from "./pages/driver/ActivePage.jsx";
@@ -98,6 +99,15 @@ function DeliveryApp() {
             element={
               <PrivateRoute>
                 <MyOrdersPage />
+              </PrivateRoute>
+            }
+          />
+
+          <Route
+            path="/mis-ordenes/:id"
+            element={
+              <PrivateRoute>
+                <OrderDetailPage />
               </PrivateRoute>
             }
           />

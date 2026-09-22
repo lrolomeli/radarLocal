@@ -2,16 +2,33 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { useLocation } from "../contexts/LocationContext.jsx";
+import { useAuth } from "../contexts/AuthContext.jsx";
 import { useAddProductToCart } from "../hooks/useAddProductToCart.js";
+import { useOrderEvents } from "../hooks/useOrderEvents.js";
 import { storefrontService } from "../services/storefrontService.js";
+import { orderService } from "../services/orderService.js";
 import BusinessLogoGrid from "../components/storefront/BusinessLogoGrid.jsx";
 import ProductStack from "../components/storefront/ProductStack.jsx";
 import ProductSearchModal from "../components/storefront/ProductSearchModal.jsx";
+import OrderTrackingCard from "../components/orders/OrderTrackingCard.jsx";
+
+const ACTIVE_STATUSES = ["pending", "accepted", "at_store", "on_the_way", "arrived"];
 
 const HomePage = () => {
   const { location } = useLocation();
+  const { isLoggedIn } = useAuth();
   const { addToCart, pending: addingToCart } = useAddProductToCart();
   const [searchOpen, setSearchOpen] = useState(false);
+
+  useOrderEvents({ enabled: isLoggedIn });
+
+  const { data: orders } = useQuery({
+    queryKey: ["orders", "mine"],
+    queryFn: () => orderService.mine(),
+    enabled: isLoggedIn,
+  });
+
+  const activeOrders = (orders || []).filter((order) => ACTIVE_STATUSES.includes(order.status));
 
   const { data: businesses, isLoading } = useQuery({
     queryKey: ["storefront", "directory", location?.lat, location?.lng],
@@ -41,6 +58,17 @@ const HomePage = () => {
             <Search size={16} className="shrink-0" /> Buscar productos…
           </button>
         </section>
+
+        {activeOrders.length > 0 && (
+          <section className="mb-6">
+            <h2 className="text-ate-sm font-bold text-ate-text-primary m-0 mb-3">
+              Tus pedidos en curso
+            </h2>
+            {activeOrders.map((order) => (
+              <OrderTrackingCard key={order.id} order={order} to={`/mis-ordenes/${order.id}`} />
+            ))}
+          </section>
+        )}
 
         <section className="mb-6">
           <h2 className="text-ate-sm font-bold text-ate-text-primary m-0 mb-3">Negocios</h2>
