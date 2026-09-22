@@ -59,6 +59,7 @@ Reglas específicas del backend (Express + PostgreSQL, ES modules). No aplican a
 ## Notificaciones
 
 - **Todas las notificaciones** (OTP, email de verificación, emails y WhatsApp de pedidos) pasan por `helpers/notifications.js` y `src/services/notificationService.js`, nunca inline.
+- Al **crear un pedido**: el cliente recibe **solo correo** de confirmación; los **admins del negocio** reciben **correo + WhatsApp**; los super admins **solo WhatsApp**. Los cambios de estado posteriores sí notifican al cliente por ambos canales.
 - Sin SMTP/Twilio configurados, el envío se **omite** y se registra en `notifications` con `status='skipped'`.
 
 ## Imágenes

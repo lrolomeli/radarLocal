@@ -289,21 +289,21 @@ describe("orders", () => {
     expect(res.body.reputation).toEqual({ points: 0, level: 0, limit: 125 });
   });
 
-  it("notifica al cliente (email + WhatsApp) al crear la orden", async () => {
+  it("notifica al cliente por correo al crear la orden", async () => {
     const created = await http.post("/api/orders", orderPayload()).set(bearer(customer.token));
 
     const { rows } = await pool.query(
-      "SELECT channel, recipient, recipient_role, status FROM notifications WHERE order_id = $1 ORDER BY channel",
+      "SELECT channel, recipient, recipient_role, status FROM notifications WHERE order_id = $1",
       [created.body.id]
     );
-    expect(rows).toHaveLength(2);
-    expect(rows.every((row) => row.recipient_role === "customer")).toBe(true);
-    expect(rows.map((row) => row.channel).sort()).toEqual(["email", "whatsapp"]);
-    expect(rows.every((row) => row.recipient)).toBe(true);
-    expect(rows.every((row) => row.status !== "error")).toBe(true);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].channel).toBe("email");
+    expect(rows[0].recipient_role).toBe("customer");
+    expect(rows[0].recipient).toBeTruthy();
+    expect(rows[0].status).not.toBe("error");
   });
 
-  it("también avisa al super admin y a los admins del negocio", async () => {
+  it("avisa a los admins del negocio (email + WhatsApp) y al super admin (WhatsApp)", async () => {
     const superAdmin = await registerUser(app, { phone: "3322220009", first: "Super" });
     await makeSuperAdmin(pool, superAdmin.uid);
     const businessAdmin = await registerUser(app, { phone: "3322220010", first: "Admin" });
@@ -315,13 +315,16 @@ describe("orders", () => {
     const created = await http.post("/api/orders", orderPayload()).set(bearer(customer.token));
 
     const { rows } = await pool.query(
-      "SELECT recipient_role, status FROM notifications WHERE order_id = $1",
+      "SELECT channel, recipient_role, status FROM notifications WHERE order_id = $1",
       [created.body.id]
     );
     expect(rows).toHaveLength(4);
-    expect(rows.filter((row) => row.recipient_role === "customer")).toHaveLength(2);
-    expect(rows.filter((row) => row.recipient_role === "super")).toHaveLength(1);
-    expect(rows.filter((row) => row.recipient_role === "business")).toHaveLength(1);
+    const channelsFor = (role) =>
+      rows.filter((row) => row.recipient_role === role).map((row) => row.channel).sort();
+    expect(channelsFor("customer")).toEqual(["email"]);
+    expect(channelsFor("super")).toEqual(["whatsapp"]);
+    expect(channelsFor("business")).toEqual(["email", "whatsapp"]);
+    expect(rows.every((row) => row.status !== "error")).toBe(true);
   });
 
   it("expone el teléfono del repartidor al cliente solo mientras el pedido está en curso", async () => {

@@ -192,15 +192,18 @@ async function notifyOrderCreated(db, order) {
       subject: `Pedido ${order.order_number} confirmado`,
       body: text,
     });
-    entries.push({
-      channel: "whatsapp",
-      recipient: customer.phone,
-      role: "customer",
-      body: `Pedido ${order.order_number} recibido en ${businessName}. Total ${money(order.total)} (efectivo). Te avisamos cuando lo acepten.`,
-    });
   }
 
   for (const person of staff) {
+    if (person.role === "business") {
+      entries.push({
+        channel: "email",
+        recipient: person.email,
+        role: person.role,
+        subject: `Nuevo pedido ${order.order_number} en ${businessName}`,
+        body: `Hola ${person.first_name || ""}.\n\nEntró un nuevo pedido en ${businessName}.\n\n${orderText(order, businessName)}`,
+      });
+    }
     entries.push({
       channel: "whatsapp",
       recipient: person.phone,
