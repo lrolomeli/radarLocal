@@ -3,13 +3,15 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Crosshair, MapPin, ArrowRight } from "lucide-react";
 import { useLocation } from "../contexts/LocationContext.jsx";
+import { useEffectiveLocation } from "../hooks/useEffectiveLocation.js";
 import { storefrontService } from "../services/storefrontService.js";
 import HeaderAction from "../components/layout/HeaderAction.jsx";
 import BusinessMap from "../components/storefront/BusinessMap.jsx";
 import BusinessLogo from "../ui/BusinessLogo.jsx";
 
 const MapPage = () => {
-  const { location, status, request } = useLocation();
+  const { status, prompt } = useLocation();
+  const { location } = useEffectiveLocation();
   const [inRangeOnly, setInRangeOnly] = useState(false);
   const [selected, setSelected] = useState(null);
 
@@ -41,7 +43,7 @@ const MapPage = () => {
         ) : (
           <button
             type="button"
-            onClick={request}
+            onClick={prompt}
             disabled={status === "requesting"}
             className="ue-touch-target rounded-ate-lg bg-ate-bg-card border border-ate-border text-ate-xs font-semibold text-ate-text-primary px-3 grid place-items-center disabled:opacity-60"
           >
@@ -108,7 +110,7 @@ const MapPage = () => {
             {!location && (
               <button
                 type="button"
-                onClick={request}
+                onClick={prompt}
                 className="mt-3 inline-flex items-center gap-1.5 rounded-ate-lg bg-ate-black text-white text-ate-xs font-semibold px-3 py-2"
               >
                 <Crosshair size={14} /> Activar ubicación

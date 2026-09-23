@@ -15,6 +15,10 @@ import userRepo from "../repositories/userRepository.js";
 const OUT_OF_RANGE_MESSAGE =
   "Tu ubicación supera la distancia de reparto del negocio";
 
+const ORDER_PROXIMITY_RADIUS_M = 100;
+const CURRENT_LOCATION_REQUIRED_MESSAGE = "Necesitamos tu ubicación actual para confirmar el pedido";
+const LOCATION_MISMATCH_MESSAGE = "No estás en tu dirección de entrega. Acércate o elige otra dirección";
+
 const toNum = (value) => {
   if (value === null || value === undefined || value === "") return null;
   const n = Number(value);
@@ -248,6 +252,7 @@ async function quote(db, user, payload) {
     delivery_fee: result.deliveryFee,
     total: result.total,
     items: result.items,
+    proximity_radius_m: ORDER_PROXIMITY_RADIUS_M,
     reputation: {
       points: result.reputation.points,
       level: result.reputation.level,
@@ -256,8 +261,25 @@ async function quote(db, user, payload) {
   };
 }
 
+function assertCustomerNearby(address, payload) {
+  const currentLat = toNum(payload.current_latitude);
+  const currentLng = toNum(payload.current_longitude);
+  if (currentLat === null || currentLng === null) {
+    throw new ValidationError(CURRENT_LOCATION_REQUIRED_MESSAGE, "current_location_required");
+  }
+  const addressLat = toNum(address.latitude);
+  const addressLng = toNum(address.longitude);
+  const distanceM = haversine(currentLat, currentLng, addressLat, addressLng) * 1000;
+  const accuracy = toNum(payload.current_accuracy) ?? 0;
+  const tolerance = Math.min(Math.max(accuracy, 0), ORDER_PROXIMITY_RADIUS_M);
+  if (distanceM - tolerance > ORDER_PROXIMITY_RADIUS_M) {
+    throw new ForbiddenError(LOCATION_MISMATCH_MESSAGE, "location_mismatch");
+  }
+}
+
 async function create(db, tx, user, payload) {
   const result = await validateAndPrice(db, user, payload);
+  assertCustomerNearby(result.address, payload);
 
   const order = await tx(async (q) => {
     await applyStock(q, result.business.id, result.items, "decrement");

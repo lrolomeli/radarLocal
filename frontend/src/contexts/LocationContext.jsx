@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useState } from "react";
+import { createContext, useCallback, useContext, useRef, useState } from "react";
+import LocationPromptModal from "../components/location/LocationPromptModal.jsx";
 
 const STORAGE_KEY = "ecd_location";
 
@@ -10,19 +11,40 @@ export const useLocation = () => {
   return ctx;
 };
 
+const normalizeStored = (value) => {
+  if (!value || typeof value.lat !== "number" || typeof value.lng !== "number") return null;
+  return { lat: value.lat, lng: value.lng, source: value.source || "gps" };
+};
+
 export const readStoredLocation = () => {
   try {
-    const value = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (value && typeof value.lat === "number" && typeof value.lng === "number") return value;
-    return null;
+    return normalizeStored(JSON.parse(localStorage.getItem(STORAGE_KEY)));
   } catch {
     return null;
   }
 };
 
+const persist = (loc) => {
+  if (!loc) {
+    localStorage.removeItem(STORAGE_KEY);
+    return;
+  }
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(loc));
+};
+
 export const LocationProvider = ({ children }) => {
-  const [location, setLocation] = useState(readStoredLocation);
+  const [location, setLocationState] = useState(readStoredLocation);
   const [status, setStatus] = useState(readStoredLocation() ? "ready" : "idle");
+  const [promptOpen, setPromptOpen] = useState(false);
+  const resolverRef = useRef(null);
+
+  const setLocation = useCallback((loc, source = "gps") => {
+    const next = loc ? { lat: Number(loc.lat), lng: Number(loc.lng), source } : null;
+    persist(next);
+    setLocationState(next);
+    setStatus(next ? "ready" : "idle");
+    return next;
+  }, []);
 
   const request = useCallback(
     () =>
@@ -35,11 +57,7 @@ export const LocationProvider = ({ children }) => {
         setStatus("requesting");
         navigator.geolocation.getCurrentPosition(
           (pos) => {
-            const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(loc));
-            setLocation(loc);
-            setStatus("ready");
-            resolve(loc);
+            resolve(setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }, "gps"));
           },
           () => {
             setStatus("denied");
@@ -48,18 +66,72 @@ export const LocationProvider = ({ children }) => {
           { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
         );
       }),
+    [setLocation]
+  );
+
+  const getCurrentPosition = useCallback(
+    () =>
+      new Promise((resolve) => {
+        if (!navigator.geolocation) {
+          resolve(null);
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          (pos) =>
+            resolve({
+              lat: pos.coords.latitude,
+              lng: pos.coords.longitude,
+              accuracy: pos.coords.accuracy,
+            }),
+          () => resolve(null),
+          { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+        );
+      }),
     []
   );
 
+  const prompt = useCallback(() => {
+    if (resolverRef.current) {
+      const previous = resolverRef.current;
+      resolverRef.current = null;
+      previous(null);
+    }
+    return new Promise((resolve) => {
+      resolverRef.current = resolve;
+      setPromptOpen(true);
+    });
+  }, []);
+
+  const finishPrompt = useCallback(
+    (loc, source) => {
+      const next = loc ? setLocation(loc, source) : null;
+      setPromptOpen(false);
+      const resolve = resolverRef.current;
+      resolverRef.current = null;
+      resolve?.(next);
+    },
+    [setLocation]
+  );
+
   const clear = useCallback(() => {
-    localStorage.removeItem(STORAGE_KEY);
-    setLocation(null);
+    persist(null);
+    setLocationState(null);
     setStatus("idle");
   }, []);
 
+  const cancelPrompt = useCallback(() => finishPrompt(null, null), [finishPrompt]);
+
   return (
-    <LocationContext.Provider value={{ location, status, request, clear }}>
+    <LocationContext.Provider value={{ location, status, request, prompt, getCurrentPosition, clear }}>
       {children}
+      <LocationPromptModal
+        open={promptOpen}
+        status={status}
+        initialLocation={location}
+        onUseGps={request}
+        onResolve={finishPrompt}
+        onCancel={cancelPrompt}
+      />
     </LocationContext.Provider>
   );
 };

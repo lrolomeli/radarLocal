@@ -41,6 +41,8 @@ const orderPayload = (overrides = {}) => ({
   business_id: business.id,
   address_id: address.id,
   items: [{ product_id: product.id, quantity: 1 }],
+  current_latitude: address.latitude,
+  current_longitude: address.longitude,
   ...overrides,
 });
 
@@ -140,6 +142,51 @@ describe("orders", () => {
 
     expect(res.status).toBe(400);
     expect(res.body.code).toBe("address_without_location");
+  });
+
+  it("rechaza el pedido si el cliente no está en su dirección de entrega", async () => {
+    const res = await http
+      .post("/api/orders", orderPayload({ current_latitude: 20.75, current_longitude: -103.4 }))
+      .set(bearer(customer.token));
+
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe("location_mismatch");
+  });
+
+  it("rechaza el pedido sin ubicación actual", async () => {
+    const res = await http
+      .post(
+        "/api/orders",
+        orderPayload({ current_latitude: undefined, current_longitude: undefined })
+      )
+      .set(bearer(customer.token));
+
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe("current_location_required");
+  });
+
+  it("tolera la precisión del GPS dentro del radio de 100 m", async () => {
+    // ~111 m al norte de la dirección con precisión de 50 m → permitido (111 − 50 ≤ 100).
+    const res = await http
+      .post(
+        "/api/orders",
+        orderPayload({
+          current_latitude: Number(address.latitude) + 0.001,
+          current_longitude: address.longitude,
+          current_accuracy: 50,
+        })
+      )
+      .set(bearer(customer.token));
+
+    expect(res.status).toBe(201);
+  });
+
+  it("expone el radio de proximidad en el quote", async () => {
+    const res = await http
+      .post("/api/orders/quote", orderPayload())
+      .set(bearer(customer.token));
+
+    expect(res.body.proximity_radius_m).toBe(100);
   });
 
   it("rechaza el carrito vacío y cantidades inválidas", async () => {

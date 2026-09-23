@@ -6,3 +6,6 @@ export const LOCATION_REQUIRED_MESSAGE =
 
 export const BUSINESS_WITHOUT_LOCATION_MESSAGE =
   "Este negocio todavía no tiene ubicación configurada";
+
+export const ORDER_LOCATION_REQUIRED_MESSAGE =
+  "No pudimos obtener tu ubicación. Actívala para confirmar tu pedido";

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Search, MapPin, Store, Crosshair, ChevronRight } from "lucide-react";
 import { useLocation } from "../contexts/LocationContext.jsx";
+import { useEffectiveLocation } from "../hooks/useEffectiveLocation.js";
 import { storefrontService } from "../services/storefrontService.js";
 import { BUSINESS_CATEGORIES } from "../utils/businessCategories.js";
 import BusinessCard from "../components/storefront/BusinessCard.jsx";
@@ -15,7 +16,8 @@ const pillClass = (active) =>
   }`;
 
 const DirectoryPage = () => {
-  const { location, status, request } = useLocation();
+  const { status, prompt } = useLocation();
+  const { location } = useEffectiveLocation();
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
   const [activeCategory, setActiveCategory] = useState(null);
@@ -85,7 +87,7 @@ const DirectoryPage = () => {
         ) : (
           <button
             type="button"
-            onClick={request}
+            onClick={prompt}
             disabled={status === "requesting"}
             className="w-full flex items-center gap-2 rounded-ate-lg bg-ate-bg-card border border-ate-border px-3 py-3 text-left disabled:opacity-60"
           >

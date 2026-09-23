@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Search, Store, X } from "lucide-react";
-import { useLocation } from "../../contexts/LocationContext.jsx";
+import { useEffectiveLocation } from "../../hooks/useEffectiveLocation.js";
 import { useAddProductToCart } from "../../hooks/useAddProductToCart.js";
 import { storefrontService } from "../../services/storefrontService.js";
 import { formatPrice } from "../../utils/units.js";
 import BusinessLogo from "../../ui/BusinessLogo.jsx";
 
 const ProductSearchModal = ({ open, onClose }) => {
-  const { location } = useLocation();
+  const { location } = useEffectiveLocation();
   const { addToCart, pending } = useAddProductToCart();
   const [query, setQuery] = useState("");
   const [debounced, setDebounced] = useState("");

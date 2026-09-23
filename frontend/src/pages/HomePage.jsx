@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
-import { useLocation } from "../contexts/LocationContext.jsx";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { useAddProductToCart } from "../hooks/useAddProductToCart.js";
+import { useEffectiveLocation } from "../hooks/useEffectiveLocation.js";
 import { useOrderEvents } from "../hooks/useOrderEvents.js";
 import { storefrontService } from "../services/storefrontService.js";
 import { orderService } from "../services/orderService.js";
@@ -15,7 +15,7 @@ import OrderTrackingCard from "../components/orders/OrderTrackingCard.jsx";
 const ACTIVE_STATUSES = ["pending", "accepted", "at_store", "on_the_way", "arrived"];
 
 const HomePage = () => {
-  const { location } = useLocation();
+  const { location } = useEffectiveLocation();
   const { isLoggedIn } = useAuth();
   const { addToCart, pending: addingToCart } = useAddProductToCart();
   const [searchOpen, setSearchOpen] = useState(false);

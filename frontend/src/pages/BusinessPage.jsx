@@ -3,10 +3,8 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Store, Clock, MapPin, AlertTriangle, ShoppingCart } from "lucide-react";
 import { useToast } from "../contexts/ToastContext.jsx";
-import { useAuth } from "../contexts/AuthContext.jsx";
 import { useCart } from "../contexts/CartContext.jsx";
-import { useLocation } from "../contexts/LocationContext.jsx";
-import { useAddresses } from "../hooks/useAddressGate.js";
+import { useEffectiveLocation } from "../hooks/useEffectiveLocation.js";
 import { useRangeGate } from "../hooks/useRangeGate.js";
 import { storefrontService } from "../services/storefrontService.js";
 import { formatPrice } from "../utils/units.js";
@@ -17,20 +15,11 @@ const BusinessPage = () => {
   const { slug } = useParams();
   const navigate = useNavigate();
   const { push } = useToast();
-  const { isLoggedIn } = useAuth();
   const cart = useCart();
-  const { location: geoLocation } = useLocation();
   const { ensureInRange, pending: checkingRange } = useRangeGate();
-  const addrQuery = useAddresses({ enabled: isLoggedIn });
-  const activeAddress = (addrQuery.data || []).find((a) => a.is_active);
+  const { location } = useEffectiveLocation();
   const [quantities, setQuantities] = useState({});
   const [activeCategory, setActiveCategory] = useState("");
-
-  const activeAddressCoords =
-    activeAddress?.latitude && activeAddress?.longitude
-      ? { lat: Number(activeAddress.latitude), lng: Number(activeAddress.longitude) }
-      : null;
-  const location = activeAddressCoords || geoLocation;
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ["storefront", "business", slug, location?.lat, location?.lng],

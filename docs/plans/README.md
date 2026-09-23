@@ -46,3 +46,5 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/order-created-notifications.md` | Implementado — cliente por correo; admins del negocio por correo + WhatsApp (commit `eb43e13`) |
 | `done/driver-available-email.md` | Implementado — correo a repartidores en zona por pedidos disponibles (commit `dc6a4ae`) |
 | `done/driver-level-cap-fallback.md` | Implementado — tope de ganancia relajado si no hay repartidor de mayor nivel en la zona (commit `dc6a4ae`) |
+| `pending/location-onboarding-modal.md` | En implementación — modal de ubicación (onboarding + gate de carrito) |
+| `pending/order-location-verification.md` | En implementación — verificación de ubicación (≤100 m) al crear el pedido |

@@ -41,6 +41,8 @@ const newOrder = async () => {
       business_id: business.id,
       address_id: address.id,
       items: [{ product_id: product.id, quantity: 1 }],
+      current_latitude: address.latitude,
+      current_longitude: address.longitude,
     })
     .set(bearer(customer.token));
   return res.body;

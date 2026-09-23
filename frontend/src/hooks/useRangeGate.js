@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import { useLocation } from "../contexts/LocationContext.jsx";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { storefrontService } from "../services/storefrontService.js";
+import { useEffectiveLocation } from "./useEffectiveLocation.js";
 import {
   BUSINESS_WITHOUT_LOCATION_MESSAGE,
   LOCATION_REQUIRED_MESSAGE,
@@ -9,7 +10,8 @@ import {
 } from "../utils/messages.js";
 
 export function useRangeGate() {
-  const { location, request } = useLocation();
+  const { prompt } = useLocation();
+  const { location } = useEffectiveLocation();
   const { push } = useToast();
   const [pending, setPending] = useState(false);
   const busyRef = useRef(false);
@@ -29,8 +31,7 @@ export function useRangeGate() {
       try {
         let loc = location;
         if (!loc) {
-          push("Activando tu ubicación…", "info");
-          loc = await request();
+          loc = await prompt();
         }
         if (!loc) {
           push(LOCATION_REQUIRED_MESSAGE, "error", 7000);
@@ -56,7 +57,7 @@ export function useRangeGate() {
         setPending(false);
       }
     },
-    [location, push, request]
+    [location, prompt, push]
   );
 
   return { ensureInRange, pending };
