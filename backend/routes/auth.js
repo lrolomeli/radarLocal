@@ -13,6 +13,7 @@ const registerRules = validate({
   last_name: { required: true, maxLength: 100 },
   phone: { required: true, pattern: /^\d{10}$/ },
   phone_token: { required: true, maxLength: 64 },
+  terms_accepted: { required: true, type: "boolean" },
 });
 
 const loginRules = validate({

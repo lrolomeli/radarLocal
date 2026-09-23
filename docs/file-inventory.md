@@ -263,11 +263,12 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `CheckoutPage.jsx` | Checkout: selección de dirección, cotización de envío, forma de pago y creación del pedido; verifica con GPS que el cliente esté a ≤100 m de la dirección antes de confirmar. |
 | `DirectoryPage.jsx` | Directorio público en `/negocios`: buscador de negocios, ubicación y lista de `BusinessCard`. |
 | `HomePage.jsx` | Inicio del delivery: buscador de productos, pedidos en curso del cliente (seguimiento en 3 pasos), grid de negocios y pilas de productos. |
+| `LegalPage.jsx` | Página pública de documentos legales (`/terminos`, `/aviso-de-privacidad`): renderiza las secciones de `content/legal/` con tokens `ate-*`. |
 | `LoginPage.jsx` | Formulario de inicio de sesión por teléfono/correo y contraseña, con aviso de email verificado. |
 | `MapPage.jsx` | Mapa de negocios con filtro "en mi rango", selección de pin y acceso al negocio. |
 | `MyOrdersPage.jsx` | Lista los pedidos del cliente con estado, repartidor (nombre + teléfono en curso), modificación y cancelación, escuchando eventos SSE. |
 | `OrderDetailPage.jsx` | Detalle de un pedido (`/mis-ordenes/:id`): `OrderCard` con checkpoint (`showProgress`), datos completos, repartidor y acciones de modificar/cancelar si está pendiente. |
-| `RegisterPage.jsx` | Registro por pasos: teléfono, código SMS, datos personales y correo/contraseña. |
+| `RegisterPage.jsx` | Registro por pasos: teléfono, código SMS, datos personales y correo/contraseña; aviso de aceptación de Términos y Aviso de Privacidad con links. |
 | `VerifyEmailPage.jsx` | Verifica el email mediante el token de la URL y muestra éxito/error con acceso a login. |
 
 ### `frontend/src/pages/account/`
@@ -320,6 +321,13 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `UnitsPage.jsx` | Gestión de unidades globales de venta: crear, editar step/visibilidad, eliminar y restablecer. |
 | `SettingsPage.jsx` | Ajustes globales: comisión sobre el precio base; al guardar recalcula los precios públicos. |
 | `UsersPage.jsx` | Usuarios y roles (asignar negocio, activar repartidor, editar nivel de reputación) con TOTP; filtro "Solicitudes" para revisar/descartar solicitudes de repartidor. |
+
+### `frontend/src/content/legal/`
+
+| Archivo | Función |
+|---|---|
+| `terms.js` | Términos y Condiciones del Servicio (clientes, negocios y repartidores) con `version`/`lastUpdated` y secciones. |
+| `privacy.js` | Aviso de Privacidad (LFPDPPP) con `version`/`lastUpdated` y secciones. |
 
 ### `frontend/src/components/`
 

@@ -8,6 +8,7 @@ import AppDrawer from "./components/layout/AppDrawer.jsx";
 import LocationOnboardingGate from "./components/location/LocationOnboardingGate.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
+import LegalPage from "./pages/LegalPage.jsx";
 import VerifyEmailPage from "./pages/VerifyEmailPage.jsx";
 import AccountPage from "./pages/AccountPage.jsx";
 import AddressesPage from "./pages/AddressesPage.jsx";
@@ -60,6 +61,8 @@ function DeliveryApp() {
       <Routes>
         <Route path="/auth/login" element={<LoginPage />} />
         <Route path="/auth/register" element={<RegisterPage />} />
+        <Route path="/terminos" element={<LegalPage document="terms" />} />
+        <Route path="/aviso-de-privacidad" element={<LegalPage document="privacy" />} />
         <Route path="/verify-email/:token" element={<VerifyEmailPage />} />
 
         <Route element={<ClientLayout />}>

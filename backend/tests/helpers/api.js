@@ -51,6 +51,7 @@ export async function registerUser(app, { phone, first = "Test", last = "User" }
     last_name: last,
     email,
     password: "secret123",
+    terms_accepted: true,
   });
 
   return { ...registered.body, email, password: "secret123" };

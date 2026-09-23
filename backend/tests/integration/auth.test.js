@@ -54,8 +54,26 @@ describe("auth", () => {
       last_name: "User",
       email: `ana${phone}@test.mx`,
       password: "secret123",
+      terms_accepted: true,
     });
     expect(res.status).toBe(409);
+  });
+
+  it("exige aceptar los Términos y Condiciones", async () => {
+    const http = api(app);
+    const other = "3311110004";
+    await http.post("/api/phone/send-code", { phone: other });
+    const verified = await http.post("/api/phone/verify-code", { phone: other, code: "012345" });
+
+    const res = await http.post("/api/auth/register", {
+      phone: other,
+      phone_token: verified.body.token,
+      first_name: "Sin",
+      last_name: "Términos",
+      email: `sinterminos${other}@test.mx`,
+      password: "secret123",
+    });
+    expect(res.status).toBe(400);
   });
 
   it("exige un token de teléfono válido", async () => {
@@ -66,6 +84,7 @@ describe("auth", () => {
       last_name: "Token",
       email: "sintoken3311110003@test.mx",
       password: "secret123",
+      terms_accepted: true,
     });
     expect(res.status).toBe(400);
   });

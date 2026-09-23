@@ -108,6 +108,7 @@ const RegisterPage = () => {
         last_name: lastName,
         email,
         password,
+        terms_accepted: true,
       });
       login(data.token, data);
       navigate("/", { replace: true });
@@ -227,6 +228,27 @@ const RegisterPage = () => {
           <button className={primaryBtn} disabled={loading}>
             {loading ? "Creando cuenta…" : "Crear cuenta"}
           </button>
+          <p className="text-ate-xs text-ate-text-secondary mt-4 text-center">
+            Al crear tu cuenta aceptas los{" "}
+            <a
+              href="/terminos"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-ate-text-link font-semibold"
+            >
+              Términos y Condiciones
+            </a>{" "}
+            y el{" "}
+            <a
+              href="/aviso-de-privacidad"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-ate-text-link font-semibold"
+            >
+              Aviso de Privacidad
+            </a>
+            .
+          </p>
         </form>
       )}
 

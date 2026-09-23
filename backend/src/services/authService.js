@@ -219,10 +219,7 @@ async function getMe(db, uid) {
 }
 
 function termsAccepted(payload) {
-  if (Object.prototype.hasOwnProperty.call(payload, "terms_accepted")) {
-    return payload.terms_accepted === true;
-  }
-  return true;
+  return payload.terms_accepted === true;
 }
 
 export { checkPhone, register, login, verifyEmail, resendVerification, getMe };
