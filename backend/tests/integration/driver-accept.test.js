@@ -243,6 +243,9 @@ describe("repartidores", () => {
     const order = await newOrder();
     const driver = await registerUser(app, { phone: "3333330021", first: "Repa" });
     await createDriver(pool, driver.uid);
+    const senior = await registerUser(app, { phone: "3333330026", first: "Senior" });
+    await createDriver(pool, senior.uid);
+    await pool.query("UPDATE drivers SET reputation_points = 11, reputation_level = 11 WHERE user_id = $1", [senior.uid]);
 
     const before = await http.get("/api/driver/me").set(bearer(driver.token));
     expect(before.body.reputation_points).toBe(0);
@@ -319,19 +322,39 @@ describe("repartidores", () => {
     expect(avail.body).toHaveLength(0);
   });
 
-  it("filtra órdenes que superan la ganancia máxima del nivel", async () => {
+  it("filtra órdenes que superan la ganancia máxima del nivel cuando hay repartidores de mayor nivel en la zona", async () => {
     const order = await newOrder();
     const driver = await registerUser(app, { phone: "3333330024", first: "Repa" });
     await createDriver(pool, driver.uid);
 
     expect(order.delivery_fee).toBeGreaterThan(20);
-    const level0 = await http.get("/api/driver/orders/available").set(bearer(driver.token));
-    expect(level0.body).toHaveLength(0);
+    const uncapped = await http.get("/api/driver/orders/available").set(bearer(driver.token));
+    expect(uncapped.body).toHaveLength(1);
 
-    await pool.query("UPDATE drivers SET reputation_points = 11, reputation_level = 11 WHERE user_id = $1", [driver.uid]);
-    const level11 = await http.get("/api/driver/orders/available").set(bearer(driver.token));
-    expect(level11.body).toHaveLength(1);
-    expect(level11.body[0].earnings).toBeGreaterThan(20);
+    const senior = await registerUser(app, { phone: "3333330028", first: "Senior" });
+    await createDriver(pool, senior.uid);
+    await pool.query("UPDATE drivers SET reputation_points = 11, reputation_level = 11 WHERE user_id = $1", [senior.uid]);
+
+    const capped = await http.get("/api/driver/orders/available").set(bearer(driver.token));
+    expect(capped.body).toHaveLength(0);
+
+    await pool.query("UPDATE drivers SET is_available = false WHERE user_id = $1", [senior.uid]);
+    const reopened = await http.get("/api/driver/orders/available").set(bearer(driver.token));
+    expect(reopened.body).toHaveLength(1);
+  });
+
+  it("relaja el tope si el repartidor de mayor nivel está fuera de la zona del pedido", async () => {
+    const order = await newOrder();
+    const driver = await registerUser(app, { phone: "3333330029", first: "Repa" });
+    await createDriver(pool, driver.uid);
+
+    const senior = await registerUser(app, { phone: "3333330032", first: "Senior" });
+    await createDriver(pool, senior.uid, { lat: 20.75, lng: -103.4 });
+    await pool.query("UPDATE drivers SET reputation_points = 11, reputation_level = 11 WHERE user_id = $1", [senior.uid]);
+
+    const list = await http.get("/api/driver/orders/available").set(bearer(driver.token));
+    expect(list.body).toHaveLength(1);
+    expect(list.body[0].earnings).toBeGreaterThan(20);
   });
 
   it("expone el desglose de ganancia (envío + comisión)", async () => {
@@ -408,5 +431,35 @@ describe("repartidores", () => {
       .post(`/api/_super/orders/${order.id}/delivered`)
       .set(bearer(superAdmin.token));
     expect(delivered.body.status).toBe("delivered");
+  });
+
+  it("envía correo a los repartidores en zona cuando hay un pedido disponible", async () => {
+    const driver = await registerUser(app, { phone: "3333330030", first: "Repa" });
+    await createDriver(pool, driver.uid);
+
+    const order = await newOrder();
+
+    const { rows } = await pool.query(
+      "SELECT channel, recipient, recipient_role, status FROM notifications WHERE order_id = $1 AND event = 'order_available'",
+      [order.id]
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0].channel).toBe("email");
+    expect(rows[0].recipient).toBe(driver.email);
+    expect(rows[0].recipient_role).toBe("driver");
+    expect(rows[0].status).not.toBe("error");
+  });
+
+  it("no envía correo a repartidores fuera de la zona del pedido", async () => {
+    const far = await registerUser(app, { phone: "3333330031", first: "Lejos" });
+    await createDriver(pool, far.uid, { lat: 20.75, lng: -103.4 });
+
+    const order = await newOrder();
+
+    const { rows } = await pool.query(
+      "SELECT id FROM notifications WHERE order_id = $1 AND event = 'order_available'",
+      [order.id]
+    );
+    expect(rows).toHaveLength(0);
   });
 });

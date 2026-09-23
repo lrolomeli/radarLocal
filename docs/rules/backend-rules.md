@@ -49,6 +49,10 @@ Reglas específicas del backend (Express + PostgreSQL, ES modules). No aplican a
 - **Acciones sensibles del super admin exigen TOTP** (promover admin, asignar negocio, convertir en repartidor, activar/desactivar): el body debe incluir `totp`; si falla → 403.
 - **Teléfono del repartidor:** solo se expone al cliente en `GET /orders/mine` y `GET /orders/:id` mientras el pedido está en curso (`accepted`, `at_store`, `on_the_way`, `arrived`). `serializeOrder` (`orderEvents.js`) borra `driver_phone` salvo que se pida con `includeDriverPhone` y el status sea activo; el SSE, admin, super y driver no lo reciben.
 
+## Repartidores
+
+- **Tope de ganancia por nivel:** `driverService.listAvailable` solo lista pedidos con `earnings <= maxEarningsForLevel(nivel)`, **salvo** que no exista un repartidor activo y disponible de **mayor nivel dentro del radio del pedido**; en ese caso el tope se relaja (sin tope). `acceptOrder` no valida el tope (es solo visibilidad). `driver/me` devuelve `max_earnings: null` cuando no hay ningún repartidor de mayor nivel activo (chequeo global; el frontend muestra "cualquier monto").
+
 ## Errores y validación
 
 - Lanzar `AppError` y subclases (`Unauthorized`, `Forbidden`, `NotFound`, `Conflict`, `Validation`, `TooManyRequests`).
@@ -60,6 +64,7 @@ Reglas específicas del backend (Express + PostgreSQL, ES modules). No aplican a
 
 - **Todas las notificaciones** (OTP, email de verificación, emails y WhatsApp de pedidos) pasan por `helpers/notifications.js` y `src/services/notificationService.js`, nunca inline.
 - Al **crear un pedido**: el cliente recibe **solo correo** de confirmación; los **admins del negocio** reciben **correo + WhatsApp**; los super admins **solo WhatsApp**. Los cambios de estado posteriores sí notifican al cliente por ambos canales.
+- Al **publicarse un pedido disponible** (nuevo o liberado), los repartidores activos y disponibles dentro del radio reciben **correo** (event `order_available`), además del evento SSE `order_available`.
 - Sin SMTP/Twilio configurados, el envío se **omite** y se registra en `notifications` con `status='skipped'`.
 
 ## Imágenes

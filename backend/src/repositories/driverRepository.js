@@ -51,8 +51,11 @@ async function updateAvailability(db, uid, { is_available, base_latitude, base_l
 
 async function listNotifiable(db) {
   const { rows } = await db(
-    `SELECT d.user_id, d.base_latitude, d.base_longitude
+    `SELECT d.user_id, d.base_latitude, d.base_longitude,
+            d.reputation_points, d.blocked_until,
+            u.email, u.first_name
      FROM drivers d
+     JOIN users u ON u.uid = d.user_id
      WHERE d.active = true AND d.is_available = true
        AND d.base_latitude IS NOT NULL AND d.base_longitude IS NOT NULL`
   );

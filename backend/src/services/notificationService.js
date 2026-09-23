@@ -325,6 +325,32 @@ async function notifyOrderModified(db, order) {
   return dispatch(db, { event: "order_modified", orderId: order.id, entries });
 }
 
+async function notifyDriversOrderAvailable(db, order, drivers) {
+  const entries = [];
+  for (const driver of drivers) {
+    if (!driver.email) continue;
+    entries.push({
+      channel: "email",
+      recipient: driver.email,
+      role: "driver",
+      subject: `Nuevo pedido disponible · ${order.order_number}`,
+      body: [
+        `Hola ${driver.first_name || ""}.`,
+        "",
+        `Hay un nuevo pedido disponible cerca de ti en ${order.business_name}.`,
+        "",
+        itemsSummary(order) || "• (sin productos)",
+        "",
+        `Total del pedido: ${money(order.total)}`,
+        "",
+        `Entra a ${appName()} para aceptarlo antes que otro repartidor.`,
+      ].join("\n"),
+    });
+  }
+  if (!entries.length) return [];
+  return dispatch(db, { event: "order_available", orderId: order.id, entries });
+}
+
 async function resolveSuperAdmins(db) {
   const { rows } = await db(
     "SELECT uid, email, phone, first_name FROM users WHERE is_super_admin = true AND suspended = false"
@@ -397,6 +423,7 @@ export {
   notifyOrderModified,
   notifyDriverRequest,
   notifyDriverBlocked,
+  notifyDriversOrderAvailable,
   resolveRecipients,
   e164,
   money,
@@ -407,5 +434,6 @@ export default {
   notifyOrderModified,
   notifyDriverRequest,
   notifyDriverBlocked,
+  notifyDriversOrderAvailable,
   resolveRecipients,
 };

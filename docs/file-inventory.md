@@ -83,7 +83,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `distance.js` | Calcula la distancia en km entre dos coordenadas con la fórmula de Haversine. |
 | `pricing.js` | Precio público con comisión: `computePublicPrice` (techo a entero, protegido contra error de punto flotante) y `DEFAULT_COMMISSION_RATE`. |
 | `reputation.js` | Reputación del cliente: `reputationLevel` (puntos/100) y `reputationLimit` (`min(1000, 125 + 25·Σ)`). |
-| `driverReputation.js` | Reputación del repartidor: `levelFromPoints` (1 punto = 1 nivel, tope 11), `maxEarningsForLevel` (tabla 20→∞) y `commissionShare`. |
+| `driverReputation.js` | Reputación del repartidor: `levelFromPoints` (1 punto = 1 nivel, tope 11), `maxEarningsForLevel` (tabla 20→∞) y `commissionShare`. El tope se relaja si no hay repartidores de mayor nivel activos en la zona del pedido. |
 | `images.js` | Procesa y guarda imágenes subidas con `sharp` (rota EXIF, redimensiona por tipo, WebP q80) en `frontend/public/images/<slug>/<subdir>` y devuelve su URL pública; expone `MAX_UPLOAD_BYTES` e `imageFileFilter`. |
 | `notifications.js` | Envía OTP por Twilio Verify y correos de verificación por SMTP; expone transportador y helpers. |
 | `validate.js` | Middleware de validación declarativa de body/params/query y helper de paginación. |
@@ -141,7 +141,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `businessRepository.js` | CRUD de negocios, búsqueda por slug, conteos y gestión de `business_members`. |
 | `catalogRepository.js` | CRUD del catálogo global de plantillas y listado de sus categorías únicas. |
 | `categoryRepository.js` | CRUD de categorías por negocio, `ensure` por nombre y desasignación de productos al borrar. |
-| `driverRepository.js` | Alta/actualización de repartidores, disponibilidad, zona base, listado notificable e historial. |
+| `driverRepository.js` | Alta/actualización de repartidores, disponibilidad, zona base, listado notificable (con email, nivel y bloqueo) e historial. |
 | `orderRepository.js` | CRUD de pedidos y `order_products`, folio `AYT-*`, `delivery_code`, actualización de estado (incluye `at_store`/`on_the_way`/`arrived`) y totales. |
 | `phoneVerificationRepository.js` | Persistencia de códigos/tokens de verificación telefónica y conteo reciente por número. |
 | `productRepository.js` | CRUD de productos por negocio, bulk delete/disponibilidad y set de `catalog_id` importados. |
@@ -155,10 +155,10 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `aiService.js` | Integración con Gemini: parsea catálogos de texto a JSON y extrae texto de imágenes. |
 | `authService.js` | Registro/login con bcrypt+JWT, roles del usuario, verificación de email y perfil (`getMe`). |
-| `driverService.js` | Perfil/disponibilidad del repartidor, listados por zona (sin datos del cliente), una orden activa, transiciones `at_store`/`on_the_way`/`arrived`, entrega con código y aviso por proximidad. |
+| `driverService.js` | Perfil/disponibilidad del repartidor, listados por zona (sin datos del cliente) con tope de ganancia efectivo (se relaja sin repartidores de mayor nivel en la zona), una orden activa, transiciones `at_store`/`on_the_way`/`arrived`, entrega con código y aviso por proximidad (SSE + correo). |
 | `eventsService.js` | Pub/sub SSE en memoria con canales, heartbeat, publish, conteo y shutdown. |
 | `hoursService.js` | Normaliza y evalúa horarios de negocio por timezone; valida apertura con `validateBusinessHours`. |
-| `notificationService.js` | Envía y registra notificaciones por email (SMTP) y WhatsApp (Twilio): pedidos y solicitudes de repartidor. |
+| `notificationService.js` | Envía y registra notificaciones por email (SMTP) y WhatsApp (Twilio): pedidos, solicitudes de repartidor y pedidos disponibles para repartidores. |
 | `orderEvents.js` | Serializa pedidos y publica eventos SSE a super, negocio, cliente y repartidores. |
 | `orderService.js` | Cotiza (tarifa/distancia/horario) y crea, modifica, cancela, acepta, entrega o declara pedidos; valida, descuenta y repone stock. |
 | `productService.js` | Valida y mapea productos (incluido `stock`); importa desde catálogo/CSV y exporta CSV y lotes. |

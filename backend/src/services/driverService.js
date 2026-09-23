@@ -33,6 +33,33 @@ const safeNotify = async (promise) => {
   }
 };
 
+const isBlockedRow = (driver) =>
+  Boolean(driver.blocked_until && new Date(driver.blocked_until) > new Date());
+
+async function higherLevelDrivers(db, uid, level, driverConfig) {
+  const drivers = await driverRepo.listNotifiable(db);
+  return drivers
+    .filter((driver) => driver.user_id !== uid)
+    .filter((driver) => !isBlockedRow(driver))
+    .map((driver) => ({
+      ...driver,
+      level: levelFromPoints(driver.reputation_points, driverConfig),
+    }))
+    .filter((driver) => driver.level > level);
+}
+
+const hasHigherInZone = (higherDrivers, order, radiusKm) => {
+  const orderLat = toNum(order.latitude);
+  const orderLng = toNum(order.longitude);
+  if (orderLat === null || orderLng === null) return false;
+  return higherDrivers.some((driver) => {
+    const lat = toNum(driver.base_latitude);
+    const lng = toNum(driver.base_longitude);
+    if (lat === null || lng === null) return false;
+    return haversine(orderLat, orderLng, lat, lng) <= radiusKm;
+  });
+};
+
 async function getProfile(db, uid) {
   const driver = await driverRepo.findByUserId(db, uid);
   const radiusKm = await settingsRepo.getNumber(
@@ -42,6 +69,7 @@ async function getProfile(db, uid) {
   );
   const config = await settingsRepo.getDriverConfig(db);
   const level = levelFromPoints(driver?.reputation_points ?? 0, config);
+  const higherDrivers = await higherLevelDrivers(db, uid, level, config);
   const blockedUntil = driver?.blocked_until ? new Date(driver.blocked_until) : null;
   const blocked = Boolean(blockedUntil && blockedUntil > new Date());
   return {
@@ -52,7 +80,7 @@ async function getProfile(db, uid) {
     radius_km: radiusKm,
     reputation_points: Number(driver?.reputation_points) || 0,
     reputation_level: level,
-    max_earnings: maxEarningsForLevel(level),
+    max_earnings: higherDrivers.length ? maxEarningsForLevel(level) : null,
     blocked,
     blocked_until: blocked ? blockedUntil : null,
   };
@@ -128,17 +156,21 @@ async function notifyDriversInZone(db, order) {
   const radiusKm = await settingsRepo.getNumber(db, "driver_notify_radius_km", NOTE_RADIUS_DEFAULT);
   const drivers = await driverRepo.listNotifiable(db);
 
-  let notified = 0;
+  const inZone = [];
   for (const driver of drivers) {
     const baseLat = toNum(driver.base_latitude);
     const baseLng = toNum(driver.base_longitude);
     if (baseLat === null || baseLng === null) continue;
     if (haversine(orderLat, orderLng, baseLat, baseLng) <= radiusKm) {
       publish(`driver:${driver.user_id}`, "order_available", { order: driverOrderSummary(order) });
-      notified++;
+      inZone.push(driver);
     }
   }
-  return notified;
+
+  if (inZone.length) {
+    await safeNotify(notificationService.notifyDriversOrderAvailable(db, order, inZone));
+  }
+  return inZone.length;
 }
 
 const distanceFromBase = (driver, order) => {
@@ -164,6 +196,7 @@ async function listAvailable(db, uid) {
   const driverConfig = await settingsRepo.getDriverConfig(db);
   const level = levelFromPoints(driver.reputation_points, driverConfig);
   const maxEarnings = maxEarningsForLevel(level);
+  const higherDrivers = await higherLevelDrivers(db, uid, level, driverConfig);
 
   const pending = await orderRepo.findAll(db, { status: "pending" });
   const candidates = pending
@@ -177,7 +210,9 @@ async function listAvailable(db, uid) {
     const summary = await toSummary(db, order, driver, {
       level: reputationLevel(points, reputation),
     });
-    if (summary.earnings <= maxEarnings) summaries.push(summary);
+    if (summary.earnings <= maxEarnings || !hasHigherInZone(higherDrivers, order, radiusKm)) {
+      summaries.push(summary);
+    }
   }
   return summaries;
 }
