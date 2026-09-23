@@ -1,6 +1,6 @@
 # Plan: relajar el tope de ganancia si no hay repartidores de mayor nivel en la zona
 
-> **Estado:** En implementación.
+> **Estado:** Implementado — commit `dc6a4ae` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
@@ -25,7 +25,7 @@ Cada nivel de repartidor tiene un tope de ganancia (`MAX_EARNINGS_BY_LEVEL`, 20�
 
 ## 4. Criterios de aceptación
 
-- [ ] Con un repartidor de mayor nivel activo en la zona, el de nivel bajo no ve el pedido que supera su tope.
-- [ ] Sin repartidores de mayor nivel en la zona, el de nivel bajo sí ve y puede tomar el pedido.
-- [ ] `driver/me` devuelve `max_earnings: null` cuando no hay repartidores de mayor nivel activos.
-- [ ] `./scripts/run-all-tests.sh unit` pasa.
+- [x] Con un repartidor de mayor nivel activo en la zona, el de nivel bajo no ve el pedido que supera su tope.
+- [x] Sin repartidores de mayor nivel en la zona, el de nivel bajo sí ve y puede tomar el pedido.
+- [x] `driver/me` devuelve `max_earnings: null` cuando no hay repartidores de mayor nivel activos.
+- [x] `./scripts/run-all-tests.sh unit` pasa.

@@ -1,6 +1,6 @@
 # Plan: correo a repartidores por pedidos disponibles
 
-> **Estado:** En implementación.
+> **Estado:** Implementado — commit `dc6a4ae` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
@@ -26,7 +26,7 @@ Al crear un pedido (`orderService.create`) o al liberarlo (`driverService.releas
 
 ## 4. Criterios de aceptación
 
-- [ ] Al publicarse un pedido, los repartidores en zona reciben correo (`event='order_available'`).
-- [ ] Un repartidor fuera de zona no recibe correo.
-- [ ] Un fallo de correo no rompe la creación del pedido.
-- [ ] `./scripts/run-all-tests.sh unit` pasa.
+- [x] Al publicarse un pedido, los repartidores en zona reciben correo (`event='order_available'`).
+- [x] Un repartidor fuera de zona no recibe correo.
+- [x] Un fallo de correo no rompe la creación del pedido.
+- [x] `./scripts/run-all-tests.sh unit` pasa.
