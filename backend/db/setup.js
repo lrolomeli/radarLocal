@@ -20,6 +20,7 @@ const MIGRATIONS = [
   { name: "product-stock", file: "migrations/product-stock.sql" },
   { name: "business-reputation-exempt", file: "migrations/business-reputation-exempt.sql" },
   { name: "reputation-level-curve", file: "migrations/reputation-level-curve.sql" },
+  { name: "fraud-reports", file: "migrations/fraud-reports.sql" },
 ];
 
 const runSetup = async (pool) => {

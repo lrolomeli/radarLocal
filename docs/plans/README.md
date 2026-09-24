@@ -54,3 +54,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `pending/reputation-limit-cumulative.md` | En implementación — límite de reputación sobre el saldo pendiente acumulado |
 | `pending/business-reputation-exempt.md` | En implementación — negocios exentos del límite autorizados por super admin |
 | `pending/account-driver-reputation.md` | En implementación — reputación del cliente en Mi cuenta y pestaña de reputación del repartidor |
+| `pending/reputation-negative-points.md` | En implementación — puntos negativos, reporte de fraude, devoluciones y suspensiones |

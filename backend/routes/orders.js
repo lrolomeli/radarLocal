@@ -31,7 +31,6 @@ export default () => {
   router.get(
     "/orders/mine",
     authenticate,
-    requireNotSuspended,
     asyncHandler(async (req, res) => {
       res.json(await orderService.listMine(req.db, req.user));
     })
@@ -40,7 +39,6 @@ export default () => {
   router.get(
     "/orders/:id",
     authenticate,
-    requireNotSuspended,
     asyncHandler(async (req, res) => {
       res.json(await orderService.getOrder(req.db, req.user, req.params.id));
     })
@@ -59,7 +57,6 @@ export default () => {
   router.post(
     "/orders/:id/cancel",
     authenticate,
-    requireNotSuspended,
     asyncHandler(async (req, res) => {
       res.json(await orderService.cancel(req.db, req.tx, req.user, req.params.id));
     })

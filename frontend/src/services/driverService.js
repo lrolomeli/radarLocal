@@ -1,4 +1,5 @@
 import { apiClient } from "./apiClient.js";
+import { uploadFiles } from "./upload.js";
 
 export const driverService = {
   me: () => apiClient.get("/driver/me"),
@@ -13,6 +14,10 @@ export const driverService = {
   arrived: (id) => apiClient.post(`/driver/orders/${id}/arrived`),
   deliver: (id, code) => apiClient.post(`/driver/orders/${id}/delivered`, { code }),
   unfulfill: (id, reason) => apiClient.post(`/driver/orders/${id}/unfulfilled`, { reason }),
+  reportFraud: (id, { reason, files }) =>
+    uploadFiles(`/driver/orders/${id}/report-fraud`, files, "evidence", { reason }),
+  returns: () => apiClient.get("/driver/fraud-reports"),
+  completeReturn: (id, code) => apiClient.post(`/driver/fraud-reports/${id}/complete`, { code }),
 };
 
 export const requestDriver = () => apiClient.post("/profile/become-driver");

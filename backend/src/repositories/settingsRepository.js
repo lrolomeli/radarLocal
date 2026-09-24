@@ -12,6 +12,7 @@ const DEFAULTS = {
   driver_commission_share: 50,
   driver_block_days: 2,
   driver_max_level: 11,
+  driver_return_timeout_days: 3,
 };
 
 async function getAll(db) {

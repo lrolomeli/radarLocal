@@ -121,12 +121,6 @@ async function login(db, identifier, password) {
   if (!(await bcrypt.compare(password, user.password_hash))) {
     throw new UnauthorizedError("Credenciales incorrectas");
   }
-  if (user.suspended) {
-    throw new ForbiddenError(
-      user.suspension_reason || "Tu cuenta ha sido suspendida",
-      "suspended"
-    );
-  }
 
   const roles = await getUserRoles(db, user);
 
@@ -198,6 +192,10 @@ async function buildReputation(db, user) {
   const points = Number(user.reputation_points) || 0;
   const level = reputationLevel(points, config);
   const progress = reputationProgress(points, config);
+  const until = user.suspended_until ? new Date(user.suspended_until) : null;
+  const permanent = Boolean(user.suspended_permanent);
+  const suspended =
+    Boolean(user.suspended) && (permanent || Boolean(until && until > new Date()));
   return {
     points,
     level,
@@ -205,6 +203,11 @@ async function buildReputation(db, user) {
     level_floor: progress.levelFloor,
     next_level_points: progress.nextLevelPoints,
     points_to_next_level: progress.pointsToNextLevel,
+    negative_points: Number(user.reputation_negative_points) || 0,
+    suspended,
+    suspended_permanent: suspended && permanent,
+    suspended_until: suspended && !permanent ? until : null,
+    suspension_reason: suspended ? user.suspension_reason || null : null,
   };
 }
 

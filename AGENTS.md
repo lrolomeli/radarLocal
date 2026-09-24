@@ -44,6 +44,7 @@ Tabla de referencia para saber qué documento leer según el objetivo de la conv
 | Comandos útiles (dev, tests, Docker, super admin, deploy) | `docs/commands.md` |
 | Inventario funcional de archivos del proyecto | `docs/file-inventory.md` |
 | Reglas específicas de backend (cluster, DB, routing, auth, env vars) | `docs/rules/backend-rules.md` |
+| Sistema de reputación (saldos, niveles, fraude y suspensiones) | `docs/specs/reputation.md` |
 | Reglas de diseño UI (tokens `ate-*`, paleta, layout, guards) | `docs/rules/design-rules.md` |
 | Historial de planes (implementados, en progreso, pendientes, descartados) | `docs/plans/README.md` |
 | Despliegue y CI (Docker, nginx, GitHub Actions) | `README.md`, `docs/commands.md` |

@@ -429,6 +429,8 @@ export {
   sendEmail,
   e164,
   money,
+  dispatch,
+  appName,
 };
 export default {
   notifyOrderCreated,

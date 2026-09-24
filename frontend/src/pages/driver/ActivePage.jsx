@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { MapPin, Wallet, PackageCheck, XCircle, Route, Store, Phone, MessageCircle } from "lucide-react";
+import { MapPin, Wallet, PackageCheck, XCircle, Route, Store, Phone, MessageCircle, AlertTriangle } from "lucide-react";
 import { driverService } from "../../services/driverService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { useOrderEvents } from "../../hooks/useOrderEvents.js";
 import { formatPrice } from "../../utils/units.js";
 import ConfirmDialog from "../../ui/ConfirmDialog.jsx";
+import FraudReportModal from "../../components/driver/FraudReportModal.jsx";
 
 const waitFor = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -16,6 +17,7 @@ const ActivePage = () => {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [rejecting, setRejecting] = useState(null);
+  const [reporting, setReporting] = useState(null);
 
   const { data: orders, isLoading } = useQuery({
     queryKey: ["driver", "active"],
@@ -253,25 +255,35 @@ const ActivePage = () => {
               )}
 
               {order.status === "arrived" && (
-                <div className="flex gap-2">
-                  <input
-                    value={code}
-                    onChange={(e) => setCode(e.target.value)}
-                    inputMode="numeric"
-                    maxLength={6}
-                    placeholder="Código del cliente"
-                    aria-label="Código de entrega"
-                    className="flex-1 h-12 px-3 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-sm text-ate-text-primary tracking-[0.2em] focus:outline-none focus:border-ate-border-strong"
-                  />
+                <>
+                  <div className="flex gap-2">
+                    <input
+                      value={code}
+                      onChange={(e) => setCode(e.target.value)}
+                      inputMode="numeric"
+                      maxLength={6}
+                      placeholder="Código del cliente"
+                      aria-label="Código de entrega"
+                      className="flex-1 h-12 px-3 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-sm text-ate-text-primary tracking-[0.2em] focus:outline-none focus:border-ate-border-strong"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => complete(order)}
+                      disabled={busy}
+                      className="ue-touch-target px-4 rounded-ate-lg bg-ate-green text-white text-ate-sm font-bold inline-flex items-center gap-1.5 disabled:opacity-50"
+                    >
+                      <PackageCheck size={16} /> Entregar
+                    </button>
+                  </div>
                   <button
                     type="button"
-                    onClick={() => complete(order)}
+                    onClick={() => setReporting(order)}
                     disabled={busy}
-                    className="ue-touch-target px-4 rounded-ate-lg bg-ate-green text-white text-ate-sm font-bold inline-flex items-center gap-1.5 disabled:opacity-50"
+                    className="w-full ue-touch-target rounded-ate-lg border border-ate-red/40 bg-ate-bg-card text-ate-red text-ate-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
                   >
-                    <PackageCheck size={16} /> Entregar
+                    <AlertTriangle size={14} /> Reportar pedido fraudulento
                   </button>
-                </div>
+                </>
               )}
 
               <button
@@ -296,6 +308,17 @@ const ActivePage = () => {
         cancelLabel="No, continuar"
         onCancel={() => setRejecting(null)}
         onConfirm={() => reject(rejecting)}
+      />
+
+      <FraudReportModal
+        open={Boolean(reporting)}
+        order={reporting}
+        onClose={() => setReporting(null)}
+        onDone={() => {
+          push("Reporte enviado. Lleva el producto a las oficinas de Aytencargo.", "success", 8000);
+          setReporting(null);
+          refresh();
+        }}
       />
     </div>
   );

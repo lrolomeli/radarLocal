@@ -29,6 +29,18 @@ const AccountPage = () => {
   const nextLevelPoints = reputation?.next_level_points ?? 0;
   const levelSpan = nextLevelPoints - levelFloor;
   const progressPct = levelSpan > 0 ? Math.max(0, Math.min(100, ((points - levelFloor) / levelSpan) * 100)) : 0;
+  const negativePoints = reputation?.negative_points ?? 0;
+  const suspended = reputation?.suspended === true;
+  const suspendedPermanent = reputation?.suspended_permanent === true;
+  const suspendedUntil = reputation?.suspended_until ? new Date(reputation.suspended_until) : null;
+  const suspensionText = suspendedPermanent
+    ? "Tu cuenta está suspendida permanentemente por múltiples reportes de pedido fraudulento. Contacta a soporte."
+    : suspended && suspendedUntil
+      ? `Tu cuenta está suspendida hasta el ${new Intl.DateTimeFormat("es-MX", {
+          dateStyle: "long",
+          timeStyle: "short",
+        }).format(suspendedUntil)} por un reporte de pedido fraudulento. Contacta a soporte.`
+      : "Tienes un reporte de pedido fraudulento registrado. Evita otro para no quedar suspendido permanentemente.";
 
   const resendVerification = async () => {
     try {
@@ -115,10 +127,16 @@ const AccountPage = () => {
             <dd className="m-0 text-ate-text-primary font-semibold">{formatPrice(limit)}</dd>
           </div>
         </dl>
-        {points < 0 && (
-          <p className="text-ate-2xs text-ate-red mt-2 mb-0">
-            Tu cuenta tiene puntos negativos. Completa compras para recuperar tu nivel.
-          </p>
+        {negativePoints > 0 && (
+          <div className="mt-3">
+            <div className="h-2 w-full rounded-ate-pill bg-ate-red" aria-hidden="true" />
+            <p className="text-ate-2xs text-ate-red mt-2 mb-0">
+              <span className="font-semibold">
+                {negativePoints} {negativePoints === 1 ? "reporte negativo" : "reportes negativos"}.
+              </span>{" "}
+              {suspensionText}
+            </p>
+          </div>
         )}
       </section>
 

@@ -1,5 +1,5 @@
 import express from "express";
-import { authenticate, requireNotSuspended } from "../middleware/auth.js";
+import { authenticate } from "../middleware/auth.js";
 import { sendVerificationEmail } from "../helpers/notifications.js";
 import { authLimiter } from "../middleware/rateLimiter.js";
 import { validate } from "../helpers/validate.js";
@@ -64,7 +64,7 @@ export default () => {
     res.json({ message: "Correo de verificación enviado" });
   }));
 
-  router.get("/me", authenticate, requireNotSuspended, asyncHandler(async (req, res) => {
+  router.get("/me", authenticate, asyncHandler(async (req, res) => {
     const result = await authService.getMe(req.db, req.user.uid);
     res.json(result);
   }));

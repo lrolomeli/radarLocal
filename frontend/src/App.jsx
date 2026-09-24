@@ -25,6 +25,7 @@ import DriverActivePage from "./pages/driver/ActivePage.jsx";
 import DriverHistoryPage from "./pages/driver/HistoryPage.jsx";
 import DriverZonePage from "./pages/driver/ZonePage.jsx";
 import DriverReputationPage from "./pages/driver/ReputationPage.jsx";
+import DriverReturnsPage from "./pages/driver/ReturnsPage.jsx";
 import CheckoutPage from "./pages/CheckoutPage.jsx";
 import AdminLayout from "./pages/admin/AdminLayout.jsx";
 import ProductsPage from "./pages/admin/ProductsPage.jsx";
@@ -178,6 +179,7 @@ function DeliveryApp() {
           <Route index element={<DriverIndex />} />
           <Route path="disponibles" element={<DriverAvailablePage />} />
           <Route path="activo" element={<DriverActivePage />} />
+          <Route path="devoluciones" element={<DriverReturnsPage />} />
           <Route path="historial" element={<DriverHistoryPage />} />
           <Route path="zona" element={<DriverZonePage />} />
           <Route path="reputacion" element={<DriverReputationPage />} />

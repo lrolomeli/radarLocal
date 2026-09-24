@@ -45,7 +45,8 @@ async function listAll(db, { search } = {}) {
 
   const { rows } = await db(
     `SELECT u.uid, u.phone, u.email, u.first_name, u.last_name, u.is_super_admin,
-            u.suspended, u.suspension_reason, u.email_verified, u.totp_enabled, u.created_at,
+            u.suspended, u.suspension_reason, u.suspended_until, u.suspended_permanent,
+            u.reputation_negative_points, u.email_verified, u.totp_enabled, u.created_at,
             u.driver_requested, u.driver_requested_at,
             COALESCE(businesses.items, '[]') AS businesses,
             drivers.active AS driver_active,
@@ -113,6 +114,28 @@ async function addReputationPoints(db, uid, points, level) {
   return rows[0] || null;
 }
 
+async function setSuspension(db, uid, { suspended, reason, until, permanent, negativePoints }) {
+  const { rows } = await db(
+    `UPDATE users
+     SET suspended = $1,
+         suspension_reason = $2,
+         suspended_until = $3,
+         suspended_permanent = $4,
+         reputation_negative_points = $5
+     WHERE uid = $6
+     RETURNING *`,
+    [
+      suspended === true,
+      reason ?? null,
+      until ?? null,
+      permanent === true,
+      Math.max(0, Math.floor(Number(negativePoints) || 0)),
+      uid,
+    ]
+  );
+  return rows[0] || null;
+}
+
 async function setDriverRequested(db, uid, requested) {
   const { rows } = await db(
     `UPDATE users
@@ -136,6 +159,7 @@ export {
   setTotp,
   setSuperAdmin,
   addReputationPoints,
+  setSuspension,
   setDriverRequested,
 };
 export default {
@@ -149,5 +173,6 @@ export default {
   setTotp,
   setSuperAdmin,
   addReputationPoints,
+  setSuspension,
   setDriverRequested,
 };

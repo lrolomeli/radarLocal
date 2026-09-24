@@ -5,6 +5,7 @@ import { emitOrder, broadcastDrivers, serializeOrder } from "./orderEvents.js";
 import { assertWithinReputationLimit, getReputation } from "./orderReputation.js";
 import notificationService from "./notificationService.js";
 import driverService from "./driverService.js";
+import { lockAndAssertNotSuspended } from "./suspension.js";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors/AppError.js";
 import businessRepo from "../repositories/businessRepository.js";
 import addressRepo from "../repositories/addressRepository.js";
@@ -268,7 +269,7 @@ function assertCustomerNearby(address, payload) {
 
 async function create(db, tx, user, payload) {
   const { created, result } = await tx(async (q) => {
-    await q("SELECT uid FROM users WHERE uid = $1 FOR UPDATE", [user.uid]);
+    await lockAndAssertNotSuspended(q, user.uid);
     const priced = await validateAndPrice(q, user, payload);
     assertCustomerNearby(priced.address, payload);
     await applyStock(q, priced.business.id, priced.items, "decrement");
@@ -354,7 +355,7 @@ async function update(db, tx, user, orderId, payload) {
   }
 
   await tx(async (q) => {
-    await q("SELECT uid FROM users WHERE uid = $1 FOR UPDATE", [user.uid]);
+    await lockAndAssertNotSuspended(q, user.uid);
     await applyStock(q, order.business_id, order.items, "restore");
     const priced = await validateAndPrice(
       q,

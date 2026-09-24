@@ -379,6 +379,19 @@ async function awardDriverPoint(db, uid) {
   await driverRepo.setReputation(db, uid, points, level, null);
 }
 
+async function penalizeDriver(db, uid) {
+  const driverConfig = await settingsRepo.getDriverConfig(db);
+  const driver = await driverRepo.findByUserId(db, uid);
+  const points = Math.max(0, (Number(driver?.reputation_points) || 0) - 1);
+  const level = levelFromPoints(points, driverConfig);
+  let blockedUntil = null;
+  if (level <= 0) {
+    blockedUntil = new Date(Date.now() + driverConfig.blockDays * 24 * 60 * 60 * 1000);
+  }
+  await driverRepo.setReputation(db, uid, points, level, blockedUntil);
+  return { points, level, blockedUntil };
+}
+
 async function setAvailability(db, uid, payload) {
   const fields = {};
   if (payload.is_available !== undefined) fields.is_available = payload.is_available === true;
@@ -413,6 +426,7 @@ export {
   deliverOrder,
   unfulfillOrder,
   awardDriverPoint,
+  penalizeDriver,
   notifyDriversInZone,
 };
 export default {
@@ -429,5 +443,6 @@ export default {
   deliverOrder,
   unfulfillOrder,
   awardDriverPoint,
+  penalizeDriver,
   notifyDriversInZone,
 };

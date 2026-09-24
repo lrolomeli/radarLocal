@@ -1,4 +1,5 @@
 import jwt from "jsonwebtoken";
+import { isSuspended } from "../src/services/suspension.js";
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
@@ -102,13 +103,14 @@ const requireNotSuspended = async (req, res, next) => {
   try {
     if (!req.user) return next();
     const { rows } = await req.db(
-      "SELECT suspended, suspension_reason FROM public.users WHERE uid = $1",
+      "SELECT suspended, suspension_reason, suspended_until, suspended_permanent FROM public.users WHERE uid = $1",
       [req.user.uid]
     );
-    if (rows.length && rows[0].suspended) {
+    const user = rows[0];
+    if (isSuspended(user)) {
       return res.status(403).json({
         error: "suspended",
-        reason: rows[0].suspension_reason || "Tu cuenta ha sido suspendida",
+        reason: user.suspension_reason || "Tu cuenta ha sido suspendida",
       });
     }
     next();
