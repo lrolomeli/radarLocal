@@ -3,10 +3,13 @@ import nodemailer from "nodemailer";
 
 const getTransporter = () => {
   if (!process.env.SMTP_USER) return null;
-  return nodemailer.createTransport({
-    service: "gmail",
-    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-  });
+  const auth = { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS };
+  const host = process.env.SMTP_HOST;
+  if (host) {
+    const port = Number(process.env.SMTP_PORT) || 587;
+    return nodemailer.createTransport({ host, port, secure: port === 465, auth });
+  }
+  return nodemailer.createTransport({ service: "gmail", auth });
 };
 
 const emailTransporter = getTransporter();

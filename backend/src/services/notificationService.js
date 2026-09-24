@@ -26,16 +26,17 @@ const e164 = (phone) => {
   return `+52${raw}`;
 };
 
-async function sendEmail({ recipient, subject, text, html }) {
+async function sendEmail({ recipient, subject, text, body, html }) {
   if (!recipient) return { status: "skipped", error: "sin correo" };
   if (!emailTransporter) return { status: "skipped", error: "SMTP no configurado" };
+  const content = text ?? body ?? "";
   await withTimeout(
     emailTransporter.sendMail({
       from: `"${appName()}" <${process.env.SMTP_USER}>`,
       to: recipient,
       subject,
-      text,
-      html: html || `<div style="font-family:sans-serif;white-space:pre-line">${text}</div>`,
+      text: content,
+      html: html || `<div style="font-family:sans-serif;white-space:pre-line">${content}</div>`,
     }),
     "email"
   );
@@ -425,6 +426,7 @@ export {
   notifyDriverBlocked,
   notifyDriversOrderAvailable,
   resolveRecipients,
+  sendEmail,
   e164,
   money,
 };
