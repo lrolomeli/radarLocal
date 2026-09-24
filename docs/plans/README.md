@@ -47,6 +47,7 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/driver-available-email.md` | Implementado — correo a repartidores en zona por pedidos disponibles (commit `dc6a4ae`) |
 | `done/driver-level-cap-fallback.md` | Implementado — tope de ganancia relajado si no hay repartidor de mayor nivel en la zona (commit `dc6a4ae`) |
 | `done/reputation-level-curve.md` | Implementado — curva de niveles geométrica y rediseño del card de reputación (commit `dc5410c`) |
+| `done/reputation-negative-points.md` | Implementado — puntos negativos, reporte de fraude, devoluciones y suspensiones (commit `afae154`) |
 | `pending/location-onboarding-modal.md` | En implementación — modal de ubicación (onboarding + gate de carrito) |
 | `pending/terminos-condiciones.md` | En implementación — Términos y Condiciones, Aviso de Privacidad y aceptación en el registro |
 | `pending/order-location-verification.md` | En implementación — verificación de ubicación (≤100 m) al crear el pedido |
@@ -54,4 +55,3 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `pending/reputation-limit-cumulative.md` | En implementación — límite de reputación sobre el saldo pendiente acumulado |
 | `pending/business-reputation-exempt.md` | En implementación — negocios exentos del límite autorizados por super admin |
 | `pending/account-driver-reputation.md` | En implementación — reputación del cliente en Mi cuenta y pestaña de reputación del repartidor |
-| `pending/reputation-negative-points.md` | En implementación — puntos negativos, reporte de fraude, devoluciones y suspensiones |

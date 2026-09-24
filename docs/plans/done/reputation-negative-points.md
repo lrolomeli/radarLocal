@@ -1,6 +1,6 @@
 # Plan: puntos negativos, reporte de fraude, devoluciones y suspensiones
 
-> **Estado:** En implementación.
+> **Estado:** Implementado — commit `afae154`.
 
 ## 1. Contexto
 
