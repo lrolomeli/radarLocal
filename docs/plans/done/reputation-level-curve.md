@@ -1,6 +1,6 @@
 # Plan: curva de niveles creciente y rediseño del card de reputación
 
-> **Estado:** En implementación.
+> **Estado:** Implementado — commit `dc5410c`.
 
 ## 1. Contexto
 
