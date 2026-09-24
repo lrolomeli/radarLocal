@@ -1,6 +1,6 @@
 # Remitente de correo configurable y envío por Brevo
 
-> **Estado:** En implementación
+> **Estado:** Implementado — commit `949a3d5`
 
 ## Contexto
 
