@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Search,
@@ -22,10 +22,11 @@ import TotpPromptModal from "../../components/super/TotpPromptModal.jsx";
 const UsersPage = () => {
   const queryClient = useQueryClient();
   const { push } = useToast();
-  const [search, setSearch] = useState("");
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState(() => searchParams.get("q") || "");
   const [businessPick, setBusinessPick] = useState({});
   const [totpAction, setTotpAction] = useState(null);
-  const [view, setView] = useState("all");
+  const [view, setView] = useState(() => (searchParams.get("view") === "requests" ? "requests" : "all"));
 
   const { data: totp } = useQuery({ queryKey: ["totp", "status"], queryFn: () => totpService.status() });
   const { data: businesses } = useQuery({

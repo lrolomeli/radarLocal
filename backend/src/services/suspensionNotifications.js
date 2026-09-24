@@ -1,4 +1,5 @@
 import { dispatch, appName } from "./notificationService.js";
+import { customerAccountLink, driverReturnsLink } from "../../helpers/appLinks.js";
 
 async function notifyCustomerSuspended(db, customerUid, { permanent, until, reason } = {}) {
   const { rows } = await db("SELECT first_name, email FROM users WHERE uid = $1", [customerUid]);
@@ -32,6 +33,8 @@ async function notifyCustomerSuspended(db, customerUid, { permanent, until, reas
         role: "customer",
         subject: "Tu cuenta fue suspendida",
         body,
+        link: customerAccountLink(),
+        linkLabel: "Ver mi cuenta",
       },
     ],
   });
@@ -68,6 +71,8 @@ async function notifyDriverReturnFailed(db, driverUid, { orderId, blockedUntil }
         role: "driver",
         subject: "No registraste la devolución en oficinas",
         body,
+        link: driverReturnsLink(),
+        linkLabel: "Ver devoluciones",
       },
     ],
   });

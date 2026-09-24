@@ -46,6 +46,22 @@ describe("sendEmail", () => {
     expect(sendMail.mock.calls[0][0].html).not.toContain("undefined");
   });
 
+  it("agrega el enlace al text y al html con su etiqueta", async () => {
+    await sendEmail({
+      recipient: "cliente@example.com",
+      subject: "Nueva solicitud de repartidor",
+      body: "Alguien quiere ser repartidor.",
+      link: "https://delivery.aytencargo.com/super/usuarios?view=requests",
+      linkLabel: "Revisar solicitud",
+    });
+    const mail = sendMail.mock.calls[0][0];
+    expect(mail.text).toContain("https://delivery.aytencargo.com/super/usuarios?view=requests");
+    expect(mail.html).toContain(
+      'href="https://delivery.aytencargo.com/super/usuarios?view=requests"'
+    );
+    expect(mail.html).toContain("Revisar solicitud");
+  });
+
   it("omite el envío sin destinatario", async () => {
     const result = await sendEmail({ subject: "s", body: "x" });
     expect(result.status).toBe("skipped");

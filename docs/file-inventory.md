@@ -79,6 +79,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
+| `appLinks.js` | Construye los enlaces absolutos a la app (desde `APP_URL`) que se insertan en notificaciones: pedido del cliente/admin/super, pedidos disponibles, solicitud de repartidor, reputación, devoluciones y cuenta. |
 | `business.js` | Helpers de negocio: `SLUG_RE`, `RESERVED_SLUGS`, `cleanCategory` y `validateBusinessPayload`. |
 | `distance.js` | Calcula la distancia en km entre dos coordenadas con la fórmula de Haversine. |
 | `pricing.js` | Precio público con comisión: `computePublicPrice` (techo a entero, protegido contra error de punto flotante) y `DEFAULT_COMMISSION_RATE`. |
@@ -401,6 +402,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `useAddressGate.js` | Consulta direcciones y expone `requireAddress`/gate para exigir dirección activa antes de una acción. |
 | `useEffectiveLocation.js` | Ubicación efectiva del cliente: dirección activa de la cuenta (con coordenadas) > `localStorage`; expone `isLoading` de auth/direcciones. |
 | `useOrderEvents.js` | Conexión SSE a `/events` que invalida queries de pedidos y dispara callbacks por evento. |
+| `useHighlightOrder.js` | Lee `?order=` y hace scroll + resaltado temporal de la tarjeta del pedido en las listas de admin/super. |
 | `useAddProductToCart.js` | Agrega 1 producto al carrito validando cobertura por ubicación (gate on-demand), negocio abierto y conflicto; navega al negocio. |
 | `useRangeGate.js` | Gate de cobertura: abre el modal de ubicación si falta, revalida `in_range` contra el server y bloquea fuera de rango/sin coordenadas. |
 

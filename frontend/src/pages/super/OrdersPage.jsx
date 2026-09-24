@@ -1,9 +1,11 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, PackageCheck, PackageX, Inbox } from "lucide-react";
 import { orderService } from "../../services/orderService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { useOrderEvents } from "../../hooks/useOrderEvents.js";
+import { useHighlightOrder } from "../../hooks/useHighlightOrder.js";
 import OrderCard from "../../components/orders/OrderCard.jsx";
 import UnfulfilledModal from "../../components/orders/UnfulfilledModal.jsx";
 
@@ -19,6 +21,7 @@ const FILTERS = [
 const SuperOrdersPage = () => {
   const queryClient = useQueryClient();
   const { push } = useToast();
+  const [searchParams] = useSearchParams();
   const [status, setStatus] = useState("");
   const [unfulfilling, setUnfulfilling] = useState(null);
 
@@ -28,6 +31,8 @@ const SuperOrdersPage = () => {
     queryKey: ["orders", "super", status],
     queryFn: () => orderService.superList({ status }),
   });
+
+  useHighlightOrder(searchParams.get("order"), { ready: Boolean(orders) });
 
   useOrderEvents({
     onEvent: (event, payload) => {
@@ -73,7 +78,7 @@ const SuperOrdersPage = () => {
       ) : orders?.length ? (
         <ul className="list-none p-0 m-0 space-y-3">
           {orders.map((order) => (
-            <li key={order.id}>
+            <li key={order.id} id={`order-${order.id}`} className="rounded-ate-lg">
               <OrderCard order={order} showBusiness showDriver showAddress>
                 {order.status === "pending" && (
                   <button

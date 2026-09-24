@@ -39,7 +39,7 @@ Reglas específicas del backend (Express + PostgreSQL, ES modules). No aplican a
 
 ## Capas
 
-`routes/` (HTTP) → `src/services/` (reglas de negocio) → `src/repositories/` (SQL). Helpers transversales en `helpers/` (distance, images, notifications, validate, whatsapp). Errores en `src/errors/`, utilidades en `src/utils/`.
+`routes/` (HTTP) → `src/services/` (reglas de negocio) → `src/repositories/` (SQL). Helpers transversales en `helpers/` (appLinks, distance, images, notifications, validate, whatsapp). Errores en `src/errors/`, utilidades en `src/utils/`.
 
 ## Autenticación
 
@@ -78,6 +78,7 @@ Reglas específicas del backend (Express + PostgreSQL, ES modules). No aplican a
 - Al **crear un pedido**: el cliente recibe **solo correo** de confirmación; los **admins del negocio** reciben **correo + WhatsApp**; los super admins **solo WhatsApp**. Los cambios de estado posteriores sí notifican al cliente por ambos canales.
 - Al **publicarse un pedido disponible** (nuevo o liberado), los repartidores activos y disponibles dentro del radio reciben **correo** (event `order_available`), además del evento SSE `order_available`.
 - Sin SMTP/Twilio configurados, el envío se **omite** y se registra en `notifications` con `status='skipped'`.
+- **Enlaces directos:** cada notificación incluye un enlace a la pantalla correspondiente dentro de la app (email: botón HTML + URL en el `text`; WhatsApp: URL al final del cuerpo). Los construye `helpers/appLinks.js` a partir de `APP_URL` (prod = `https://delivery.aytencargo.com`, no `aytencargo.com` que es la landing). Para pedidos de admin/super el enlace usa `?order=<id>` y la lista resalta/desplaza la tarjeta; para solicitudes de repartidor usa `/super/usuarios?view=requests&q=<teléfono>`.
 
 ## Imágenes
 

@@ -1,6 +1,14 @@
 import { emailTransporter } from "../../helpers/notifications.js";
+import {
+  customerOrderLink,
+  staffOrderLink,
+  driverAvailableLink,
+  driverReputationLink,
+  superDriverRequestsLink,
+} from "../../helpers/appLinks.js";
 
 const SEND_TIMEOUT_MS = 8000;
+const LINK_COLOR = "#16A34A";
 
 const appName = () => process.env.APP_NAME || "Aytencargo";
 
@@ -26,7 +34,14 @@ const e164 = (phone) => {
   return `+52${raw}`;
 };
 
-async function sendEmail({ recipient, subject, text, body, html }) {
+const buildEmailHtml = ({ content, link, linkLabel }) => {
+  const body = `<div style="font-family:sans-serif;white-space:pre-line">${content}</div>`;
+  if (!link) return body;
+  const label = linkLabel || "Ver en la plataforma";
+  return `${body}<div style="font-family:sans-serif;text-align:center;margin:24px 0"><a href="${link}" style="display:inline-block;padding:14px 28px;background:${LINK_COLOR};color:#fff;border-radius:12px;text-decoration:none;font-weight:700;font-size:16px;">${label} →</a></div>`;
+};
+
+async function sendEmail({ recipient, subject, text, body, html, link, linkLabel }) {
   if (!recipient) return { status: "skipped", error: "sin correo" };
   if (!emailTransporter) return { status: "skipped", error: "SMTP no configurado" };
   const content = text ?? body ?? "";
@@ -35,15 +50,15 @@ async function sendEmail({ recipient, subject, text, body, html }) {
       from: `"${appName()}" <${process.env.SMTP_USER}>`,
       to: recipient,
       subject,
-      text: content,
-      html: html || `<div style="font-family:sans-serif;white-space:pre-line">${content}</div>`,
+      text: link ? `${content}\n\n${link}` : content,
+      html: html || buildEmailHtml({ content, link, linkLabel }),
     }),
     "email"
   );
   return { status: "sent" };
 }
 
-async function sendWhatsApp({ recipient, body }) {
+async function sendWhatsApp({ recipient, body, link }) {
   if (!recipient) return { status: "skipped", error: "sin teléfono" };
   if (process.env.WHATSAPP_DISABLED === "true") {
     return { status: "skipped", error: "WhatsApp deshabilitado" };
@@ -55,6 +70,7 @@ async function sendWhatsApp({ recipient, body }) {
 
   const auth = `Basic ${Buffer.from(`${sid}:${token}`).toString("base64")}`;
   const fromValue = from.startsWith("whatsapp:") ? from : `whatsapp:${from}`;
+  const message = link ? `${body}\n\n${link}` : body;
   const response = await withTimeout(
     fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
       method: "POST",
@@ -65,7 +81,7 @@ async function sendWhatsApp({ recipient, body }) {
       body: new URLSearchParams({
         From: fromValue,
         To: `whatsapp:${e164(recipient)}`,
-        Body: body,
+        Body: message,
       }),
     }),
     "whatsapp"
@@ -192,10 +208,13 @@ async function notifyOrderCreated(db, order) {
       role: "customer",
       subject: `Pedido ${order.order_number} confirmado`,
       body: text,
+      link: customerOrderLink(order),
+      linkLabel: "Ver mi pedido",
     });
   }
 
   for (const person of staff) {
+    const link = staffOrderLink(order, person.role);
     if (person.role === "business") {
       entries.push({
         channel: "email",
@@ -203,6 +222,8 @@ async function notifyOrderCreated(db, order) {
         role: person.role,
         subject: `Nuevo pedido ${order.order_number} en ${businessName}`,
         body: `Hola ${person.first_name || ""}.\n\nEntró un nuevo pedido en ${businessName}.\n\n${orderText(order, businessName)}`,
+        link,
+        linkLabel: "Ver pedido",
       });
     }
     entries.push({
@@ -210,6 +231,7 @@ async function notifyOrderCreated(db, order) {
       recipient: person.phone,
       role: person.role,
       body: `Nuevo pedido ${order.order_number} en ${businessName} · ${order.items_count} artículos · ${money(order.total)}`,
+      link,
     });
   }
 
@@ -248,6 +270,8 @@ async function notifyOrderStatusChanged(db, order, { actorUid } = {}) {
           role: person.role,
           subject: `Pedido ${order.order_number} cancelado por el cliente`,
           body: `El cliente canceló el pedido ${order.order_number} de ${businessName}. No lo prepares.`,
+          link: staffOrderLink(order, person.role),
+          linkLabel: "Ver pedido",
         });
       }
     } else {
@@ -258,6 +282,8 @@ async function notifyOrderStatusChanged(db, order, { actorUid } = {}) {
           role: "customer",
           subject: `Pedido ${order.order_number} cancelado`,
           body: `Tu pedido ${order.order_number} de ${businessName} fue cancelado.`,
+          link: customerOrderLink(order),
+          linkLabel: "Ver mi pedido",
         });
       }
     }
@@ -267,18 +293,22 @@ async function notifyOrderStatusChanged(db, order, { actorUid } = {}) {
   if (order.status === "unfulfilled") {
     if (customer) {
       const message = STATUS_MESSAGES.unfulfilled.customer(order);
+      const link = customerOrderLink(order);
       entries.push({
         channel: "email",
         recipient: customer.email,
         role: "customer",
         subject: STATUS_MESSAGES.unfulfilled.subject,
         body: `Hola ${customer.first_name || ""}.\n\n${message}`,
+        link,
+        linkLabel: "Ver mi pedido",
       });
       entries.push({
         channel: "whatsapp",
         recipient: customer.phone,
         role: "customer",
         body: message,
+        link,
       });
     }
     for (const person of staff) {
@@ -288,6 +318,8 @@ async function notifyOrderStatusChanged(db, order, { actorUid } = {}) {
         role: person.role,
         subject: `Pedido ${order.order_number} marcado como no surtido`,
         body: `El pedido ${order.order_number} de ${businessName} quedó como no surtido.`,
+        link: staffOrderLink(order, person.role),
+        linkLabel: "Ver pedido",
       });
     }
     return dispatch(db, { event: "order_status_changed", orderId: order.id, entries });
@@ -296,18 +328,22 @@ async function notifyOrderStatusChanged(db, order, { actorUid } = {}) {
   const config = STATUS_MESSAGES[order.status];
   if (config && customer) {
     const message = config.customer(order, businessName);
+    const link = customerOrderLink(order);
     entries.push({
       channel: "email",
       recipient: customer.email,
       role: "customer",
       subject: config.subject,
       body: message,
+      link,
+      linkLabel: "Ver mi pedido",
     });
     entries.push({
       channel: "whatsapp",
       recipient: customer.phone,
       role: "customer",
       body: message,
+      link,
     });
   }
 
@@ -322,6 +358,8 @@ async function notifyOrderModified(db, order) {
     role: person.role,
     subject: `Pedido ${order.order_number} modificado`,
     body: `El cliente modificó el pedido ${order.order_number} de ${businessName}.\n\n${orderText(order, businessName)}`,
+    link: staffOrderLink(order, person.role),
+    linkLabel: "Ver pedido",
   }));
   return dispatch(db, { event: "order_modified", orderId: order.id, entries });
 }
@@ -346,6 +384,8 @@ async function notifyDriversOrderAvailable(db, order, drivers) {
         "",
         `Entra a ${appName()} para aceptarlo antes que otro repartidor.`,
       ].join("\n"),
+      link: driverAvailableLink(),
+      linkLabel: "Ver pedidos disponibles",
     });
   }
   if (!entries.length) return [];
@@ -363,6 +403,7 @@ async function notifyDriverRequest(db, user) {
   const supers = await resolveSuperAdmins(db);
   const name = [user.first_name, user.last_name].filter(Boolean).join(" ") || user.email || user.phone;
   const body = `${name} (${user.phone || user.email}) quiere ser repartidor de ${appName()}.`;
+  const link = superDriverRequestsLink(user);
   const entries = [];
   for (const person of supers) {
     entries.push({
@@ -371,12 +412,15 @@ async function notifyDriverRequest(db, user) {
       role: "super",
       subject: "Nueva solicitud de repartidor",
       body: `Hola ${person.first_name || ""}.\n\n${body}`,
+      link,
+      linkLabel: "Revisar solicitud",
     });
     entries.push({
       channel: "whatsapp",
       recipient: person.phone,
       role: "super",
       body,
+      link,
     });
   }
   return dispatch(db, { event: "driver_request", orderId: null, entries });
@@ -413,6 +457,8 @@ async function notifyDriverBlocked(db, driverUid, { blockedUntil, order } = {}) 
         role: "driver",
         subject: "Bloqueo temporal por rechazar un pedido",
         body,
+        link: driverReputationLink(),
+        linkLabel: "Ver mi reputación",
       },
     ],
   });
