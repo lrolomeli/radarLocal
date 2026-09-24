@@ -172,7 +172,7 @@ const CartPage = () => {
         ) : (
           <Link
             to="/auth/login"
-            state={{ from: "/carrito/checkout" }}
+            state={{ from: "/carrito" }}
             className="block w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold text-center leading-[3rem] no-underline"
           >
             Inicia sesión para continuar

@@ -16,6 +16,7 @@ const LoginPage = () => {
   const [loading, setLoading] = useState(false);
 
   const verified = new URLSearchParams(location.search).get("verified") === "1";
+  const from = location.state?.from || "/";
 
   const onSubmit = async (e) => {
     e.preventDefault();
@@ -25,7 +26,7 @@ const LoginPage = () => {
       const data = await apiClient.post("/auth/login", { identifier, password });
       login(data.token, data);
       push("Sesión iniciada", "success");
-      navigate("/", { replace: true });
+      navigate(from, { replace: true });
     } catch (err) {
       setError(err.message);
     } finally {
