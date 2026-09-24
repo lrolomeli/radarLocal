@@ -1,5 +1,6 @@
 export const REPUTATION_DEFAULTS = {
-  pointsPerLevel: 100,
+  basePoints: 25,
+  growthFactor: 2,
   baseLimit: 125,
   limitStep: 25,
   maxOrder: 1000,
@@ -10,9 +11,32 @@ const toPositive = (value, fallback) => {
   return Number.isFinite(n) && n >= 0 ? n : fallback;
 };
 
+const round2 = (value) => Math.round(value * 100) / 100;
+
+const readConfig = (config = {}) => {
+  const base = toPositive(config.basePoints, REPUTATION_DEFAULTS.basePoints) || REPUTATION_DEFAULTS.basePoints;
+  const growth = toPositive(config.growthFactor, REPUTATION_DEFAULTS.growthFactor);
+  return { base, growth: growth > 1 ? growth : REPUTATION_DEFAULTS.growthFactor };
+};
+
+export const levelThreshold = (level, config = {}) => {
+  const { base, growth } = readConfig(config);
+  const lvl = toPositive(level, 0);
+  if (lvl <= 0) return 0;
+  const threshold = base * Math.pow(growth, lvl - 1);
+  return Number.isFinite(threshold) ? threshold : Infinity;
+};
+
 export const reputationLevel = (points, config = {}) => {
-  const perLevel = toPositive(config.pointsPerLevel, REPUTATION_DEFAULTS.pointsPerLevel) || 100;
-  return Math.floor(toPositive(points, 0) / perLevel);
+  const { base, growth } = readConfig(config);
+  const safePoints = Math.max(0, Number(points) || 0);
+  let level = 0;
+  let threshold = base;
+  while (safePoints >= threshold) {
+    level += 1;
+    threshold *= growth;
+  }
+  return level;
 };
 
 export const reputationLimit = (level, config = {}) => {
@@ -25,12 +49,18 @@ export const reputationLimit = (level, config = {}) => {
 };
 
 export const reputationProgress = (points, config = {}) => {
-  const perLevel = toPositive(config.pointsPerLevel, REPUTATION_DEFAULTS.pointsPerLevel) || 100;
-  const safePoints = toPositive(points, 0);
-  const level = Math.floor(safePoints / perLevel);
-  const nextLevelPoints = (level + 1) * perLevel;
-  const pointsToNextLevel = Math.max(0, Math.round((nextLevelPoints - safePoints) * 100) / 100);
-  return { perLevel, nextLevelPoints, pointsToNextLevel };
+  const safePoints = Math.max(0, Number(points) || 0);
+  const level = reputationLevel(safePoints, config);
+  const levelFloor = levelThreshold(level, config);
+  const nextLevelPoints = levelThreshold(level + 1, config);
+  const pointsToNextLevel = round2(Math.max(0, nextLevelPoints - safePoints));
+  return { level, levelFloor, nextLevelPoints, pointsToNextLevel };
 };
 
-export default { reputationLevel, reputationLimit, reputationProgress, REPUTATION_DEFAULTS };
+export default {
+  reputationLevel,
+  reputationLimit,
+  reputationProgress,
+  levelThreshold,
+  REPUTATION_DEFAULTS,
+};

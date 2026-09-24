@@ -56,9 +56,10 @@ Reglas específicas del backend (Express + PostgreSQL, ES modules). No aplican a
 ## Pedidos y reputación
 
 - **Límite acumulado (saldo pendiente):** el límite del cliente no es por pedido, sino un tope sobre la suma de pedidos **sin pagar**. `orderService.validateAndPrice` bloquea si `Σ subtotal de pedidos activos (pending/accepted/at_store/on_the_way/arrived) + subtotal nuevo > límite` → 403 `reputation_limit`. `delivered` (pagado en efectivo), `cancelled` y `unfulfilled` no cuentan. El nivel/límite salen de `helpers/reputation.js` (1 punto = $1 de subtotal entregado).
+- **Curva de niveles:** umbral acumulado geométrico `basePoints · growthFactor^(nivel-1)` (default `25 · 2^(nivel-1)`: nivel 1 a 25, 2 a 50, 3 a 100, 4 a 200, 5 a 400…). Configurable con las settings `reputation_base_points` y `reputation_points_growth`; el nivel no tiene tope.
 - **Concurrencia:** `create` y `update` ejecutan `validateAndPrice` dentro de la transacción tras `SELECT uid FROM users ... FOR UPDATE`, para que dos pedidos simultáneos no rebasen el saldo. En `update` se pasa `excludeOrderId` para no contar el propio pedido dos veces.
 - **Quote:** `POST /orders/quote` devuelve `reputation.{points, level, limit, outstanding, available}`.
-- **Perfil:** `GET /me` devuelve `reputation.{points, level, limit, points_per_level, next_level_points, points_to_next_level}` (el progreso al siguiente nivel usa `helpers/reputation.js` `reputationProgress`).
+- **Perfil:** `GET /me` devuelve `reputation.{points, level, limit, level_floor, next_level_points, points_to_next_level}` (el progreso al siguiente nivel usa `helpers/reputation.js` `reputationProgress`).
 - **Negocios exentos:** si `businesses.reputation_exempt` es `true` (autorizado por un super admin vía `PUT /_super/businesses/:id`), `validateAndPrice` **no** aplica el límite; el `quote` expone `reputation_exempt: true`. Los puntos de reputación se siguen otorgando al entregar.
 
 ## Errores y validación

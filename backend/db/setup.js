@@ -19,6 +19,7 @@ const MIGRATIONS = [
   { name: "driver-reputation", file: "migrations/driver-reputation.sql" },
   { name: "product-stock", file: "migrations/product-stock.sql" },
   { name: "business-reputation-exempt", file: "migrations/business-reputation-exempt.sql" },
+  { name: "reputation-level-curve", file: "migrations/reputation-level-curve.sql" },
 ];
 
 const runSetup = async (pool) => {

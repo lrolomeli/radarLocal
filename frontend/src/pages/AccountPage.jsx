@@ -9,7 +9,6 @@ import { useAddressGate } from "../hooks/useAddressGate.js";
 import AddressWizard from "../components/address/AddressWizard.jsx";
 import { secondaryBtn } from "../components/ui.jsx";
 import { formatPrice } from "../utils/units.js";
-import ReputationStars, { levelName } from "../ui/ReputationStars.jsx";
 
 const chip =
   "rounded-ate-pill border border-ate-border bg-ate-bg-badge px-3 py-1 text-ate-2xs font-semibold text-ate-text-secondary";
@@ -26,7 +25,10 @@ const AccountPage = () => {
   const level = reputation?.level ?? 0;
   const points = reputation?.points ?? 0;
   const limit = reputation?.limit ?? 0;
-  const pointsToNext = reputation?.points_to_next_level ?? 0;
+  const levelFloor = reputation?.level_floor ?? 0;
+  const nextLevelPoints = reputation?.next_level_points ?? 0;
+  const levelSpan = nextLevelPoints - levelFloor;
+  const progressPct = levelSpan > 0 ? Math.max(0, Math.min(100, ((points - levelFloor) / levelSpan) * 100)) : 0;
 
   const resendVerification = async () => {
     try {
@@ -85,23 +87,29 @@ const AccountPage = () => {
 
       <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mb-4">
         <h2 className="text-ate-sm font-semibold text-ate-text-primary m-0">Reputación</h2>
-        <div className="flex items-center gap-2 mt-2">
-          <ReputationStars level={level} size={16} />
-          <span className="text-ate-sm font-semibold text-ate-text-primary">{levelName(level)}</span>
+        <div className="flex items-baseline justify-between gap-4 mt-2">
+          <span className="text-ate-sm font-semibold text-ate-text-primary">Nivel {level}</span>
+          <span className="text-ate-xs text-ate-text-hint">
+            {points} / {nextLevelPoints} pts
+          </span>
+        </div>
+        <p className="text-ate-2xs text-ate-text-hint mt-1 mb-0">
+          Cada nivel aumenta tu saldo límite para tus compras.
+        </p>
+        <div
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progressPct)}
+          aria-label={`Progreso al nivel ${level + 1}`}
+          className="mt-2 w-full h-2 rounded-ate-pill bg-ate-bg-badge overflow-hidden"
+        >
+          <div
+            className="h-full rounded-ate-pill bg-ate-amber"
+            style={{ width: `${progressPct}%` }}
+          />
         </div>
         <dl className="mt-3 space-y-2 text-ate-sm">
-          <div className="flex justify-between gap-4">
-            <dt className="text-ate-text-hint">Puntos</dt>
-            <dd
-              className={`m-0 font-semibold ${points < 0 ? "text-ate-red" : "text-ate-text-primary"}`}
-            >
-              {points} puntos
-            </dd>
-          </div>
-          <div className="flex justify-between gap-4">
-            <dt className="text-ate-text-hint">Siguiente nivel</dt>
-            <dd className="m-0 text-ate-text-primary">Te faltan {pointsToNext} puntos</dd>
-          </div>
           <div className="flex justify-between gap-4">
             <dt className="text-ate-text-hint">Límite de compra</dt>
             <dd className="m-0 text-ate-text-primary font-semibold">{formatPrice(limit)}</dd>

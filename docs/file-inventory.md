@@ -82,7 +82,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `business.js` | Helpers de negocio: `SLUG_RE`, `RESERVED_SLUGS`, `cleanCategory` y `validateBusinessPayload`. |
 | `distance.js` | Calcula la distancia en km entre dos coordenadas con la fórmula de Haversine. |
 | `pricing.js` | Precio público con comisión: `computePublicPrice` (techo a entero, protegido contra error de punto flotante) y `DEFAULT_COMMISSION_RATE`. |
-| `reputation.js` | Reputación del cliente: `reputationLevel` (puntos/100), `reputationLimit` (`min(1000, 125 + 25·Σ)`) y `reputationProgress` (puntos para el siguiente nivel). |
+| `reputation.js` | Reputación del cliente: `levelThreshold` (umbral acumulado `25·2^(nivel-1)`), `reputationLevel` (nivel por umbrales), `reputationLimit` (`min(1000, 125 + 25·Σ)`) y `reputationProgress` (piso del nivel y puntos para el siguiente). |
 | `driverReputation.js` | Reputación del repartidor: `levelFromPoints` (1 punto = 1 nivel, tope 11), `maxEarningsForLevel` (tabla 20→∞) y `commissionShare`. El tope se relaja si no hay repartidores de mayor nivel activos en la zona del pedido. |
 | `images.js` | Procesa y guarda imágenes subidas con `sharp` (rota EXIF, redimensiona por tipo, WebP q80) en `frontend/public/images/<slug>/<subdir>` y devuelve su URL pública; expone `MAX_UPLOAD_BYTES` e `imageFileFilter`. |
 | `notifications.js` | Envía OTP por Twilio Verify y correos de verificación por SMTP; expone transportador y helpers. |
@@ -191,6 +191,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/pricing-commission.sql` | Agrega el setting `commission_rate` y `products.public_price` (precio base + comisión), con backfill. |
 | `migrations/delivery-fee.sql` | Agrega settings del envío compuesto: `delivery_meters_per_peso`, `delivery_peso_per_product` y `delivery_peso_per_kg`. |
 | `migrations/reputation.sql` | Agrega `users.reputation_points`/`reputation_level` y settings de reputación. |
+| `migrations/reputation-level-curve.sql` | Reemplaza `reputation_points_per_level` por `reputation_base_points` (25) y `reputation_points_growth` (2) para la curva geométrica de niveles. |
 | `migrations/order-flow.sql` | Agrega `orders.delivery_code`, `at_store_at`, `on_the_way_at` y `arrived_at` con backfill del código. |
 | `migrations/driver-reputation.sql` | Agrega reputación/bloqueo en `drivers`, `orders.commission_amount` (snapshot) y settings de repartidor. |
 | `migrations/product-stock.sql` | Agrega `products.stock` (inventario, `NULL` = ilimitado) y `order_products.stock_tracked` (snapshot para reponer). |
@@ -258,7 +259,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `AccountPage.jsx` | Panel "Mi cuenta": datos del usuario, tarjeta de reputación (estrellas, puntos, siguiente nivel y límite), reenvío de verificación, direcciones, solicitud para ser repartidor y logout. |
+| `AccountPage.jsx` | Panel "Mi cuenta": datos del usuario, tarjeta de reputación (nivel, barra de progreso con puntos y límite de compra), reenvío de verificación, direcciones, solicitud para ser repartidor y logout. |
 | `AddressesPage.jsx` | Lista y gestiona direcciones del cliente (activar, editar, eliminar) con `AddressWizard` y confirmación. |
 | `BusinessPage.jsx` | Escaparate público de un negocio por slug: catálogo por categorías, agregar al carrito, barra de carrito y badge "Sin límite de reputación" si está exento. |
 | `CartPage.jsx` | Carrito: lista ítems con cantidad/nota, calcula envío y total, y dirige a checkout o login. Bloquea si el saldo pendiente (`["orders","mine"]`) más el subtotal supera el límite de reputación; no bloquea en negocios exentos (`reputation_exempt`). |

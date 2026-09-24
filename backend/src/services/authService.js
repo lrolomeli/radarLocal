@@ -202,7 +202,7 @@ async function buildReputation(db, user) {
     points,
     level,
     limit: reputationLimit(level, config),
-    points_per_level: progress.perLevel,
+    level_floor: progress.levelFloor,
     next_level_points: progress.nextLevelPoints,
     points_to_next_level: progress.pointsToNextLevel,
   };

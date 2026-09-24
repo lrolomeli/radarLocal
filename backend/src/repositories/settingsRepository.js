@@ -4,7 +4,8 @@ const DEFAULTS = {
   delivery_meters_per_peso: 25,
   delivery_peso_per_product: 1,
   delivery_peso_per_kg: 2,
-  reputation_points_per_level: 100,
+  reputation_base_points: 25,
+  reputation_points_growth: 2,
   reputation_base_limit: 125,
   reputation_limit_step: 25,
   reputation_max_order: 1000,
@@ -54,13 +55,14 @@ async function getDriverConfig(db) {
 }
 
 async function getReputationConfig(db) {
-  const pointsPerLevel = await getNumber(db, "reputation_points_per_level", DEFAULTS.reputation_points_per_level);
+  const basePoints = await getNumber(db, "reputation_base_points", DEFAULTS.reputation_base_points);
+  const growthFactor = await getNumber(db, "reputation_points_growth", DEFAULTS.reputation_points_growth);
   const baseLimit = await getNumber(db, "reputation_base_limit", DEFAULTS.reputation_base_limit);
   const limitStep = await getNumber(db, "reputation_limit_step", DEFAULTS.reputation_limit_step);
   const maxOrder = await getNumber(db, "reputation_max_order", DEFAULTS.reputation_max_order);
   return {
-    pointsPerLevel:
-      pointsPerLevel > 0 ? pointsPerLevel : DEFAULTS.reputation_points_per_level,
+    basePoints: basePoints > 0 ? basePoints : DEFAULTS.reputation_base_points,
+    growthFactor: growthFactor > 1 ? growthFactor : DEFAULTS.reputation_points_growth,
     baseLimit: baseLimit >= 0 ? baseLimit : DEFAULTS.reputation_base_limit,
     limitStep: limitStep >= 0 ? limitStep : DEFAULTS.reputation_limit_step,
     maxOrder: maxOrder > 0 ? maxOrder : DEFAULTS.reputation_max_order,

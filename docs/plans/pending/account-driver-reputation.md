@@ -16,9 +16,9 @@ Datos ya disponibles: cliente en `GET /me` (`reputation`) y repartidor en `GET /
 | # | Punto | Elección |
 |---|---|---|
 | D1 | Reputación del repartidor | Nueva pestaña "Reputación" en el panel (`/repartidor/reputacion`) |
-| D2 | Tarjeta cliente | Estrellas + nivel, puntos (aviso si negativos), puntos al siguiente nivel y límite |
+| D2 | Tarjeta cliente | Estrellas + nivel, puntos (aviso si negativos), puntos al siguiente nivel y límite *(revisado en `reputation-level-curve.md`: nivel + barra de progreso con puntos y límite, sin estrellas)* |
 | D3 | Tarjeta repartidor | Nivel (de 11), puntos, ganancia máxima por entrega y bloqueo |
-| D4 | Progreso al siguiente nivel | Campo nuevo en `/me` (`points_to_next_level`, `next_level_points`, `points_per_level`) con `reputationProgress` |
+| D4 | Progreso al siguiente nivel | Campo nuevo en `/me` (`points_to_next_level`, `next_level_points`, `points_per_level`) con `reputationProgress` *(revisado en `reputation-level-curve.md`: `points_per_level` → `level_floor`)* |
 | D5 | Estrellas | Componente compartido `ui/ReputationStars` (nivel numérico es el dato principal cuando supera 5) |
 
 ## 3. Cambios
@@ -35,7 +35,7 @@ Datos ya disponibles: cliente en `GET /me` (`reputation`) y repartidor en `GET /
 
 ## 4. Criterios de aceptación
 
-- [x] Mi cuenta muestra estrellas, nivel, puntos (aviso si negativos), puntos al siguiente nivel y límite.
+- [x] Mi cuenta muestra estrellas, nivel, puntos (aviso si negativos), puntos al siguiente nivel y límite. *(Revisado: la tarjeta ahora muestra nivel + barra de progreso con puntos y límite, sin estrellas — ver `reputation-level-curve.md`.)*
 - [x] El panel del repartidor tiene la pestaña "Reputación" con nivel/11, puntos, ganancia máxima y bloqueo.
 - [x] `npm run lint`/`build` (frontend) y Jest (backend) pasan.
 
