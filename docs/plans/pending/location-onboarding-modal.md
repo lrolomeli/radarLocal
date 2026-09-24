@@ -21,7 +21,7 @@ Se quiere un **modal intermedio** que pregunte al usuario cómo quiere ubicarse,
 | D5 | Ubicación por defecto | Hardcode en `config.js` (`DEFAULT_LOCATION`), Estadio Jalisco |
 | D6 | Validación de rango | Mapa y default validan `in_range` igual que GPS (backend autoritativo) |
 | D7 | Landing de marca | Neutral: no muestra el modal (`isBrandHost()`) |
-| D8 | Cancelar | Permite navegar sin ubicación; al agregar al carrito se vuelve a pedir |
+| D8 | Cancelar | Permite navegar sin ubicación; al agregar al carrito se vuelve a pedir. Cancelar **no** muestra toast/error (el aviso vive en el modal); solo los fallos reales de método/verificación muestran error |
 
 ## 3. Cambios
 
@@ -41,6 +41,7 @@ Se quiere un **modal intermedio** que pregunte al usuario cómo quiere ubicarse,
 - [x] Mapa y default guardan en `localStorage` y validan rango igual que GPS; fuera de rango bloquea con el mensaje actual.
 - [x] Con sesión y dirección activa con coordenadas, no aparece el modal y el browsing usa esas coordenadas.
 - [x] Cancelar deja navegar sin ubicación; al agregar al carrito vuelve a pedirla.
+- [x] Cancelar el modal no dispara toast/error; el error de un método (p. ej. GPS) se muestra dentro del modal.
 - [x] `npm run lint` y `npm run build` del frontend pasan.
 
 > Pendiente: verificación manual en iOS Safari antes de mover a `done/` con el commit.

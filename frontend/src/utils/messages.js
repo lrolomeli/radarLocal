@@ -1,9 +1,6 @@
 export const OUT_OF_RANGE_MESSAGE =
   "Tu ubicación supera la distancia de reparto del negocio";
 
-export const LOCATION_REQUIRED_MESSAGE =
-  "Activa tu ubicación para confirmar si el negocio entrega en tu zona";
-
 export const BUSINESS_WITHOUT_LOCATION_MESSAGE =
   "Este negocio todavía no tiene ubicación configurada";
 

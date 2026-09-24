@@ -442,7 +442,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `days.js` | Constantes de días, zonas horarias y estado vacío de horarios (`EMPTY_HOURS`). |
 | `distance.js` | Cálculo de distancia entre coordenadas con fórmula de Haversine. |
 | `geocoding.js` | Geocodificación con Google Maps API y extracción de componentes de dirección. |
-| `messages.js` | Mensajes compartidos de UI (`OUT_OF_RANGE_MESSAGE`, `LOCATION_REQUIRED_MESSAGE`, `BUSINESS_WITHOUT_LOCATION_MESSAGE`, `ORDER_LOCATION_REQUIRED_MESSAGE`). |
+| `messages.js` | Mensajes compartidos de UI (`OUT_OF_RANGE_MESSAGE`, `BUSINESS_WITHOUT_LOCATION_MESSAGE`, `ORDER_LOCATION_REQUIRED_MESSAGE`). |
 | `orders.js` | Estados de pedido activos (`ACTIVE_ORDER_STATUSES`) y helper `isActiveOrder`, compartidos por home y carrito. |
 | `postalCode.js` | Consulta de códigos postales en API externa y normalización de colonias/municipio. |
 | `units.js` | Unidades fallback, búsqueda de unidad, formateo de precios MXN y precio con unidad. |

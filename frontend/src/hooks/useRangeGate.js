@@ -5,7 +5,6 @@ import { storefrontService } from "../services/storefrontService.js";
 import { useEffectiveLocation } from "./useEffectiveLocation.js";
 import {
   BUSINESS_WITHOUT_LOCATION_MESSAGE,
-  LOCATION_REQUIRED_MESSAGE,
   OUT_OF_RANGE_MESSAGE,
 } from "../utils/messages.js";
 
@@ -34,7 +33,6 @@ export function useRangeGate() {
           loc = await prompt();
         }
         if (!loc) {
-          push(LOCATION_REQUIRED_MESSAGE, "error", 7000);
           return false;
         }
 
