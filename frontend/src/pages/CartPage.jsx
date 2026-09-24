@@ -133,8 +133,8 @@ const CartPage = () => {
               Superaste tu límite de compra
             </span>
             <span className="block text-ate-2xs text-ate-text-secondary mt-0.5">
-              Tienes {formatPrice(outstanding)} en pedidos sin pagar y tu límite es{" "}
-              {formatPrice(limit)}. Toca para ver cómo subir de nivel.
+              Has superado tu límite de {formatPrice(limit)}. Completa compras de menor valor para
+              aumentarlo. Toca para ver más detalles.
             </span>
           </button>
         )}
