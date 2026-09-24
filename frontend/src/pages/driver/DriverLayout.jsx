@@ -1,5 +1,5 @@
 import { NavLink, Navigate, Outlet, useNavigate } from "react-router-dom";
-import { ChevronLeft, Truck, Inbox, Route, History, Navigation, Menu } from "lucide-react";
+import { ChevronLeft, Truck, Inbox, Route, History, Navigation, Menu, Star } from "lucide-react";
 import DriverHeader from "./DriverHeader.jsx";
 import { useMobileMenu } from "../../contexts/MobileMenuContext.jsx";
 
@@ -8,6 +8,7 @@ const TABS = [
   { to: "/repartidor/activo", label: "Mi entrega", icon: Route },
   { to: "/repartidor/historial", label: "Historial", icon: History },
   { to: "/repartidor/zona", label: "Mi zona", icon: Navigation },
+  { to: "/repartidor/reputacion", label: "Reputación", icon: Star },
 ];
 
 const DriverLayout = () => {

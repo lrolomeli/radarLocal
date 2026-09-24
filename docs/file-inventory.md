@@ -82,7 +82,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `business.js` | Helpers de negocio: `SLUG_RE`, `RESERVED_SLUGS`, `cleanCategory` y `validateBusinessPayload`. |
 | `distance.js` | Calcula la distancia en km entre dos coordenadas con la fórmula de Haversine. |
 | `pricing.js` | Precio público con comisión: `computePublicPrice` (techo a entero, protegido contra error de punto flotante) y `DEFAULT_COMMISSION_RATE`. |
-| `reputation.js` | Reputación del cliente: `reputationLevel` (puntos/100) y `reputationLimit` (`min(1000, 125 + 25·Σ)`). |
+| `reputation.js` | Reputación del cliente: `reputationLevel` (puntos/100), `reputationLimit` (`min(1000, 125 + 25·Σ)`) y `reputationProgress` (puntos para el siguiente nivel). |
 | `driverReputation.js` | Reputación del repartidor: `levelFromPoints` (1 punto = 1 nivel, tope 11), `maxEarningsForLevel` (tabla 20→∞) y `commissionShare`. El tope se relaja si no hay repartidores de mayor nivel activos en la zona del pedido. |
 | `images.js` | Procesa y guarda imágenes subidas con `sharp` (rota EXIF, redimensiona por tipo, WebP q80) en `frontend/public/images/<slug>/<subdir>` y devuelve su URL pública; expone `MAX_UPLOAD_BYTES` e `imageFileFilter`. |
 | `notifications.js` | Envía OTP por Twilio Verify y correos de verificación por SMTP; expone transportador y helpers. |
@@ -154,7 +154,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `aiService.js` | Integración con Gemini: parsea catálogos de texto a JSON y extrae texto de imágenes. |
-| `authService.js` | Registro/login con bcrypt+JWT, roles del usuario, verificación de email y perfil (`getMe`). |
+| `authService.js` | Registro/login con bcrypt+JWT, roles del usuario, verificación de email y perfil (`getMe` con `reputation`: puntos, nivel, límite y progreso al siguiente nivel). |
 | `driverService.js` | Perfil/disponibilidad del repartidor, listados por zona (sin datos del cliente) con tope de ganancia efectivo (se relaja sin repartidores de mayor nivel en la zona), una orden activa, transiciones `at_store`/`on_the_way`/`arrived`, entrega con código y aviso por proximidad (SSE + correo). |
 | `driverSummary.js` | Resumen de pedido para el repartidor: distancia base↔tienda/cliente y desglose de ganancia (envío + comisión). |
 | `eventsService.js` | Pub/sub SSE en memoria con canales, heartbeat, publish, conteo y shutdown. |
@@ -258,7 +258,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `AccountPage.jsx` | Panel "Mi cuenta": datos del usuario, reenvío de verificación, direcciones, solicitud para ser repartidor y logout. |
+| `AccountPage.jsx` | Panel "Mi cuenta": datos del usuario, tarjeta de reputación (estrellas, puntos, siguiente nivel y límite), reenvío de verificación, direcciones, solicitud para ser repartidor y logout. |
 | `AddressesPage.jsx` | Lista y gestiona direcciones del cliente (activar, editar, eliminar) con `AddressWizard` y confirmación. |
 | `BusinessPage.jsx` | Escaparate público de un negocio por slug: catálogo por categorías, agregar al carrito, barra de carrito y badge "Sin límite de reputación" si está exento. |
 | `CartPage.jsx` | Carrito: lista ítems con cantidad/nota, calcula envío y total, y dirige a checkout o login. Bloquea si el saldo pendiente (`["orders","mine"]`) más el subtotal supera el límite de reputación; no bloquea en negocios exentos (`reputation_exempt`). |
@@ -306,8 +306,9 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `ActivePage.jsx` | Entrega activa: datos del cliente (teléfono/WhatsApp), rutas a tienda y domicilio, flujo progresivo, desglose de ganancia y botón Rechazar con confirmación. |
 | `AvailablePage.jsx` | Pedidos disponibles en la zona: reputación del cliente, distancias, ganancia desglosada, nivel/bloqueo y aceptar (navega a Mi entrega). |
 | `DriverHeader.jsx` | Encabezado del repartidor con switch de disponibilidad que llama a `driverService`. |
-| `DriverLayout.jsx` | Layout del panel repartidor: navegación por pestañas y redirección inicial; exporta `DriverIndex`. |
+| `DriverLayout.jsx` | Layout del panel repartidor: navegación por pestañas (Disponibles, Mi entrega, Historial, Mi zona, Reputación) y redirección inicial; exporta `DriverIndex`. |
 | `HistoryPage.jsx` | Historial de entregas del repartidor (número de pedido y fecha). |
+| `ReputationPage.jsx` | Reputación del repartidor: nivel (de 11), puntos, ganancia máxima por entrega y estado de bloqueo. |
 | `ZonePage.jsx` | Zona base del repartidor: disponibilidad y actualización por geolocalización (autoguardado); mapa estático ilustrativo. |
 
 ### `frontend/src/pages/super/`
@@ -430,6 +431,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `ConfirmDialog.jsx` | Diálogo modal de confirmación con variante destructiva. |
 | `QuantityEditor.jsx` | Control de cantidad con +/- y entrada manual que respeta step y decimales de la unidad. |
+| `ReputationStars.jsx` | Estrellas de reputación (ranuras + relleno) y helper `levelName`; reutilizado por el carrito, Mi cuenta y el panel del repartidor. |
 | `TextField.jsx` | Input/textarea con label, error accesible y variantes `sm`/`md`; exporta `getInputClasses`. |
 | `Toggle.jsx` | Switch accesible tipo `role="switch"` para estados on/off. |
 

@@ -24,4 +24,13 @@ export const reputationLimit = (level, config = {}) => {
   return Math.min(max, base + step * growth);
 };
 
-export default { reputationLevel, reputationLimit, REPUTATION_DEFAULTS };
+export const reputationProgress = (points, config = {}) => {
+  const perLevel = toPositive(config.pointsPerLevel, REPUTATION_DEFAULTS.pointsPerLevel) || 100;
+  const safePoints = toPositive(points, 0);
+  const level = Math.floor(safePoints / perLevel);
+  const nextLevelPoints = (level + 1) * perLevel;
+  const pointsToNextLevel = Math.max(0, Math.round((nextLevelPoints - safePoints) * 100) / 100);
+  return { perLevel, nextLevelPoints, pointsToNextLevel };
+};
+
+export default { reputationLevel, reputationLimit, reputationProgress, REPUTATION_DEFAULTS };

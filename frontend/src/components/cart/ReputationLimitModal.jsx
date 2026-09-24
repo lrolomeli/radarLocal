@@ -1,31 +1,6 @@
 import { Star } from "lucide-react";
 import { formatPrice } from "../../utils/units.js";
-
-const STAR_SLOTS = 5;
-
-const Stars = ({ level }) => {
-  const filled = Math.max(0, Math.min(level, STAR_SLOTS));
-  return (
-    <span className="inline-flex items-center gap-1" aria-label={`Nivel ${level} de reputación`}>
-      {Array.from({ length: STAR_SLOTS }).map((_, i) => (
-        <Star
-          key={i}
-          size={20}
-          className={i < filled ? "text-ate-amber fill-ate-amber" : "text-ate-text-hint"}
-        />
-      ))}
-    </span>
-  );
-};
-
-const levelName = (level) => {
-  if (level <= 0) return "Cero Estrellas";
-  if (level === 1) return "Una Estrella";
-  if (level === 2) return "Dos Estrellas";
-  if (level === 3) return "Tres Estrellas";
-  if (level === 4) return "Cuatro Estrellas";
-  return `${level} Estrellas`;
-};
+import ReputationStars, { levelName } from "../../ui/ReputationStars.jsx";
 
 const ReputationLimitModal = ({ open, onClose, reputation }) => {
   if (!open) return null;
@@ -41,7 +16,7 @@ const ReputationLimitModal = ({ open, onClose, reputation }) => {
         aria-label="Límite de reputación"
         className="relative w-full max-w-[480px] bg-ate-bg-card rounded-t-ate-lg p-6 pb-8 flex flex-col items-center text-center animate-fade-slide-up"
       >
-        <Stars level={level} />
+        <ReputationStars level={level} />
         <h2 className="text-ate-lg font-bold text-ate-text-primary m-0 mt-3">
           {levelName(level)}
         </h2>

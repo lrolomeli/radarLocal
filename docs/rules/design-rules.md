@@ -106,6 +106,7 @@ Definidas en `index.css`: `.animate-fade-slide-up`, `.animate-skeleton-pulse` (s
 - **Ubicación**: `LocationContext` (`ecd_location` en localStorage, con `source`) y `useEffectiveLocation` (dirección activa de la cuenta > localStorage). El `LocationPromptModal` vive en el provider.
 - **Carrito**: `CartContext` persistido en localStorage, un negocio por pedido.
 - **Límite de compra**: es un tope sobre el **saldo pendiente** (pedidos activos sin pagar + el subtotal actual). El carrito calcula el saldo desde `["orders","mine"]` (estados activos) y bloquea si `saldo + subtotal > límite`; el `ReputationLimitModal` muestra las estrellas del nivel, el mensaje para subir de nivel y el **límite actual** (sin desglose). El backend revalida en el `quote`/`create` (`reputation_limit`). Los negocios con `reputation_exempt` (autorizados por super admin) no bloquean: el carrito muestra "Este negocio no tiene límite de compra" y la página del negocio el badge "Sin límite de reputación".
+- **Reputación (UI)**: componente compartido `ui/ReputationStars`. En **Mi cuenta** hay una tarjeta con estrellas y nombre de nivel, puntos (aviso si son negativos), puntos que faltan para el siguiente nivel y límite de compra. En el **panel del repartidor** la pestaña "Reputación" muestra nivel (de 11), puntos, ganancia máxima por entrega y estado de bloqueo.
 - **Datos remotos**: TanStack Query. Las llamadas pasan por `services/apiClient.js` (`apiFetch` con token Bearer). Eventos en vivo vía `useOrderEvents` (SSE).
 - **Toasts**: `ToastContext`.
 

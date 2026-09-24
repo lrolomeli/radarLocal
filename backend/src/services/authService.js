@@ -2,7 +2,7 @@ import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { JWT_SECRET } from "../../middleware/auth.js";
-import { reputationLevel, reputationLimit } from "../../helpers/reputation.js";
+import { reputationLevel, reputationLimit, reputationProgress } from "../../helpers/reputation.js";
 import userRepo from "../repositories/userRepository.js";
 import phoneVerificationRepo from "../repositories/phoneVerificationRepository.js";
 import settingsRepo from "../repositories/settingsRepository.js";
@@ -197,7 +197,15 @@ async function buildReputation(db, user) {
   const config = await settingsRepo.getReputationConfig(db);
   const points = Number(user.reputation_points) || 0;
   const level = reputationLevel(points, config);
-  return { points, level, limit: reputationLimit(level, config) };
+  const progress = reputationProgress(points, config);
+  return {
+    points,
+    level,
+    limit: reputationLimit(level, config),
+    points_per_level: progress.perLevel,
+    next_level_points: progress.nextLevelPoints,
+    points_to_next_level: progress.pointsToNextLevel,
+  };
 }
 
 async function getMe(db, uid) {

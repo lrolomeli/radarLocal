@@ -8,12 +8,14 @@ import { requestDriver } from "../services/driverService.js";
 import { useAddressGate } from "../hooks/useAddressGate.js";
 import AddressWizard from "../components/address/AddressWizard.jsx";
 import { secondaryBtn } from "../components/ui.jsx";
+import { formatPrice } from "../utils/units.js";
+import ReputationStars, { levelName } from "../ui/ReputationStars.jsx";
 
 const chip =
   "rounded-ate-pill border border-ate-border bg-ate-bg-badge px-3 py-1 text-ate-2xs font-semibold text-ate-text-secondary";
 
 const AccountPage = () => {
-  const { user, logout, isSuperAdmin, businessRoles, isDriver, refreshUser } = useAuth();
+  const { user, logout, isSuperAdmin, businessRoles, isDriver, refreshUser, reputation } = useAuth();
   const { push } = useToast();
   const gate = useAddressGate();
   const [justRequested, setJustRequested] = useState(false);
@@ -21,6 +23,10 @@ const AccountPage = () => {
 
   const name = `${user?.first_name || ""} ${user?.last_name || ""}`.trim() || "Usuario";
   const requested = justRequested || Boolean(user?.driver_requested);
+  const level = reputation?.level ?? 0;
+  const points = reputation?.points ?? 0;
+  const limit = reputation?.limit ?? 0;
+  const pointsToNext = reputation?.points_to_next_level ?? 0;
 
   const resendVerification = async () => {
     try {
@@ -74,6 +80,37 @@ const AccountPage = () => {
           <button className={`${secondaryBtn} mt-4`} onClick={resendVerification}>
             Reenviar verificación de email
           </button>
+        )}
+      </section>
+
+      <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mb-4">
+        <h2 className="text-ate-sm font-semibold text-ate-text-primary m-0">Reputación</h2>
+        <div className="flex items-center gap-2 mt-2">
+          <ReputationStars level={level} size={16} />
+          <span className="text-ate-sm font-semibold text-ate-text-primary">{levelName(level)}</span>
+        </div>
+        <dl className="mt-3 space-y-2 text-ate-sm">
+          <div className="flex justify-between gap-4">
+            <dt className="text-ate-text-hint">Puntos</dt>
+            <dd
+              className={`m-0 font-semibold ${points < 0 ? "text-ate-red" : "text-ate-text-primary"}`}
+            >
+              {points} puntos
+            </dd>
+          </div>
+          <div className="flex justify-between gap-4">
+            <dt className="text-ate-text-hint">Siguiente nivel</dt>
+            <dd className="m-0 text-ate-text-primary">Te faltan {pointsToNext} puntos</dd>
+          </div>
+          <div className="flex justify-between gap-4">
+            <dt className="text-ate-text-hint">Límite de compra</dt>
+            <dd className="m-0 text-ate-text-primary font-semibold">{formatPrice(limit)}</dd>
+          </div>
+        </dl>
+        {points < 0 && (
+          <p className="text-ate-2xs text-ate-red mt-2 mb-0">
+            Tu cuenta tiene puntos negativos. Completa compras para recuperar tu nivel.
+          </p>
         )}
       </section>
 
