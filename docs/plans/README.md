@@ -48,6 +48,7 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/driver-level-cap-fallback.md` | Implementado — tope de ganancia relajado si no hay repartidor de mayor nivel en la zona (commit `dc6a4ae`) |
 | `done/reputation-level-curve.md` | Implementado — curva de niveles geométrica y rediseño del card de reputación (commit `dc5410c`) |
 | `done/reputation-negative-points.md` | Implementado — puntos negativos, reporte de fraude, devoluciones y suspensiones (commit `afae154`) |
+| `done/notification-deep-links.md` | Implementado — enlaces directos a la app en correos y WhatsApp (commit `34a98db`) |
 | `pending/location-onboarding-modal.md` | En implementación — modal de ubicación (onboarding + gate de carrito) |
 | `pending/terminos-condiciones.md` | En implementación — Términos y Condiciones, Aviso de Privacidad y aceptación en el registro |
 | `pending/order-location-verification.md` | En implementación — verificación de ubicación (≤100 m) al crear el pedido |
