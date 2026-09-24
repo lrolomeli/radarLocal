@@ -10,6 +10,7 @@ const BUSINESS_FIELDS = [
   "timezone",
   "delivery_max_distance_km",
   "active",
+  "reputation_exempt",
 ];
 
 const JSONB_FIELDS = new Set(["address", "hours"]);

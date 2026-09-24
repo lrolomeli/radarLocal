@@ -325,7 +325,7 @@ describe("orders", () => {
 
     expect(many.status).toBe(403);
     expect(many.body.code).toBe("reputation_limit");
-    expect(many.body.error).toContain("Completa más compras");
+    expect(many.body.error).toContain("límite de compra");
   });
 
   it("expone la reputación y su límite en el quote", async () => {
@@ -333,7 +333,95 @@ describe("orders", () => {
       .post("/api/orders/quote", orderPayload())
       .set(bearer(customer.token));
 
-    expect(res.body.reputation).toEqual({ points: 0, level: 0, limit: 125 });
+    expect(res.body.reputation).toEqual({
+      points: 0,
+      level: 0,
+      limit: 125,
+      outstanding: 0,
+      available: 125,
+    });
+  });
+
+  it("bloquea cuando el saldo pendiente acumulado supera el límite", async () => {
+    const first = await http
+      .post("/api/orders", orderPayload({ items: [{ product_id: product.id, quantity: 10 }] }))
+      .set(bearer(customer.token));
+    expect(first.status).toBe(201);
+    expect(first.body.subtotal).toBe(50);
+
+    const over = await http
+      .post("/api/orders/quote", orderPayload({ items: [{ product_id: product.id, quantity: 16 }] }))
+      .set(bearer(customer.token));
+    expect(over.status).toBe(403);
+    expect(over.body.code).toBe("reputation_limit");
+
+    const fits = await http
+      .post("/api/orders/quote", orderPayload({ items: [{ product_id: product.id, quantity: 15 }] }))
+      .set(bearer(customer.token));
+    expect(fits.status).toBe(200);
+    expect(fits.body.reputation.outstanding).toBe(50);
+    expect(fits.body.reputation.available).toBe(75);
+  });
+
+  it("no cuenta el pedido modificado dos veces al validar el saldo", async () => {
+    const created = await http
+      .post("/api/orders", orderPayload({ items: [{ product_id: product.id, quantity: 20 }] }))
+      .set(bearer(customer.token));
+    expect(created.body.subtotal).toBe(100);
+
+    const updated = await http
+      .put(`/api/orders/${created.body.id}`, { items: [{ product_id: product.id, quantity: 25 }] })
+      .set(bearer(customer.token));
+    expect(updated.status).toBe(200);
+    expect(updated.body.subtotal).toBe(125);
+  });
+
+  it("no suma pedidos cancelados ni entregados al saldo pendiente", async () => {
+    const cancelled = await http
+      .post("/api/orders", orderPayload({ items: [{ product_id: product.id, quantity: 20 }] }))
+      .set(bearer(customer.token));
+    await http.post(`/api/orders/${cancelled.body.id}/cancel`).set(bearer(customer.token));
+
+    const delivered = await http
+      .post("/api/orders", orderPayload({ items: [{ product_id: product.id, quantity: 20 }] }))
+      .set(bearer(customer.token));
+    await pool.query("UPDATE orders SET status = 'delivered' WHERE id = $1", [delivered.body.id]);
+
+    const res = await http
+      .post("/api/orders/quote", orderPayload({ items: [{ product_id: product.id, quantity: 25 }] }))
+      .set(bearer(customer.token));
+    expect(res.status).toBe(200);
+    expect(res.body.reputation.outstanding).toBe(0);
+  });
+
+  it("omite el límite de reputación en negocios exentos (autorizados por super admin)", async () => {
+    const exemptBusiness = await createBusiness(pool, { name: "Exento", maxKm: 5, reputationExempt: true });
+    const exemptProduct = await createProduct(pool, exemptBusiness.id, { price: 5 });
+
+    const quote = await http
+      .post("/api/orders/quote", {
+        business_id: exemptBusiness.id,
+        address_id: address.id,
+        items: [{ product_id: exemptProduct.id, quantity: 30 }],
+      })
+      .set(bearer(customer.token));
+
+    expect(quote.status).toBe(200);
+    expect(quote.body.subtotal).toBe(150);
+    expect(quote.body.reputation_exempt).toBe(true);
+
+    const created = await http
+      .post("/api/orders", {
+        business_id: exemptBusiness.id,
+        address_id: address.id,
+        items: [{ product_id: exemptProduct.id, quantity: 30 }],
+        current_latitude: address.latitude,
+        current_longitude: address.longitude,
+      })
+      .set(bearer(customer.token));
+
+    expect(created.status).toBe(201);
+    expect(created.body.subtotal).toBe(150);
   });
 
   it("notifica al cliente por correo al crear la orden", async () => {

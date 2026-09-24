@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { ShoppingBag, ArrowRight, Trash2 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { useCart } from "../contexts/CartContext.jsx";
+import { orderService } from "../services/orderService.js";
 import { formatPrice } from "../utils/units.js";
+import { ACTIVE_ORDER_STATUSES } from "../utils/orders.js";
 import HeaderAction from "../components/layout/HeaderAction.jsx";
 import CartItemRow from "../components/cart/CartItemRow.jsx";
 import ReputationLimitModal from "../components/cart/ReputationLimitModal.jsx";
@@ -22,9 +25,19 @@ const CartPage = () => {
   } = useCart();
   const [showLimit, setShowLimit] = useState(false);
 
+  const { data: orders } = useQuery({
+    queryKey: ["orders", "mine"],
+    queryFn: () => orderService.mine(),
+    enabled: isLoggedIn,
+  });
+
+  const outstanding = (orders || [])
+    .filter((order) => ACTIVE_ORDER_STATUSES.includes(order.status))
+    .reduce((sum, order) => sum + (Number(order.subtotal) || 0), 0);
   const total = subtotal;
   const limit = reputation?.limit ?? null;
-  const reachesLimit = isLoggedIn && limit !== null && subtotal > limit;
+  const exempt = business?.reputation_exempt === true;
+  const reachesLimit = isLoggedIn && !exempt && limit !== null && outstanding + subtotal > limit;
 
   if (!items.length) {
     return (
@@ -120,9 +133,21 @@ const CartPage = () => {
               Superaste tu límite de compra
             </span>
             <span className="block text-ate-2xs text-ate-text-secondary mt-0.5">
-              Tu límite por pedido es {formatPrice(limit)}. Toca para ver cómo subir de nivel.
+              Tienes {formatPrice(outstanding)} en pedidos sin pagar y tu límite es{" "}
+              {formatPrice(limit)}. Toca para ver cómo subir de nivel.
             </span>
           </button>
+        )}
+
+        {isLoggedIn && exempt && (
+          <div className="w-full mt-4 rounded-ate-lg bg-ate-bg-badge border border-ate-border p-3 text-left">
+            <span className="block text-ate-xs font-semibold text-ate-text-primary">
+              Este negocio no tiene límite de compra
+            </span>
+            <span className="block text-ate-2xs text-ate-text-secondary mt-0.5">
+              Puedes comprar sin límite de reputación y cada compra sube tu nivel.
+            </span>
+          </div>
         )}
       </main>
 
@@ -159,7 +184,6 @@ const CartPage = () => {
         open={showLimit}
         onClose={() => setShowLimit(false)}
         reputation={reputation}
-        subtotal={subtotal}
       />
     </div>
   );

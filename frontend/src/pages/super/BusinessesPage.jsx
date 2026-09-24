@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2, MapPin, Store, ShoppingBag } from "lucide-react";
+import { Plus, Trash2, MapPin, Store, ShoppingBag, ShieldCheck } from "lucide-react";
 import { businessService } from "../../services/businessService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import ConfirmDialog from "../../ui/ConfirmDialog.jsx";
@@ -24,6 +24,21 @@ const BusinessesPage = () => {
       await businessService.remove(id);
       queryClient.invalidateQueries({ queryKey: ["super", "businesses"] });
       push("Negocio eliminado", "success");
+    } catch (err) {
+      push(err.message, "error");
+    }
+  };
+
+  const toggleExempt = async (business) => {
+    try {
+      await businessService.update(business.id, { reputation_exempt: !business.reputation_exempt });
+      queryClient.invalidateQueries({ queryKey: ["super", "businesses"] });
+      push(
+        business.reputation_exempt
+          ? "Límite de reputación reactivado"
+          : "Negocio autorizado sin límite de reputación",
+        "success"
+      );
     } catch (err) {
       push(err.message, "error");
     }
@@ -54,6 +69,11 @@ const BusinessesPage = () => {
                   >
                     {b.active ? "Activo" : "Inactivo"}
                   </span>
+                  {b.reputation_exempt && (
+                    <span className="text-ate-2xs font-semibold rounded-ate-pill px-2 py-0.5 border text-ate-amber border-ate-amber/40">
+                      Sin límite
+                    </span>
+                  )}
                 </div>
                 <p className="text-ate-xs text-ate-text-hint m-0 mt-0.5">
                   /{b.slug} · {b.products_count} productos · radio {b.delivery_max_distance_km} km
@@ -71,6 +91,16 @@ const BusinessesPage = () => {
                   >
                     <MapPin size={14} /> Ver página
                   </Link>
+                  <button
+                    type="button"
+                    onClick={() => toggleExempt(b)}
+                    className={`inline-flex items-center gap-1 text-ate-xs font-semibold bg-transparent border-none cursor-pointer p-0 ${
+                      b.reputation_exempt ? "text-ate-amber" : "text-ate-text-secondary"
+                    }`}
+                  >
+                    <ShieldCheck size={14} />
+                    {b.reputation_exempt ? "Quitar exención" : "Sin límite de reputación"}
+                  </button>
                   <button
                     type="button"
                     onClick={() => setToDelete(b)}

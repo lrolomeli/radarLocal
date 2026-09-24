@@ -53,6 +53,7 @@ async function listDirectory(db, { lat, lng, search, inRange } = {}) {
     timezone: business.timezone,
     delivery_max_distance_km: Number(business.delivery_max_distance_km),
     products_count: business.products_count,
+    reputation_exempt: business.reputation_exempt === true,
     ...decorate(business, validOrigin),
   }));
 
@@ -112,7 +113,7 @@ async function listProductStacks(db, { businesses = 3, perBusiness = 5, lat, lng
   const origin = toNum(lat) !== null && toNum(lng) !== null ? { lat: toNum(lat), lng: toNum(lng) } : null;
 
   const { rows: candidates } = await db(
-    `SELECT DISTINCT b.id, b.slug, b.name, b.logo, b.address, b.hours, b.timezone, b.delivery_max_distance_km
+    `SELECT DISTINCT b.id, b.slug, b.name, b.logo, b.address, b.hours, b.timezone, b.delivery_max_distance_km, b.reputation_exempt
      FROM businesses b
      JOIN products p ON p.business_id = b.id AND p.available = true
        AND (p.stock IS NULL OR p.stock > 0)
@@ -160,6 +161,7 @@ async function listProductStacks(db, { businesses = 3, perBusiness = 5, lat, lng
         is_open: business.is_open,
         in_range: business.in_range,
         distance_km: business.distance_km,
+        reputation_exempt: business.reputation_exempt === true,
       },
       products: byBusiness.get(business.id) || [],
     }))
@@ -178,7 +180,8 @@ async function searchProducts(db, { search, lat, lng, inRange, limit } = {}) {
             p.is_featured, p.unit_key, p.stock,
             u.short_label AS unit_short, u.step AS unit_step, u.decimals AS unit_decimals,
             b.id AS business_id, b.slug AS business_slug, b.name AS business_name, b.logo AS business_logo,
-            b.address, b.hours, b.timezone, b.delivery_max_distance_km
+            b.address, b.hours, b.timezone, b.delivery_max_distance_km,
+            b.reputation_exempt AS business_reputation_exempt
      FROM products p
      JOIN businesses b ON b.id = p.business_id
      LEFT JOIN unit_definitions u ON u.key = p.unit_key
@@ -220,6 +223,7 @@ async function searchProducts(db, { search, lat, lng, inRange, limit } = {}) {
         is_open: meta.is_open,
         in_range: meta.in_range,
         distance_km: meta.distance_km,
+        reputation_exempt: row.business_reputation_exempt === true,
       },
     };
   });
@@ -263,6 +267,7 @@ async function getStorefront(db, slug, { lat, lng } = {}) {
       address: business.address || {},
       timezone: business.timezone,
       delivery_max_distance_km: Number(business.delivery_max_distance_km),
+      reputation_exempt: business.reputation_exempt === true,
       ...decorate(business, origin),
     },
     categories,

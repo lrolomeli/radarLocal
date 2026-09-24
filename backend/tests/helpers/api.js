@@ -61,11 +61,11 @@ export async function makeSuperAdmin(pool, uid) {
   await pool.query("UPDATE users SET is_super_admin = true WHERE uid = $1", [uid]);
 }
 
-export async function createBusiness(pool, { name = "Tienda Test", maxKm = 5 } = {}) {
+export async function createBusiness(pool, { name = "Tienda Test", maxKm = 5, reputationExempt = false } = {}) {
   const slug = `test-${Math.random().toString(36).slice(2, 10)}`;
   const { rows } = await pool.query(
-    `INSERT INTO businesses (slug, name, hours, timezone, delivery_max_distance_km, address, active)
-     VALUES ($1, $2, $3, 'America/Mexico_City', $4, $5, true)
+    `INSERT INTO businesses (slug, name, hours, timezone, delivery_max_distance_km, address, active, reputation_exempt)
+     VALUES ($1, $2, $3, 'America/Mexico_City', $4, $5, true, $6)
      RETURNING *`,
     [
       slug,
@@ -73,6 +73,7 @@ export async function createBusiness(pool, { name = "Tienda Test", maxKm = 5 } =
       JSON.stringify({ enabled: false, schedules: [], dayScheduleIds: {} }),
       maxKm,
       JSON.stringify({ street: "Av. Hidalgo", ext_num: "100", city: "Guadalajara", latitude: 20.6597, longitude: -103.3496 }),
+      reputationExempt,
     ]
   );
   return rows[0];

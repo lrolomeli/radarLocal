@@ -68,6 +68,7 @@ export default () => {
       timezone: req.body.timezone || "America/Mexico_City",
       delivery_max_distance_km: parseFloat(req.body.delivery_max_distance_km ?? 0.5),
       active: req.body.active !== false,
+      reputation_exempt: req.body.reputation_exempt === true,
     });
     res.status(201).json({ ...business, is_open: isWithinHours(business.hours, business.timezone).open });
   }));
@@ -95,6 +96,9 @@ export default () => {
 
     for (const key of ["name", "description", "logo", "banner", "address", "timezone", "active"]) {
       if (req.body[key] !== undefined) fields[key] = req.body[key];
+    }
+    if (req.body.reputation_exempt !== undefined) {
+      fields.reputation_exempt = req.body.reputation_exempt === true;
     }
     if (req.body.category !== undefined) fields.category = cleanCategory(req.body.category);
     if (req.body.hours !== undefined) fields.hours = normalizeHours(req.body.hours);

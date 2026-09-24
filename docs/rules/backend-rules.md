@@ -53,6 +53,13 @@ Reglas específicas del backend (Express + PostgreSQL, ES modules). No aplican a
 
 - **Tope de ganancia por nivel:** `driverService.listAvailable` solo lista pedidos con `earnings <= maxEarningsForLevel(nivel)`, **salvo** que no exista un repartidor activo y disponible de **mayor nivel dentro del radio del pedido**; en ese caso el tope se relaja (sin tope). `acceptOrder` no valida el tope (es solo visibilidad). `driver/me` devuelve `max_earnings: null` cuando no hay ningún repartidor de mayor nivel activo (chequeo global; el frontend muestra "cualquier monto").
 
+## Pedidos y reputación
+
+- **Límite acumulado (saldo pendiente):** el límite del cliente no es por pedido, sino un tope sobre la suma de pedidos **sin pagar**. `orderService.validateAndPrice` bloquea si `Σ subtotal de pedidos activos (pending/accepted/at_store/on_the_way/arrived) + subtotal nuevo > límite` → 403 `reputation_limit`. `delivered` (pagado en efectivo), `cancelled` y `unfulfilled` no cuentan. El nivel/límite salen de `helpers/reputation.js` (1 punto = $1 de subtotal entregado).
+- **Concurrencia:** `create` y `update` ejecutan `validateAndPrice` dentro de la transacción tras `SELECT uid FROM users ... FOR UPDATE`, para que dos pedidos simultáneos no rebasen el saldo. En `update` se pasa `excludeOrderId` para no contar el propio pedido dos veces.
+- **Quote:** `POST /orders/quote` devuelve `reputation.{points, level, limit, outstanding, available}`.
+- **Negocios exentos:** si `businesses.reputation_exempt` es `true` (autorizado por un super admin vía `PUT /_super/businesses/:id`), `validateAndPrice` **no** aplica el límite; el `quote` expone `reputation_exempt: true`. Los puntos de reputación se siguen otorgando al entregar.
+
 ## Errores y validación
 
 - Lanzar `AppError` y subclases (`Unauthorized`, `Forbidden`, `NotFound`, `Conflict`, `Validation`, `TooManyRequests`).

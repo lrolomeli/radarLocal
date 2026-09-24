@@ -7,12 +7,11 @@ import { useEffectiveLocation } from "../hooks/useEffectiveLocation.js";
 import { useOrderEvents } from "../hooks/useOrderEvents.js";
 import { storefrontService } from "../services/storefrontService.js";
 import { orderService } from "../services/orderService.js";
+import { ACTIVE_ORDER_STATUSES } from "../utils/orders.js";
 import BusinessLogoGrid from "../components/storefront/BusinessLogoGrid.jsx";
 import ProductStack from "../components/storefront/ProductStack.jsx";
 import ProductSearchModal from "../components/storefront/ProductSearchModal.jsx";
 import OrderTrackingCard from "../components/orders/OrderTrackingCard.jsx";
-
-const ACTIVE_STATUSES = ["pending", "accepted", "at_store", "on_the_way", "arrived"];
 
 const HomePage = () => {
   const { location } = useEffectiveLocation();
@@ -28,7 +27,7 @@ const HomePage = () => {
     enabled: isLoggedIn,
   });
 
-  const activeOrders = (orders || []).filter((order) => ACTIVE_STATUSES.includes(order.status));
+  const activeOrders = (orders || []).filter((order) => ACTIVE_ORDER_STATUSES.includes(order.status));
 
   const { data: businesses, isLoading } = useQuery({
     queryKey: ["storefront", "directory", location?.lat, location?.lng],

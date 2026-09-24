@@ -1,7 +1,8 @@
 import { haversine } from "../../helpers/distance.js";
-import { reputationLevel, reputationLimit } from "../../helpers/reputation.js";
+import { reputationLevel } from "../../helpers/reputation.js";
 import { isWithinHours } from "./hoursService.js";
 import { emitOrder, broadcastDrivers, serializeOrder } from "./orderEvents.js";
+import { assertWithinReputationLimit, getReputation } from "./orderReputation.js";
 import notificationService from "./notificationService.js";
 import driverService from "./driverService.js";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors/AppError.js";
@@ -53,17 +54,6 @@ function computeDeliveryFee(distanceKm, items, config = {}) {
   return distanceFee + productFee;
 }
 
-async function getReputation(db, uid) {
-  const [user, config] = await Promise.all([
-    userRepo.findByUid(db, uid),
-    settingsRepo.getReputationConfig(db),
-  ]);
-  const points = Number(user?.reputation_points) || 0;
-  const level = reputationLevel(points, config);
-  const limit = reputationLimit(level, config);
-  return { points, level, limit, config };
-}
-
 async function isBusinessAdmin(db, uid, businessId) {
   const { rows } = await db(
     `SELECT 1 FROM business_members m
@@ -107,7 +97,7 @@ async function applyStock(q, businessId, items, direction) {
   }
 }
 
-async function validateAndPrice(db, user, payload) {
+async function validateAndPrice(db, user, payload, { excludeOrderId = null } = {}) {
   const businessId = parseInt(payload.business_id, 10);
   if (!businessId) throw new ValidationError("El negocio es requerido", "business_required");
 
@@ -209,13 +199,9 @@ async function validateAndPrice(db, user, payload) {
 
   subtotal = Math.round(subtotal * 100) / 100;
   commissionAmount = Math.round(commissionAmount * 100) / 100;
-  const reputation = await getReputation(db, user.uid);
-  if (subtotal > reputation.limit) {
-    throw new ForbiddenError(
-      "Completa más compras para poder agregar más productos a tu carrito",
-      "reputation_limit"
-    );
-  }
+  const reputation = business.reputation_exempt
+    ? await getReputation(db, user.uid, { excludeOrderId })
+    : await assertWithinReputationLimit(db, user.uid, subtotal, { excludeOrderId });
   const itemsCount = Math.ceil(rawCount);
   const deliveryConfig = await settingsRepo.getDeliveryConfig(db);
   const deliveryFee =
@@ -253,10 +239,13 @@ async function quote(db, user, payload) {
     total: result.total,
     items: result.items,
     proximity_radius_m: ORDER_PROXIMITY_RADIUS_M,
+    reputation_exempt: result.business.reputation_exempt === true,
     reputation: {
       points: result.reputation.points,
       level: result.reputation.level,
       limit: result.reputation.limit,
+      outstanding: result.reputation.outstanding,
+      available: result.reputation.available,
     },
   };
 }
@@ -278,27 +267,27 @@ function assertCustomerNearby(address, payload) {
 }
 
 async function create(db, tx, user, payload) {
-  const result = await validateAndPrice(db, user, payload);
-  assertCustomerNearby(result.address, payload);
-
-  const order = await tx(async (q) => {
-    await applyStock(q, result.business.id, result.items, "decrement");
-    const created = await orderRepo.createOrder(q, {
+  const { created, result } = await tx(async (q) => {
+    await q("SELECT uid FROM users WHERE uid = $1 FOR UPDATE", [user.uid]);
+    const priced = await validateAndPrice(q, user, payload);
+    assertCustomerNearby(priced.address, payload);
+    await applyStock(q, priced.business.id, priced.items, "decrement");
+    const order = await orderRepo.createOrder(q, {
       user_id: user.uid,
-      business_id: result.business.id,
-      address_id: result.address.id,
-      items_count: result.itemsCount,
-      subtotal: result.subtotal,
-      delivery_fee: result.deliveryFee,
-      total: result.total,
-      commission_amount: result.commissionAmount,
+      business_id: priced.business.id,
+      address_id: priced.address.id,
+      items_count: priced.itemsCount,
+      subtotal: priced.subtotal,
+      delivery_fee: priced.deliveryFee,
+      total: priced.total,
+      commission_amount: priced.commissionAmount,
       payment_method: "cash",
     });
-    await orderRepo.insertItems(q, created.id, result.items);
-    return created;
+    await orderRepo.insertItems(q, order.id, priced.items);
+    return { created: order, result: priced };
   });
 
-  const full = await orderRepo.findById(db, order.id);
+  const full = await orderRepo.findById(db, created.id);
   emitOrder(full, "order_created");
   await driverService.notifyDriversInZone(db, full);
   await safeNotify(notificationService.notifyOrderCreated(db, full));
@@ -365,12 +354,18 @@ async function update(db, tx, user, orderId, payload) {
   }
 
   await tx(async (q) => {
+    await q("SELECT uid FROM users WHERE uid = $1 FOR UPDATE", [user.uid]);
     await applyStock(q, order.business_id, order.items, "restore");
-    const priced = await validateAndPrice(q, user, {
-      business_id: order.business_id,
-      address_id: payload.address_id ?? order.address_id,
-      items: payload.items,
-    });
+    const priced = await validateAndPrice(
+      q,
+      user,
+      {
+        business_id: order.business_id,
+        address_id: payload.address_id ?? order.address_id,
+        items: payload.items,
+      },
+      { excludeOrderId: order.id }
+    );
     await applyStock(q, order.business_id, priced.items, "decrement");
     await orderRepo.deleteItems(q, order.id);
     await orderRepo.insertItems(q, order.id, priced.items);

@@ -72,6 +72,7 @@ export const CartProvider = ({ children }) => {
           slug: business.slug,
           name: business.name,
           logo: business.logo || null,
+          reputation_exempt: business.reputation_exempt === true,
         },
         items: nextItems,
       });
@@ -87,6 +88,7 @@ export const CartProvider = ({ children }) => {
         slug: business.slug,
         name: business.name,
         logo: business.logo || null,
+        reputation_exempt: business.reputation_exempt === true,
       },
       items: [
         {

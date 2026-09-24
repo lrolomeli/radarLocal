@@ -19,11 +19,9 @@ async function getAll(db) {
 }
 
 async function getDeliveryConfig(db) {
-  const [metersPerPeso, pesoPerProduct, pesoPerKg] = await Promise.all([
-    getNumber(db, "delivery_meters_per_peso", DEFAULTS.delivery_meters_per_peso),
-    getNumber(db, "delivery_peso_per_product", DEFAULTS.delivery_peso_per_product),
-    getNumber(db, "delivery_peso_per_kg", DEFAULTS.delivery_peso_per_kg),
-  ]);
+  const metersPerPeso = await getNumber(db, "delivery_meters_per_peso", DEFAULTS.delivery_meters_per_peso);
+  const pesoPerProduct = await getNumber(db, "delivery_peso_per_product", DEFAULTS.delivery_peso_per_product);
+  const pesoPerKg = await getNumber(db, "delivery_peso_per_kg", DEFAULTS.delivery_peso_per_kg);
   return {
     metersPerPeso: metersPerPeso > 0 ? metersPerPeso : DEFAULTS.delivery_meters_per_peso,
     pesoPerProduct: pesoPerProduct >= 0 ? pesoPerProduct : DEFAULTS.delivery_peso_per_product,
@@ -56,12 +54,10 @@ async function getDriverConfig(db) {
 }
 
 async function getReputationConfig(db) {
-  const [pointsPerLevel, baseLimit, limitStep, maxOrder] = await Promise.all([
-    getNumber(db, "reputation_points_per_level", DEFAULTS.reputation_points_per_level),
-    getNumber(db, "reputation_base_limit", DEFAULTS.reputation_base_limit),
-    getNumber(db, "reputation_limit_step", DEFAULTS.reputation_limit_step),
-    getNumber(db, "reputation_max_order", DEFAULTS.reputation_max_order),
-  ]);
+  const pointsPerLevel = await getNumber(db, "reputation_points_per_level", DEFAULTS.reputation_points_per_level);
+  const baseLimit = await getNumber(db, "reputation_base_limit", DEFAULTS.reputation_base_limit);
+  const limitStep = await getNumber(db, "reputation_limit_step", DEFAULTS.reputation_limit_step);
+  const maxOrder = await getNumber(db, "reputation_max_order", DEFAULTS.reputation_max_order);
   return {
     pointsPerLevel:
       pointsPerLevel > 0 ? pointsPerLevel : DEFAULTS.reputation_points_per_level,

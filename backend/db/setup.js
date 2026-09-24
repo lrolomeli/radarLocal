@@ -18,6 +18,7 @@ const MIGRATIONS = [
   { name: "order-flow", file: "migrations/order-flow.sql" },
   { name: "driver-reputation", file: "migrations/driver-reputation.sql" },
   { name: "product-stock", file: "migrations/product-stock.sql" },
+  { name: "business-reputation-exempt", file: "migrations/business-reputation-exempt.sql" },
 ];
 
 const runSetup = async (pool) => {

@@ -99,6 +99,18 @@ async function findByUser(db, userId) {
   return rows;
 }
 
+async function sumActiveSubtotal(q, userId, { statuses, excludeOrderId = null } = {}) {
+  const { rows } = await q(
+    `SELECT COALESCE(SUM(subtotal), 0) AS outstanding
+     FROM orders
+     WHERE user_id = $1
+       AND status = ANY($2::text[])
+       AND ($3::int IS NULL OR id <> $3)`,
+    [userId, statuses, excludeOrderId]
+  );
+  return Number(rows[0]?.outstanding) || 0;
+}
+
 async function findAll(db, { status, businessId } = {}) {
   const clauses = [];
   const values = [];
@@ -174,6 +186,7 @@ export {
   deleteItems,
   findById,
   findByUser,
+  sumActiveSubtotal,
   findAll,
   updateStatus,
   updateTotals,
@@ -184,6 +197,7 @@ export default {
   deleteItems,
   findById,
   findByUser,
+  sumActiveSubtotal,
   findAll,
   updateStatus,
   updateTotals,

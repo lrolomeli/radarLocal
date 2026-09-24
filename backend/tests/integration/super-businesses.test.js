@@ -1,0 +1,59 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "@jest/globals";
+import {
+  api,
+  bearer,
+  createBusiness,
+  makeSuperAdmin,
+  registerUser,
+  resetData,
+  setupTestApp,
+} from "../helpers/api.js";
+
+let app;
+let pool;
+let http;
+let superAdmin;
+let business;
+
+beforeAll(async () => {
+  ({ app, pool } = await setupTestApp());
+  http = api(app);
+});
+
+afterAll(async () => {
+  await pool.end();
+});
+
+beforeEach(async () => {
+  await resetData(pool);
+  superAdmin = await registerUser(app, { phone: "3355550001", first: "Super" });
+  await makeSuperAdmin(pool, superAdmin.uid);
+  business = await createBusiness(pool, { name: "Negocio" });
+});
+
+describe("super: exención del límite de reputación", () => {
+  it("autoriza y revoca la exención de un negocio", async () => {
+    const granted = await http
+      .put(`/api/_super/businesses/${business.id}`, { reputation_exempt: true })
+      .set(bearer(superAdmin.token));
+
+    expect(granted.status).toBe(200);
+    expect(granted.body.reputation_exempt).toBe(true);
+
+    const revoked = await http
+      .put(`/api/_super/businesses/${business.id}`, { reputation_exempt: false })
+      .set(bearer(superAdmin.token));
+
+    expect(revoked.status).toBe(200);
+    expect(revoked.body.reputation_exempt).toBe(false);
+  });
+
+  it("solo el super admin puede autorizarla", async () => {
+    const user = await registerUser(app, { phone: "3355550002", first: "Usuario" });
+    const res = await http
+      .put(`/api/_super/businesses/${business.id}`, { reputation_exempt: true })
+      .set(bearer(user.token));
+
+    expect(res.status).toBe(403);
+  });
+});

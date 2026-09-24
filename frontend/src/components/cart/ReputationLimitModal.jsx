@@ -1,13 +1,22 @@
 import { Star } from "lucide-react";
 import { formatPrice } from "../../utils/units.js";
 
-const Stars = ({ level }) => (
-  <span className="inline-flex items-center gap-0.5" aria-label={`Nivel ${level}`}>
-    {Array.from({ length: Math.max(1, Math.min(level, 5)) }).map((_, i) => (
-      <Star key={i} size={16} className="text-ate-amber fill-ate-amber" />
-    ))}
-  </span>
-);
+const STAR_SLOTS = 5;
+
+const Stars = ({ level }) => {
+  const filled = Math.max(0, Math.min(level, STAR_SLOTS));
+  return (
+    <span className="inline-flex items-center gap-1" aria-label={`Nivel ${level} de reputación`}>
+      {Array.from({ length: STAR_SLOTS }).map((_, i) => (
+        <Star
+          key={i}
+          size={20}
+          className={i < filled ? "text-ate-amber fill-ate-amber" : "text-ate-text-hint"}
+        />
+      ))}
+    </span>
+  );
+};
 
 const levelName = (level) => {
   if (level <= 0) return "Cero Estrellas";
@@ -18,7 +27,7 @@ const levelName = (level) => {
   return `${level} Estrellas`;
 };
 
-const ReputationLimitModal = ({ open, onClose, reputation, subtotal }) => {
+const ReputationLimitModal = ({ open, onClose, reputation }) => {
   if (!open) return null;
   const level = reputation?.level ?? 0;
   const limit = reputation?.limit ?? 0;
@@ -36,18 +45,19 @@ const ReputationLimitModal = ({ open, onClose, reputation, subtotal }) => {
         <h2 className="text-ate-lg font-bold text-ate-text-primary m-0 mt-3">
           {levelName(level)}
         </h2>
-        <p className="text-ate-sm text-ate-text-secondary mt-2 mb-4">
-          Completa más compras, para que puedas agregar más productos a tu carrito.
+        <p className="text-ate-sm text-ate-text-secondary mt-2 mb-1">
+          Para que puedas hacer compras de mayor valor en ciertos negocios, necesitas subir tu nivel
+          de reputación, completando compras de menor precio de acuerdo a tu límite actual.
         </p>
-        <div className="w-full rounded-ate-lg bg-ate-bg-badge border border-ate-border p-4 mb-5 text-ate-xs">
-          <div className="flex justify-between">
-            <span className="text-ate-text-secondary">Tu subtotal</span>
-            <span className="text-ate-text-primary font-semibold">{formatPrice(subtotal)}</span>
-          </div>
-          <div className="flex justify-between mt-1">
-            <span className="text-ate-text-secondary">Límite por pedido</span>
-            <span className="text-ate-text-primary font-semibold">{formatPrice(limit)}</span>
-          </div>
+        <p className="text-ate-2xs text-ate-text-hint mt-0 mb-4">
+          Cada estrella aumenta tu límite de compra.
+        </p>
+        <div className="w-full rounded-ate-lg bg-ate-amber-bg border border-ate-border p-4 mb-5 flex items-center justify-between">
+          <span className="text-ate-xs font-semibold text-ate-text-secondary">Límite actual</span>
+          <span className="inline-flex items-center gap-1 text-ate-base font-bold text-ate-text-primary">
+            <Star size={14} className="text-ate-amber fill-ate-amber" />
+            {formatPrice(limit)}
+          </span>
         </div>
         <button
           type="button"
