@@ -49,6 +49,7 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/reputation-level-curve.md` | Implementado — curva de niveles geométrica y rediseño del card de reputación (commit `dc5410c`) |
 | `done/reputation-negative-points.md` | Implementado — puntos negativos, reporte de fraude, devoluciones y suspensiones (commit `afae154`) |
 | `done/notification-deep-links.md` | Implementado — enlaces directos a la app en correos y WhatsApp (commit `34a98db`) |
+| `done/mail-from-brevo.md` | Implementado — remitente `MAIL_FROM`/`MAIL_REPLY_TO` y envío por Brevo (commit `949a3d5`) |
 | `pending/location-onboarding-modal.md` | En implementación — modal de ubicación (onboarding + gate de carrito) |
 | `pending/terminos-condiciones.md` | En implementación — Términos y Condiciones, Aviso de Privacidad y aceptación en el registro |
 | `pending/order-location-verification.md` | En implementación — verificación de ubicación (≤100 m) al crear el pedido |

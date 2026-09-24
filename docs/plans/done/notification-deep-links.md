@@ -1,6 +1,6 @@
 # Enlaces directos en notificaciones (email + WhatsApp)
 
-> **Estado:** En implementación
+> **Estado:** Implementado — commit `34a98db`
 
 ## Contexto
 
