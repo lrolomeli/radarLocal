@@ -45,9 +45,10 @@ const LoginPage = () => {
           <input
             className={inputClass}
             type="text"
-            inputMode="tel"
+            inputMode="text"
+            autoComplete="username"
             autoCapitalize="none"
-            placeholder="Ej. 3312345678"
+            placeholder="Ej. 3312345678 o correo@ejemplo.mx"
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
             autoFocus
