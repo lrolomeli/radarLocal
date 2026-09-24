@@ -59,7 +59,7 @@ const HomePage = () => {
           </button>
         </section>
 
-        {activeOrders.length > 0 && (
+        {isLoggedIn && activeOrders.length > 0 && (
           <section className="mb-6">
             <h2 className="text-ate-sm font-bold text-ate-text-primary m-0 mb-3">
               Tus pedidos en curso

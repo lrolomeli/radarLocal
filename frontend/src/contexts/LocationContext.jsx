@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import LocationPromptModal from "../components/location/LocationPromptModal.jsx";
+import { SESSION_RESET_EVENT } from "../services/session.js";
 
 const STORAGE_KEY = "ecd_location";
 
@@ -37,6 +38,15 @@ export const LocationProvider = ({ children }) => {
   const [status, setStatus] = useState(readStoredLocation() ? "ready" : "idle");
   const [promptOpen, setPromptOpen] = useState(false);
   const resolverRef = useRef(null);
+
+  useEffect(() => {
+    const onReset = () => {
+      setLocationState(null);
+      setStatus("idle");
+    };
+    window.addEventListener(SESSION_RESET_EVENT, onReset);
+    return () => window.removeEventListener(SESSION_RESET_EVENT, onReset);
+  }, []);
 
   const setLocation = useCallback((loc, source = "gps") => {
     const next = loc ? { lat: Number(loc.lat), lng: Number(loc.lng), source } : null;

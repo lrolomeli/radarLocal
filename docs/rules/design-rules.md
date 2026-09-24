@@ -102,6 +102,7 @@ Definidas en `index.css`: `.animate-fade-slide-up`, `.animate-skeleton-pulse` (s
 ## Estado y datos
 
 - **Auth**: `AuthContext` (token + usuario + roles).
+- **Reset de sesión**: al cerrar sesión (o en auto-logout por 401) `AuthContext.clearSession()` limpia token, `queryClient.clear()` (pedidos cacheados incluidos) y llama a `resetSession()` (`services/session.js`), que borra `ecd_cart`/`ecd_location` y emite `ecd:session-reset`; `CartContext` y `LocationContext` lo escuchan y reinician su estado en memoria. La home solo muestra "Tus pedidos en curso" con `isLoggedIn`.
 - **Ubicación**: `LocationContext` (`ecd_location` en localStorage, con `source`) y `useEffectiveLocation` (dirección activa de la cuenta > localStorage). El `LocationPromptModal` vive en el provider.
 - **Carrito**: `CartContext` persistido en localStorage, un negocio por pedido.
 - **Datos remotos**: TanStack Query. Las llamadas pasan por `services/apiClient.js` (`apiFetch` con token Bearer). Eventos en vivo vía `useOrderEvents` (SSE).

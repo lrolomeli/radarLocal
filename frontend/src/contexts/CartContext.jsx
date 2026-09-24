@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { SESSION_RESET_EVENT } from "../services/session.js";
 
 const STORAGE_KEY = "ecd_cart";
 
@@ -30,6 +31,12 @@ export const CartProvider = ({ children }) => {
     }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
   }, [cart]);
+
+  useEffect(() => {
+    const onReset = () => setCart(null);
+    window.addEventListener(SESSION_RESET_EVENT, onReset);
+    return () => window.removeEventListener(SESSION_RESET_EVENT, onReset);
+  }, []);
 
   const businessId = cart?.business?.id ?? null;
   const items = useMemo(() => cart?.items ?? [], [cart]);

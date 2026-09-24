@@ -49,3 +49,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `pending/location-onboarding-modal.md` | En implementación — modal de ubicación (onboarding + gate de carrito) |
 | `pending/terminos-condiciones.md` | En implementación — Términos y Condiciones, Aviso de Privacidad y aceptación en el registro |
 | `pending/order-location-verification.md` | En implementación — verificación de ubicación (≤100 m) al crear el pedido |
+| `pending/logout-clear-session.md` | En implementación — limpieza de pedidos cacheados, carrito y ubicación al cerrar sesión |

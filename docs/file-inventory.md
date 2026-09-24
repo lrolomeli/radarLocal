@@ -377,9 +377,9 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `AuthContext.jsx` | Sesión: carga `/me`, guarda token/usuario, expone login/logout, roles y flags derivados. |
-| `CartContext.jsx` | Carrito persistido en localStorage: agregar/reemplazar, cantidades, notas y totales por negocio. |
-| `LocationContext.jsx` | Ubicación del cliente compartida (provider): persistida en localStorage (`ecd_location`, con `source`), helpers `request`/`prompt`/`getCurrentPosition`/`clear` y render del `LocationPromptModal`. |
+| `AuthContext.jsx` | Sesión: carga `/me`, guarda token/usuario, expone login/logout, roles y flags derivados. Al cerrar sesión limpia token, cache de TanStack Query, carrito y ubicación (también en auto-logout por 401). |
+| `CartContext.jsx` | Carrito persistido en localStorage: agregar/reemplazar, cantidades, notas y totales por negocio. Escucha `ecd:session-reset` para vaciarse al cerrar sesión. |
+| `LocationContext.jsx` | Ubicación del cliente compartida (provider): persistida en localStorage (`ecd_location`, con `source`), helpers `request`/`prompt`/`getCurrentPosition`/`clear` y render del `LocationPromptModal`. Se resetea con `ecd:session-reset`. |
 | `MobileMenuContext.jsx` | Estado abierto/cerrado del drawer lateral (`openMenu`/`closeMenu`/`isOpen`). |
 | `ToastContext.jsx` | Notificaciones toast con `push`, auto-cierre y render de mensajes info/error/success. |
 
@@ -407,6 +407,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `driverService.js` | API de repartidor: perfil, pedidos disponibles/activo/historial, disponibilidad, acciones y `requestDriver`. |
 | `orderService.js` | API de pedidos (cotización, crear, míos, modificar, cancelar) y flujos super/admin; calcula envío. |
 | `productService.js` | API admin de productos: CRUD, bulk, importación CSV/catálogo y soporte de imagen. |
+| `session.js` | Reset de sesión: `resetSession()` borra carrito/ubicación de localStorage y emite `ecd:session-reset` para que los contexts reinicien su estado. |
 | `storefrontService.js` | API pública del storefront: config, directorio, destacados, stacks de productos, búsqueda de productos, pines de mapa y negocio por slug. |
 | `superUserService.js` | API super de usuarios/roles y TOTP, y descarte de solicitudes de repartidor. |
 | `superSettingsService.js` | API super de settings globales (`/_super/settings`): leer y actualizar la comisión. |

@@ -1,5 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { apiClient, tokenStore, ApiError } from "../services/apiClient.js";
+import { resetSession } from "../services/session.js";
 
 const AuthContext = createContext(null);
 
@@ -11,6 +13,14 @@ export const useAuth = () => {
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(undefined);
+  const queryClient = useQueryClient();
+
+  const clearSession = useCallback(() => {
+    tokenStore.clear();
+    resetSession();
+    queryClient.clear();
+    setUser(null);
+  }, [queryClient]);
 
   useEffect(() => {
     const token = tokenStore.get();
@@ -29,13 +39,12 @@ export const AuthProvider = ({ children }) => {
       })
       .catch((error) => {
         if (error instanceof ApiError && error.status === 401) {
-          tokenStore.clear();
-          setUser(null);
+          clearSession();
         } else {
           console.warn("[Auth] getMe failed, keeping session:", error?.message);
         }
       });
-  }, []);
+  }, [clearSession]);
 
   const login = useCallback((token, userData) => {
     tokenStore.set(token);
@@ -44,9 +53,8 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const logout = useCallback(() => {
-    tokenStore.clear();
-    setUser(null);
-  }, []);
+    clearSession();
+  }, [clearSession]);
 
   const refreshUser = useCallback(async () => {
     try {
