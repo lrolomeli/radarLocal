@@ -33,7 +33,7 @@ Edita al menos `DB_PASSWORD` y `JWT_SECRET` (el backend aborta si faltan o conti
 | SMS / teléfono | `PHONE_VERIFICATION_ENABLED`, `TWILIO_*` |
 | WhatsApp | `TWILIO_*`, `WHATSAPP_DISABLED` |
 | Repartidores | `DRIVER_WHATSAPP_LINK`, `DRIVER_WHATSAPP_PHONE` |
-| Email | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` |
+| Email | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, `MAIL_REPLY_TO` (proveedor recomendado: Brevo `smtp-relay.brevo.com:587`; `MAIL_FROM` es el remitente visible, no el login SMTP) |
 | Mapas / IA | `GOOGLE_MAPS_API_KEY`, `VITE_GOOGLE_MAPS_API_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL` |
 | Frontend / marca | `VITE_API_BASE_URL`, `VITE_APP_NAME`, `VITE_BRAND_NAME`, `VITE_BRAND_HOSTS`, `VITE_DELIVERY_URL` |
 | Soporte | `VITE_SUPPORT_WHATSAPP` (WhatsApp del menú lateral; vacío = oculto) |

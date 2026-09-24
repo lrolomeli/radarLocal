@@ -75,6 +75,7 @@ Reglas específicas del backend (Express + PostgreSQL, ES modules). No aplican a
 ## Notificaciones
 
 - **Todas las notificaciones** (OTP, email de verificación, emails y WhatsApp de pedidos) pasan por `helpers/notifications.js` y `src/services/notificationService.js`, nunca inline.
+- **Remitente:** el `From` es `MAIL_FROM` (default `soporte@aytencargo.com`, fallback a `SMTP_USER`); `SMTP_USER` es solo la credencial SMTP. `MAIL_REPLY_TO` define las respuestas. Proveedor recomendado **Brevo** (`smtp-relay.brevo.com:587`), no Gmail: el dominio `aytencargo.com` está autenticado en Brevo (SPF `spf.sendinblue.com` + DKIM `brevo1/brevo2`), y enviar por Gmail con `From` del dominio rompe la alineación DMARC y cae en spam. Brevo prohíbe usar su login SMTP como remitente.
 - Al **crear un pedido**: el cliente recibe **solo correo** de confirmación; los **admins del negocio** reciben **correo + WhatsApp**; los super admins **solo WhatsApp**. Los cambios de estado posteriores sí notifican al cliente por ambos canales.
 - Al **publicarse un pedido disponible** (nuevo o liberado), los repartidores activos y disponibles dentro del radio reciben **correo** (event `order_available`), además del evento SSE `order_available`.
 - Sin SMTP/Twilio configurados, el envío se **omite** y se registra en `notifications` con `status='skipped'`.

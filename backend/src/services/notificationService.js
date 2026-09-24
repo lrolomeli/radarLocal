@@ -1,4 +1,4 @@
-import { emailTransporter } from "../../helpers/notifications.js";
+import { emailTransporter, mailFrom, mailReplyTo } from "../../helpers/notifications.js";
 import {
   customerOrderLink,
   staffOrderLink,
@@ -45,10 +45,12 @@ async function sendEmail({ recipient, subject, text, body, html, link, linkLabel
   if (!recipient) return { status: "skipped", error: "sin correo" };
   if (!emailTransporter) return { status: "skipped", error: "SMTP no configurado" };
   const content = text ?? body ?? "";
+  const replyTo = mailReplyTo();
   await withTimeout(
     emailTransporter.sendMail({
-      from: `"${appName()}" <${process.env.SMTP_USER}>`,
+      from: `"${appName()}" <${mailFrom()}>`,
       to: recipient,
+      ...(replyTo ? { replyTo } : {}),
       subject,
       text: link ? `${content}\n\n${link}` : content,
       html: html || buildEmailHtml({ content, link, linkLabel }),

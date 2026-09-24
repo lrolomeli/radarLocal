@@ -8,6 +8,8 @@ jest.unstable_mockModule("../../helpers/notifications.js", () => ({
   sendPhoneVerification: jest.fn(),
   checkPhoneVerification: jest.fn(),
   sendVerificationEmail: jest.fn(),
+  mailFrom: () => process.env.MAIL_FROM || process.env.SMTP_USER || "",
+  mailReplyTo: () => process.env.MAIL_REPLY_TO || "",
 }));
 
 let sendEmail;
@@ -20,6 +22,8 @@ describe("sendEmail", () => {
   beforeEach(() => {
     sendMail.mockClear();
     process.env.SMTP_USER = "test@example.com";
+    delete process.env.MAIL_FROM;
+    delete process.env.MAIL_REPLY_TO;
   });
 
   it("usa body como cuerpo del correo (evita undefined)", async () => {
@@ -44,6 +48,21 @@ describe("sendEmail", () => {
     await sendEmail({ recipient: "cliente@example.com", subject: "s" });
     expect(sendMail.mock.calls[0][0].text).toBe("");
     expect(sendMail.mock.calls[0][0].html).not.toContain("undefined");
+  });
+
+  it("usa SMTP_USER como remitente si no hay MAIL_FROM", async () => {
+    await sendEmail({ recipient: "cliente@example.com", subject: "s", body: "x" });
+    expect(sendMail.mock.calls[0][0].from).toContain("<test@example.com>");
+    expect(sendMail.mock.calls[0][0].replyTo).toBeUndefined();
+  });
+
+  it("usa MAIL_FROM como remitente y MAIL_REPLY_TO como respuesta", async () => {
+    process.env.MAIL_FROM = "soporte@aytencargo.com";
+    process.env.MAIL_REPLY_TO = "soporte@aytencargo.com";
+    await sendEmail({ recipient: "cliente@example.com", subject: "s", body: "x" });
+    const mail = sendMail.mock.calls[0][0];
+    expect(mail.from).toContain("<soporte@aytencargo.com>");
+    expect(mail.replyTo).toBe("soporte@aytencargo.com");
   });
 
   it("agrega el enlace al text y al html con su etiqueta", async () => {

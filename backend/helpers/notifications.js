@@ -16,6 +16,9 @@ const emailTransporter = getTransporter();
 
 const appName = () => process.env.APP_NAME || "Aytencargo";
 
+const mailFrom = () => process.env.MAIL_FROM || process.env.SMTP_USER || "";
+const mailReplyTo = () => process.env.MAIL_REPLY_TO || "";
+
 const sendPhoneVerification = async (phone) => {
   const sid = process.env.TWILIO_ACCOUNT_SID;
   const token = process.env.TWILIO_AUTH_TOKEN;
@@ -95,9 +98,11 @@ const sendVerificationEmail = async (db, { email, uid, firstName, lastName, reci
     return;
   }
 
+  const replyTo = mailReplyTo();
   const mail = {
-    from: `"${name}" <${process.env.SMTP_USER}>`,
+    from: `"${name}" <${mailFrom()}>`,
     to: email,
+    ...(replyTo ? { replyTo } : {}),
     subject: `Verifica tu cuenta en ${name}`,
     text: `¡Hola ${fullName}!\n\nGracias por registrarte en ${name}.\n\nPara verificar tu cuenta, haz clic en este enlace:\n${verifyLink}\n\nEste enlace expira en 24 horas.\n\nSi no creaste esta cuenta, ignora este mensaje.\n\n${name}`,
     html: `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:32px;"><h1 style="color:#16A34A;font-size:24px;">Verifica tu cuenta</h1><p style="color:#374151;">Hola <strong>${fullName}</strong>,</p><p style="color:#374151;">Gracias por registrarte en <strong>${name}</strong>.</p><div style="text-align:center;margin:32px 0;"><a href="${verifyLink}" style="display:inline-block;padding:14px 28px;background:#16A34A;color:#fff;border-radius:12px;text-decoration:none;font-weight:700;font-size:16px;">Verificar cuenta →</a></div><p style="color:#6b7280;font-size:13px;">Este enlace expira en 24 horas.</p><p style="color:#9ca3af;font-size:12px;margin-top:24px;">— ${name}</p></div>`,
@@ -105,11 +110,21 @@ const sendVerificationEmail = async (db, { email, uid, firstName, lastName, reci
   emailTransporter.sendMail(mail).catch((err) => console.error("Error sending verification email:", err.message));
 };
 
-export { getTransporter, emailTransporter, sendPhoneVerification, checkPhoneVerification, sendVerificationEmail };
+export {
+  getTransporter,
+  emailTransporter,
+  sendPhoneVerification,
+  checkPhoneVerification,
+  sendVerificationEmail,
+  mailFrom,
+  mailReplyTo,
+};
 export default {
   getTransporter,
   emailTransporter,
   sendPhoneVerification,
   checkPhoneVerification,
   sendVerificationEmail,
+  mailFrom,
+  mailReplyTo,
 };
