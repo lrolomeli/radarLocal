@@ -39,16 +39,15 @@ describe("super: comisión y precios públicos", () => {
     expect((await http.get("/api/_super/settings").set(bearer(superAdmin.token))).status).toBe(200);
   });
 
-  it("actualiza la comisión y recalcula public_price de todo el catálogo", async () => {
-    const product = await createProduct(pool, business.id, { name: "Pechuga", price: 27, unit: "kg" });
-
+  it("actualiza la comisión global", async () => {
     const res = await http
       .put("/api/_super/settings", { commission_rate: 5 })
       .set(bearer(superAdmin.token));
     expect(res.status).toBe(200);
+    expect(res.body.commission_rate).toBe(5);
 
-    const { rows } = await pool.query("SELECT public_price FROM products WHERE id = $1", [product.id]);
-    expect(Number(rows[0].public_price)).toBe(29);
+    const get = await http.get("/api/_super/settings").set(bearer(superAdmin.token));
+    expect(get.body.commission_rate).toBe(5);
   });
 
   it("rechaza comisiones inválidas", async () => {

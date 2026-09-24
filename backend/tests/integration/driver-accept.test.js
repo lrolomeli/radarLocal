@@ -361,10 +361,6 @@ describe("repartidores", () => {
 
   it("expone el desglose de ganancia (envío + comisión)", async () => {
     await http.put("/api/_super/settings", { commission_rate: 5 }).set(bearer(await superAdminToken()));
-    await pool.query(
-      `UPDATE products SET public_price = CEIL(ROUND(price * 1.05, 6)) WHERE id = $1`,
-      [product.id]
-    );
 
     const order = await newOrder();
     const driver = await registerUser(app, { phone: "3333330025", first: "Repa" });

@@ -82,7 +82,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `appLinks.js` | Construye los enlaces absolutos a la app (desde `APP_URL`) que se insertan en notificaciones: pedido del cliente/admin/super, pedidos disponibles, solicitud de repartidor, reputación, devoluciones y cuenta. |
 | `business.js` | Helpers de negocio: `SLUG_RE`, `RESERVED_SLUGS`, `cleanCategory` y `validateBusinessPayload`. |
 | `distance.js` | Calcula la distancia en km entre dos coordenadas con la fórmula de Haversine. |
-| `pricing.js` | Precio público con comisión: `computePublicPrice` (techo a entero, protegido contra error de punto flotante) y `DEFAULT_COMMISSION_RATE`. |
+| `pricing.js` | Precio público con comisión: `computePublicPrice` (techo a entero, protegido contra error de punto flotante) y `DEFAULT_COMMISSION_RATE` (default desde la env var `DEFAULT_COMMISSION_RATE`, fallback 10). |
 | `reputation.js` | Reputación del cliente: `levelThreshold` (umbral acumulado `25·2^(nivel-1)`), `reputationLevel` (nivel por umbrales), `reputationLimit` (`min(1000, 125 + 25·Σ)`) y `reputationProgress` (piso del nivel y puntos para el siguiente). |
 | `driverReputation.js` | Reputación del repartidor: `levelFromPoints` (1 punto = 1 nivel, tope 11), `maxEarningsForLevel` (tabla 20→∞) y `commissionShare`. El tope se relaja si no hay repartidores de mayor nivel activos en la zona del pedido. |
 | `images.js` | Procesa y guarda imágenes subidas con `sharp` (rota EXIF, redimensiona por tipo, WebP q80) en `frontend/public/images/<slug>/<subdir>` y devuelve su URL pública; expone `MAX_UPLOAD_BYTES` e `imageFileFilter`. |
@@ -126,7 +126,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `orders.js` | Lista y consulta pedidos globales y ejecuta `accept`, `delivered` y `unfulfilled`. |
 | `units.js` | CRUD de unidades de venta, con reset de presets y validación de key/step. |
 | `users.js` | TOTP (setup/verify/disable), listado y consulta de usuarios, `promote`, asignar/quitar negocio, `make-driver` y `driver-level` (nivel de reputación). |
-| `settings.js` | `GET/PUT /settings`: lee y actualiza settings globales (comisión); al cambiar la comisión recalcula `products.public_price`. |
+| `settings.js` | `GET/PUT /settings`: lee y actualiza settings globales (comisión). El precio público se calcula al vuelo; no hay recálculo ni columna derivada. |
 
 ### `backend/src/boot/`
 
@@ -193,7 +193,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/business-category.sql` | Agrega la columna `businesses.category` (giro del negocio) usada por las pills de `/negocios`. |
 | `migrations/address-int-num-notes.sql` | Agrega `addresses.int_num` (número interior) y `addresses.notes` (referencias de entrega). |
 | `migrations/users-driver-request.sql` | Agrega `users.driver_requested` y `users.driver_requested_at` (solicitudes para ser repartidor). |
-| `migrations/pricing-commission.sql` | Agrega el setting `commission_rate` y `products.public_price` (precio base + comisión), con backfill. |
+| `migrations/pricing-commission.sql` | (Superada) Antes creaba el setting `commission_rate` y `products.public_price`; ahora es no-op. La comisión sale de `DEFAULT_COMMISSION_RATE` y el precio público se calcula al vuelo. |
 | `migrations/delivery-fee.sql` | Agrega settings del envío compuesto: `delivery_meters_per_peso`, `delivery_peso_per_product` y `delivery_peso_per_kg`. |
 | `migrations/reputation.sql` | Agrega `users.reputation_points`/`reputation_level` y settings de reputación. |
 | `migrations/reputation-level-curve.sql` | Reemplaza `reputation_points_per_level` por `reputation_base_points` (25) y `reputation_points_growth` (2) para la curva geométrica de niveles. |
@@ -202,6 +202,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/product-stock.sql` | Agrega `products.stock` (inventario, `NULL` = ilimitado) y `order_products.stock_tracked` (snapshot para reponer). |
 | `migrations/business-reputation-exempt.sql` | Agrega `businesses.reputation_exempt` (negocios sin límite de reputación, autorizados por super admin). |
 | `migrations/fraud-reports.sql` | Crea `fraud_reports` (tareas de devolución/historial), `users.reputation_negative_points`/`suspended_until`/`suspended_permanent` y el setting `driver_return_timeout_days`. |
+| `migrations/drop-public-price.sql` | Elimina `products.public_price` (dato derivado); el precio público se calcula al vuelo. |
 
 ### `backend/scripts/`
 
@@ -229,7 +230,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `integration/auth.test.js` | Flujo teléfono→registro→login (email/teléfono), duplicados, token inválido y `GET /me` con roles. |
 | `integration/driver-accept.test.js` | Aceptación atómica, validaciones de repartidor/zona, listados, release/delivered e historial. |
 | `integration/orders.test.js` | Cotización con envío compuesto, creación con totales del servidor, rango, productos, edición/cancelación y notificaciones. |
-| `integration/settings.test.js` | Settings del super admin: comisión, recálculo de `public_price` y precio con comisión en el storefront público. |
+| `integration/settings.test.js` | Settings del super admin: actualización de la comisión y precio con comisión calculado al vuelo en el storefront público. |
 
 ---
 
@@ -330,7 +331,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `SuperLayout.jsx` | Layout del super admin con navegación por pestañas y `Outlet`. |
 | `TotpPage.jsx` | Configura/deshabilita TOTP mostrando QR, clave manual y verificación de código. |
 | `UnitsPage.jsx` | Gestión de unidades globales de venta: crear, editar step/visibilidad, eliminar y restablecer. |
-| `SettingsPage.jsx` | Ajustes globales: comisión sobre el precio base; al guardar recalcula los precios públicos. |
+| `SettingsPage.jsx` | Ajustes globales: comisión sobre el precio base (el precio público se calcula al vuelo). |
 | `UsersPage.jsx` | Usuarios y roles (asignar negocio, activar repartidor, editar nivel de reputación) con TOTP; filtro "Solicitudes" para revisar/descartar solicitudes de repartidor. |
 
 ### `frontend/src/content/legal/`

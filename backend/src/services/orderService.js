@@ -1,4 +1,5 @@
 import { haversine } from "../../helpers/distance.js";
+import { computePublicPrice } from "../../helpers/pricing.js";
 import { reputationLevel } from "../../helpers/reputation.js";
 import { isWithinHours } from "./hoursService.js";
 import { emitOrder, broadcastDrivers, serializeOrder } from "./orderEvents.js";
@@ -147,12 +148,13 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null } = {
   if (!ids.length) throw new ValidationError("Los productos son inválidos", "invalid_items");
 
   const { rows: products } = await db(
-    `SELECT id, name, price, public_price, unit_key, available, stock
+    `SELECT id, name, price, unit_key, available, stock
      FROM products
      WHERE business_id = $1 AND id = ANY($2::int[])`,
     [businessId, ids]
   );
   const byId = new Map(products.map((p) => [p.id, p]));
+  const commissionRate = await settingsRepo.getCommissionRate(db);
 
   const priced = [];
   let subtotal = 0;
@@ -179,7 +181,7 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null } = {
         "insufficient_stock"
       );
     }
-    const unitPrice = product.public_price ?? product.price;
+    const unitPrice = computePublicPrice(product.price, commissionRate) ?? Number(product.price);
     const price = Number(unitPrice);
     const lineSubtotal = Math.round(price * quantity * 100) / 100;
     const basePrice = Number(product.price) || 0;

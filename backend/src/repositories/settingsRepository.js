@@ -1,6 +1,8 @@
+import { DEFAULT_COMMISSION_RATE } from "../../helpers/pricing.js";
+
 const DEFAULTS = {
   driver_notify_radius_km: 0.5,
-  commission_rate: 5,
+  commission_rate: DEFAULT_COMMISSION_RATE,
   delivery_meters_per_peso: 25,
   delivery_peso_per_product: 1,
   delivery_peso_per_kg: 2,

@@ -65,6 +65,7 @@ services:
       ASSETS_DIR: /app/uploads
       CLUSTER_WORKERS: ${CLUSTER_WORKERS:-2}
       DB_POOL_PER_WORKER: ${DB_POOL_PER_WORKER:-10}
+      DEFAULT_COMMISSION_RATE: ${DEFAULT_COMMISSION_RATE:-10}
       LOAD_TEST_KEY: ${LOAD_TEST_KEY:-}
       APP_URL: ${APP_URL:-https://delivery.aytencargo.com}
       APP_NAME: ${APP_NAME:-Aytencargo}

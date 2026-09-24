@@ -2,7 +2,6 @@ import express from "express";
 import { authenticate, requireSuperAdmin } from "../../middleware/auth.js";
 import { asyncHandler } from "../../src/utils/asyncHandler.js";
 import settingsRepo from "../../src/repositories/settingsRepository.js";
-import productRepo from "../../src/repositories/productRepository.js";
 
 export default () => {
   const router = express.Router();
@@ -25,10 +24,7 @@ export default () => {
       return res.status(400).json({ error: "La comisión debe estar entre 0 y 100" });
     }
 
-    await req.tx(async (q) => {
-      await settingsRepo.set(q, "commission_rate", rate);
-      await productRepo.recomputePublicPrices(q, rate);
-    });
+    await settingsRepo.set(req.db, "commission_rate", rate);
 
     res.json({ commission_rate: rate });
   }));

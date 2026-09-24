@@ -43,9 +43,10 @@ npm run make:superadmin -- user@mail.com --revoke   # quitar el flag
 Luego entra a `/super` (Órdenes, Usuarios, Negocios, Unidades, Catálogo, Ajustes) y configura
 su **TOTP** en `/super/seguridad` — sin TOTP no se pueden cambiar roles.
 
-En `/super/ajustes` se define la **comisión global** (default 5%). El precio que captura el
-negocio es el precio base; el precio público es `ceil(base × (1 + comisión/100))`. Al guardar
-la comisión se recalculan todos los precios públicos.
+En `/super/ajustes` se define la **comisión global** (default 10%, configurable con la env var
+`DEFAULT_COMMISSION_RATE`). El precio que captura el negocio es el precio base; el precio público
+se calcula al vuelo como `ceil(base × (1 + comisión/100))`. Los pedidos guardan el precio pagado y
+la comisión como **snapshot**, por lo que el historial no cambia.
 
 ## Tests
 

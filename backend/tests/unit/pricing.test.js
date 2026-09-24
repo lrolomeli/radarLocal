@@ -5,9 +5,9 @@ describe("computePublicPrice", () => {
     expect(computePublicPrice(27, 5)).toBe(29);
   });
 
-  it("usa la comisión por defecto del 5%", () => {
+  it("usa la comisión por defecto del 10%", () => {
     expect(computePublicPrice(27)).toBe(computePublicPrice(27, DEFAULT_COMMISSION_RATE));
-    expect(computePublicPrice(27)).toBe(29);
+    expect(computePublicPrice(27)).toBe(30);
   });
 
   it("redondea con techo a pesos enteros", () => {
@@ -34,7 +34,7 @@ describe("computePublicPrice", () => {
   });
 
   it("usa el default si la comisión es inválida", () => {
-    expect(computePublicPrice(27, "x")).toBe(29);
-    expect(computePublicPrice(27, -5)).toBe(29);
+    expect(computePublicPrice(27, "x")).toBe(30);
+    expect(computePublicPrice(27, -5)).toBe(30);
   });
 });
