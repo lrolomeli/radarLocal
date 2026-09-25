@@ -23,6 +23,7 @@ const MIGRATIONS = [
   { name: "fraud-reports", file: "migrations/fraud-reports.sql" },
   { name: "drop-public-price", file: "migrations/drop-public-price.sql" },
   { name: "driver-batch-orders", file: "migrations/driver-batch-orders.sql" },
+  { name: "twilio-message-events", file: "migrations/twilio-message-events.sql" },
 ];
 
 const runSetup = async (pool) => {

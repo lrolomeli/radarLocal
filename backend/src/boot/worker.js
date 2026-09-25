@@ -117,7 +117,12 @@ export function createExpressApp(pool) {
   server.set("trust proxy", 1);
   server.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
   server.use(cors());
-  server.use(express.json({ limit: "5mb" }));
+  server.use(express.json({
+    limit: "5mb",
+    verify: (req, _res, buf) => {
+      req.rawBody = buf;
+    },
+  }));
 
   server.use((req, res, next) => {
     req.db = async (text, params) => {

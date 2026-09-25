@@ -61,3 +61,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `pending/business-reputation-exempt.md` | En implementación — negocios exentos del límite autorizados por super admin |
 | `pending/account-driver-reputation.md` | En implementación — reputación del cliente en Mi cuenta y pestaña de reputación del repartidor |
 | `pending/estructura-socio.md` | Pendiente — estructura de sociedad con un socio comercial (fases earn-in, figuras legales y KPIs) |
+| `pending/twilio-verify-message-status.md` | En implementación — webhook de Event Streams para el estado de entrega de SMS de Twilio Verify |

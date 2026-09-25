@@ -98,7 +98,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `businesses.js` | `/api/config`, `/api/businesses`, `/api/businesses/featured`, `/api/businesses/product-stacks`, `/api/businesses/products` (búsqueda), `/api/map/businesses` y detalle por slug. |
 | `driver.js` | `/api/driver/*`: perfil, disponibilidad, pedidos disponibles/activos/historial, accept/release, transiciones `at-store`/`on-the-way`/`arrived`, `delivered` con código, `unfulfilled`, recolección en bloque (`at-store-batch`), `report-fraud` (multipart) y devoluciones (`fraud-reports`, `complete`). |
 | `orders.js` | `/api/orders/*`: cotización, creación, listado, detalle, edición, cancelación y SSE `/events`. |
-| `phone.js` | `/api/phone/send-code` y `/api/phone/verify-code`: OTP por Twilio o fallback local, devuelve token. |
+| `phone.js` | `/api/phone/send-code` y `/api/phone/verify-code`: OTP por Twilio o fallback local, devuelve token. `/api/phone/twilio-events`: webhook de Event Streams con el estado de entrega de los SMS (firma validada, persistido). |
 | `profile.js` | `/api/profile/addresses/*` (CRUD y dirección activa) y `/api/profile/become-driver` (solicitud para ser repartidor). |
 
 ### `backend/routes/admin/`
@@ -206,6 +206,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/fraud-reports.sql` | Crea `fraud_reports` (tareas de devolución/historial), `users.reputation_negative_points`/`suspended_until`/`suspended_permanent` y el setting `driver_return_timeout_days`. |
 | `migrations/drop-public-price.sql` | Elimina `products.public_price` (dato derivado); el precio público se calcula al vuelo. |
 | `migrations/driver-batch-orders.sql` | Settings de multi-orden, timeout de estancados y oficina: `driver_max_active_orders`, `driver_stall_timeout_minutes`, `office_address`, `office_latitude`, `office_longitude`. |
+| `migrations/twilio-message-events.sql` | Crea `twilio_message_events` (estado de entrega de SMS de Twilio Verify vía Event Streams) con índices por teléfono y estado. |
 
 ### `backend/scripts/`
 
@@ -234,6 +235,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `integration/driver-accept.test.js` | Aceptación atómica, validaciones de repartidor/zona, listados, release/delivered e historial. |
 | `integration/orders.test.js` | Cotización con envío compuesto, creación con totales del servidor, rango, productos, edición/cancelación y notificaciones. |
 | `integration/settings.test.js` | Settings del super admin: actualización de la comisión y precio con comisión calculado al vuelo en el storefront público. |
+| `integration/twilioWebhook.test.js` | Webhook de Event Streams de Twilio Verify: firma obligatoria, persistencia de delivered/undelivered, idempotencia y 503 sin configurar. |
 
 ---
 

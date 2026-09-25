@@ -37,6 +37,7 @@ const DATA_TABLES = [
   "phone_verifications",
   "email_verifications",
   "password_reset_tokens",
+  "twilio_message_events",
   "users",
 ];
 

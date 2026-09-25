@@ -143,6 +143,22 @@ Las migraciones corren automáticamente al arrancar el backend. Para agregar una
 - Sin `GEMINI_API_KEY` los endpoints `/admin/businesses/:id/ai/*` responden 503.
 - Lista completa y comentada: `.env.example`.
 
+## Twilio Verify (estado de entrega)
+
+Con `PHONE_VERIFICATION_ENABLED=true` y las credenciales `TWILIO_*`, los SMS de Verify se envían normalmente, pero el fallo asíncrono del carrier (p. ej. `30005` en AT&T México) no se registra. Para eso el backend expone `POST /api/phone/twilio-events`: valida la firma de Twilio y guarda cada evento en la tabla `twilio_message_events`.
+
+Configuración (una sola vez en la consola de Twilio):
+
+1. Explore Products → Developer Tools → **Event Streams** → *Create new sink* (tipo **Webhook**) apuntando a `https://<dominio>/api/phone/twilio-events`.
+2. Crea una *Subscription* a ese Sink con los eventos `com.twilio.accountsecurity.verify.message.sent`, `.delivered`, `.read`, `.undelivered` y `.failed`.
+3. `APP_URL` debe ser el host público exacto: la firma se calcula sobre esa URL (si no coincide, el webhook responde 403).
+
+```bash
+# Últimos eventos recibidos
+docker compose exec db psql -U postgres -d ecomdelivery -c \
+  "SELECT occurred_at, to_phone, message_status, verification_sid, attempt_sid, mcc, mnc FROM twilio_message_events ORDER BY id DESC LIMIT 20"
+```
+
 ## CI (GitHub Actions)
 
 `.github/workflows/ci.yml` corre en cada push/PR:

@@ -1,5 +1,6 @@
 import express from "express";
 import crypto from "crypto";
+import twilio from "twilio";
 import { sendPhoneVerification, checkPhoneVerification } from "../helpers/notifications.js";
 import { smsIpLimiter, authLimiter } from "../middleware/rateLimiter.js";
 import { validate } from "../helpers/validate.js";
@@ -84,6 +85,71 @@ export default () => {
       [token, tokenExpiry, rows[0].id]
     );
     res.status(200).json({ token });
+  }));
+
+  router.post("/phone/twilio-events", asyncHandler(async (req, res) => {
+    const authToken = process.env.TWILIO_AUTH_TOKEN;
+    if (!authToken) {
+      console.error("[Twilio Verify status] TWILIO_AUTH_TOKEN no configurado; evento rechazado");
+      return res.status(503).json({ error: "Twilio no configurado" });
+    }
+
+    const appUrl = (process.env.APP_URL || "").replace(/\/$/, "");
+    if (!appUrl) {
+      console.error("[Twilio Verify status] APP_URL no configurado; no se puede validar la firma");
+      return res.status(503).json({ error: "APP_URL no configurado" });
+    }
+
+    const rawBody = req.rawBody ? req.rawBody.toString("utf8") : "";
+    const signature = req.headers["x-twilio-signature"] || "";
+    const url = `${appUrl}${req.originalUrl}`;
+
+    let valid = false;
+    try {
+      valid = twilio.validateRequestWithBody(authToken, signature, url, rawBody);
+    } catch (err) {
+      console.error(`[Twilio Verify status] Error validando firma: ${err.message}`);
+    }
+    if (!valid) {
+      console.error(`[Twilio Verify status] Firma inválida desde ${req.ip}`);
+      return res.status(403).json({ error: "Firma inválida" });
+    }
+
+    let events;
+    try {
+      events = JSON.parse(rawBody);
+    } catch {
+      return res.status(400).json({ error: "JSON inválido" });
+    }
+    if (!Array.isArray(events)) events = [events];
+
+    for (const ev of events) {
+      const d = ev.data || {};
+      await req.db(
+        `INSERT INTO public.twilio_message_events
+           (event_id, event_type, message_status, channel, verification_sid, attempt_sid,
+            service_sid, account_sid, to_phone, mcc, mnc, number_segments, has_fallback,
+            is_fallback, occurred_at, raw)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+         ON CONFLICT (event_id) DO NOTHING`,
+        [
+          ev.id || null, ev.type || null, d.message_status || null, d.channel || null,
+          d.verification_sid || null, d.attempt_sid || null, d.service_sid || null,
+          d.account_sid || null, d.to || null, d.mcc || null, d.mnc || null,
+          d.number_segments ?? null, d.has_fallback ?? null, d.is_fallback ?? null,
+          d.created_at || ev.time || null, JSON.stringify(ev),
+        ]
+      );
+
+      const carrier = `${d.mcc || "?"}/${d.mnc || "?"}`;
+      if (d.message_status === "UNDELIVERED" || d.message_status === "FAILED") {
+        console.error(`[Twilio Verify status] ${d.message_status} to=${d.to} verification=${d.verification_sid} attempt=${d.attempt_sid} carrier=${carrier}`);
+      } else {
+        console.log(`[Twilio Verify status] ${d.message_status} to=${d.to} verification=${d.verification_sid} attempt=${d.attempt_sid} carrier=${carrier}`);
+      }
+    }
+
+    res.status(200).json({ received: true });
   }));
 
   return router;
