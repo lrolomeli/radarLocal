@@ -96,7 +96,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `auth.js` | `/api/auth/*` y `/api/me`: registro, login, verificación de email, reenvío y perfil con roles. |
 | `businesses.js` | `/api/config`, `/api/businesses`, `/api/businesses/featured`, `/api/businesses/product-stacks`, `/api/businesses/products` (búsqueda), `/api/map/businesses` y detalle por slug. |
-| `driver.js` | `/api/driver/*`: perfil, disponibilidad, pedidos disponibles/activos/historial, accept/release, transiciones `at-store`/`on-the-way`/`arrived`, `delivered` con código, `unfulfilled`, `report-fraud` (multipart) y devoluciones (`fraud-reports`, `complete`). |
+| `driver.js` | `/api/driver/*`: perfil, disponibilidad, pedidos disponibles/activos/historial, accept/release, transiciones `at-store`/`on-the-way`/`arrived`, `delivered` con código, `unfulfilled`, recolección en bloque (`at-store-batch`), `report-fraud` (multipart) y devoluciones (`fraud-reports`, `complete`). |
 | `orders.js` | `/api/orders/*`: cotización, creación, listado, detalle, edición, cancelación y SSE `/events`. |
 | `phone.js` | `/api/phone/send-code` y `/api/phone/verify-code`: OTP por Twilio o fallback local, devuelve token. |
 | `profile.js` | `/api/profile/addresses/*` (CRUD y dirección activa) y `/api/profile/become-driver` (solicitud para ser repartidor). |
@@ -147,7 +147,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `orderRepository.js` | CRUD de pedidos y `order_products`, folio `AYT-*`, `delivery_code`, actualización de estado (incluye `at_store`/`on_the_way`/`arrived`), totales y `sumActiveSubtotal` (saldo pendiente del cliente para el límite de reputación). |
 | `phoneVerificationRepository.js` | Persistencia de códigos/tokens de verificación telefónica y conteo reciente por número. |
 | `productRepository.js` | CRUD de productos por negocio, bulk delete/disponibilidad y set de `catalog_id` importados. |
-| `settingsRepository.js` | Lee settings globales (tarifas base/paso, radio de notificación) y hace upsert de valores. |
+| `settingsRepository.js` | Lee settings globales (tarifas base/paso, radio de notificación, config del repartidor con `maxActiveOrders`, timeout de estancados y oficina) y hace upsert de valores. |
 | `unitRepository.js` | CRUD de `unit_definitions`, presets y generación de key a partir del nombre. |
 | `userRepository.js` | Búsquedas por uid/email/teléfono, alta, verificación, password, listado admin, TOTP/super admin, puntos de reputación y `setSuspension` (estado de suspensión del cliente). |
 
@@ -157,11 +157,13 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `aiService.js` | Integración con Gemini: parsea catálogos de texto a JSON y extrae texto de imágenes. |
 | `authService.js` | Registro/login con bcrypt+JWT, roles del usuario, verificación de email y perfil (`getMe` con `reputation`: puntos, nivel, límite y progreso al siguiente nivel). |
-| `driverService.js` | Perfil/disponibilidad del repartidor, listados por zona (sin datos del cliente) con tope de ganancia efectivo (se relaja sin repartidores de mayor nivel en la zona), una orden activa, transiciones `at_store`/`on_the_way`/`arrived`, entrega con código y aviso por proximidad (SSE + correo). |
+| `driverService.js` | Perfil/disponibilidad del repartidor, listados por zona (sin datos del cliente) con tope de ganancia efectivo (se relaja sin repartidores de mayor nivel en la zona), multi-orden por negocio con tope `driver_max_active_orders`, recolección en bloque (`atStoreBatch`), expiración de pedidos estancados (`expireStalledOrders`), transiciones `at_store`/`on_the_way`/`arrived`, entrega con código y aviso por proximidad (SSE + correo). |
+| `driverReputationService.js` | Reputación del repartidor: `higherLevelDrivers`, `hasHigherInZone`, `awardDriverPoint` (+1) y `penalizeDriver` (−1 con bloqueo en nivel 0). |
+| `driverBatchService.js` | Recolección en bloque de pedidos de un mismo negocio (`atStoreBatch`: mueve a `at_store` todos los `accepted` del repartidor en esa tienda). |
 | `driverSummary.js` | Resumen de pedido para el repartidor: distancia base↔tienda/cliente y desglose de ganancia (envío + comisión). |
 | `eventsService.js` | Pub/sub SSE en memoria con canales, heartbeat, publish, conteo y shutdown. |
 | `hoursService.js` | Normaliza y evalúa horarios de negocio por timezone; valida apertura con `validateBusinessHours`. |
-| `notificationService.js` | Envía y registra notificaciones por email (SMTP) y WhatsApp (Twilio): pedidos, solicitudes de repartidor y pedidos disponibles para repartidores. Los correos de suspensión/devolución viven en `suspensionNotifications.js`. |
+| `notificationService.js` | Envía y registra notificaciones por email (SMTP) y WhatsApp (Twilio): pedidos, solicitudes de repartidor, pedidos disponibles y pedido estancado (`driver_order_expired`). Los correos de suspensión/devolución viven en `suspensionNotifications.js`. |
 | `orderEvents.js` | Serializa pedidos y publica eventos SSE a super, negocio, cliente y repartidores. |
 | `orderReputation.js` | Regla del límite de reputación del cliente: `ACTIVE_ORDER_STATUSES`, `getReputation` (points/level/limit/outstanding/available) y `assertWithinReputationLimit` (saldo acumulado + subtotal). |
 | `orderService.js` | Cotiza (tarifa/distancia/horario) y crea, modifica, cancela, acepta, entrega o declara pedidos; valida, descuenta y repone stock; al crear exige que el cliente esté a ≤100 m de la dirección de entrega (`location_mismatch`). Bloquea el pedido si el saldo pendiente acumulado (pedidos activos sin pagar + nuevo subtotal) supera el límite de reputación; crea/modifica bajo lock del usuario y rechaza cuentas suspendidas (`suspended`). |
@@ -203,6 +205,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/business-reputation-exempt.sql` | Agrega `businesses.reputation_exempt` (negocios sin límite de reputación, autorizados por super admin). |
 | `migrations/fraud-reports.sql` | Crea `fraud_reports` (tareas de devolución/historial), `users.reputation_negative_points`/`suspended_until`/`suspended_permanent` y el setting `driver_return_timeout_days`. |
 | `migrations/drop-public-price.sql` | Elimina `products.public_price` (dato derivado); el precio público se calcula al vuelo. |
+| `migrations/driver-batch-orders.sql` | Settings de multi-orden, timeout de estancados y oficina: `driver_max_active_orders`, `driver_stall_timeout_minutes`, `office_address`, `office_latitude`, `office_longitude`. |
 
 ### `backend/scripts/`
 
@@ -311,13 +314,13 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `ActivePage.jsx` | Entrega activa: datos del cliente (teléfono/WhatsApp), rutas a tienda y domicilio, flujo progresivo, desglose de ganancia, botón Rechazar con confirmación y, en `arrived`, botón "Reportar pedido fraudulento" (`FraudReportModal`). |
-| `AvailablePage.jsx` | Pedidos disponibles en la zona: reputación del cliente, distancias, ganancia desglosada, nivel/bloqueo y aceptar (navega a Mi entrega). |
+| `ActivePage.jsx` | Entregas activas agrupadas por negocio: recolección en bloque (`at-store-batch`), datos del cliente (teléfono/WhatsApp), rutas a tienda y domicilio, flujo progresivo por pedido, desglose de ganancia, botón Rechazar con confirmación y, en `arrived`, botón "Reportar pedido fraudulento" (`FraudReportModal`). |
+| `AvailablePage.jsx` | Pedidos disponibles en la zona: reputación del cliente, distancias, ganancia desglosada, nivel/bloqueo, cupo de entregas activas y aceptar (resalta "Mismo negocio", deshabilita otras tiendas y se queda en la página para agrupar). |
 | `DriverHeader.jsx` | Encabezado del repartidor con switch de disponibilidad que llama a `driverService`. |
-| `DriverLayout.jsx` | Layout del panel repartidor: navegación por pestañas (Disponibles, Mi entrega, Devoluciones, Historial, Mi zona, Reputación) y redirección inicial; exporta `DriverIndex`. |
+| `DriverLayout.jsx` | Layout del panel repartidor: navegación por pestañas (Disponibles, Mi entrega —con conteo de activas—, Devoluciones, Historial, Mi zona, Reputación) y redirección inicial; exporta `DriverIndex`. |
 | `HistoryPage.jsx` | Historial de entregas del repartidor (número de pedido y fecha). |
 | `ReputationPage.jsx` | Reputación del repartidor: nivel (de 11), puntos, ganancia máxima por entrega y estado de bloqueo. |
-| `ReturnsPage.jsx` | Devoluciones del repartidor: tareas `pending_return` pendientes de entregar en oficinas, con el campo del código y estado/pago de las completadas. |
+| `ReturnsPage.jsx` | Devoluciones del repartidor: tareas `pending_return` pendientes de entregar en oficinas, con la ubicación de la oficina, el campo del código y estado/pago de las completadas. |
 | `ZonePage.jsx` | Zona base del repartidor: disponibilidad y actualización por geolocalización (autoguardado); mapa estático ilustrativo. |
 
 ### `frontend/src/pages/super/`
@@ -331,7 +334,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `SuperLayout.jsx` | Layout del super admin con navegación por pestañas y `Outlet`. |
 | `TotpPage.jsx` | Configura/deshabilita TOTP mostrando QR, clave manual y verificación de código. |
 | `UnitsPage.jsx` | Gestión de unidades globales de venta: crear, editar step/visibilidad, eliminar y restablecer. |
-| `SettingsPage.jsx` | Ajustes globales: comisión sobre el precio base (el precio público se calcula al vuelo). |
+| `SettingsPage.jsx` | Ajustes globales: comisión sobre el precio base (el precio público se calcula al vuelo), tope de entregas activas, timeout de pedidos estancados y oficina de Aytencargo (con pin en el mapa). |
 | `UsersPage.jsx` | Usuarios y roles (asignar negocio, activar repartidor, editar nivel de reputación) con TOTP; filtro "Solicitudes" para revisar/descartar solicitudes de repartidor. |
 
 ### `frontend/src/content/legal/`
@@ -358,7 +361,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `cart/CartItemRow.jsx` | Fila de ítem del carrito: imagen, precio, `QuantityEditor`, nota y eliminar. |
 | `cart/OrderConfirmationModal.jsx` | Modal post-pedido con número, resumen y accesos a "mis pedidos" o seguir comprando. |
 | `cart/ReputationLimitModal.jsx` | Modal de límite de reputación: estrellas del nivel (0–5), nivel, mensaje para subir de nivel y límite actual. |
-| `driver/FraudReportModal.jsx` | Modal para reportar un pedido fraudulento: contacto WhatsApp, descripción y hasta 5 capturas de evidencia. |
+| `driver/FraudReportModal.jsx` | Modal para reportar un pedido fraudulento: contacto WhatsApp, descripción, hasta 5 capturas de evidencia y la ubicación de la oficina de Aytencargo. |
 | `hours/HoursEditor.jsx` | Editor de horarios: zona horaria, rangos apertura/cierre y asignación de horario por día. |
 | `layout/AppHeader.jsx` | Header global: atrás/logo, título, slot de acciones y botón hamburguesa. |
 | `layout/AppDrawer.jsx` | Drawer lateral derecho con navegación esencial por rol, sesión y soporte. |
@@ -418,7 +421,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `businessService.js` | API super de negocios (`/_super/businesses`), uploads de imagen y endpoints públicos. |
 | `catalogService.js` | API super del catálogo global de plantillas (`/_super/catalog`) con categorías. |
 | `categoryService.js` | API admin de categorías de productos de un negocio. |
-| `driverService.js` | API de repartidor: perfil, pedidos disponibles/activo/historial, disponibilidad, acciones y `requestDriver`. |
+| `driverService.js` | API de repartidor: perfil, pedidos disponibles/activo/historial, disponibilidad, acciones, recolección en bloque (`atStoreBatch`) y `requestDriver`. |
 | `orderService.js` | API de pedidos (cotización, crear, míos, modificar, cancelar) y flujos super/admin; calcula envío. |
 | `productService.js` | API admin de productos: CRUD, bulk, importación CSV/catálogo y soporte de imagen. |
 | `session.js` | Reset de sesión: `resetSession()` borra carrito/ubicación de localStorage y emite `ecd:session-reset` para que los contexts reinicien su estado. |

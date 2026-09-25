@@ -59,12 +59,28 @@ Un pedido fraudulento se gestiona en dos pasos; el cliente **solo se sanciona** 
 
 Un pedido solo puede tener un reporte. El punto es definitivo: no existe revocación.
 
-## 5. Dónde se ve
+Las devoluciones se llevan a la **oficina de Aytencargo**, cuya dirección y coordenadas
+configura el super admin (`office_address`, `office_latitude`, `office_longitude`). El
+repartidor la ve con enlace al mapa en la pestaña Devoluciones y en el modal de reporte.
+
+## 5. Pedidos estancados
+
+Un pedido activo **sin cambio de estado** durante más de `driver_stall_timeout_minutes`
+(default 30) se considera estancado:
+
+- Aplica a `accepted`, `at_store` y `on_the_way`. **No aplica a `arrived`** (ahí vive el flujo
+  de fraude/devolución).
+- Al expirar: el pedido se **libera a `pending`** (queda disponible para otro repartidor) y el
+  repartidor **pierde 1 punto** (con bloqueo si llega a nivel 0), igual que un rechazo.
+- La evaluación es **lazy**: corre al leer `driver/me`, pedidos disponibles o pedidos activos.
+- Se notifica por correo al repartidor (`driver_order_expired`).
+
+## 6. Dónde se ve
 
 - **Cliente** (`AccountPage`): si `negative_points > 0`, una **barra roja a ancho completo** (sin proporción) con el conteo y la consecuencia (suspendido hasta {fecha} / permanente / reporte expirado). No muestra historial.
 - **Repartidor** (`ActivePage` + pestaña **Devoluciones**): botón "Reportar pedido fraudulento" en el domicilio y lista de devoluciones con el campo del código.
 
-## 6. Configuración
+## 7. Configuración
 
 | Setting | Default | Uso |
 |---|---|---|
@@ -74,3 +90,6 @@ Un pedido solo puede tener un reporte. El punto es definitivo: no existe revocac
 | `reputation_limit_step` | 25 | Escalón del límite por nivel |
 | `reputation_max_order` | 1000 | Tope del límite de compra |
 | `driver_return_timeout_days` | 3 | Días para devolver en oficinas |
+| `driver_stall_timeout_minutes` | 30 | Minutos sin avance antes de liberar y penalizar |
+| `office_address` | `''` | Dirección de la oficina de Aytencargo |
+| `office_latitude` / `office_longitude` | `''` | Coordenadas de la oficina |

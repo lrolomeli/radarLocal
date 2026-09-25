@@ -10,6 +10,7 @@ export const driverService = {
   accept: (id) => apiClient.post(`/driver/orders/${id}/accept`),
   release: (id) => apiClient.post(`/driver/orders/${id}/release`),
   atStore: (id) => apiClient.post(`/driver/orders/${id}/at-store`),
+  atStoreBatch: (businessId) => apiClient.post("/driver/orders/at-store-batch", { business_id: businessId }),
   onTheWay: (id) => apiClient.post(`/driver/orders/${id}/on-the-way`),
   arrived: (id) => apiClient.post(`/driver/orders/${id}/arrived`),
   deliver: (id, code) => apiClient.post(`/driver/orders/${id}/delivered`, { code }),

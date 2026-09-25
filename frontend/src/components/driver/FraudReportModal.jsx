@@ -2,7 +2,7 @@ import { useState } from "react";
 import { AlertTriangle, Camera, MessageCircle, X } from "lucide-react";
 import { driverService } from "../../services/driverService.js";
 
-const FraudReportModal = ({ open, order, onClose, onDone }) => {
+const FraudReportModal = ({ open, order, office, onClose, onDone }) => {
   const [reason, setReason] = useState("");
   const [files, setFiles] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -67,6 +67,23 @@ const FraudReportModal = ({ open, order, onClose, onDone }) => {
               Primero intenta contactar al cliente por WhatsApp. Adjunta capturas de la conversación
               y describe lo sucedido. El producto deberá entregarse en las oficinas de Aytencargo.
             </p>
+            {(office?.address || office?.latitude) && (
+              <p className="text-ate-2xs text-ate-text-secondary mt-1 mb-0">
+                Oficina:{" "}
+                {office.latitude != null && office.longitude != null ? (
+                  <a
+                    href={`https://www.google.com/maps/dir/?api=1&destination=${office.latitude},${office.longitude}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-ate-text-link font-semibold no-underline"
+                  >
+                    {office.address || "Ver ubicación en el mapa"}
+                  </a>
+                ) : (
+                  office.address
+                )}
+              </p>
+            )}
           </div>
           <button
             type="button"

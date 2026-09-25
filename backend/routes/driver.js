@@ -38,7 +38,11 @@ export default () => {
   }));
 
   router.post("/driver/orders/:id/accept", asyncHandler(async (req, res) => {
-    res.json(await driverService.acceptOrder(req.db, req.user, req.params.id));
+    res.json(await driverService.acceptOrder(req.db, req.tx, req.user, req.params.id));
+  }));
+
+  router.post("/driver/orders/at-store-batch", asyncHandler(async (req, res) => {
+    res.json(await driverService.atStoreBatch(req.db, req.user, req.body?.business_id));
   }));
 
   router.post("/driver/orders/:id/release", asyncHandler(async (req, res) => {

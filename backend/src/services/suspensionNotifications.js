@@ -1,5 +1,5 @@
 import { dispatch, appName } from "./notificationService.js";
-import { customerAccountLink, driverReturnsLink } from "../../helpers/appLinks.js";
+import { customerAccountLink, driverReturnsLink, driverReputationLink } from "../../helpers/appLinks.js";
 
 async function notifyCustomerSuspended(db, customerUid, { permanent, until, reason } = {}) {
   const { rows } = await db("SELECT first_name, email FROM users WHERE uid = $1", [customerUid]);
@@ -35,6 +35,37 @@ async function notifyCustomerSuspended(db, customerUid, { permanent, until, reas
         body,
         link: customerAccountLink(),
         linkLabel: "Ver mi cuenta",
+      },
+    ],
+  });
+}
+
+async function notifyDriverOrderExpired(db, driverUid, order) {
+  const { rows } = await db("SELECT first_name, email FROM users WHERE uid = $1", [driverUid]);
+  const driver = rows[0];
+  if (!driver?.email) return [];
+
+  const body = [
+    `Hola ${driver.first_name || ""}.`,
+    "",
+    `El pedido ${order?.order_number || ""} estuvo sin avanzar más del tiempo permitido y se liberó para otro repartidor.`,
+    "Por eso perdiste 1 punto de reputación.",
+    "",
+    "Entrega los pedidos a tiempo para recuperar tu nivel.",
+  ].join("\n");
+
+  return dispatch(db, {
+    event: "driver_order_expired",
+    orderId: order?.id || null,
+    entries: [
+      {
+        channel: "email",
+        recipient: driver.email,
+        role: "driver",
+        subject: "Pedido liberado por inactividad",
+        body,
+        link: driverReputationLink(),
+        linkLabel: "Ver mi reputación",
       },
     ],
   });
@@ -78,5 +109,5 @@ async function notifyDriverReturnFailed(db, driverUid, { orderId, blockedUntil }
   });
 }
 
-export { notifyCustomerSuspended, notifyDriverReturnFailed };
-export default { notifyCustomerSuspended, notifyDriverReturnFailed };
+export { notifyCustomerSuspended, notifyDriverReturnFailed, notifyDriverOrderExpired };
+export default { notifyCustomerSuspended, notifyDriverReturnFailed, notifyDriverOrderExpired };

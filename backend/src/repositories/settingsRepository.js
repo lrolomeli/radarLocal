@@ -15,6 +15,8 @@ const DEFAULTS = {
   driver_block_days: 2,
   driver_max_level: 11,
   driver_return_timeout_days: 3,
+  driver_max_active_orders: 3,
+  driver_stall_timeout_minutes: 30,
 };
 
 async function getAll(db) {
@@ -45,15 +47,44 @@ async function getCommissionRate(db) {
 }
 
 async function getDriverConfig(db) {
-  const [share, blockDays, maxLevel] = await Promise.all([
+  const [share, blockDays, maxLevel, maxActiveOrders] = await Promise.all([
     getNumber(db, "driver_commission_share", DEFAULTS.driver_commission_share),
     getNumber(db, "driver_block_days", DEFAULTS.driver_block_days),
     getNumber(db, "driver_max_level", DEFAULTS.driver_max_level),
+    getNumber(db, "driver_max_active_orders", DEFAULTS.driver_max_active_orders),
   ]);
   return {
     commissionShare: share >= 0 ? share : DEFAULTS.driver_commission_share,
     blockDays: blockDays >= 0 ? blockDays : DEFAULTS.driver_block_days,
     maxLevel: maxLevel > 0 ? maxLevel : DEFAULTS.driver_max_level,
+    maxActiveOrders:
+      Number.isFinite(maxActiveOrders) && maxActiveOrders > 0
+        ? Math.floor(maxActiveOrders)
+        : DEFAULTS.driver_max_active_orders,
+  };
+}
+
+async function getStallTimeoutMinutes(db) {
+  const value = await getNumber(
+    db,
+    "driver_stall_timeout_minutes",
+    DEFAULTS.driver_stall_timeout_minutes
+  );
+  return Number.isFinite(value) && value > 0 ? value : DEFAULTS.driver_stall_timeout_minutes;
+}
+
+async function getOfficeConfig(db) {
+  const { rows } = await db(
+    "SELECT key, value FROM settings WHERE key = ANY($1::text[])",
+    [["office_address", "office_latitude", "office_longitude"]]
+  );
+  const values = rows.reduce((acc, row) => ({ ...acc, [row.key]: row.value }), {});
+  const lat = parseFloat(values.office_latitude);
+  const lng = parseFloat(values.office_longitude);
+  return {
+    address: values.office_address || "",
+    latitude: Number.isFinite(lat) ? lat : null,
+    longitude: Number.isFinite(lng) ? lng : null,
   };
 }
 
@@ -89,6 +120,8 @@ export {
   getCommissionRate,
   getReputationConfig,
   getDriverConfig,
+  getStallTimeoutMinutes,
+  getOfficeConfig,
   set,
   DEFAULTS,
 };
@@ -99,6 +132,8 @@ export default {
   getCommissionRate,
   getReputationConfig,
   getDriverConfig,
+  getStallTimeoutMinutes,
+  getOfficeConfig,
   set,
   DEFAULTS,
 };

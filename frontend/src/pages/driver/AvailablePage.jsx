@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Store, Inbox, Check, Navigation, Star, Route, Wallet, Ban } from "lucide-react";
+import { Store, Inbox, Check, Navigation, Star, Route, Wallet, Ban, Layers } from "lucide-react";
 import { driverService } from "../../services/driverService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { useOrderEvents } from "../../hooks/useOrderEvents.js";
@@ -13,7 +13,6 @@ const formatDateTime = (value) => {
 };
 
 const AvailablePage = () => {
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { push } = useToast();
   const [accepting, setAccepting] = useState(null);
@@ -21,6 +20,11 @@ const AvailablePage = () => {
   const { data: profile } = useQuery({
     queryKey: ["driver", "me"],
     queryFn: () => driverService.me(),
+  });
+
+  const { data: activeOrders } = useQuery({
+    queryKey: ["driver", "active"],
+    queryFn: () => driverService.active(),
   });
 
   const { data: orders, isLoading } = useQuery({
@@ -36,6 +40,11 @@ const AvailablePage = () => {
     },
   });
 
+  const activeCount = activeOrders?.length || 0;
+  const maxActive = profile?.max_active_orders ?? 3;
+  const activeBusinessName = activeOrders?.[0]?.business_name ?? null;
+  const atCapacity = activeCount >= maxActive;
+
   const accept = async (order) => {
     setAccepting(order.id);
     try {
@@ -43,7 +52,6 @@ const AvailablePage = () => {
       push(`Tomaste el pedido ${order.order_number}`, "success");
       queryClient.invalidateQueries({ queryKey: ["driver"] });
       queryClient.invalidateQueries({ queryKey: ["orders"] });
-      navigate("/repartidor/activo");
     } catch (err) {
       push(err.message, "error", 6000);
       queryClient.invalidateQueries({ queryKey: ["driver", "available"] });
@@ -95,6 +103,17 @@ const AvailablePage = () => {
         </p>
       )}
 
+      {activeCount > 0 && (
+        <div className="flex items-start gap-2 rounded-ate-lg bg-ate-amber-bg border border-ate-border p-3 mb-4">
+          <Layers size={16} className="text-ate-amber shrink-0 mt-0.5" />
+          <p className="text-ate-xs text-ate-text-secondary m-0">
+            {atCapacity
+              ? `Llegaste al tope de ${maxActive} entregas activas. Termina alguna para tomar más.`
+              : `Tienes ${activeCount} de ${maxActive} entregas activas${activeBusinessName ? ` en ${activeBusinessName}` : ""}. Puedes agregar más pedidos de ese negocio; los de otras tiendas se deshabilitan.`}
+          </p>
+        </div>
+      )}
+
       {isLoading ? (
         <div className="space-y-3">
           {[0, 1].map((i) => (
@@ -105,15 +124,25 @@ const AvailablePage = () => {
         <ul className="list-none p-0 m-0 space-y-3">
           {orders.map((order) => {
             const stars = order.client_reputation?.stars ?? 0;
+            const sameBusiness = order.from_current_business === true;
+            const blockedByBatch = activeCount > 0 && !sameBusiness;
+            const disabled = accepting === order.id || atCapacity || blockedByBatch;
             return (
               <li key={order.id} className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
                 <div className="flex items-start justify-between gap-3">
                   <span className="text-ate-sm font-bold text-ate-text-primary">{order.order_number}</span>
-                  <span className="inline-flex items-center gap-0.5" aria-label={`Reputación nivel ${stars}`}>
-                    {Array.from({ length: Math.max(1, Math.min(stars, 5)) }).map((_, i) => (
-                      <Star key={i} size={13} className="text-ate-amber fill-ate-amber" />
-                    ))}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    {sameBusiness && (
+                      <span className="rounded-ate-pill px-2 py-0.5 text-ate-2xs font-semibold bg-ate-amber-bg text-ate-amber">
+                        Mismo negocio
+                      </span>
+                    )}
+                    <span className="inline-flex items-center gap-0.5" aria-label={`Reputación nivel ${stars}`}>
+                      {Array.from({ length: Math.max(1, Math.min(stars, 5)) }).map((_, i) => (
+                        <Star key={i} size={13} className="text-ate-amber fill-ate-amber" />
+                      ))}
+                    </span>
+                  </div>
                 </div>
 
                 <span className="flex items-center gap-1.5 text-ate-xs font-semibold text-ate-text-primary mt-2">
@@ -143,12 +172,17 @@ const AvailablePage = () => {
                   <button
                     type="button"
                     onClick={() => accept(order)}
-                    disabled={accepting === order.id}
+                    disabled={disabled}
                     className="ue-touch-target px-4 rounded-ate-lg bg-ate-black text-white text-ate-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50"
                   >
                     <Check size={14} /> {accepting === order.id ? "Aceptando…" : "Aceptar"}
                   </button>
                 </div>
+                {blockedByBatch && (
+                  <p className="text-ate-2xs text-ate-text-hint mt-2 mb-0">
+                    Completa tu entrega actual para tomar pedidos de otra tienda.
+                  </p>
+                )}
               </li>
             );
           })}

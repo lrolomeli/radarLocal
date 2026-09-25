@@ -1,7 +1,9 @@
 import { NavLink, Navigate, Outlet, useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Truck, Inbox, Route, History, Navigation, Menu, Star, PackageOpen } from "lucide-react";
 import DriverHeader from "./DriverHeader.jsx";
 import { useMobileMenu } from "../../contexts/MobileMenuContext.jsx";
+import { driverService } from "../../services/driverService.js";
 
 const TABS = [
   { to: "/repartidor/disponibles", label: "Disponibles", icon: Inbox },
@@ -15,6 +17,11 @@ const TABS = [
 const DriverLayout = () => {
   const navigate = useNavigate();
   const { openMenu } = useMobileMenu();
+  const { data: activeOrders } = useQuery({
+    queryKey: ["driver", "active"],
+    queryFn: () => driverService.active(),
+  });
+  const activeCount = activeOrders?.length || 0;
 
   return (
     <div className="min-h-screen bg-ate-bg-page pb-24">
@@ -58,6 +65,11 @@ const DriverLayout = () => {
               }
             >
               <Icon size={14} /> {label}
+              {label === "Mi entrega" && activeCount > 0 && (
+                <span className="rounded-ate-pill px-1.5 py-0.5 text-ate-3xs font-bold bg-ate-amber-bg text-ate-amber">
+                  {activeCount}
+                </span>
+              )}
             </NavLink>
           ))}
         </nav>

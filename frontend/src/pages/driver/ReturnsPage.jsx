@@ -29,6 +29,17 @@ const ReturnsPage = () => {
     queryFn: () => driverService.returns(),
   });
 
+  const { data: profile } = useQuery({
+    queryKey: ["driver", "me"],
+    queryFn: () => driverService.me(),
+  });
+
+  const office = profile?.office;
+  const officeMapUrl =
+    office?.latitude != null && office?.longitude != null
+      ? `https://www.google.com/maps/dir/?api=1&destination=${office.latitude},${office.longitude}`
+      : null;
+
   const submit = async (report) => {
     const code = (codes[report.id] || "").trim();
     if (!code) {
@@ -108,6 +119,23 @@ const ReturnsPage = () => {
                   Lleva el producto a las oficinas de Aytencargo. Ahí te darán el código del
                   pedido; ingrésalo para confirmar la devolución y recibir tu pago.
                 </p>
+                {(office?.address || officeMapUrl) && (
+                  <p className="text-ate-2xs text-ate-text-secondary mt-1 mb-0">
+                    Oficina:{" "}
+                    {officeMapUrl ? (
+                      <a
+                        href={officeMapUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-ate-text-link font-semibold no-underline"
+                      >
+                        {office?.address || "Ver ubicación en el mapa"}
+                      </a>
+                    ) : (
+                      office?.address
+                    )}
+                  </p>
+                )}
                 <div className="flex gap-2 mt-3">
                   <input
                     value={codes[report.id] || ""}

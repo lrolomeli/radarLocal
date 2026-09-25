@@ -58,3 +58,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `pending/reputation-limit-cumulative.md` | En implementación — límite de reputación sobre el saldo pendiente acumulado |
 | `pending/business-reputation-exempt.md` | En implementación — negocios exentos del límite autorizados por super admin |
 | `pending/account-driver-reputation.md` | En implementación — reputación del cliente en Mi cuenta y pestaña de reputación del repartidor |
+| `pending/driver-panel-batching-and-timeout.md` | En implementación — multi-orden por negocio, timeout de pedidos estancados y oficina de Aytencargo |

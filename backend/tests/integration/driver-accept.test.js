@@ -48,6 +48,19 @@ const newOrder = async () => {
   return res.body;
 };
 
+const newOrderFor = async (businessId, productId) => {
+  const res = await http
+    .post("/api/orders", {
+      business_id: businessId,
+      address_id: address.id,
+      items: [{ product_id: productId, quantity: 1 }],
+      current_latitude: address.latitude,
+      current_longitude: address.longitude,
+    })
+    .set(bearer(customer.token));
+  return res.body;
+};
+
 beforeEach(async () => {
   await resetData(pool);
   customer = await registerUser(app, { phone: "3333330001", first: "Cliente" });
@@ -377,17 +390,122 @@ describe("repartidores", () => {
     );
   });
 
-  it("impide tomar una segunda orden con una activa", async () => {
+  it("permite agrupar varios pedidos del mismo negocio hasta el tope", async () => {
     const first = await newOrder();
     const second = await newOrder();
+    const third = await newOrder();
+    const fourth = await newOrder();
     const driver = await registerUser(app, { phone: "3333330020", first: "Repa" });
+    await createDriver(pool, driver.uid);
+
+    const acceptedFirst = await http
+      .post(`/api/driver/orders/${first.id}/accept`)
+      .set(bearer(driver.token));
+    expect(acceptedFirst.status).toBe(200);
+
+    const acceptedSecond = await http
+      .post(`/api/driver/orders/${second.id}/accept`)
+      .set(bearer(driver.token));
+    expect(acceptedSecond.status).toBe(200);
+
+    const acceptedThird = await http
+      .post(`/api/driver/orders/${third.id}/accept`)
+      .set(bearer(driver.token));
+    expect(acceptedThird.status).toBe(200);
+
+    const over = await http
+      .post(`/api/driver/orders/${fourth.id}/accept`)
+      .set(bearer(driver.token));
+    expect(over.status).toBe(409);
+    expect(over.body.code).toBe("driver_max_active_orders");
+
+    const active = await http.get("/api/driver/orders/active").set(bearer(driver.token));
+    expect(active.body).toHaveLength(3);
+
+    const me = await http.get("/api/driver/me").set(bearer(driver.token));
+    expect(me.body.max_active_orders).toBe(3);
+    expect(me.body.active_orders_count).toBe(3);
+  });
+
+  it("no permite aceptar pedidos de otro negocio con un lote activo", async () => {
+    const first = await newOrder();
+    const otherBusiness = await createBusiness(pool, { name: "Otra Tienda", maxKm: 20 });
+    const otherProduct = await createProduct(pool, otherBusiness.id, { price: 5 });
+    const second = await newOrderFor(otherBusiness.id, otherProduct.id);
+
+    const driver = await registerUser(app, { phone: "3333330033", first: "Repa" });
     await createDriver(pool, driver.uid);
 
     await http.post(`/api/driver/orders/${first.id}/accept`).set(bearer(driver.token));
 
-    const blocked = await http.post(`/api/driver/orders/${second.id}/accept`).set(bearer(driver.token));
-    expect(blocked.status).toBe(409);
-    expect(blocked.body.code).toBe("driver_has_active_order");
+    const blocked = await http
+      .post(`/api/driver/orders/${second.id}/accept`)
+      .set(bearer(driver.token));
+    expect(blocked.status).toBe(403);
+    expect(blocked.body.code).toBe("driver_other_business");
+  });
+
+  it("avanza en bloque la recolección de los pedidos del mismo negocio", async () => {
+    const first = await newOrder();
+    const second = await newOrder();
+    const driver = await registerUser(app, { phone: "3333330034", first: "Repa" });
+    await createDriver(pool, driver.uid);
+
+    await http.post(`/api/driver/orders/${first.id}/accept`).set(bearer(driver.token));
+    await http.post(`/api/driver/orders/${second.id}/accept`).set(bearer(driver.token));
+
+    const batch = await http
+      .post("/api/driver/orders/at-store-batch")
+      .set(bearer(driver.token))
+      .send({ business_id: business.id });
+    expect(batch.status).toBe(200);
+    expect(batch.body).toHaveLength(2);
+    expect(batch.body.every((order) => order.status === "at_store")).toBe(true);
+
+    const active = await http.get("/api/driver/orders/active").set(bearer(driver.token));
+    expect(active.body.every((order) => order.status === "at_store")).toBe(true);
+  });
+
+  it("libera y penaliza un pedido activo sin avance", async () => {
+    const order = await newOrder();
+    const driver = await registerUser(app, { phone: "3333330035", first: "Repa" });
+    await createDriver(pool, driver.uid);
+    await pool.query("UPDATE drivers SET reputation_points = 5, reputation_level = 5 WHERE user_id = $1", [driver.uid]);
+
+    await http.post(`/api/driver/orders/${order.id}/accept`).set(bearer(driver.token));
+    await pool.query("UPDATE orders SET updated_at = now() - interval '31 minutes' WHERE id = $1", [order.id]);
+
+    const active = await http.get("/api/driver/orders/active").set(bearer(driver.token));
+    expect(active.body).toHaveLength(0);
+
+    const { rows } = await pool.query("SELECT status, driver_id FROM orders WHERE id = $1", [order.id]);
+    expect(rows[0].status).toBe("pending");
+    expect(rows[0].driver_id).toBeNull();
+
+    const me = await http.get("/api/driver/me").set(bearer(driver.token));
+    expect(me.body.reputation_points).toBe(4);
+
+    const { rows: notifications } = await pool.query(
+      "SELECT channel FROM notifications WHERE event = 'driver_order_expired'"
+    );
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0].channel).toBe("email");
+  });
+
+  it("no expira un pedido que ya está en el domicilio", async () => {
+    const order = await newOrder();
+    const driver = await registerUser(app, { phone: "3333330036", first: "Repa" });
+    await createDriver(pool, driver.uid);
+
+    await http.post(`/api/driver/orders/${order.id}/accept`).set(bearer(driver.token));
+    await http.post(`/api/driver/orders/${order.id}/at-store`).set(bearer(driver.token));
+    await http.post(`/api/driver/orders/${order.id}/on-the-way`).set(bearer(driver.token));
+    await http.post(`/api/driver/orders/${order.id}/arrived`).set(bearer(driver.token));
+    await pool.query("UPDATE orders SET updated_at = now() - interval '120 minutes' WHERE id = $1", [order.id]);
+
+    const active = await http.get("/api/driver/orders/active").set(bearer(driver.token));
+    expect(active.body).toHaveLength(1);
+    expect(active.body[0].status).toBe("arrived");
   });
 
   it("acredita reputación al cliente al entregar", async () => {

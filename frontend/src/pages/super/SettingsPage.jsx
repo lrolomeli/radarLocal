@@ -1,13 +1,17 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Percent, Save } from "lucide-react";
+import { Percent, Truck, Store, Save } from "lucide-react";
 import { superSettingsService } from "../../services/superSettingsService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
+import MapSection from "../../shared/MapSection.jsx";
 
 const SettingsPage = () => {
   const queryClient = useQueryClient();
   const { push } = useToast();
   const [rate, setRate] = useState("");
+  const [maxActive, setMaxActive] = useState("3");
+  const [stallTimeout, setStallTimeout] = useState("30");
+  const [office, setOffice] = useState({ address: "", latitude: "", longitude: "" });
   const [saving, setSaving] = useState(false);
 
   const { data: settings, isLoading } = useQuery({
@@ -19,18 +23,48 @@ const SettingsPage = () => {
     if (settings?.commission_rate !== undefined) {
       setRate(String(settings.commission_rate));
     }
+    if (settings?.driver_max_active_orders !== undefined) {
+      setMaxActive(String(settings.driver_max_active_orders));
+    }
+    if (settings?.driver_stall_timeout_minutes !== undefined) {
+      setStallTimeout(String(settings.driver_stall_timeout_minutes));
+    }
+    if (settings?.office) {
+      setOffice({
+        address: settings.office.address || "",
+        latitude: settings.office.latitude ?? "",
+        longitude: settings.office.longitude ?? "",
+      });
+    }
   }, [settings]);
 
   const save = async () => {
-    const parsed = parseFloat(rate);
-    if (Number.isNaN(parsed) || parsed < 0 || parsed > 100) {
+    const parsedRate = parseFloat(rate);
+    if (Number.isNaN(parsedRate) || parsedRate < 0 || parsedRate > 100) {
       return push("La comisión debe estar entre 0 y 100", "error");
     }
+    const parsedMax = parseInt(maxActive, 10);
+    if (!Number.isInteger(parsedMax) || parsedMax < 1 || parsedMax > 50) {
+      return push("El tope de entregas activas debe estar entre 1 y 50", "error");
+    }
+    const parsedTimeout = parseInt(stallTimeout, 10);
+    if (!Number.isInteger(parsedTimeout) || parsedTimeout < 5 || parsedTimeout > 1440) {
+      return push("El tiempo límite debe estar entre 5 y 1440 minutos", "error");
+    }
+
     setSaving(true);
     try {
-      await superSettingsService.update({ commission_rate: parsed });
+      await superSettingsService.update({
+        commission_rate: parsedRate,
+        driver_max_active_orders: parsedMax,
+        driver_stall_timeout_minutes: parsedTimeout,
+        office_address: office.address,
+        office_latitude: office.latitude,
+        office_longitude: office.longitude,
+      });
       queryClient.invalidateQueries({ queryKey: ["super", "settings"] });
-      push("Comisión actualizada y precios recalculados", "success");
+      queryClient.invalidateQueries({ queryKey: ["driver"] });
+      push("Ajustes actualizados", "success");
     } catch (err) {
       push(err.message, "error");
     } finally {
@@ -38,50 +72,150 @@ const SettingsPage = () => {
     }
   };
 
-  return (
-    <div className="pb-20">
-      <p className="text-ate-xs text-ate-text-secondary mt-0 mb-4">
-        La comisión se aplica sobre el <strong>precio base</strong> que captura cada negocio.
-        El precio público se redondea con techo a pesos enteros:
-        <span className="text-ate-text-primary font-semibold"> ceil(base × (1 + comisión / 100))</span>.
-        Al guardar se recalculan todos los productos.
-      </p>
+  if (isLoading) {
+    return <div className="h-32 rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse" />;
+  }
 
-      {isLoading ? (
-        <div className="h-32 rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse" />
-      ) : (
-        <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
-          <div className="flex items-center gap-2 mb-3">
-            <Percent size={16} className="text-ate-text-secondary" />
-            <h2 className="text-ate-sm font-bold text-ate-text-primary m-0">Comisión global</h2>
-          </div>
+  const inputClass =
+    "w-full px-3 py-2 rounded-ate-sm border border-ate-border bg-ate-bg-badge text-ate-sm text-ate-text-primary outline-none focus:border-ate-border-strong";
+
+  return (
+    <div className="pb-20 space-y-4">
+      <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
+        <div className="flex items-center gap-2 mb-3">
+          <Percent size={16} className="text-ate-text-secondary" />
+          <h2 className="text-ate-sm font-bold text-ate-text-primary m-0">Comisión global</h2>
+        </div>
+        <p className="text-ate-xs text-ate-text-secondary mt-0 mb-4">
+          La comisión se aplica sobre el <strong>precio base</strong> que captura cada negocio.
+          El precio público se redondea con techo a pesos enteros:
+          <span className="text-ate-text-primary font-semibold"> ceil(base × (1 + comisión / 100))</span>.
+          Al guardar se recalculan todos los productos.
+        </p>
+        <label className="block">
+          <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
+            Porcentaje (%)
+          </span>
+          <input
+            type="number"
+            min="0"
+            max="100"
+            step="0.5"
+            inputMode="decimal"
+            value={rate}
+            onChange={(e) => setRate(e.target.value)}
+            className="w-32 px-3 py-2 rounded-ate-sm border border-ate-border bg-ate-bg-badge text-ate-sm text-ate-text-primary outline-none focus:border-ate-border-strong"
+          />
+        </label>
+      </section>
+
+      <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
+        <div className="flex items-center gap-2 mb-3">
+          <Truck size={16} className="text-ate-text-secondary" />
+          <h2 className="text-ate-sm font-bold text-ate-text-primary m-0">Repartidores</h2>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
           <label className="block">
             <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
-              Porcentaje (%)
+              Entregas activas por repartidor
             </span>
             <input
               type="number"
-              min="0"
-              max="100"
-              step="0.5"
-              inputMode="decimal"
-              value={rate}
-              onChange={(e) => setRate(e.target.value)}
-              className="w-32 px-3 py-2 rounded-ate-sm border border-ate-border bg-ate-bg-badge text-ate-sm text-ate-text-primary outline-none focus:border-ate-border-strong"
+              min="1"
+              max="50"
+              step="1"
+              inputMode="numeric"
+              value={maxActive}
+              onChange={(e) => setMaxActive(e.target.value)}
+              className={inputClass}
             />
           </label>
-          <div className="mt-4">
-            <button
-              type="button"
-              onClick={save}
-              disabled={saving}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-ate-sm text-ate-xs font-semibold bg-ate-black text-white disabled:opacity-50"
-            >
-              <Save size={14} /> {saving ? "Guardando…" : "Guardar y recalcular"}
-            </button>
-          </div>
-        </section>
-      )}
+          <label className="block">
+            <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
+              Minutos sin avance (timeout)
+            </span>
+            <input
+              type="number"
+              min="5"
+              max="1440"
+              step="5"
+              inputMode="numeric"
+              value={stallTimeout}
+              onChange={(e) => setStallTimeout(e.target.value)}
+              className={inputClass}
+            />
+          </label>
+        </div>
+        <p className="text-ate-2xs text-ate-text-hint mt-2 mb-0">
+          Un pedido aceptado, en tienda o en camino que no cambie de estado en ese tiempo se
+          libera y el repartidor pierde 1 punto. Los pedidos ya en el domicilio no cuentan.
+        </p>
+      </section>
+
+      <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
+        <div className="flex items-center gap-2 mb-3">
+          <Store size={16} className="text-ate-text-secondary" />
+          <h2 className="text-ate-sm font-bold text-ate-text-primary m-0">
+            Oficina de Aytencargo
+          </h2>
+        </div>
+        <p className="text-ate-2xs text-ate-text-hint mt-0 mb-3">
+          Dónde se llevan los productos de devolución. Se muestra al repartidor con enlace al mapa.
+        </p>
+        <label className="block">
+          <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
+            Dirección
+          </span>
+          <input
+            type="text"
+            value={office.address}
+            onChange={(e) => setOffice((prev) => ({ ...prev, address: e.target.value }))}
+            placeholder="Calle, número, colonia"
+            className={inputClass}
+          />
+        </label>
+        <div className="grid grid-cols-2 gap-3 mt-3">
+          <label className="block">
+            <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
+              Latitud
+            </span>
+            <input
+              type="number"
+              step="any"
+              inputMode="decimal"
+              value={office.latitude}
+              onChange={(e) => setOffice((prev) => ({ ...prev, latitude: e.target.value }))}
+              className={inputClass}
+            />
+          </label>
+          <label className="block">
+            <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
+              Longitud
+            </span>
+            <input
+              type="number"
+              step="any"
+              inputMode="decimal"
+              value={office.longitude}
+              onChange={(e) => setOffice((prev) => ({ ...prev, longitude: e.target.value }))}
+              className={inputClass}
+            />
+          </label>
+        </div>
+        <MapSection
+          values={office}
+          onChange={(key, value) => setOffice((prev) => ({ ...prev, [key]: value }))}
+        />
+      </section>
+
+      <button
+        type="button"
+        onClick={save}
+        disabled={saving}
+        className="w-full ue-touch-target inline-flex items-center justify-center gap-1.5 rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold disabled:opacity-50"
+      >
+        <Save size={15} /> {saving ? "Guardando…" : "Guardar ajustes"}
+      </button>
     </div>
   );
 };

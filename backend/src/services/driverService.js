@@ -5,6 +5,14 @@ import { publish } from "./eventsService.js";
 import { emitOrder, broadcastDrivers, driverOrderSummary, serializeOrder } from "./orderEvents.js";
 import { toSummary, distanceFromBase } from "./driverSummary.js";
 import notificationService from "./notificationService.js";
+import suspensionNotifications from "./suspensionNotifications.js";
+import { atStoreBatch } from "./driverBatchService.js";
+import {
+  higherLevelDrivers,
+  hasHigherInZone,
+  awardDriverPoint,
+  penalizeDriver,
+} from "./driverReputationService.js";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors/AppError.js";
 import driverRepo from "../repositories/driverRepository.js";
 import orderRepo from "../repositories/orderRepository.js";
@@ -19,6 +27,8 @@ const toNum = (value) => {
 };
 
 const NOTE_RADIUS_DEFAULT = 0.5;
+const ACTIVE_ORDER_STATUSES = ["accepted", "at_store", "on_the_way", "arrived"];
+const STALLABLE_ORDER_STATUSES = ["accepted", "at_store", "on_the_way"];
 
 const safeNotify = async (promise) => {
   try {
@@ -28,34 +38,26 @@ const safeNotify = async (promise) => {
   }
 };
 
-const isBlockedRow = (driver) =>
-  Boolean(driver.blocked_until && new Date(driver.blocked_until) > new Date());
-
-async function higherLevelDrivers(db, uid, level, driverConfig) {
-  const drivers = await driverRepo.listNotifiable(db);
-  return drivers
-    .filter((driver) => driver.user_id !== uid)
-    .filter((driver) => !isBlockedRow(driver))
-    .map((driver) => ({
-      ...driver,
-      level: levelFromPoints(driver.reputation_points, driverConfig),
-    }))
-    .filter((driver) => driver.level > level);
+async function countActiveOrders(db, uid) {
+  const { rows } = await db(
+    `SELECT COUNT(*)::int AS count FROM orders
+     WHERE driver_id = $1 AND status = ANY($2::text[])`,
+    [uid, ACTIVE_ORDER_STATUSES]
+  );
+  return rows[0]?.count || 0;
 }
 
-const hasHigherInZone = (higherDrivers, order, radiusKm) => {
-  const orderLat = toNum(order.latitude);
-  const orderLng = toNum(order.longitude);
-  if (orderLat === null || orderLng === null) return false;
-  return higherDrivers.some((driver) => {
-    const lat = toNum(driver.base_latitude);
-    const lng = toNum(driver.base_longitude);
-    if (lat === null || lng === null) return false;
-    return haversine(orderLat, orderLng, lat, lng) <= radiusKm;
-  });
-};
+async function activeBusinessIds(db, uid) {
+  const { rows } = await db(
+    `SELECT DISTINCT business_id FROM orders
+     WHERE driver_id = $1 AND status = ANY($2::text[])`,
+    [uid, ACTIVE_ORDER_STATUSES]
+  );
+  return new Set(rows.map((row) => row.business_id));
+}
 
 async function getProfile(db, uid) {
+  await expireStalledOrders(db);
   const driver = await driverRepo.findByUserId(db, uid);
   const radiusKm = await settingsRepo.getNumber(
     db,
@@ -76,6 +78,9 @@ async function getProfile(db, uid) {
     reputation_points: Number(driver?.reputation_points) || 0,
     reputation_level: level,
     max_earnings: higherDrivers.length ? maxEarningsForLevel(level) : null,
+    max_active_orders: config.maxActiveOrders,
+    active_orders_count: await countActiveOrders(db, uid),
+    office: await settingsRepo.getOfficeConfig(db),
     blocked,
     blocked_until: blocked ? blockedUntil : null,
   };
@@ -87,8 +92,39 @@ async function isBlocked(db, uid) {
   return new Date(driver.blocked_until) > new Date();
 }
 
-function exitsDriver(order) {
-  return ["accepted", "at_store", "on_the_way", "arrived"].includes(order.status);
+async function expireStalledOrders(db) {
+  const minutes = await settingsRepo.getStallTimeoutMinutes(db);
+  const { rows: stalled } = await db(
+    `SELECT id, driver_id FROM orders
+     WHERE status = ANY($1::text[])
+       AND driver_id IS NOT NULL
+       AND updated_at < now() - make_interval(mins => $2::int)`,
+    [STALLABLE_ORDER_STATUSES, Math.round(minutes)]
+  );
+  if (!stalled.length) return 0;
+
+  let expired = 0;
+  for (const row of stalled) {
+    const { rows: won } = await db(
+      `UPDATE orders
+       SET driver_id = NULL, status = 'pending', accepted_at = NULL,
+           at_store_at = NULL, on_the_way_at = NULL, arrived_at = NULL, updated_at = now()
+       WHERE id = $1 AND driver_id = $2 AND status = ANY($3::text[])
+         AND updated_at < now() - make_interval(mins => $4::int)
+       RETURNING id`,
+      [row.id, row.driver_id, STALLABLE_ORDER_STATUSES, Math.round(minutes)]
+    );
+    if (!won.length) continue;
+    expired++;
+    await penalizeDriver(db, row.driver_id);
+    const full = await orderRepo.findById(db, row.id);
+    if (!full) continue;
+    emitOrder(full, "order_status_changed");
+    await notifyDriversInZone(db, full);
+    await safeNotify(suspensionNotifications.notifyDriverOrderExpired(db, row.driver_id, full));
+  }
+  if (expired) broadcastDrivers();
+  return expired;
 }
 
 async function notifyDriversInZone(db, order) {
@@ -117,6 +153,7 @@ async function notifyDriversInZone(db, order) {
 }
 
 async function listAvailable(db, uid) {
+  await expireStalledOrders(db);
   const driver = await driverRepo.findByUserId(db, uid);
   if (!driver || !driver.active || !driver.is_available) return [];
   if (await isBlocked(db, uid)) return [];
@@ -139,22 +176,24 @@ async function listAvailable(db, uid) {
     .filter(({ distance }) => distance !== null && distance <= radiusKm);
 
   const summaries = [];
+  const batchBusinesses = await activeBusinessIds(db, uid);
   for (const { order } of candidates) {
     const points = Number(order.client_reputation_points) || 0;
     const summary = await toSummary(db, order, driver, {
       level: reputationLevel(points, reputation),
     });
     if (summary.earnings <= maxEarnings || !hasHigherInZone(higherDrivers, order, radiusKm)) {
-      summaries.push(summary);
+      summaries.push({ ...summary, from_current_business: batchBusinesses.has(order.business_id) });
     }
   }
   return summaries;
 }
 
 async function listActive(db, uid) {
+  await expireStalledOrders(db);
   const all = await orderRepo.findAll(db);
   return all
-    .filter((order) => order.driver_id === uid && exitsDriver(order))
+    .filter((order) => order.driver_id === uid && ACTIVE_ORDER_STATUSES.includes(order.status))
     .map((order) => serializeOrder(order));
 }
 
@@ -163,7 +202,7 @@ async function history(db, uid) {
   return rows;
 }
 
-async function acceptOrder(db, user, orderId) {
+async function acceptOrder(db, tx, user, orderId) {
   const id = parseInt(orderId, 10);
   if (!id) throw new ValidationError("Pedido inválido", "invalid_order");
 
@@ -181,17 +220,6 @@ async function acceptOrder(db, user, orderId) {
     throw new ForbiddenError(
       "Tienes un bloqueo temporal por rechazar un pedido en nivel 0.",
       "driver_blocked"
-    );
-  }
-
-  const activeOrders = await orderRepo.findAll(db);
-  const hasActive = activeOrders.some(
-    (row) => row.driver_id === user.uid && exitsDriver(row)
-  );
-  if (hasActive) {
-    throw new ConflictError(
-      "Ya tienes una entrega activa. Termínala antes de tomar otro pedido.",
-      "driver_has_active_order"
     );
   }
 
@@ -219,14 +247,39 @@ async function acceptOrder(db, user, orderId) {
     }
   }
 
-  const { rows } = await db(
-    `UPDATE orders
-     SET status = 'accepted', driver_id = $1, accepted_at = now(), updated_at = now()
-     WHERE id = $2 AND status = 'pending' AND driver_id IS NULL
-     RETURNING id`,
-    [user.uid, id]
-  );
-  if (!rows.length) throw new ConflictError("Otro repartidor ya tomó este pedido", "order_already_taken");
+  const config = await settingsRepo.getDriverConfig(db);
+  const maxActive = config.maxActiveOrders;
+
+  await tx(async (q) => {
+    await q("SELECT user_id FROM drivers WHERE user_id = $1 FOR UPDATE", [user.uid]);
+    const { rows: active } = await q(
+      `SELECT business_id FROM orders
+       WHERE driver_id = $1 AND status = ANY($2::text[])`,
+      [user.uid, ACTIVE_ORDER_STATUSES]
+    );
+    if (active.length >= maxActive) {
+      throw new ConflictError(
+        `Ya tienes ${maxActive} entregas activas. Completa alguna antes de tomar otra.`,
+        "driver_max_active_orders"
+      );
+    }
+    if (active.some((row) => row.business_id !== order.business_id)) {
+      throw new ForbiddenError(
+        "Solo puedes agrupar pedidos de la misma tienda mientras tengas una entrega activa.",
+        "driver_other_business"
+      );
+    }
+    const { rows } = await q(
+      `UPDATE orders
+       SET status = 'accepted', driver_id = $1, accepted_at = now(), updated_at = now()
+       WHERE id = $2 AND status = 'pending' AND driver_id IS NULL
+       RETURNING id`,
+      [user.uid, id]
+    );
+    if (!rows.length) {
+      throw new ConflictError("Otro repartidor ya tomó este pedido", "order_already_taken");
+    }
+  });
 
   const full = await orderRepo.findById(db, id);
   emitOrder(full, "order_status_changed");
@@ -371,27 +424,6 @@ async function awardCustomerReputation(db, order) {
   await userRepo.addReputationPoints(db, order.user_id, earned, reputationLevel(points + earned, config));
 }
 
-async function awardDriverPoint(db, uid) {
-  const driverConfig = await settingsRepo.getDriverConfig(db);
-  const driver = await driverRepo.findByUserId(db, uid);
-  const points = (Number(driver?.reputation_points) || 0) + 1;
-  const level = levelFromPoints(points, driverConfig);
-  await driverRepo.setReputation(db, uid, points, level, null);
-}
-
-async function penalizeDriver(db, uid) {
-  const driverConfig = await settingsRepo.getDriverConfig(db);
-  const driver = await driverRepo.findByUserId(db, uid);
-  const points = Math.max(0, (Number(driver?.reputation_points) || 0) - 1);
-  const level = levelFromPoints(points, driverConfig);
-  let blockedUntil = null;
-  if (level <= 0) {
-    blockedUntil = new Date(Date.now() + driverConfig.blockDays * 24 * 60 * 60 * 1000);
-  }
-  await driverRepo.setReputation(db, uid, points, level, blockedUntil);
-  return { points, level, blockedUntil };
-}
-
 async function setAvailability(db, uid, payload) {
   const fields = {};
   if (payload.is_available !== undefined) fields.is_available = payload.is_available === true;
@@ -421,6 +453,7 @@ export {
   acceptOrder,
   releaseOrder,
   atStore,
+  atStoreBatch,
   onTheWay,
   arrived,
   deliverOrder,
@@ -438,6 +471,7 @@ export default {
   acceptOrder,
   releaseOrder,
   atStore,
+  atStoreBatch,
   onTheWay,
   arrived,
   deliverOrder,

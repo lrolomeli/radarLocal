@@ -48,7 +48,12 @@ export async function resetData(pool) {
        ('commission_rate','0'),
        ('delivery_meters_per_peso','25'),
        ('delivery_peso_per_product','1'),
-       ('delivery_peso_per_kg','2')
+       ('delivery_peso_per_kg','2'),
+       ('driver_max_active_orders','3'),
+       ('driver_stall_timeout_minutes','30'),
+       ('office_address',''),
+       ('office_latitude',''),
+       ('office_longitude','')
      ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`
   );
   await pool.query(
