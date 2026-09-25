@@ -161,7 +161,7 @@ const RegisterPage = () => {
             Enviamos un código SMS a <strong className="text-ate-text-primary">{phone}</strong>.
             {devMode && (
               <>
-                {" "}En desarrollo usa <strong className="text-ate-text-primary">012345</strong>.
+                {" "}En desarrollo usa <strong className="text-ate-text-primary">12345</strong>.
               </>
             )}
           </p>
@@ -170,14 +170,14 @@ const RegisterPage = () => {
               className={inputClass}
               type="text"
               inputMode="numeric"
-              placeholder="6 dígitos"
+              placeholder="5 dígitos"
               value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 5))}
               autoFocus
             />
           </Field>
           {error && <p className="text-ate-sm text-ate-red mb-4">{error}</p>}
-          <button className={primaryBtn} disabled={loading || code.length < 6}>
+          <button className={primaryBtn} disabled={loading || code.length < 5}>
             {loading ? "Verificando…" : "Verificar código"}
           </button>
           <button

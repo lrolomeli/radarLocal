@@ -30,7 +30,7 @@ export default () => {
     const devMode = process.env.PHONE_VERIFICATION_ENABLED === "false";
     let code;
     if (devMode) {
-      code = "012345";
+      code = "12345";
       console.log(`[Phone OTP dev] Phone: ${normalized} | Code: ${code} | (PHONE_VERIFICATION_ENABLED=false)`);
     } else {
       const result = await sendPhoneVerification(normalized);

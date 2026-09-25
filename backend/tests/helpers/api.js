@@ -40,7 +40,7 @@ export const bearer = (token) => ({ Authorization: `Bearer ${token}` });
 export async function registerUser(app, { phone, first = "Test", last = "User" } = {}) {
   const http = api(app);
   await http.post("/api/phone/send-code", { phone });
-  const verified = await http.post("/api/phone/verify-code", { phone, code: "012345" });
+  const verified = await http.post("/api/phone/verify-code", { phone, code: "12345" });
   const phoneToken = verified.body.token;
 
   const email = `${first.toLowerCase()}${phone}@test.mx`;

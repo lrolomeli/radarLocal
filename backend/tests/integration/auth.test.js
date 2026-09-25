@@ -25,10 +25,10 @@ describe("auth", () => {
     const sent = await http.post("/api/phone/send-code", { phone });
     expect(sent.status).toBe(200);
 
-    const wrong = await http.post("/api/phone/verify-code", { phone, code: "999999" });
+    const wrong = await http.post("/api/phone/verify-code", { phone, code: "99999" });
     expect(wrong.status).toBe(400);
 
-    const ok = await http.post("/api/phone/verify-code", { phone, code: "012345" });
+    const ok = await http.post("/api/phone/verify-code", { phone, code: "12345" });
     expect(ok.status).toBe(200);
     expect(typeof ok.body.token).toBe("string");
   });
@@ -45,7 +45,7 @@ describe("auth", () => {
     const http = api(app);
     const other = "3311110002";
     await http.post("/api/phone/send-code", { phone: other });
-    const verified = await http.post("/api/phone/verify-code", { phone: other, code: "012345" });
+    const verified = await http.post("/api/phone/verify-code", { phone: other, code: "12345" });
 
     const res = await http.post("/api/auth/register", {
       phone: other,
@@ -63,7 +63,7 @@ describe("auth", () => {
     const http = api(app);
     const other = "3311110004";
     await http.post("/api/phone/send-code", { phone: other });
-    const verified = await http.post("/api/phone/verify-code", { phone: other, code: "012345" });
+    const verified = await http.post("/api/phone/verify-code", { phone: other, code: "12345" });
 
     const res = await http.post("/api/auth/register", {
       phone: other,
