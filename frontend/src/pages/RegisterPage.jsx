@@ -23,6 +23,7 @@ const RegisterPage = () => {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  const [devMode, setDevMode] = useState(false);
   const timerRef = useRef(null);
 
   useEffect(() => () => clearInterval(timerRef.current), []);
@@ -48,7 +49,8 @@ const RegisterPage = () => {
         setLoading(false);
         return;
       }
-      await apiClient.post("/phone/send-code", { phone });
+      const { dev_mode } = await apiClient.post("/phone/send-code", { phone });
+      setDevMode(Boolean(dev_mode));
       push("Te enviamos un código por SMS", "success");
       setStep(1);
       startCooldown();
@@ -63,7 +65,8 @@ const RegisterPage = () => {
 
   const resend = async () => {
     try {
-      await apiClient.post("/phone/send-code", { phone });
+      const { dev_mode } = await apiClient.post("/phone/send-code", { phone });
+      setDevMode(Boolean(dev_mode));
       push("Código reenviado", "success");
       startCooldown();
     } catch (err) {
@@ -155,8 +158,12 @@ const RegisterPage = () => {
       {step === 1 && (
         <form onSubmit={step2Verify} noValidate>
           <p className="text-ate-sm text-ate-text-secondary mb-4">
-            Enviamos un código SMS a <strong className="text-ate-text-primary">{phone}</strong>. En desarrollo usa{" "}
-            <strong className="text-ate-text-primary">012345</strong>.
+            Enviamos un código SMS a <strong className="text-ate-text-primary">{phone}</strong>.
+            {devMode && (
+              <>
+                {" "}En desarrollo usa <strong className="text-ate-text-primary">012345</strong>.
+              </>
+            )}
           </p>
           <Field label="Código de verificación">
             <input

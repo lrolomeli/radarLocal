@@ -27,8 +27,9 @@ export default () => {
       return res.status(429).json({ error: "Demasiados intentos para este número. Intenta de nuevo en 24 horas." });
     }
 
+    const devMode = process.env.PHONE_VERIFICATION_ENABLED === "false";
     let code;
-    if (process.env.PHONE_VERIFICATION_ENABLED === "false") {
+    if (devMode) {
       code = "012345";
       console.log(`[Phone OTP dev] Phone: ${normalized} | Code: ${code} | (PHONE_VERIFICATION_ENABLED=false)`);
     } else {
@@ -42,7 +43,7 @@ export default () => {
       expiresAt: new Date(Date.now() + 10 * 60 * 1000),
     });
 
-    res.status(200).json({ message: "Código enviado" });
+    res.status(200).json({ message: "Código enviado", dev_mode: devMode });
   }));
 
   router.post("/phone/verify-code", authLimiter, verifyCodeRules, asyncHandler(async (req, res) => {
