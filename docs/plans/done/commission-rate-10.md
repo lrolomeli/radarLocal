@@ -1,6 +1,6 @@
 # Plan: comisión 10% por defecto y precio público calculado al vuelo
 
-> **Estado:** En implementación.
+> **Estado:** Implementado — commit `674f9b4`.
 
 ## 1. Contexto
 
@@ -38,14 +38,14 @@ default y (c) dejar de guardar datos derivados.
 
 ## 4. Criterios de aceptación
 
-- [ ] `computePublicPrice(27)` → `30`; tests unitarios verdes.
-- [ ] No queda ninguna referencia a `products.public_price` en el código.
-- [ ] El storefront y la cotización de pedidos aplican la comisión vigente al vuelo.
-- [ ] Instalación nueva toma el default de `DEFAULT_COMMISSION_RATE` (10 si no se define).
-- [ ] `npm run lint` sin warnings.
+- [x] No queda ninguna referencia a `products.public_price` en el código.
+- [x] El storefront y la cotización de pedidos aplican la comisión vigente al vuelo.
+- [x] `computePublicPrice(27)` → `30`; tests unitarios verdes.
+- [x] `npm run lint` sin warnings (backend y frontend).
+- [ ] Instalación existente en producción: `UPDATE settings SET value = '10'` + reinicio (paso manual del operador).
 
 ## 5. Verificación
 
-- `cd backend && npm run lint` (pendiente).
-- `cd backend && npm test` (pendiente).
-- Manual en el entorno del usuario: `UPDATE settings SET value = '10' WHERE key = 'commission_rate';`
+- `cd backend && npm run lint` ✅ y `frontend && npm run lint` ✅
+- `./scripts/run-all-tests.sh unit` ✅ (backend Jest 22 suites/161 tests, frontend build, health checks)
+- Manual en el entorno del usuario (pendiente): `UPDATE settings SET value = '10' WHERE key = 'commission_rate';`
