@@ -8,6 +8,7 @@ import { storefrontService } from "../services/storefrontService.js";
 import HeaderAction from "../components/layout/HeaderAction.jsx";
 import BusinessMap from "../components/storefront/BusinessMap.jsx";
 import BusinessLogo from "../ui/BusinessLogo.jsx";
+import GeoPermissionHelp from "../components/location/GeoPermissionHelp.jsx";
 
 const MapPage = () => {
   const { status, prompt } = useLocation();
@@ -54,9 +55,12 @@ const MapPage = () => {
 
       <div className="px-4 pt-2">
         {!location && status === "denied" && (
-          <p className="text-ate-2xs text-ate-text-hint mt-0 mb-2">
-            No pudimos obtener tu ubicación. El filtro «en mi rango» necesita tu permiso.
-          </p>
+          <>
+            <p className="text-ate-2xs text-ate-text-hint mt-0 mb-2">
+              No pudimos obtener tu ubicación. El filtro «en mi rango» necesita tu permiso.
+            </p>
+            <GeoPermissionHelp className="mb-2" />
+          </>
         )}
         <div className="relative">
           {isLoading && (

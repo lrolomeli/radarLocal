@@ -1,6 +1,7 @@
 import { useEffect, useState, lazy, Suspense } from "react";
 import { Crosshair, MapPin, MapPinned, ChevronRight, ChevronLeft, X } from "lucide-react";
 import { DEFAULT_LOCATION } from "../../config.js";
+import GeoPermissionHelp from "./GeoPermissionHelp.jsx";
 
 const MapSection = lazy(() => import("../../shared/MapSection.jsx"));
 
@@ -27,11 +28,13 @@ const LocationPromptModal = ({ open, status, initialLocation, onUseGps, onResolv
   const [point, setPoint] = useState({ latitude: DEFAULT_LOCATION.lat, longitude: DEFAULT_LOCATION.lng });
   const [mapCenter, setMapCenter] = useState([DEFAULT_LOCATION.lat, DEFAULT_LOCATION.lng]);
   const [error, setError] = useState("");
+  const [errorCode, setErrorCode] = useState(null);
 
   useEffect(() => {
     if (!open) return;
     setStep("options");
     setError("");
+    setErrorCode(null);
     const base = initialLocation || DEFAULT_LOCATION;
     setPoint({ latitude: base.lat, longitude: base.longitude ?? base.lng });
     setMapCenter([base.lat, base.lng]);
@@ -56,14 +59,16 @@ const LocationPromptModal = ({ open, status, initialLocation, onUseGps, onResolv
 
   const handleGps = async () => {
     setError("");
+    setErrorCode(null);
     const loc = await onUseGps();
     if (loc) {
       onResolve(loc, "gps");
     } else {
-      const code = onLastError?.()?.code;
+      const code = onLastError?.()?.code ?? null;
+      setErrorCode(code);
       setError(
-        code != null
-          ? `No pudimos obtener tu ubicación (código ${code}). Elige un punto en el mapa o usa la ubicación por defecto.`
+        code === 1
+          ? "Tu ubicación está bloqueada en este dispositivo. Actívala con estos pasos:"
           : "No pudimos obtener tu ubicación. Elige un punto en el mapa o usa la ubicación por defecto."
       );
     }
@@ -135,6 +140,7 @@ const LocationPromptModal = ({ open, status, initialLocation, onUseGps, onResolv
             />
 
             {error && <p className="text-ate-xs text-ate-red m-0 mt-1">{error}</p>}
+            {errorCode === 1 && <GeoPermissionHelp />}
           </div>
         ) : (
           <>

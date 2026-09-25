@@ -7,6 +7,7 @@ import { useEffectiveLocation } from "../hooks/useEffectiveLocation.js";
 import { storefrontService } from "../services/storefrontService.js";
 import { BUSINESS_CATEGORIES } from "../utils/businessCategories.js";
 import BusinessCard from "../components/storefront/BusinessCard.jsx";
+import GeoPermissionHelp from "../components/location/GeoPermissionHelp.jsx";
 
 const pillClass = (active) =>
   `shrink-0 px-3 py-1.5 rounded-ate-pill text-ate-2xs font-semibold border ${
@@ -105,6 +106,7 @@ const DirectoryPage = () => {
             <ChevronRight size={16} className="text-ate-text-hint" />
           </button>
         )}
+        {status === "denied" && <GeoPermissionHelp className="mt-2" />}
       </section>
 
       {isLoading ? (

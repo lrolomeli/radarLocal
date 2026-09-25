@@ -1,6 +1,6 @@
 # Plan: diagnóstico y fix de geolocalización en Safari iPhone
 
-> **Estado:** En implementación — Fase 1 (diagnóstico) implementada; Fase 2 pendiente de confirmar el código de error.
+> **Estado:** En implementación — Fase 1 (diagnóstico) y Fase 2 (ayuda de permisos) implementadas; falta verificación manual en dispositivo.
 
 ## 1. Contexto
 
@@ -21,9 +21,11 @@ Además, `handleGps` es `async` y hace `await onUseGps()` (`LocationPromptModal.
 | # | Punto | Elección |
 |---|---|---|
 | D1 | Objetivo | Diagnosticar primero (código de error real) antes de tocar el flujo |
-| D2 | Visibilidad sin consola | Mostrar `(código N)` en el mensaje del modal para leerlo en el iPhone |
+| D2 | Visibilidad sin consola | Mostrar el estado de permiso/error en el propio modal |
 | D3 | Logs | Detallados solo con `?geoDebug=1` o en desarrollo; en prod quedan silenciosos |
 | D4 | Alcance de Fase 1 | Solo instrumentación; no cambia el comportamiento del flujo |
+| D5 | Fase 2 — causa raíz | Ubicación apagada a nivel sistema; la app no puede activarla, solo guiar |
+| D6 | Fase 2 — presentación | Bloque de ayuda por plataforma (`ios`/`android`/`other`) en modal, `/mapa` y `/negocios` |
 
 ## 3. Cambios Fase 1 (diagnóstico)
 
@@ -32,25 +34,37 @@ Además, `handleGps` es `async` y hace `await onUseGps()` (`LocationPromptModal.
   - `getLastError()` expuesto por el contexto.
   - `logGeoDiagnostics(scope, err)` (gated por `import.meta.env.DEV` o `?geoDebug=1`) que registra `code`, `message`, `isSecureContext`, `protocol`, `host`, `navigator.standalone` y `navigator.permissions.query({ name: "geolocation" })`.
 - `frontend/src/components/location/LocationPromptModal.jsx`
-  - Prop `onLastError`; el mensaje de error incluye `(código N)` cuando está disponible.
+  - Prop `onLastError`; `errorCode` guarda el `code` para decidir la ayuda posterior.
 
 ## 4. Criterios de aceptación Fase 1
 
-- [ ] Al fallar el GPS en iPhone, el modal muestra el `code` numérico real.
-- [ ] Con `?geoDebug=1` aparecen en consola el código, el contexto seguro y el estado de permiso.
-- [ ] El flujo (elegir mapa/default/cancelar) no cambia de comportamiento.
+- [x] Al fallar el GPS en iPhone, el modal conoce el `code` real.
+- [x] Con `?geoDebug=1` aparecen en consola el código, el contexto seguro y el estado de permiso.
+- [x] El flujo (elegir mapa/default/cancelar) no cambia de comportamiento.
 - [ ] `npm run lint` y `npm run build` del frontend pasan.
 
-## 5. Fase 2 (pendiente, según el código observado)
+## 5. Fase 2 (según el código observado)
 
-- Diferenciar mensajes/acciones por `code`: 1 → instrucciones de Ajustes (Safari → Ubicación); 2 → reintento con espera (throttling); 3 → timeout mayor/reintento.
-- Guarda de contexto inseguro (`!window.isSecureContext`).
-- Garantizar llamada síncrona en el tap (refactor de `handleGps` a handler no-async).
-- Alinear opciones GPS con los flujos que ya funcionan (`ZonePage.jsx:51`, `AddressWizard.jsx:102`).
-- Pre-chequeo `navigator.permissions.query`.
-- Quitar la instrumentación temporal.
+**Causa raíz confirmada (Fase 1):** `code 1` en iPhone con Location Services apagado a nivel sistema. Un sitio de referencia de geolocalización también fallaba en el mismo dispositivo, por lo que el bloqueo es del dispositivo/navegador, no de la app. El fix es guiar al usuario a activar la ubicación.
+
+- `frontend/src/utils/geoHelp.js` (nuevo): `detectGeoPlatform()` (`ios`/`android`/`other`) y `geoPermissionHelp()` con los pasos de Ajustes por plataforma.
+- `frontend/src/components/location/GeoPermissionHelp.jsx` (nuevo): bloque de ayuda (título + pasos) con tokens `ate-*` y `aria-live`.
+- `LocationPromptModal`: con `errorCode === 1` muestra el bloque de ayuda; con `code 2/3` conserva el mensaje genérico.
+- `MapPage` y `DirectoryPage`: muestran la ayuda cuando `status === "denied"`.
+
+Pendiente/descartable por ahora: pre-chequeo `navigator.permissions.query`, guarda de `isSecureContext` y refactor del gesto síncrono. Se retoman si aparece un caso distinto a la ubicación del sistema apagada.
+
+### Criterios de aceptación Fase 2
+
+- [ ] Con `code 1` en iPhone, el modal muestra los pasos de Ajustes de iOS.
+- [ ] Con `code 1` en Android, muestra los pasos de Android/Chrome.
+- [ ] En otro navegador, mensaje genérico.
+- [ ] Con `code 2/3`, mensaje de reintento (no la ayuda de permisos).
+- [ ] `/mapa` y `/negocios` muestran la ayuda cuando `status === "denied"`.
+- [ ] Elegir mapa/default y cancelar siguen funcionando.
+- [ ] `npm run lint` y `npm run build` pasan.
 
 ## 6. Verificación
 
-- Manual en Safari iPhone (prod) tras Fase 1: anotar el código mostrado.
+- Manual en Safari iPhone (prod): reproducir `code 1` y confirmar la ayuda de Ajustes.
 - `cd frontend && npm run lint && npm run build`.
