@@ -1,6 +1,6 @@
 # Twilio Verify — estado de entrega de SMS (Event Streams)
 
-> **Estado:** En implementación
+> **Estado:** Implementado — commit `3795a17`
 
 ## Contexto
 
