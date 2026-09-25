@@ -22,7 +22,7 @@ const OptionCard = ({ icon: Icon, title, subtitle, onClick, disabled, trailing }
   </button>
 );
 
-const LocationPromptModal = ({ open, status, initialLocation, onUseGps, onResolve, onCancel }) => {
+const LocationPromptModal = ({ open, status, initialLocation, onUseGps, onResolve, onCancel, onLastError }) => {
   const [step, setStep] = useState("options");
   const [point, setPoint] = useState({ latitude: DEFAULT_LOCATION.lat, longitude: DEFAULT_LOCATION.lng });
   const [mapCenter, setMapCenter] = useState([DEFAULT_LOCATION.lat, DEFAULT_LOCATION.lng]);
@@ -60,8 +60,11 @@ const LocationPromptModal = ({ open, status, initialLocation, onUseGps, onResolv
     if (loc) {
       onResolve(loc, "gps");
     } else {
+      const code = onLastError?.()?.code;
       setError(
-        "No pudimos obtener tu ubicación. Elige un punto en el mapa o usa la ubicación por defecto."
+        code != null
+          ? `No pudimos obtener tu ubicación (código ${code}). Elige un punto en el mapa o usa la ubicación por defecto.`
+          : "No pudimos obtener tu ubicación. Elige un punto en el mapa o usa la ubicación por defecto."
       );
     }
   };

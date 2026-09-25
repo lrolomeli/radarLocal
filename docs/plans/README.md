@@ -53,6 +53,7 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/commission-rate-10.md` | Implementado — comisión default 10% (env var) y `public_price` calculado al vuelo (commit `674f9b4`) |
 | `done/driver-panel-batching-and-timeout.md` | Implementado — multi-orden por negocio, timeout de pedidos estancados y oficina de Aytencargo (commit `d51e06e`) |
 | `pending/location-onboarding-modal.md` | En implementación — modal de ubicación (onboarding + gate de carrito) |
+| `pending/ios-safari-geolocation-fix.md` | En implementación — diagnóstico y fix de geolocalización en Safari iPhone (Fase 1 hecha) |
 | `pending/terminos-condiciones.md` | En implementación — Términos y Condiciones, Aviso de Privacidad y aceptación en el registro |
 | `pending/order-location-verification.md` | En implementación — verificación de ubicación (≤100 m) al crear el pedido |
 | `pending/logout-clear-session.md` | En implementación — limpieza de pedidos cacheados, carrito y ubicación al cerrar sesión |

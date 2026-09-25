@@ -33,11 +33,43 @@ const persist = (loc) => {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(loc));
 };
 
+const geoDebugEnabled = () => {
+  if (typeof window === "undefined") return false;
+  if (import.meta.env.DEV) return true;
+  try {
+    return new URLSearchParams(window.location.search).get("geoDebug") === "1";
+  } catch {
+    return false;
+  }
+};
+
+const logGeoDiagnostics = (scope, error) => {
+  if (!geoDebugEnabled()) return;
+  console.warn(`[geo:${scope}]`, {
+    code: error?.code ?? null,
+    message: error?.message || "(sin mensaje)",
+    secure: window.isSecureContext,
+    protocol: window.location.protocol,
+    host: window.location.host,
+    standalone: Boolean(window.navigator.standalone),
+  });
+  navigator.permissions
+    ?.query?.({ name: "geolocation" })
+    .then((result) => console.warn(`[geo:${scope}] permission`, result.state))
+    .catch(() => {});
+};
+
+const toErrorInfo = (error) => ({
+  code: error?.code ?? null,
+  message: error?.message || "",
+});
+
 export const LocationProvider = ({ children }) => {
   const [location, setLocationState] = useState(readStoredLocation);
   const [status, setStatus] = useState(readStoredLocation() ? "ready" : "idle");
   const [promptOpen, setPromptOpen] = useState(false);
   const resolverRef = useRef(null);
+  const lastErrorRef = useRef(null);
 
   useEffect(() => {
     const onReset = () => {
@@ -67,9 +99,12 @@ export const LocationProvider = ({ children }) => {
         setStatus("requesting");
         navigator.geolocation.getCurrentPosition(
           (pos) => {
+            lastErrorRef.current = null;
             resolve(setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }, "gps"));
           },
-          () => {
+          (err) => {
+            logGeoDiagnostics("request", err);
+            lastErrorRef.current = toErrorInfo(err);
             setStatus("denied");
             resolve(null);
           },
@@ -93,7 +128,11 @@ export const LocationProvider = ({ children }) => {
               lng: pos.coords.longitude,
               accuracy: pos.coords.accuracy,
             }),
-          () => resolve(null),
+          (err) => {
+            logGeoDiagnostics("verify", err);
+            lastErrorRef.current = toErrorInfo(err);
+            resolve(null);
+          },
           { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
         );
       }),
@@ -131,8 +170,12 @@ export const LocationProvider = ({ children }) => {
 
   const cancelPrompt = useCallback(() => finishPrompt(null, null), [finishPrompt]);
 
+  const getLastError = useCallback(() => lastErrorRef.current, []);
+
   return (
-    <LocationContext.Provider value={{ location, status, request, prompt, getCurrentPosition, clear }}>
+    <LocationContext.Provider
+      value={{ location, status, request, prompt, getCurrentPosition, clear, getLastError }}
+    >
       {children}
       <LocationPromptModal
         open={promptOpen}
@@ -141,6 +184,7 @@ export const LocationProvider = ({ children }) => {
         onUseGps={request}
         onResolve={finishPrompt}
         onCancel={cancelPrompt}
+        onLastError={getLastError}
       />
     </LocationContext.Provider>
   );
