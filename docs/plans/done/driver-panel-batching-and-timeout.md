@@ -1,6 +1,6 @@
 # Panel del repartidor: multi-orden y timeout de pedidos estancados
 
-> **Estado:** En implementación
+> **Estado:** Implementado — commit `d51e06e`
 
 ## Contexto
 

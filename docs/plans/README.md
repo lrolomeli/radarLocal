@@ -51,6 +51,7 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/notification-deep-links.md` | Implementado — enlaces directos a la app en correos y WhatsApp (commit `34a98db`) |
 | `done/mail-from-brevo.md` | Implementado — remitente `MAIL_FROM`/`MAIL_REPLY_TO` y envío por Brevo (commit `949a3d5`) |
 | `done/commission-rate-10.md` | Implementado — comisión default 10% (env var) y `public_price` calculado al vuelo (commit `674f9b4`) |
+| `done/driver-panel-batching-and-timeout.md` | Implementado — multi-orden por negocio, timeout de pedidos estancados y oficina de Aytencargo (commit `d51e06e`) |
 | `pending/location-onboarding-modal.md` | En implementación — modal de ubicación (onboarding + gate de carrito) |
 | `pending/terminos-condiciones.md` | En implementación — Términos y Condiciones, Aviso de Privacidad y aceptación en el registro |
 | `pending/order-location-verification.md` | En implementación — verificación de ubicación (≤100 m) al crear el pedido |
@@ -58,4 +59,3 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `pending/reputation-limit-cumulative.md` | En implementación — límite de reputación sobre el saldo pendiente acumulado |
 | `pending/business-reputation-exempt.md` | En implementación — negocios exentos del límite autorizados por super admin |
 | `pending/account-driver-reputation.md` | En implementación — reputación del cliente en Mi cuenta y pestaña de reputación del repartidor |
-| `pending/driver-panel-batching-and-timeout.md` | En implementación — multi-orden por negocio, timeout de pedidos estancados y oficina de Aytencargo |
