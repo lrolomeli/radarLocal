@@ -1,9 +1,11 @@
 import { useState, useRef } from "react";
-import { ImagePlus, X, Plus, Trash2 } from "lucide-react";
+import { ImagePlus, Plus, Trash2, X } from "lucide-react";
 import { productService } from "../../services/productService.js";
 import { categoryService } from "../../services/categoryService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import Toggle from "../../ui/Toggle.jsx";
+
+const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 
 const inputClass =
   "w-full h-11 px-3 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-sm text-ate-text-primary placeholder:text-ate-text-hint focus:outline-none focus:border-ate-border-strong";
@@ -23,6 +25,7 @@ const ProductForm = ({
   const { push } = useToast();
   const isEdit = Boolean(product);
   const fileRef = useRef(null);
+  const dragDepth = useRef(0);
 
   const [form, setForm] = useState({
     name: product?.name || "",
@@ -44,16 +47,57 @@ const ProductForm = ({
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(product?.image || "");
   const [clearedImage, setClearedImage] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [newCategory, setNewCategory] = useState("");
   const [showNewCategory, setShowNewCategory] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const pickImage = (event) => {
-    const selected = event.target.files?.[0];
+  const applyFile = (selected) => {
     if (!selected) return;
+    if (!selected.type.startsWith("image/")) {
+      return push("Formato no permitido. Usa JPG, PNG, WebP, GIF o AVIF.", "error");
+    }
+    if (selected.size > MAX_IMAGE_BYTES) {
+      return push("La imagen supera el límite de 20 MB", "error");
+    }
     setFile(selected);
     setClearedImage(false);
-    setPreview(URL.createObjectURL(selected));
+    setPreview((prev) => {
+      if (prev?.startsWith("blob:")) URL.revokeObjectURL(prev);
+      return URL.createObjectURL(selected);
+    });
+  };
+
+  const pickImage = (event) => {
+    applyFile(event.target.files?.[0]);
+    event.target.value = "";
+  };
+
+  const onDragEnter = (event) => {
+    event.preventDefault();
+    dragDepth.current += 1;
+    setDragging(true);
+  };
+
+  const onDragOver = (event) => {
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
+  };
+
+  const onDragLeave = (event) => {
+    event.preventDefault();
+    dragDepth.current -= 1;
+    if (dragDepth.current <= 0) {
+      dragDepth.current = 0;
+      setDragging(false);
+    }
+  };
+
+  const onDrop = (event) => {
+    event.preventDefault();
+    dragDepth.current = 0;
+    setDragging(false);
+    applyFile(event.dataTransfer?.files?.[0]);
   };
 
   const addCategory = async () => {
@@ -136,11 +180,19 @@ const ProductForm = ({
           {isEdit ? "Editar producto" : "Nuevo producto"}
         </h2>
 
-        <div className="flex gap-3 items-center">
+        <div
+          className="flex gap-3 items-center"
+          onDragEnter={onDragEnter}
+          onDragOver={onDragOver}
+          onDragLeave={onDragLeave}
+          onDrop={onDrop}
+        >
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="relative grid place-items-center w-20 h-20 shrink-0 rounded-ate-lg bg-ate-bg-badge border border-dashed border-ate-border overflow-hidden"
+            className={`relative grid place-items-center w-20 h-20 shrink-0 rounded-ate-lg bg-ate-bg-badge border border-dashed overflow-hidden ${
+              dragging ? "border-ate-border-strong" : "border-ate-border"
+            }`}
             aria-label="Subir imagen"
           >
             {preview ? (
@@ -152,7 +204,7 @@ const ProductForm = ({
           <div className="flex-1">
             <span className={labelClass}>Imagen</span>
             <p className="text-ate-2xs text-ate-text-hint m-0">
-              JPG, PNG o WebP. Cualquier resolución; se optimiza automáticamente.
+              Arrastra o toca para subir. JPG, PNG o WebP; se optimiza automáticamente.
             </p>
             {preview && (
               <button
