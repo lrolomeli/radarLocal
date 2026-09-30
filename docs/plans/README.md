@@ -61,6 +61,6 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `pending/business-reputation-exempt.md` | En implementación — negocios exentos del límite autorizados por super admin |
 | `pending/account-driver-reputation.md` | En implementación — reputación del cliente en Mi cuenta y pestaña de reputación del repartidor |
 | `done/product-groupings-and-variants.md` | Implementado — agrupadores y variantes/opciones de producto (commit `6b75dea`) |
-| `pending/drag-drop-product-image.md` | Pendiente — arrastrar imagen al formulario de producto (HTML5 nativo) |
+| `done/drag-drop-product-image.md` | Implementado — arrastrar imagen al formulario de producto (HTML5 nativo) (commit `1e40f05`) |
 | `pending/estructura-socio.md` | Pendiente — estructura de sociedad con un socio comercial (fases earn-in, figuras legales y KPIs) |
 | `done/twilio-verify-message-status.md` | Implementado — webhook de Event Streams para el estado de entrega de SMS de Twilio Verify (commit `3795a17`) |

@@ -1,5 +1,8 @@
 # Drag-and-drop de imagen en productos
 
+> **Estado:** Implementado — commit `1e40f05`.
+> Lint (frontend) en 0 warnings; backend Jest 177/177; build de frontend OK.
+
 ## Contexto
 
 En el formulario de alta/edición de producto (`frontend/src/components/products/ProductForm.jsx`) la imagen solo se puede elegir tocando el tile punteado, que dispara un `<input type="file">` oculto (`pickImage`, líneas 35-41). No existe drag-and-drop en el repo y no hay librería de dropzone instalada.
@@ -34,7 +37,3 @@ Se quiere poder **arrastrar una imagen** sobre el tile para cargarla, además de
 - `dragenter`/`dragleave` no parpadean; el highlight desaparece al soltar o salir.
 - Tap en el tile sigue abriendo el selector; crear/editar/quitar imagen sin regresiones.
 - `npm run lint` (0 warnings) y `npm run build` pasan en `frontend`.
-
-## Estado
-
-Implementado — pendiente de commit. Al commitear: mover a `done/` y anotar el SHA.
