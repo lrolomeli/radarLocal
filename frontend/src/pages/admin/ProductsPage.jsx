@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search, Plus, Pencil, Tag, CheckSquare, X, Trash2, Star } from "lucide-react";
+import { Search, Plus, Pencil, Tag, Layers, CheckSquare, X, Trash2, Star } from "lucide-react";
 import { productService } from "../../services/productService.js";
 import { categoryService } from "../../services/categoryService.js";
+import { groupingService } from "../../services/groupingService.js";
 import { adminService } from "../../services/adminService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { formatPrice, unitShort } from "../../utils/units.js";
 import ProductForm from "../../components/products/ProductForm.jsx";
 import QuickEditModal from "../../components/products/QuickEditModal.jsx";
 import CategoryManagerModal from "../../components/products/CategoryManagerModal.jsx";
+import GroupingFormModal from "../../components/products/GroupingFormModal.jsx";
 
 const ProductsPage = () => {
   const { business } = useOutletContext();
@@ -26,6 +28,7 @@ const ProductsPage = () => {
   const [editing, setEditing] = useState(null);
   const [quickEdit, setQuickEdit] = useState(null);
   const [showCategories, setShowCategories] = useState(false);
+  const [showGroupings, setShowGroupings] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebounced(search), 250);
@@ -44,9 +47,14 @@ const ProductsPage = () => {
     queryKey: ["admin", businessId, "units"],
     queryFn: () => adminService.units(businessId),
   });
+  const { data: groupings = [] } = useQuery({
+    queryKey: ["admin", businessId, "groupings"],
+    queryFn: () => groupingService.list(businessId),
+  });
 
   const refreshProducts = () => queryClient.invalidateQueries({ queryKey: ["admin", businessId, "products"] });
   const refreshCategories = () => queryClient.invalidateQueries({ queryKey: ["admin", businessId, "categories"] });
+  const refreshGroupings = () => queryClient.invalidateQueries({ queryKey: ["admin", businessId, "groupings"] });
 
   const categoryMap = useMemo(
     () => Object.fromEntries((categories || []).map((c) => [c.id, c.name])),
@@ -128,6 +136,14 @@ const ProductsPage = () => {
           className="shrink-0 grid place-items-center w-11 h-11 rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-text-secondary"
         >
           <Tag size={17} />
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowGroupings(true)}
+          aria-label="Agrupadores"
+          className="shrink-0 grid place-items-center w-11 h-11 rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-text-secondary"
+        >
+          <Layers size={17} />
         </button>
       </div>
 
@@ -312,6 +328,7 @@ const ProductsPage = () => {
           product={editing}
           categories={categories || []}
           units={units}
+          groupings={groupings}
           onClose={() => {
             setShowForm(false);
             setEditing(null);
@@ -337,6 +354,15 @@ const ProductsPage = () => {
           categories={categories || []}
           onClose={() => setShowCategories(false)}
           onChange={refreshCategories}
+        />
+      )}
+
+      {showGroupings && (
+        <GroupingFormModal
+          businessId={businessId}
+          groupings={groupings}
+          onClose={() => setShowGroupings(false)}
+          onChange={refreshGroupings}
         />
       )}
     </div>

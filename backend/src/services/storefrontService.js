@@ -3,6 +3,7 @@ import { computePublicPrice } from "../../helpers/pricing.js";
 import { isWithinHours } from "./hoursService.js";
 import businessRepo from "../repositories/businessRepository.js";
 import settingsRepo from "../repositories/settingsRepository.js";
+import productRepo from "../repositories/productRepository.js";
 
 const toNum = (value) => {
   if (value === null || value === undefined || value === "") return null;
@@ -106,7 +107,8 @@ async function listFeatured(db, { limit = 12 } = {}) {
     [Math.min(Math.max(parseInt(limit, 10) || 12, 1), 50)]
   );
   const rate = await settingsRepo.getCommissionRate(db);
-  return rows.map((row) => ({ ...row, price: computePublicPrice(row.price, rate) }));
+  const withOptions = await productRepo.attachOptions(db, rows);
+  return withOptions.map((row) => ({ ...row, price: computePublicPrice(row.price, rate) }));
 }
 
 async function listProductStacks(db, { businesses = 3, perBusiness = 5, lat, lng, inRange } = {}) {
@@ -148,12 +150,13 @@ async function listProductStacks(db, { businesses = 3, perBusiness = 5, lat, lng
     [ids]
   );
   const rate = await settingsRepo.getCommissionRate(db);
-  for (const product of products) {
+  const withOptions = await productRepo.attachOptions(db, products);
+  for (const product of withOptions) {
     product.price = computePublicPrice(product.price, rate);
   }
 
   const byBusiness = new Map(ids.map((id) => [id, []]));
-  for (const product of products) {
+  for (const product of withOptions) {
     const list = byBusiness.get(product.business_id);
     if (list && list.length < productLimit) list.push(product);
   }
@@ -184,7 +187,7 @@ async function searchProducts(db, { search, lat, lng, inRange, limit } = {}) {
 
   const { rows } = await db(
     `SELECT p.id, p.name, p.description, p.price, p.image,
-            p.is_featured, p.unit_key, p.stock,
+            p.is_featured, p.unit_key, p.stock, p.grouping_id,
             u.short_label AS unit_short, u.step AS unit_step, u.decimals AS unit_decimals,
             b.id AS business_id, b.slug AS business_slug, b.name AS business_name, b.logo AS business_logo,
             b.address, b.hours, b.timezone, b.delivery_max_distance_km,
@@ -201,8 +204,9 @@ async function searchProducts(db, { search, lat, lng, inRange, limit } = {}) {
     [`%${term}%`, max]
   );
   const rate = await settingsRepo.getCommissionRate(db);
+  const withOptions = await productRepo.attachOptions(db, rows);
 
-  const results = rows.map((row) => {
+  const results = withOptions.map((row) => {
     const meta = decorate(
       {
         address: row.address,
@@ -223,6 +227,8 @@ async function searchProducts(db, { search, lat, lng, inRange, limit } = {}) {
       unit_short: row.unit_short,
       unit_step: row.unit_step,
       unit_decimals: row.unit_decimals,
+      grouping_id: row.grouping_id ?? null,
+      options: row.options || [],
       business: {
         id: row.business_id,
         slug: row.business_slug,
@@ -251,7 +257,7 @@ async function getStorefront(db, slug, { lat, lng } = {}) {
   );
   const { rows: products } = await db(
     `SELECT p.id, p.category_id, p.name, p.description, p.sku, p.price, p.unit_key,
-            p.image, p.images, p.available, p.is_featured, p.stock,
+            p.image, p.images, p.available, p.is_featured, p.stock, p.grouping_id,
             u.step AS unit_step, u.decimals AS unit_decimals, u.short_label AS unit_short
      FROM products p
      LEFT JOIN unit_definitions u ON u.key = p.unit_key
@@ -261,11 +267,22 @@ async function getStorefront(db, slug, { lat, lng } = {}) {
     [business.id]
   );
   const rate = await settingsRepo.getCommissionRate(db);
-  for (const product of products) {
+  const withOptions = await productRepo.attachOptions(db, products);
+  for (const product of withOptions) {
     product.price = computePublicPrice(product.price, rate);
   }
   const { rows: units } = await db(
     "SELECT key, name, short_label, step, decimals FROM unit_definitions WHERE active = true ORDER BY sort_order, id"
+  );
+  const { rows: groupings } = await db(
+    `SELECT g.id, g.name, g.image, COUNT(p.id)::int AS product_count
+     FROM groupings g
+     JOIN products p ON p.grouping_id = g.id AND p.available = true
+       AND (p.stock IS NULL OR p.stock > 0)
+     WHERE g.business_id = $1
+     GROUP BY g.id
+     ORDER BY g.name`,
+    [business.id]
   );
 
   return {
@@ -283,8 +300,9 @@ async function getStorefront(db, slug, { lat, lng } = {}) {
       ...decorate(business, origin),
     },
     categories,
-    products,
+    products: withOptions,
     units,
+    groupings,
   };
 }
 

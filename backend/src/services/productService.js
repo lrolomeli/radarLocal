@@ -3,6 +3,7 @@ import productRepo from "../repositories/productRepository.js";
 import categoryRepo from "../repositories/categoryRepository.js";
 import unitRepo from "../repositories/unitRepository.js";
 import catalogRepo from "../repositories/catalogRepository.js";
+import groupingRepo from "../repositories/groupingRepository.js";
 import { saveImageFile } from "../../helpers/images.js";
 
 const MAX_NAME = 150;
@@ -70,8 +71,25 @@ async function validatePayload(db, businessId, body, { partial = false } = {}) {
     const category = await categoryRepo.findById(db, body.category_id, businessId);
     if (!category) return "La categoría no pertenece a este negocio";
   }
+  if (body.grouping_id !== undefined && body.grouping_id !== null && body.grouping_id !== "") {
+    const grouping = await groupingRepo.findById(db, body.grouping_id, businessId);
+    if (!grouping) return "El agrupador no pertenece a este negocio";
+  }
   return null;
 }
+
+const parseOptions = (value) => {
+  if (Array.isArray(value)) return value;
+  if (typeof value === "string" && value.trim()) {
+    try {
+      const parsed = JSON.parse(value);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+};
 
 const cleanFields = (body) => {
   const fields = {};
@@ -89,6 +107,10 @@ const cleanFields = (body) => {
     fields.category_id =
       body.category_id === null || body.category_id === "" ? null : parseInt(body.category_id, 10);
   }
+  if (body.grouping_id !== undefined) {
+    fields.grouping_id =
+      body.grouping_id === null || body.grouping_id === "" ? null : parseInt(body.grouping_id, 10);
+  }
   return fields;
 };
 
@@ -102,7 +124,9 @@ async function createProduct(db, business, body, file) {
   if (file) fields.image = await saveImageFile(file, business.slug, "productos");
 
   const product = await productRepo.create(db, business.id, fields);
-  return { product };
+  await productRepo.replaceOptions(db, product.id, parseOptions(body.options));
+  const options = await productRepo.findOptionsByProductId(db, product.id);
+  return { product: { ...product, options } };
 }
 
 async function updateProduct(db, business, id, body, file) {
@@ -117,6 +141,9 @@ async function updateProduct(db, business, id, body, file) {
   delete fields.catalog_id;
 
   const product = await productRepo.update(db, id, business.id, fields);
+  if (body.options !== undefined) {
+    await productRepo.replaceOptions(db, id, parseOptions(body.options));
+  }
   return { product };
 }
 

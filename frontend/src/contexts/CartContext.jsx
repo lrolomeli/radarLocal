@@ -11,15 +11,40 @@ export const useCart = () => {
   return ctx;
 };
 
+export const lineId = (productId, variantLabel = "") => `${productId}::${variantLabel || ""}`;
+
+const normalizeItems = (items) =>
+  (items || []).map((item) => {
+    const variantLabel = item.variant_label || "";
+    return { ...item, variant_label: variantLabel, line_id: lineId(item.product_id, variantLabel) };
+  });
+
 const read = () => {
   try {
     const value = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (value && Array.isArray(value.items)) return value;
+    if (value && Array.isArray(value.items)) {
+      return { ...value, items: normalizeItems(value.items) };
+    }
     return null;
   } catch {
     return null;
   }
 };
+
+const buildEntry = (product, quantity, variantLabel, note = "") => ({
+  product_id: product.id,
+  name: product.name,
+  price: Number(product.price),
+  image: product.image || null,
+  unit_key: product.unit_key,
+  unit_step: Number(product.unit_step) || 1,
+  unit_decimals: Number(product.unit_decimals) || 0,
+  unit_short: product.unit_short || "",
+  variant_label: variantLabel || "",
+  line_id: lineId(product.id, variantLabel),
+  quantity,
+  note: note || "",
+});
 
 export const CartProvider = ({ children }) => {
   const [cart, setCart] = useState(read);
@@ -41,47 +66,20 @@ export const CartProvider = ({ children }) => {
   const businessId = cart?.business?.id ?? null;
   const items = useMemo(() => cart?.items ?? [], [cart]);
 
-  const addItem = useCallback(
-    (business, product, quantity) => {
-      if (!quantity || quantity <= 0) return { ok: false, reason: "invalid_quantity" };
-      const current = read();
-      if (current && current.items.length && current.business.id !== business.id) {
-        return { ok: false, reason: "other_business", business: current.business };
-      }
-      const nextItems = [...(current?.items ?? [])];
-      const index = nextItems.findIndex((i) => i.product_id === product.id);
-      const entry = {
-        product_id: product.id,
-        name: product.name,
-        price: Number(product.price),
-        image: product.image || null,
-        unit_key: product.unit_key,
-        unit_step: Number(product.unit_step) || 1,
-        unit_decimals: Number(product.unit_decimals) || 0,
-        unit_short: product.unit_short || "",
-        note: index >= 0 ? nextItems[index].note : "",
-      };
-      if (index >= 0) {
-        nextItems[index] = { ...nextItems[index], quantity: nextItems[index].quantity + quantity };
-      } else {
-        nextItems.push({ ...entry, quantity });
-      }
-      setCart({
-        business: {
-          id: business.id,
-          slug: business.slug,
-          name: business.name,
-          logo: business.logo || null,
-          reputation_exempt: business.reputation_exempt === true,
-        },
-        items: nextItems,
-      });
-      return { ok: true };
-    },
-    []
-  );
-
-  const replaceCart = useCallback((business, product, quantity) => {
+  const addItem = useCallback((business, product, quantity, variantLabel = "", note = "") => {
+    if (!quantity || quantity <= 0) return { ok: false, reason: "invalid_quantity" };
+    const current = read();
+    if (current && current.items.length && current.business.id !== business.id) {
+      return { ok: false, reason: "other_business", business: current.business };
+    }
+    const nextItems = [...(current?.items ?? [])];
+    const targetLineId = lineId(product.id, variantLabel);
+    const index = nextItems.findIndex((i) => i.line_id === targetLineId);
+    if (index >= 0) {
+      nextItems[index] = { ...nextItems[index], quantity: nextItems[index].quantity + quantity };
+    } else {
+      nextItems.push(buildEntry(product, quantity, variantLabel, note));
+    }
     setCart({
       business: {
         id: business.id,
@@ -90,49 +88,50 @@ export const CartProvider = ({ children }) => {
         logo: business.logo || null,
         reputation_exempt: business.reputation_exempt === true,
       },
-      items: [
-        {
-          product_id: product.id,
-          name: product.name,
-          price: Number(product.price),
-          image: product.image || null,
-          unit_key: product.unit_key,
-          unit_step: Number(product.unit_step) || 1,
-          unit_decimals: Number(product.unit_decimals) || 0,
-          unit_short: product.unit_short || "",
-          quantity,
-          note: "",
-        },
-      ],
+      items: nextItems,
     });
     return { ok: true };
   }, []);
 
-  const setQuantity = useCallback((productId, quantity) => {
+  const replaceCart = useCallback((business, product, quantity, variantLabel = "") => {
+    setCart({
+      business: {
+        id: business.id,
+        slug: business.slug,
+        name: business.name,
+        logo: business.logo || null,
+        reputation_exempt: business.reputation_exempt === true,
+      },
+      items: [buildEntry(product, quantity, variantLabel)],
+    });
+    return { ok: true };
+  }, []);
+
+  const setQuantity = useCallback((key, quantity) => {
     setCart((prev) => {
       if (!prev) return prev;
       if (!quantity || quantity <= 0) {
-        return { ...prev, items: prev.items.filter((i) => i.product_id !== productId) };
+        return { ...prev, items: prev.items.filter((i) => i.line_id !== key) };
       }
       return {
         ...prev,
-        items: prev.items.map((i) => (i.product_id === productId ? { ...i, quantity } : i)),
+        items: prev.items.map((i) => (i.line_id === key ? { ...i, quantity } : i)),
       };
     });
   }, []);
 
-  const setNote = useCallback((productId, note) => {
+  const setNote = useCallback((key, note) => {
     setCart((prev) =>
       prev
-        ? { ...prev, items: prev.items.map((i) => (i.product_id === productId ? { ...i, note } : i)) }
+        ? { ...prev, items: prev.items.map((i) => (i.line_id === key ? { ...i, note } : i)) }
         : prev
     );
   }, []);
 
-  const removeItem = useCallback((productId) => {
+  const removeItem = useCallback((key) => {
     setCart((prev) => {
       if (!prev) return prev;
-      const items = prev.items.filter((i) => i.product_id !== productId);
+      const items = prev.items.filter((i) => i.line_id !== key);
       return items.length ? { ...prev, items } : null;
     });
   }, []);

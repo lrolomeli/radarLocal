@@ -107,6 +107,19 @@ CREATE TABLE IF NOT EXISTS categories (
   name VARCHAR NOT NULL
 );
 
+-- ─── GROUPINGS (per business) ────────────────────────────────────────────────
+
+CREATE TABLE IF NOT EXISTS groupings (
+  id SERIAL PRIMARY KEY,
+  business_id INTEGER REFERENCES businesses(id) ON DELETE CASCADE,
+  name VARCHAR(255) NOT NULL,
+  image VARCHAR,
+  created_at TIMESTAMP DEFAULT now(),
+  updated_at TIMESTAMP DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_groupings_business ON groupings(business_id);
+
 -- ─── PRODUCTS (per business) ─────────────────────────────────────────────────
 
 CREATE TABLE IF NOT EXISTS products (
@@ -124,12 +137,34 @@ CREATE TABLE IF NOT EXISTS products (
   is_featured BOOLEAN DEFAULT false,
   catalog_id INTEGER,
   stock NUMERIC(10,3),
+  grouping_id INTEGER REFERENCES groupings(id) ON DELETE SET NULL,
   created_at TIMESTAMP DEFAULT now()
 );
 
 CREATE INDEX IF NOT EXISTS idx_products_business ON products(business_id);
 CREATE INDEX IF NOT EXISTS idx_products_catalog ON products(catalog_id);
+CREATE INDEX IF NOT EXISTS idx_products_grouping ON products(grouping_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_products_business_sku ON products(business_id, sku) WHERE sku IS NOT NULL;
+
+-- ─── PRODUCT OPTIONS (attributes/variants, descriptive only) ─────────────────
+
+CREATE TABLE IF NOT EXISTS product_option_types (
+  id SERIAL PRIMARY KEY,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  name VARCHAR(100) NOT NULL,
+  sort_order INT DEFAULT 0
+);
+
+CREATE INDEX IF NOT EXISTS idx_option_types_product ON product_option_types(product_id);
+
+CREATE TABLE IF NOT EXISTS product_option_values (
+  id SERIAL PRIMARY KEY,
+  option_type_id INTEGER NOT NULL REFERENCES product_option_types(id) ON DELETE CASCADE,
+  name VARCHAR(100) NOT NULL,
+  sort_order INT DEFAULT 0
+);
+
+CREATE INDEX IF NOT EXISTS idx_option_values_type ON product_option_values(option_type_id);
 
 -- ─── ADDRESSES ───────────────────────────────────────────────────────────────
 
@@ -190,6 +225,7 @@ CREATE TABLE IF NOT EXISTS order_products (
   price NUMERIC(10,2) NOT NULL,
   subtotal NUMERIC(10,2) NOT NULL,
   note TEXT,
+  variant_label TEXT,
   stock_tracked BOOLEAN NOT NULL DEFAULT false
 );
 

@@ -196,6 +196,7 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null } = {
       price,
       subtotal: lineSubtotal,
       note: item.note ? String(item.note).slice(0, 300) : null,
+      variant_label: item.variant_label ? String(item.variant_label).slice(0, 160) : null,
       stock_tracked: stockTracked,
     });
   }

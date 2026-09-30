@@ -43,7 +43,12 @@ const CheckoutPage = () => {
     ? {
         business_id: business.id,
         address_id: addressId || undefined,
-        items: items.map((i) => ({ product_id: i.product_id, quantity: i.quantity, note: i.note })),
+        items: items.map((i) => ({
+          product_id: i.product_id,
+          quantity: i.quantity,
+          note: i.note,
+          ...(i.variant_label ? { variant_label: i.variant_label } : {}),
+        })),
       }
     : null;
 
@@ -53,7 +58,12 @@ const CheckoutPage = () => {
     isError: quoteError,
     error,
   } = useQuery({
-    queryKey: ["quote", business?.id, addressId, items.map((i) => `${i.product_id}:${i.quantity}`).join(",")],
+    queryKey: [
+      "quote",
+      business?.id,
+      addressId,
+      items.map((i) => `${i.line_id}:${i.quantity}`).join(","),
+    ],
     queryFn: () => orderService.quote(quotePayload),
     enabled: Boolean(quotePayload),
     retry: false,

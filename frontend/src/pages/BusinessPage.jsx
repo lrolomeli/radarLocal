@@ -9,6 +9,8 @@ import { useRangeGate } from "../hooks/useRangeGate.js";
 import { storefrontService } from "../services/storefrontService.js";
 import { formatPrice } from "../utils/units.js";
 import ProductRow from "../components/storefront/ProductRow.jsx";
+import GroupingPicker from "../components/storefront/GroupingPicker.jsx";
+import ProductSheet from "../components/storefront/ProductSheet.jsx";
 import BusinessLogo from "../ui/BusinessLogo.jsx";
 
 const BusinessPage = () => {
@@ -20,6 +22,8 @@ const BusinessPage = () => {
   const { location } = useEffectiveLocation();
   const [quantities, setQuantities] = useState({});
   const [activeCategory, setActiveCategory] = useState("");
+  const [pickerGrouping, setPickerGrouping] = useState(null);
+  const [sheetProduct, setSheetProduct] = useState(null);
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ["storefront", "business", slug, location?.lat, location?.lng],
@@ -31,6 +35,7 @@ const BusinessPage = () => {
     if (!data) return [];
     const byCategory = new Map();
     for (const product of data.products) {
+      if (product.grouping_id) continue;
       const key = product.category_id ?? 0;
       if (!byCategory.has(key)) byCategory.set(key, []);
       byCategory.get(key).push(product);
@@ -43,6 +48,16 @@ const BusinessPage = () => {
     }));
   }, [data]);
 
+  const groupings = useMemo(() => {
+    if (!data) return [];
+    return (data.groupings || [])
+      .map((grouping) => ({
+        ...grouping,
+        products: data.products.filter((p) => p.grouping_id === grouping.id),
+      }))
+      .filter((grouping) => grouping.products.length > 0);
+  }, [data]);
+
   const visible = activeCategory
     ? grouped.filter((g) => String(g.id) === activeCategory)
     : grouped;
@@ -50,27 +65,37 @@ const BusinessPage = () => {
   const quantityOf = (id) => quantities[id] ?? 0;
   const setQuantity = (id, value) => setQuantities((prev) => ({ ...prev, [id]: value }));
 
-  const addToCart = async (product) => {
-    const quantity = quantityOf(product.id);
+  const addToCart = async (product, quantity = quantityOf(product.id), variantLabel = "", note = "") => {
     if (!quantity) return push("Elige una cantidad primero", "error");
     if (!data.business.is_open) return push("El negocio está cerrado en este momento", "error");
 
     const inRange = await ensureInRange(data.business);
     if (!inRange) return;
 
-    const result = cart.addItem(data.business, product, quantity);
+    const result = cart.addItem(data.business, product, quantity, variantLabel, note);
     if (!result.ok && result.reason === "other_business") {
       const replace = window.confirm(
         `Tu carrito tiene productos de "${result.business.name}". ¿Quieres vaciarlo y agregar los de ${data.business.name}?`
       );
       if (!replace) return;
-      cart.replaceCart(data.business, product, quantity);
+      cart.replaceCart(data.business, product, quantity, variantLabel);
       push("Carrito actualizado", "success");
       return;
     }
     if (!result.ok) return push("No se pudo agregar el producto", "error");
     setQuantity(product.id, 0);
     push(`${quantity} ${product.unit_short || ""} de ${product.name} agregado`, "success");
+  };
+
+  const handleSheetConfirm = (product, quantity, variantLabel, note) => {
+    setSheetProduct(null);
+    addToCart(product, quantity, variantLabel, note);
+  };
+
+  const handlePickerSelect = (product) => {
+    setPickerGrouping(null);
+    if ((product.options || []).length > 0) setSheetProduct(product);
+    else addToCart(product, Number(product.unit_step) || 1);
   };
 
   if (isLoading) {
@@ -218,6 +243,40 @@ const BusinessPage = () => {
           </div>
         )}
 
+        {!activeCategory && groupings.length > 0 && (
+          <section className="mt-4">
+            <h2 className="text-ate-sm font-bold text-ate-text-primary m-0 mb-2">Presentaciones</h2>
+            <div className="flex gap-3 overflow-x-auto pb-1 -mx-4 px-4">
+              {groupings.map((grouping) => (
+                <button
+                  key={grouping.id}
+                  type="button"
+                  onClick={() => setPickerGrouping(grouping)}
+                  className="shrink-0 w-40 text-left rounded-ate-lg bg-ate-bg-card border border-ate-border overflow-hidden p-0"
+                >
+                  <span className="block h-24 bg-ate-bg-badge">
+                    {grouping.image ? (
+                      <img src={grouping.image} alt="" loading="lazy" className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="grid place-items-center h-full text-ate-text-hint text-ate-2xs">
+                        {grouping.name}
+                      </span>
+                    )}
+                  </span>
+                  <span className="block p-2.5">
+                    <span className="block text-ate-xs font-semibold text-ate-text-primary line-clamp-2 leading-tight">
+                      {grouping.name}
+                    </span>
+                    <span className="block text-ate-2xs text-ate-text-hint mt-1">
+                      {grouping.products.length} opciones
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
         <div className="mt-4 space-y-5">
           {visible.map((group) => (
             <section key={group.id}>
@@ -230,6 +289,7 @@ const BusinessPage = () => {
                     quantity={quantityOf(product.id)}
                     onQuantityChange={(value) => setQuantity(product.id, value)}
                     onAdd={() => addToCart(product)}
+                    onOpen={() => setSheetProduct(product)}
                     disabled={checkingRange}
                   />
                 ))}
@@ -259,6 +319,23 @@ const BusinessPage = () => {
             Ver carrito <ShoppingCart size={17} />
           </span>
         </Link>
+      )}
+
+      {pickerGrouping && (
+        <GroupingPicker
+          grouping={pickerGrouping}
+          products={pickerGrouping.products}
+          onSelect={handlePickerSelect}
+          onClose={() => setPickerGrouping(null)}
+        />
+      )}
+
+      {sheetProduct && (
+        <ProductSheet
+          product={sheetProduct}
+          onClose={() => setSheetProduct(null)}
+          onConfirm={handleSheetConfirm}
+        />
       )}
     </div>
   );

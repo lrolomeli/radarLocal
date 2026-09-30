@@ -11,6 +11,7 @@ const PRODUCT_FIELDS = [
   "is_featured",
   "catalog_id",
   "stock",
+  "grouping_id",
 ];
 
 const JSONB_FIELDS = new Set(["images"]);
@@ -42,7 +43,87 @@ async function findAll(db, businessId, { search, categoryId, availableOnly, feat
      ORDER BY p.is_featured DESC, p.name`,
     values
   );
-  return rows;
+  return attachOptions(db, rows);
+}
+
+async function findOptionsByProductId(db, productId) {
+  const { rows: types } = await db(
+    "SELECT id, name, sort_order FROM product_option_types WHERE product_id = $1 ORDER BY sort_order, id",
+    [productId]
+  );
+  if (!types.length) return [];
+  const typeIds = types.map((t) => t.id);
+  const { rows: values } = await db(
+    "SELECT id, option_type_id, name FROM product_option_values WHERE option_type_id = ANY($1::int[]) ORDER BY sort_order, id",
+    [typeIds]
+  );
+  const valuesByType = {};
+  for (const v of values) {
+    if (!valuesByType[v.option_type_id]) valuesByType[v.option_type_id] = [];
+    valuesByType[v.option_type_id].push({ id: v.id, name: v.name });
+  }
+  return types.map((t) => ({ id: t.id, name: t.name, values: valuesByType[t.id] || [] }));
+}
+
+async function attachOptions(db, products) {
+  if (!products.length) return products;
+  try {
+    const ids = products.map((p) => p.id);
+    const { rows: types } = await db(
+      "SELECT id, product_id, name FROM product_option_types WHERE product_id = ANY($1::int[]) ORDER BY sort_order, id",
+      [ids]
+    );
+    if (!types.length) return products.map((p) => ({ ...p, options: [] }));
+    const typeIds = types.map((t) => t.id);
+    const { rows: values } = await db(
+      "SELECT id, option_type_id, name FROM product_option_values WHERE option_type_id = ANY($1::int[]) ORDER BY sort_order, id",
+      [typeIds]
+    );
+    const valuesByType = {};
+    for (const v of values) {
+      if (!valuesByType[v.option_type_id]) valuesByType[v.option_type_id] = [];
+      valuesByType[v.option_type_id].push({ id: v.id, name: v.name });
+    }
+    const typesByProduct = {};
+    for (const t of types) {
+      if (!typesByProduct[t.product_id]) typesByProduct[t.product_id] = [];
+      typesByProduct[t.product_id].push({
+        id: t.id,
+        name: t.name,
+        values: valuesByType[t.id] || [],
+      });
+    }
+    return products.map((p) => ({ ...p, options: typesByProduct[p.id] || [] }));
+  } catch {
+    return products.map((p) => ({ ...p, options: [] }));
+  }
+}
+
+async function replaceOptions(db, productId, options) {
+  await db("DELETE FROM product_option_types WHERE product_id = $1", [productId]);
+  if (!Array.isArray(options) || !options.length) return;
+  let typeOrder = 0;
+  for (const opt of options) {
+    const name = String(opt?.name ?? "").trim();
+    const values = Array.isArray(opt?.values) ? opt.values : [];
+    const cleanValues = values
+      .map((v) => (typeof v === "string" ? v : v?.name))
+      .map((v) => String(v ?? "").trim())
+      .filter(Boolean);
+    if (!name || !cleanValues.length) continue;
+    const { rows } = await db(
+      "INSERT INTO product_option_types (product_id, name, sort_order) VALUES ($1, $2, $3) RETURNING id",
+      [productId, name, typeOrder++]
+    );
+    const typeId = rows[0].id;
+    let valueOrder = 0;
+    for (const value of cleanValues) {
+      await db(
+        "INSERT INTO product_option_values (option_type_id, name, sort_order) VALUES ($1, $2, $3)",
+        [typeId, value, valueOrder++]
+      );
+    }
+  }
 }
 
 async function findById(db, id, businessId) {
@@ -152,6 +233,9 @@ export {
   listCatalogIds,
   decrementStock,
   restoreStock,
+  findOptionsByProductId,
+  attachOptions,
+  replaceOptions,
 };
 export default {
   findAll,
@@ -164,4 +248,7 @@ export default {
   listCatalogIds,
   decrementStock,
   restoreStock,
+  findOptionsByProductId,
+  attachOptions,
+  replaceOptions,
 };

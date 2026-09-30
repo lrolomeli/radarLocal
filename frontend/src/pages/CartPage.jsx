@@ -94,11 +94,11 @@ const CartPage = () => {
         <ul className="list-none p-0 m-0 space-y-3">
           {items.map((item) => (
             <CartItemRow
-              key={item.product_id}
+              key={item.line_id}
               item={item}
-              onQuantityChange={(value) => setQuantity(item.product_id, value)}
-              onNoteChange={(value) => setNote(item.product_id, value)}
-              onRemove={() => removeItem(item.product_id)}
+              onQuantityChange={(value) => setQuantity(item.line_id, value)}
+              onNoteChange={(value) => setNote(item.line_id, value)}
+              onRemove={() => removeItem(item.line_id)}
             />
           ))}
         </ul>

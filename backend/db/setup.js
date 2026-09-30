@@ -24,6 +24,9 @@ const MIGRATIONS = [
   { name: "drop-public-price", file: "migrations/drop-public-price.sql" },
   { name: "driver-batch-orders", file: "migrations/driver-batch-orders.sql" },
   { name: "twilio-message-events", file: "migrations/twilio-message-events.sql" },
+  { name: "groupings", file: "migrations/groupings.sql" },
+  { name: "product-options", file: "migrations/product-options.sql" },
+  { name: "order-variant-label", file: "migrations/order-variant-label.sql" },
 ];
 
 const runSetup = async (pool) => {

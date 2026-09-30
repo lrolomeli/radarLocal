@@ -12,6 +12,11 @@ export function useAddProductToCart() {
 
   const addToCart = useCallback(
     async (business, product, quantity = 1) => {
+      if ((product.options || []).length > 0 || product.grouping_id) {
+        navigate(`/${business.slug}`);
+        return;
+      }
+
       if (!business?.is_open) {
         push("El negocio está cerrado en este momento", "error");
         return;

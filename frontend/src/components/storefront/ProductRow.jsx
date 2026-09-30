@@ -2,7 +2,7 @@ import { Plus, Star } from "lucide-react";
 import QuantityEditor from "../../ui/QuantityEditor.jsx";
 import { formatPrice } from "../../utils/units.js";
 
-const ProductRow = ({ product, quantity, onQuantityChange, onAdd, disabled = false }) => {
+const ProductRow = ({ product, quantity, onQuantityChange, onAdd, onOpen, disabled = false }) => {
   const unit = {
     step: product.unit_step,
     decimals: product.unit_decimals,
@@ -39,18 +39,29 @@ const ProductRow = ({ product, quantity, onQuantityChange, onAdd, disabled = fal
           )}
         </span>
 
-        <div className="flex items-center justify-between gap-2 mt-2">
-          <QuantityEditor value={quantity} unit={unit} onChange={onQuantityChange} />
+        {(product.options || []).length > 0 ? (
           <button
             type="button"
-            onClick={onAdd}
+            onClick={onOpen}
             disabled={disabled || soldOut}
-            aria-label={`Agregar ${product.name}`}
-            className="grid place-items-center w-9 h-9 shrink-0 rounded-full bg-ate-black text-white disabled:opacity-60"
+            className="mt-2 w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-xs font-semibold disabled:opacity-60"
           >
-            <Plus size={17} />
+            Elegir opciones
           </button>
-        </div>
+        ) : (
+          <div className="flex items-center justify-between gap-2 mt-2">
+            <QuantityEditor value={quantity} unit={unit} onChange={onQuantityChange} />
+            <button
+              type="button"
+              onClick={onAdd}
+              disabled={disabled || soldOut}
+              aria-label={`Agregar ${product.name}`}
+              className="grid place-items-center w-9 h-9 shrink-0 rounded-full bg-ate-black text-white disabled:opacity-60"
+            >
+              <Plus size={17} />
+            </button>
+          </div>
+        )}
       </div>
     </li>
   );

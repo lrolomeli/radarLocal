@@ -26,6 +26,9 @@ const CartItemRow = ({ item, onQuantityChange, onNoteChange, onRemove }) => {
           <span className="block text-ate-sm font-semibold text-ate-text-primary leading-tight">
             {item.name}
           </span>
+          {item.variant_label && (
+            <span className="block text-ate-2xs text-ate-text-hint">{item.variant_label}</span>
+          )}
           <span className="block text-ate-2xs text-ate-text-hint">
             {formatPrice(item.price)}
             {item.unit_short ? ` / ${item.unit_short}` : ""}

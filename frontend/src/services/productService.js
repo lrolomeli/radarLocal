@@ -36,7 +36,11 @@ const flatten = (data) => {
       out[key] = "";
       continue;
     }
-    out[key] = typeof value === "boolean" ? String(value) : value;
+    if (typeof value === "boolean") {
+      out[key] = String(value);
+      continue;
+    }
+    out[key] = typeof value === "object" ? JSON.stringify(value) : value;
   }
   return out;
 };

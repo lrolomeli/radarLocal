@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { ImagePlus, X } from "lucide-react";
+import { ImagePlus, X, Plus, Trash2 } from "lucide-react";
 import { productService } from "../../services/productService.js";
 import { categoryService } from "../../services/categoryService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
@@ -10,7 +10,16 @@ const inputClass =
 
 const labelClass = "block text-ate-xs font-medium text-ate-text-secondary mb-1.5";
 
-const ProductForm = ({ businessId, product, categories, units, onClose, onSaved, onCategoriesChange }) => {
+const ProductForm = ({
+  businessId,
+  product,
+  categories,
+  units,
+  groupings = [],
+  onClose,
+  onSaved,
+  onCategoriesChange,
+}) => {
   const { push } = useToast();
   const isEdit = Boolean(product);
   const fileRef = useRef(null);
@@ -24,7 +33,14 @@ const ProductForm = ({ businessId, product, categories, units, onClose, onSaved,
     stock: product?.stock ?? "",
     available: product?.available !== false,
     is_featured: Boolean(product?.is_featured),
+    grouping_id: product?.grouping_id ? String(product.grouping_id) : "",
   });
+  const [options, setOptions] = useState(() =>
+    (product?.options || []).map((type) => ({
+      name: type.name || "",
+      values: (type.values || []).map((v) => (typeof v === "string" ? v : v.name)).join(", "),
+    }))
+  );
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(product?.image || "");
   const [clearedImage, setClearedImage] = useState(false);
@@ -54,6 +70,21 @@ const ProductForm = ({ businessId, product, categories, units, onClose, onSaved,
     }
   };
 
+  const addOptionType = () => setOptions((prev) => [...prev, { name: "", values: "" }]);
+  const updateOptionType = (index, patch) =>
+    setOptions((prev) => prev.map((o, i) => (i === index ? { ...o, ...patch } : o)));
+  const removeOptionType = (index) => setOptions((prev) => prev.filter((_, i) => i !== index));
+  const serializeOptions = () =>
+    options
+      .map((o) => ({
+        name: o.name.trim(),
+        values: o.values
+          .split(",")
+          .map((v) => v.trim())
+          .filter(Boolean),
+      }))
+      .filter((o) => o.name && o.values.length);
+
   const submit = async (event) => {
     event.preventDefault();
     if (!form.name.trim()) return push("El nombre es requerido", "error");
@@ -74,6 +105,8 @@ const ProductForm = ({ businessId, product, categories, units, onClose, onSaved,
         stock: form.stock === "" ? null : Number(form.stock),
         available: form.available,
         is_featured: form.is_featured,
+        grouping_id: form.grouping_id || null,
+        options: serializeOptions(),
         image: clearedImage && !file ? null : undefined,
       };
       const saved = isEdit
@@ -217,6 +250,70 @@ const ProductForm = ({ businessId, product, categories, units, onClose, onSaved,
               </button>
             </div>
           )}
+        </div>
+
+        <div>
+          <span className={labelClass}>Agrupador</span>
+          <select
+            className={inputClass}
+            value={form.grouping_id}
+            onChange={(e) => setForm((f) => ({ ...f, grouping_id: e.target.value }))}
+          >
+            <option value="">Sin agrupador</option>
+            {groupings.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name}
+              </option>
+            ))}
+          </select>
+          <span className="block text-ate-2xs text-ate-text-hint mt-1">
+            Agrupa presentaciones del mismo producto (ej. por pieza / por kilo).
+          </span>
+        </div>
+
+        <div>
+          <div className="flex items-center justify-between mb-1.5">
+            <span className={labelClass}>Variantes (opcional)</span>
+            <button
+              type="button"
+              onClick={addOptionType}
+              className="inline-flex items-center gap-1 text-ate-2xs font-semibold text-ate-text-link bg-transparent border-none cursor-pointer p-0"
+            >
+              <Plus size={12} /> Agregar
+            </button>
+          </div>
+          <p className="text-ate-2xs text-ate-text-hint m-0 mb-2">
+            Etiquetas descriptivas como Talla o Color. El cliente las elige al agregar al carrito.
+          </p>
+          <div className="flex flex-col gap-2">
+            {options.map((option, index) => (
+              <div
+                key={index}
+                className="flex gap-2 items-center rounded-ate-lg border border-ate-border p-2"
+              >
+                <input
+                  className="w-28 h-10 px-2 rounded-ate-md bg-ate-bg-input border border-ate-border text-ate-xs text-ate-text-primary focus:outline-none focus:border-ate-border-strong"
+                  placeholder="Tipo (Talla)"
+                  value={option.name}
+                  onChange={(e) => updateOptionType(index, { name: e.target.value })}
+                />
+                <input
+                  className="flex-1 min-w-0 h-10 px-2 rounded-ate-md bg-ate-bg-input border border-ate-border text-ate-xs text-ate-text-primary focus:outline-none focus:border-ate-border-strong"
+                  placeholder="Valores separados por coma"
+                  value={option.values}
+                  onChange={(e) => updateOptionType(index, { values: e.target.value })}
+                />
+                <button
+                  type="button"
+                  onClick={() => removeOptionType(index)}
+                  aria-label="Quitar variante"
+                  className="shrink-0 text-ate-red bg-transparent border-none cursor-pointer p-1"
+                >
+                  <Trash2 size={15} />
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
 
         <label className="block">

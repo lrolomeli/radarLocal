@@ -112,6 +112,9 @@ const OrderCard = ({
           <li key={`${item.product_id}-${index}`} className="flex justify-between gap-3 text-ate-xs">
             <span className="text-ate-text-primary min-w-0">
               {item.quantity} {item.unit_key === "pieces" ? "pz" : item.unit_key} · {item.name}
+              {item.variant_label && (
+                <span className="block text-ate-2xs text-ate-text-hint">{item.variant_label}</span>
+              )}
               {item.note && <span className="block text-ate-2xs text-ate-text-hint">Nota: {item.note}</span>}
             </span>
             <span className="text-ate-text-secondary shrink-0">{formatPrice(item.subtotal)}</span>

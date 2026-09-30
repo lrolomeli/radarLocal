@@ -29,6 +29,7 @@ const ModifyOrderModal = ({ order, onClose, onSaved }) => {
       unit_key: item.unit_key,
       quantity: Number(item.quantity),
       note: item.note || "",
+      variant_label: item.variant_label || "",
     }))
   );
   const [addressId, setAddressId] = useState(order.address_id);
@@ -39,11 +40,11 @@ const ModifyOrderModal = ({ order, onClose, onSaved }) => {
   const units = storefront?.units || [];
   const selectedAddress = addresses?.find((a) => a.id === addressId) || null;
 
-  const setQuantity = (productId, quantity) =>
-    setItems((prev) => prev.map((i) => (i.product_id === productId ? { ...i, quantity } : i)));
-  const setNote = (productId, note) =>
-    setItems((prev) => prev.map((i) => (i.product_id === productId ? { ...i, note } : i)));
-  const remove = (productId) => setItems((prev) => prev.filter((i) => i.product_id !== productId));
+  const setQuantity = (index, quantity) =>
+    setItems((prev) => prev.map((i, idx) => (idx === index ? { ...i, quantity } : i)));
+  const setNote = (index, note) =>
+    setItems((prev) => prev.map((i, idx) => (idx === index ? { ...i, note } : i)));
+  const remove = (index) => setItems((prev) => prev.filter((_, idx) => idx !== index));
 
   const subtotal = Math.round(items.reduce((sum, i) => sum + i.price * i.quantity, 0) * 100) / 100;
 
@@ -57,6 +58,7 @@ const ModifyOrderModal = ({ order, onClose, onSaved }) => {
           product_id: i.product_id,
           quantity: i.quantity,
           note: i.note,
+          ...(i.variant_label ? { variant_label: i.variant_label } : {}),
         })),
       });
       push(`Pedido actualizado · ${formatPrice(updated.total)}`, "success");
@@ -87,13 +89,18 @@ const ModifyOrderModal = ({ order, onClose, onSaved }) => {
 
         <div className="flex-1 overflow-y-auto p-4">
           <ul className="list-none p-0 m-0 space-y-3">
-            {items.map((item) => (
-              <li key={item.product_id} className="rounded-ate-lg border border-ate-border p-3">
+            {items.map((item, index) => (
+              <li key={index} className="rounded-ate-lg border border-ate-border p-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <span className="block text-ate-sm font-semibold text-ate-text-primary">
                       {item.name}
                     </span>
+                    {item.variant_label && (
+                      <span className="block text-ate-2xs text-ate-text-hint">
+                        {item.variant_label}
+                      </span>
+                    )}
                     <span className="block text-ate-2xs text-ate-text-hint">
                       {formatPrice(item.price)} por{" "}
                       {findUnit(item.unit_key, units).short_label || item.unit_key}
@@ -101,7 +108,7 @@ const ModifyOrderModal = ({ order, onClose, onSaved }) => {
                   </div>
                   <button
                     type="button"
-                    onClick={() => remove(item.product_id)}
+                    onClick={() => remove(index)}
                     aria-label={`Quitar ${item.name}`}
                     className="text-ate-red bg-transparent border-none cursor-pointer p-1"
                   >
@@ -112,7 +119,7 @@ const ModifyOrderModal = ({ order, onClose, onSaved }) => {
                   <QuantityEditor
                     value={item.quantity}
                     unit={findUnit(item.unit_key, units)}
-                    onChange={(value) => setQuantity(item.product_id, value)}
+                    onChange={(value) => setQuantity(index, value)}
                     min={0}
                   />
                   <span className="text-ate-sm font-bold text-ate-text-primary">
@@ -124,7 +131,7 @@ const ModifyOrderModal = ({ order, onClose, onSaved }) => {
                   placeholder="Nota (ej. maduras, sin bolsa…)"
                   value={item.note}
                   maxLength={300}
-                  onChange={(e) => setNote(item.product_id, e.target.value)}
+                  onChange={(e) => setNote(index, e.target.value)}
                 />
               </li>
             ))}
