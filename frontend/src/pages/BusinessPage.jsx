@@ -35,7 +35,6 @@ const BusinessPage = () => {
     if (!data) return [];
     const byCategory = new Map();
     for (const product of data.products) {
-      if ((product.grouping_ids || []).length) continue;
       const key = product.category_id ?? 0;
       if (!byCategory.has(key)) byCategory.set(key, []);
       byCategory.get(key).push(product);
@@ -51,10 +50,16 @@ const BusinessPage = () => {
   const groupings = useMemo(() => {
     if (!data) return [];
     return (data.groupings || [])
-      .map((grouping) => ({
-        ...grouping,
-        products: data.products.filter((p) => (p.grouping_ids || []).includes(grouping.id)),
-      }))
+      .map((grouping) => {
+        const products = data.products.filter((p) =>
+          (p.grouping_ids || []).includes(grouping.id)
+        );
+        return {
+          ...grouping,
+          products,
+          image: grouping.image || products.find((p) => p.image)?.image || null,
+        };
+      })
       .filter((grouping) => grouping.products.length > 0);
   }, [data]);
 
@@ -245,7 +250,6 @@ const BusinessPage = () => {
 
         {!activeCategory && groupings.length > 0 && (
           <section className="mt-4">
-            <h2 className="text-ate-sm font-bold text-ate-text-primary m-0 mb-2">Presentaciones</h2>
             <div className="flex gap-3 overflow-x-auto pb-1 -mx-4 px-4">
               {groupings.map((grouping) => (
                 <button
