@@ -1,6 +1,6 @@
 # Agrupadores many-to-many + selector de productos
 
-> **Estado:** Implementado — pendiente de commit (mover a `done/` y agregar SHA).
+> **Estado:** Implementado — commit `e440228`.
 
 ## Contexto
 

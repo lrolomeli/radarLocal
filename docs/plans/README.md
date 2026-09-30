@@ -64,4 +64,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/drag-drop-product-image.md` | Implementado — arrastrar imagen al formulario de producto (HTML5 nativo) (commit `1e40f05`) |
 | `pending/estructura-socio.md` | Pendiente — estructura de sociedad con un socio comercial (fases earn-in, figuras legales y KPIs) |
 | `done/twilio-verify-message-status.md` | Implementado — webhook de Event Streams para el estado de entrega de SMS de Twilio Verify (commit `3795a17`) |
-| `pending/grouping-products-m2m.md` | Implementado — agrupadores many-to-many y selector de productos (pendiente de commit) |
+| `done/grouping-products-m2m.md` | Implementado — agrupadores many-to-many y selector de productos (commit `e440228`) |
