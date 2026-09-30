@@ -1,6 +1,6 @@
 # Agrupadores + Atributos/Variantes de productos
 
-> **Estado:** Implementado — pendiente de commit. Listo para mover a `done/` con el SHA.
+> **Estado:** Implementado — commit `6b75dea`.
 > Lint (backend y frontend) en 0 warnings; backend Jest 177/177; build de frontend OK.
 
 ## Contexto
