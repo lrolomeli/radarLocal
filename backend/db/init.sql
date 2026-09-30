@@ -137,14 +137,23 @@ CREATE TABLE IF NOT EXISTS products (
   is_featured BOOLEAN DEFAULT false,
   catalog_id INTEGER,
   stock NUMERIC(10,3),
-  grouping_id INTEGER REFERENCES groupings(id) ON DELETE SET NULL,
   created_at TIMESTAMP DEFAULT now()
 );
 
 CREATE INDEX IF NOT EXISTS idx_products_business ON products(business_id);
 CREATE INDEX IF NOT EXISTS idx_products_catalog ON products(catalog_id);
-CREATE INDEX IF NOT EXISTS idx_products_grouping ON products(grouping_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_products_business_sku ON products(business_id, sku) WHERE sku IS NOT NULL;
+
+-- ─── GROUPING PRODUCTS (many-to-many) ────────────────────────────────────────
+
+CREATE TABLE IF NOT EXISTS grouping_products (
+  grouping_id INTEGER NOT NULL REFERENCES groupings(id) ON DELETE CASCADE,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  created_at TIMESTAMP DEFAULT now(),
+  PRIMARY KEY (grouping_id, product_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_grouping_products_product ON grouping_products(product_id);
 
 -- ─── PRODUCT OPTIONS (attributes/variants, descriptive only) ─────────────────
 

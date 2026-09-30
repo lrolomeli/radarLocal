@@ -77,12 +77,10 @@ export default () => {
   router.delete(
     "/businesses/:id/groupings/:groupId",
     asyncHandler(async (req, res) => {
-      const deleteProducts = req.query.deleteProducts === "true";
       await groupingService.deleteGrouping(
         req.db,
         { id: req.businessId },
-        req.params.groupId,
-        deleteProducts
+        req.params.groupId
       );
       res.json({ message: "Agrupador eliminado" });
     })

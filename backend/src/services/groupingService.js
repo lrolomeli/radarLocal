@@ -33,14 +33,9 @@ async function updateGrouping(db, business, id, body, file) {
   return groupingRepo.updateDetails(db, id, business.id, fields);
 }
 
-async function deleteGrouping(db, business, id, deleteProducts) {
+async function deleteGrouping(db, business, id) {
   const existing = await groupingRepo.findById(db, id, business.id);
   if (!existing) throw new NotFoundError("Agrupador no encontrado");
-  if (deleteProducts) {
-    await groupingRepo.deleteProducts(db, id);
-  } else {
-    await groupingRepo.replaceProductsInGrouping(db, business.id, id, []);
-  }
   return groupingRepo.remove(db, id, business.id);
 }
 

@@ -1,6 +1,6 @@
 # Agrupadores (Groupings)
 
-Los agrupadores agrupan productos relacionados dentro de un negocio (ej. presentaciones de un mismo producto). Un producto pertenece a un solo agrupador; un agrupador puede tener muchos productos. No tienen precio, stock ni disponibilidad.
+Los agrupadores agrupan productos relacionados dentro de un negocio (ej. presentaciones de un mismo producto). La relación es **many-to-many** vía la tabla `grouping_products`: un producto puede pertenecer a varios agrupadores y un agrupador puede tener muchos productos. No tienen precio, stock ni disponibilidad.
 
 ## GET /admin/businesses/:id/groupings
 
@@ -31,15 +31,16 @@ Los agrupadores agrupan productos relacionados dentro de un negocio (ej. present
 ## DELETE /admin/businesses/:id/groupings/:groupId
 
 - **Auth:** Sí, Bearer + admin del negocio.
-- **Query params:** `deleteProducts=true` para eliminar también los productos del agrupador.
 - **Status codes:** `200`, `404`.
 - **Success response (200):** `{ message: "Agrupador eliminado" }`.
+- **Nota:** al eliminar el agrupador se eliminan sus membresías (cascade); los productos no se borran.
 
 ## PUT /admin/businesses/:id/groupings/:groupId/products
 
 - **Auth:** Sí, Bearer + admin del negocio.
 - **Body:** `{ product_ids: number[] }` (reemplaza la membresía del agrupador).
 - **Status codes:** `200`, `400`, `404`.
+- **Nota:** se ignoran los ids de productos de otro negocio; un producto puede pertenecer simultáneamente a otros agrupadores.
 
 ## Types
 
@@ -57,7 +58,7 @@ Grouping {
 
 ## Storefront
 
-`GET /businesses/:slug` incluye `groupings: [{ id, name, image, product_count }]` y cada producto trae `grouping_id` y `options`.
+`GET /businesses/:slug` incluye `groupings: [{ id, name, image, product_count }]` y cada producto trae `grouping_ids: number[]` (puede estar en varios) y `options`.
 
 ## Variantes de producto (atributos descriptivos)
 

@@ -35,7 +35,7 @@ const BusinessPage = () => {
     if (!data) return [];
     const byCategory = new Map();
     for (const product of data.products) {
-      if (product.grouping_id) continue;
+      if ((product.grouping_ids || []).length) continue;
       const key = product.category_id ?? 0;
       if (!byCategory.has(key)) byCategory.set(key, []);
       byCategory.get(key).push(product);
@@ -53,7 +53,7 @@ const BusinessPage = () => {
     return (data.groupings || [])
       .map((grouping) => ({
         ...grouping,
-        products: data.products.filter((p) => p.grouping_id === grouping.id),
+        products: data.products.filter((p) => (p.grouping_ids || []).includes(grouping.id)),
       }))
       .filter((grouping) => grouping.products.length > 0);
   }, [data]);

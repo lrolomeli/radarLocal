@@ -11,7 +11,6 @@ const PRODUCT_FIELDS = [
   "is_featured",
   "catalog_id",
   "stock",
-  "grouping_id",
 ];
 
 const JSONB_FIELDS = new Set(["images"]);
@@ -96,6 +95,25 @@ async function attachOptions(db, products) {
     return products.map((p) => ({ ...p, options: typesByProduct[p.id] || [] }));
   } catch {
     return products.map((p) => ({ ...p, options: [] }));
+  }
+}
+
+async function attachGroupingIds(db, products) {
+  if (!products.length) return products;
+  try {
+    const ids = products.map((p) => p.id);
+    const { rows } = await db(
+      "SELECT product_id, grouping_id FROM grouping_products WHERE product_id = ANY($1::int[])",
+      [ids]
+    );
+    const byProduct = {};
+    for (const row of rows) {
+      if (!byProduct[row.product_id]) byProduct[row.product_id] = [];
+      byProduct[row.product_id].push(row.grouping_id);
+    }
+    return products.map((p) => ({ ...p, grouping_ids: byProduct[p.id] || [] }));
+  } catch {
+    return products.map((p) => ({ ...p, grouping_ids: [] }));
   }
 }
 
@@ -235,6 +253,7 @@ export {
   restoreStock,
   findOptionsByProductId,
   attachOptions,
+  attachGroupingIds,
   replaceOptions,
 };
 export default {
@@ -250,5 +269,6 @@ export default {
   restoreStock,
   findOptionsByProductId,
   attachOptions,
+  attachGroupingIds,
   replaceOptions,
 };

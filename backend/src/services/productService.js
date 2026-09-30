@@ -3,7 +3,6 @@ import productRepo from "../repositories/productRepository.js";
 import categoryRepo from "../repositories/categoryRepository.js";
 import unitRepo from "../repositories/unitRepository.js";
 import catalogRepo from "../repositories/catalogRepository.js";
-import groupingRepo from "../repositories/groupingRepository.js";
 import { saveImageFile } from "../../helpers/images.js";
 
 const MAX_NAME = 150;
@@ -71,10 +70,6 @@ async function validatePayload(db, businessId, body, { partial = false } = {}) {
     const category = await categoryRepo.findById(db, body.category_id, businessId);
     if (!category) return "La categoría no pertenece a este negocio";
   }
-  if (body.grouping_id !== undefined && body.grouping_id !== null && body.grouping_id !== "") {
-    const grouping = await groupingRepo.findById(db, body.grouping_id, businessId);
-    if (!grouping) return "El agrupador no pertenece a este negocio";
-  }
   return null;
 }
 
@@ -106,10 +101,6 @@ const cleanFields = (body) => {
   if (body.category_id !== undefined) {
     fields.category_id =
       body.category_id === null || body.category_id === "" ? null : parseInt(body.category_id, 10);
-  }
-  if (body.grouping_id !== undefined) {
-    fields.grouping_id =
-      body.grouping_id === null || body.grouping_id === "" ? null : parseInt(body.grouping_id, 10);
   }
   return fields;
 };

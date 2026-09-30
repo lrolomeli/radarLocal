@@ -328,7 +328,6 @@ const ProductsPage = () => {
           product={editing}
           categories={categories || []}
           units={units}
-          groupings={groupings}
           onClose={() => {
             setShowForm(false);
             setEditing(null);

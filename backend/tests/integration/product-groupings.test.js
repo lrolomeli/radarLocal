@@ -84,24 +84,59 @@ describe("agrupadores", () => {
       .set(bearer(admin.token));
     expect(res.status).toBe(200);
 
-    const { rows } = await pool.query("SELECT grouping_id FROM products WHERE id = $1", [a.id]);
-    expect(rows[0].grouping_id).toBeNull();
+    const { rows: links } = await pool.query(
+      "SELECT * FROM grouping_products WHERE product_id = $1",
+      [a.id]
+    );
+    expect(links).toHaveLength(0);
+
+    const { rows: still } = await pool.query("SELECT id FROM products WHERE id = $1", [a.id]);
+    expect(still).toHaveLength(1);
   });
 
-  it("rechaza un agrupador de otro negocio al asignar (400)", async () => {
+  it("un producto puede pertenecer a varios agrupadores", async () => {
+    const a = await createProduct(pool, business.id, { name: "Manzana", price: 10 });
+    const fruits = await http
+      .post(`/api/admin/businesses/${business.id}/groupings`, { name: "Frutas" })
+      .set(bearer(admin.token));
+    const offers = await http
+      .post(`/api/admin/businesses/${business.id}/groupings`, { name: "Ofertas" })
+      .set(bearer(admin.token));
+
+    for (const grouping of [fruits, offers]) {
+      await http
+        .put(`/api/admin/businesses/${business.id}/groupings/${grouping.body.id}/products`, {
+          product_ids: [a.id],
+        })
+        .set(bearer(admin.token));
+    }
+
+    const list = await http
+      .get(`/api/admin/businesses/${business.id}/groupings`)
+      .set(bearer(admin.token));
+    const counts = Object.fromEntries(list.body.map((g) => [g.name, g.product_count]));
+    expect(counts.Frutas).toBe(1);
+    expect(counts.Ofertas).toBe(1);
+  });
+
+  it("no asigna al agrupador productos de otro negocio", async () => {
     const otherBusiness = await createBusiness(pool, { name: "Otro Negocio" });
-    const foreign = await pool.query(
-      "INSERT INTO groupings (business_id, name) VALUES ($1, 'Ajeno') RETURNING id",
-      [otherBusiness.id]
-    );
-    const res = await http
-      .post(`/api/admin/businesses/${business.id}/products`, {
-        name: "Producto inválido",
-        price: 5,
-        grouping_id: foreign.rows[0].id,
+    const foreign = await createProduct(pool, otherBusiness.id, { name: "Ajeno", price: 5 });
+    const created = await http
+      .post(`/api/admin/businesses/${business.id}/groupings`, { name: "Mío" })
+      .set(bearer(admin.token));
+
+    await http
+      .put(`/api/admin/businesses/${business.id}/groupings/${created.body.id}/products`, {
+        product_ids: [foreign.id],
       })
       .set(bearer(admin.token));
-    expect(res.status).toBe(400);
+
+    const { rows } = await pool.query(
+      "SELECT * FROM grouping_products WHERE grouping_id = $1 AND product_id = $2",
+      [created.body.id, foreign.id]
+    );
+    expect(rows).toHaveLength(0);
   });
 });
 
@@ -155,16 +190,16 @@ describe("variantes de producto", () => {
     const grouping = await pool.query("SELECT id FROM groupings WHERE business_id = $1", [
       business.id,
     ]);
-    await pool.query("UPDATE products SET grouping_id = $1 WHERE id = $2", [
-      grouping.rows[0].id,
-      product.id,
-    ]);
+    await pool.query(
+      "INSERT INTO grouping_products (grouping_id, product_id) VALUES ($1, $2)",
+      [grouping.rows[0].id, product.id]
+    );
 
     const res = await http.get(`/api/businesses/${business.slug}`);
     expect(res.status).toBe(200);
     expect(res.body.groupings[0].name).toBe("Tortas");
     const sp = res.body.products.find((p) => p.id === product.id);
-    expect(sp.grouping_id).toBe(grouping.rows[0].id);
+    expect(sp.grouping_ids).toContain(grouping.rows[0].id);
     expect(sp.options[0].values[0].name).toBe("Blanco");
   });
 

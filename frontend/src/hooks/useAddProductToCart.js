@@ -12,7 +12,7 @@ export function useAddProductToCart() {
 
   const addToCart = useCallback(
     async (business, product, quantity = 1) => {
-      if ((product.options || []).length > 0 || product.grouping_id) {
+      if ((product.options || []).length > 0 || (product.grouping_ids || []).length > 0) {
         navigate(`/${business.slug}`);
         return;
       }

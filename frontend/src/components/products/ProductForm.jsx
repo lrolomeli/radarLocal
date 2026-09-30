@@ -17,7 +17,6 @@ const ProductForm = ({
   product,
   categories,
   units,
-  groupings = [],
   onClose,
   onSaved,
   onCategoriesChange,
@@ -36,7 +35,6 @@ const ProductForm = ({
     stock: product?.stock ?? "",
     available: product?.available !== false,
     is_featured: Boolean(product?.is_featured),
-    grouping_id: product?.grouping_id ? String(product.grouping_id) : "",
   });
   const [options, setOptions] = useState(() =>
     (product?.options || []).map((type) => ({
@@ -149,7 +147,6 @@ const ProductForm = ({
         stock: form.stock === "" ? null : Number(form.stock),
         available: form.available,
         is_featured: form.is_featured,
-        grouping_id: form.grouping_id || null,
         options: serializeOptions(),
         image: clearedImage && !file ? null : undefined,
       };
@@ -302,25 +299,6 @@ const ProductForm = ({
               </button>
             </div>
           )}
-        </div>
-
-        <div>
-          <span className={labelClass}>Agrupador</span>
-          <select
-            className={inputClass}
-            value={form.grouping_id}
-            onChange={(e) => setForm((f) => ({ ...f, grouping_id: e.target.value }))}
-          >
-            <option value="">Sin agrupador</option>
-            {groupings.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.name}
-              </option>
-            ))}
-          </select>
-          <span className="block text-ate-2xs text-ate-text-hint mt-1">
-            Agrupa presentaciones del mismo producto (ej. por pieza / por kilo).
-          </span>
         </div>
 
         <div>

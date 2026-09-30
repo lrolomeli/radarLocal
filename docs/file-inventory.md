@@ -114,7 +114,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `categories.js` | CRUD de categorías del negocio: listar, crear, renombrar y eliminar. |
 | `orders.js` | Lista pedidos del negocio y marca un pedido como no surtido (`unfulfilled`) con motivo. |
 | `products.js` | CRUD de productos, export/import CSV, operaciones bulk e importación desde catálogo. |
-| `groupings.js` | CRUD de agrupadores por negocio con imagen y asignación de productos. |
+| `groupings.js` | CRUD de agrupadores por negocio con imagen y asignación de productos (many-to-many). |
 | `units.js` | `GET /businesses/:id/units`: lista las unidades de venta activas. |
 
 ### `backend/routes/super/`
@@ -147,8 +147,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `fraudReportRepository.js` | CRUD de `fraud_reports` (tareas de devolución/historial): crear, listar por repartidor, pendientes expiradas y transiciones `complete`/`fail`. |
 | `orderRepository.js` | CRUD de pedidos y `order_products`, folio `AYT-*`, `delivery_code`, actualización de estado (incluye `at_store`/`on_the_way`/`arrived`), totales y `sumActiveSubtotal` (saldo pendiente del cliente para el límite de reputación). |
 | `phoneVerificationRepository.js` | Persistencia de códigos/tokens de verificación telefónica y conteo reciente por número. |
-| `productRepository.js` | CRUD de productos por negocio, bulk delete/disponibilidad, `grouping_id`, opciones (`product_option_types`/`values`) y set de `catalog_id` importados. |
-| `groupingRepository.js` | CRUD de agrupadores por negocio y asignación/reemplazo de sus productos. |
+| `productRepository.js` | CRUD de productos por negocio, bulk delete/disponibilidad, opciones (`product_option_types`/`values`), `attachGroupingIds` (agrupadores del producto) y set de `catalog_id` importados. |
+| `groupingRepository.js` | CRUD de agrupadores por negocio y asignación/reemplazo de sus productos vía `grouping_products` (many-to-many). |
 | `settingsRepository.js` | Lee settings globales (tarifas base/paso, radio de notificación, config del repartidor con `maxActiveOrders`, timeout de estancados y oficina) y hace upsert de valores. |
 | `unitRepository.js` | CRUD de `unit_definitions`, presets y generación de key a partir del nombre. |
 | `userRepository.js` | Búsquedas por uid/email/teléfono, alta, verificación, password, listado admin, TOTP/super admin, puntos de reputación y `setSuspension` (estado de suspensión del cliente). |
@@ -172,7 +172,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `fraudReportService.js` | Reporte de fraude y devoluciones: `reportFraud` (evidencia + pedido a `unfulfilled` sin reponer stock), `completeReturn` (código de oficina → sanción definitiva al cliente + pago/punto al repartidor), `expireStaleReturns` (timeout → fallo y penalización al repartidor) y `recomputeCustomerSuspension`. |
 | `suspension.js` | Evalúa si una cuenta está suspendida (`isSuspended`) y bloquea bajo lock al operar pedidos (`lockAndAssertNotSuspended`); centraliza la regla de suspensión temporal/permanente. |
 | `suspensionNotifications.js` | Correos de suspensión al cliente (`notifyCustomerSuspended`) y de devolución no entregada al repartidor (`notifyDriverReturnFailed`). |
-| `productService.js` | Valida y mapea productos (incluido `stock`, `grouping_id` y opciones); importa desde catálogo/CSV y exporta CSV y lotes. |
+| `productService.js` | Valida y mapea productos (incluido `stock` y opciones); importa desde catálogo/CSV y exporta CSV y lotes. |
 | `groupingService.js` | CRUD de agrupadores por negocio con imagen y reemplazo de productos. |
 | `storefrontService.js` | Directorio público, pines de mapa, destacados, stacks de productos (home), búsqueda de productos y storefront por slug con distancia/horario; expone `reputation_exempt` del negocio. |
 | `superUserService.js` | Gestión de usuarios por super admin: TOTP, roles, asignación a negocios, alta de repartidor (sin zona) y descarte de solicitudes. |
@@ -210,7 +210,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/drop-public-price.sql` | Elimina `products.public_price` (dato derivado); el precio público se calcula al vuelo. |
 | `migrations/driver-batch-orders.sql` | Settings de multi-orden, timeout de estancados y oficina: `driver_max_active_orders`, `driver_stall_timeout_minutes`, `office_address`, `office_latitude`, `office_longitude`. |
 | `migrations/twilio-message-events.sql` | Crea `twilio_message_events` (estado de entrega de SMS de Twilio Verify vía Event Streams) con índices por teléfono y estado. |
-| `migrations/groupings.sql` | Crea `groupings` (agrupadores por negocio) y `products.grouping_id`. |
+| `migrations/groupings.sql` | Crea `groupings` (agrupadores por negocio) y `products.grouping_id` (relación previa uno-a-muchos). |
+| `migrations/grouping-products.sql` | Crea `grouping_products` (many-to-many), migra la pertenencia desde `products.grouping_id` y elimina esa columna. |
 | `migrations/product-options.sql` | Crea `product_option_types` y `product_option_values` (atributos/variantes descriptivos). |
 | `migrations/order-variant-label.sql` | Agrega `order_products.variant_label` (etiqueta de variante por línea). |
 
@@ -388,8 +389,9 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `products/AiImportModal.jsx` | Importación con IA: escanear foto/pegar lista, revisar productos detectados y guardarlos. |
 | `products/CatalogImportModal.jsx` | Selección de plantillas del catálogo global con precio propio e importación al negocio. |
 | `products/CategoryManagerModal.jsx` | CRUD de categorías del negocio (crear, renombrar, eliminar). |
-| `products/ProductForm.jsx` | Formulario modal de producto: imagen, nombre, precio, unidad, categoría, stock, agrupador y editor de variantes/opciones. |
-| `products/GroupingFormModal.jsx` | CRUD de agrupadores del negocio (nombre, imagen y conteo de productos). |
+| `products/ProductForm.jsx` | Formulario modal de producto: imagen, nombre, precio, unidad, categoría, stock y editor de variantes/opciones. |
+| `products/GroupingFormModal.jsx` | CRUD de agrupadores del negocio (nombre, imagen, conteo de productos y acceso a la asignación de productos). |
+| `products/GroupingProductsModal.jsx` | Selector modal de productos existentes para asignar/quitar de un agrupador. |
 | `products/QuickEditModal.jsx` | Edición rápida de precio y disponibilidad de un producto. |
 | `storefront/BusinessCard.jsx` | Tarjeta de negocio para el directorio: banner, logo, estado abierto/cerrado y distancia. |
 | `storefront/BusinessLogoGrid.jsx` | Grid 2×7 de logos de negocios (máx. 13) con celda final "Ver más" → `/negocios`. |
@@ -435,7 +437,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `categoryService.js` | API admin de categorías de productos de un negocio. |
 | `driverService.js` | API de repartidor: perfil, pedidos disponibles/activo/historial, disponibilidad, acciones, recolección en bloque (`atStoreBatch`) y `requestDriver`. |
 | `orderService.js` | API de pedidos (cotización, crear, míos, modificar, cancelar) y flujos super/admin; calcula envío. |
-| `productService.js` | API admin de productos: CRUD, bulk, importación CSV/catálogo, soporte de imagen, `grouping_id` y opciones. |
+| `productService.js` | API admin de productos: CRUD, bulk, importación CSV/catálogo, soporte de imagen y opciones. |
 | `groupingService.js` | API admin de agrupadores por negocio (CRUD, imagen y asignación de productos). |
 | `session.js` | Reset de sesión: `resetSession()` borra carrito/ubicación de localStorage y emite `ecd:session-reset` para que los contexts reinicien su estado. |
 | `storefrontService.js` | API pública del storefront: config, directorio, destacados, stacks de productos, búsqueda de productos, pines de mapa y negocio por slug. |
@@ -457,7 +459,6 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `ConfirmDialog.jsx` | Diálogo modal de confirmación con variante destructiva. |
-| `GroupingCombobox.jsx` | Select de agrupadores (con opción "Sin agrupador") para el formulario de producto. |
 | `QuantityEditor.jsx` | Control de cantidad con +/- y entrada manual que respeta step y decimales de la unidad. |
 | `ReputationStars.jsx` | Estrellas de reputación (ranuras + relleno) y helper `levelName`; reutilizado por el carrito, Mi cuenta y el panel del repartidor. |
 | `TextField.jsx` | Input/textarea con label, error accesible y variantes `sm`/`md`; exporta `getInputClasses`. |

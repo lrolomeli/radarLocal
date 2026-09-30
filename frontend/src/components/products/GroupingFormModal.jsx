@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
-import { Plus, Pencil, Trash2, Check, X, ImagePlus } from "lucide-react";
+import { Plus, Pencil, Trash2, Check, X, ImagePlus, Package } from "lucide-react";
 import { groupingService } from "../../services/groupingService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
+import GroupingProductsModal from "./GroupingProductsModal.jsx";
 
 const inputClass =
   "flex-1 h-11 px-3 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-sm text-ate-text-primary focus:outline-none focus:border-ate-border-strong";
@@ -14,6 +15,7 @@ const GroupingFormModal = ({ businessId, groupings = [], onClose, onChange }) =>
   const [editingName, setEditingName] = useState("");
   const [editingImage, setEditingImage] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [managing, setManaging] = useState(null);
   const createFileRef = useRef(null);
   const editFileRef = useRef(null);
 
@@ -22,12 +24,13 @@ const GroupingFormModal = ({ businessId, groupings = [], onClose, onChange }) =>
     if (!name) return;
     setSaving(true);
     try {
-      await groupingService.create(businessId, { name, image: newImage });
+      const created = await groupingService.create(businessId, { name, image: newImage });
       setNewName("");
       setNewImage(null);
       if (createFileRef.current) createFileRef.current.value = "";
       onChange();
       push("Agrupador creado", "success");
+      setManaging(created);
     } catch (err) {
       push(err.message, "error");
     } finally {
@@ -185,9 +188,15 @@ const GroupingFormModal = ({ businessId, groupings = [], onClose, onChange }) =>
                   <span className="flex-1 min-w-0 text-ate-sm text-ate-text-primary truncate">
                     {grouping.name}
                   </span>
-                  <span className="text-ate-2xs text-ate-text-hint">
-                    {grouping.product_count} prod.
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setManaging(grouping)}
+                    aria-label={`Productos de ${grouping.name}`}
+                    className="shrink-0 inline-flex items-center gap-1 px-2 h-8 rounded-ate-md border border-ate-border bg-ate-bg-card text-ate-text-secondary"
+                  >
+                    <Package size={14} />
+                    <span className="text-ate-2xs">{grouping.product_count}</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => startEdit(grouping)}
@@ -223,6 +232,15 @@ const GroupingFormModal = ({ businessId, groupings = [], onClose, onChange }) =>
           Cerrar
         </button>
       </div>
+
+      {managing && (
+        <GroupingProductsModal
+          businessId={businessId}
+          grouping={managing}
+          onClose={() => setManaging(null)}
+          onSaved={onChange}
+        />
+      )}
     </div>
   );
 };

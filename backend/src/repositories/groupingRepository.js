@@ -1,8 +1,8 @@
 async function findAllWithProductCount(db, businessId) {
   const { rows } = await db(
-    `SELECT g.*, COUNT(p.id)::int AS product_count
+    `SELECT g.*, COUNT(gp.product_id)::int AS product_count
      FROM groupings g
-     LEFT JOIN products p ON p.grouping_id = g.id
+     LEFT JOIN grouping_products gp ON gp.grouping_id = g.id
      WHERE g.business_id = $1
      GROUP BY g.id
      ORDER BY g.name`,
@@ -59,7 +59,10 @@ async function remove(db, id, businessId) {
 
 async function findProductsInGrouping(db, groupingId) {
   const { rows } = await db(
-    "SELECT * FROM products WHERE grouping_id = $1 ORDER BY name",
+    `SELECT p.* FROM products p
+     JOIN grouping_products gp ON gp.product_id = p.id
+     WHERE gp.grouping_id = $1
+     ORDER BY p.name`,
     [groupingId]
   );
   return rows;
@@ -67,31 +70,30 @@ async function findProductsInGrouping(db, groupingId) {
 
 async function findProductIdsInGrouping(db, groupingId) {
   const { rows } = await db(
-    "SELECT id FROM products WHERE grouping_id = $1",
+    "SELECT product_id FROM grouping_products WHERE grouping_id = $1",
     [groupingId]
   );
-  return rows.map((r) => r.id);
+  return rows.map((r) => r.product_id);
 }
 
-async function removeProductFromGrouping(db, productId, businessId) {
-  await db(
-    "UPDATE products SET grouping_id = NULL WHERE id = $1 AND business_id = $2",
-    [productId, businessId]
-  );
+async function removeProductFromGrouping(db, productId, groupingId) {
+  await db("DELETE FROM grouping_products WHERE product_id = $1 AND grouping_id = $2", [
+    productId,
+    groupingId,
+  ]);
 }
 
 async function replaceProductsInGrouping(db, businessId, groupingId, productIds) {
-  await db("UPDATE products SET grouping_id = NULL WHERE grouping_id = $1", [groupingId]);
+  await db("DELETE FROM grouping_products WHERE grouping_id = $1", [groupingId]);
   if (productIds.length > 0) {
     await db(
-      "UPDATE products SET grouping_id = $1 WHERE business_id = $2 AND id = ANY($3::int[])",
+      `INSERT INTO grouping_products (grouping_id, product_id)
+       SELECT $1, p.id FROM products p
+       WHERE p.business_id = $2 AND p.id = ANY($3::int[])
+       ON CONFLICT DO NOTHING`,
       [groupingId, businessId, productIds]
     );
   }
-}
-
-async function deleteProducts(db, groupingId) {
-  await db("DELETE FROM products WHERE grouping_id = $1", [groupingId]);
 }
 
 export {
@@ -104,7 +106,6 @@ export {
   findProductIdsInGrouping,
   removeProductFromGrouping,
   replaceProductsInGrouping,
-  deleteProducts,
 };
 export default {
   findAllWithProductCount,
@@ -116,5 +117,4 @@ export default {
   findProductIdsInGrouping,
   removeProductFromGrouping,
   replaceProductsInGrouping,
-  deleteProducts,
 };

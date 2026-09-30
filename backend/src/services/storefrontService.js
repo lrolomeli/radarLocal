@@ -107,7 +107,10 @@ async function listFeatured(db, { limit = 12 } = {}) {
     [Math.min(Math.max(parseInt(limit, 10) || 12, 1), 50)]
   );
   const rate = await settingsRepo.getCommissionRate(db);
-  const withOptions = await productRepo.attachOptions(db, rows);
+  const withOptions = await productRepo.attachGroupingIds(
+    db,
+    await productRepo.attachOptions(db, rows)
+  );
   return withOptions.map((row) => ({ ...row, price: computePublicPrice(row.price, rate) }));
 }
 
@@ -150,7 +153,10 @@ async function listProductStacks(db, { businesses = 3, perBusiness = 5, lat, lng
     [ids]
   );
   const rate = await settingsRepo.getCommissionRate(db);
-  const withOptions = await productRepo.attachOptions(db, products);
+  const withOptions = await productRepo.attachGroupingIds(
+    db,
+    await productRepo.attachOptions(db, products)
+  );
   for (const product of withOptions) {
     product.price = computePublicPrice(product.price, rate);
   }
@@ -187,7 +193,7 @@ async function searchProducts(db, { search, lat, lng, inRange, limit } = {}) {
 
   const { rows } = await db(
     `SELECT p.id, p.name, p.description, p.price, p.image,
-            p.is_featured, p.unit_key, p.stock, p.grouping_id,
+            p.is_featured, p.unit_key, p.stock,
             u.short_label AS unit_short, u.step AS unit_step, u.decimals AS unit_decimals,
             b.id AS business_id, b.slug AS business_slug, b.name AS business_name, b.logo AS business_logo,
             b.address, b.hours, b.timezone, b.delivery_max_distance_km,
@@ -204,7 +210,10 @@ async function searchProducts(db, { search, lat, lng, inRange, limit } = {}) {
     [`%${term}%`, max]
   );
   const rate = await settingsRepo.getCommissionRate(db);
-  const withOptions = await productRepo.attachOptions(db, rows);
+  const withOptions = await productRepo.attachGroupingIds(
+    db,
+    await productRepo.attachOptions(db, rows)
+  );
 
   const results = withOptions.map((row) => {
     const meta = decorate(
@@ -227,7 +236,7 @@ async function searchProducts(db, { search, lat, lng, inRange, limit } = {}) {
       unit_short: row.unit_short,
       unit_step: row.unit_step,
       unit_decimals: row.unit_decimals,
-      grouping_id: row.grouping_id ?? null,
+      grouping_ids: row.grouping_ids || [],
       options: row.options || [],
       business: {
         id: row.business_id,
@@ -257,7 +266,7 @@ async function getStorefront(db, slug, { lat, lng } = {}) {
   );
   const { rows: products } = await db(
     `SELECT p.id, p.category_id, p.name, p.description, p.sku, p.price, p.unit_key,
-            p.image, p.images, p.available, p.is_featured, p.stock, p.grouping_id,
+            p.image, p.images, p.available, p.is_featured, p.stock,
             u.step AS unit_step, u.decimals AS unit_decimals, u.short_label AS unit_short
      FROM products p
      LEFT JOIN unit_definitions u ON u.key = p.unit_key
@@ -267,7 +276,10 @@ async function getStorefront(db, slug, { lat, lng } = {}) {
     [business.id]
   );
   const rate = await settingsRepo.getCommissionRate(db);
-  const withOptions = await productRepo.attachOptions(db, products);
+  const withOptions = await productRepo.attachGroupingIds(
+    db,
+    await productRepo.attachOptions(db, products)
+  );
   for (const product of withOptions) {
     product.price = computePublicPrice(product.price, rate);
   }
@@ -275,9 +287,10 @@ async function getStorefront(db, slug, { lat, lng } = {}) {
     "SELECT key, name, short_label, step, decimals FROM unit_definitions WHERE active = true ORDER BY sort_order, id"
   );
   const { rows: groupings } = await db(
-    `SELECT g.id, g.name, g.image, COUNT(p.id)::int AS product_count
+    `SELECT g.id, g.name, g.image, COUNT(DISTINCT p.id)::int AS product_count
      FROM groupings g
-     JOIN products p ON p.grouping_id = g.id AND p.available = true
+     JOIN grouping_products gp ON gp.grouping_id = g.id
+     JOIN products p ON p.id = gp.product_id AND p.available = true
        AND (p.stock IS NULL OR p.stock > 0)
      WHERE g.business_id = $1
      GROUP BY g.id

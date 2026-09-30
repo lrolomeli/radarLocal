@@ -25,6 +25,7 @@ const MIGRATIONS = [
   { name: "driver-batch-orders", file: "migrations/driver-batch-orders.sql" },
   { name: "twilio-message-events", file: "migrations/twilio-message-events.sql" },
   { name: "groupings", file: "migrations/groupings.sql" },
+  { name: "grouping-products", file: "migrations/grouping-products.sql" },
   { name: "product-options", file: "migrations/product-options.sql" },
   { name: "order-variant-label", file: "migrations/order-variant-label.sql" },
 ];
