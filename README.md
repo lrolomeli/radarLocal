@@ -44,9 +44,17 @@ Luego entra a `/super` (Órdenes, Usuarios, Negocios, Unidades, Catálogo, Ajust
 su **TOTP** en `/super/seguridad` — sin TOTP no se pueden cambiar roles.
 
 En `/super/ajustes` se define la **comisión global** (default 10%, configurable con la env var
-`DEFAULT_COMMISSION_RATE`). El precio que captura el negocio es el precio base; el precio público
-se calcula al vuelo como `ceil(base × (1 + comisión/100))`. Los pedidos guardan el precio pagado y
-la comisión como **snapshot**, por lo que el historial no cambia.
+`DEFAULT_COMMISSION_RATE`) y el **modo de precio al público** (`pricing_mode`):
+
+- **`per_product`** (inflar cada producto): el precio público de cada producto es
+  `ceil(base × (1 + comisión/100))` y la comisión queda incluida en cada línea.
+- **`order_service`** (default; comisión al final): los productos se muestran a precio base y se
+  agrega una sola línea **«Servicio»** = `ceil(subtotal × comisión/100)` al final de la cuenta;
+  el cliente paga `base + servicio + envío`.
+
+Los pedidos guardan `pricing_mode`, `reputation_amount` y la comisión como **snapshot**, por lo que
+el historial no cambia aunque se cambie de modo. En `order_service` la reputación (límite y puntos)
+se calcula sobre el total pagado; en `per_product`, sobre el subtotal.
 
 ## Tests
 

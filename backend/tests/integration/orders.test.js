@@ -495,3 +495,50 @@ describe("orders", () => {
     expect(delivered.body.driver_phone).toBeUndefined();
   });
 });
+
+describe("pricing_mode order_service", () => {
+  beforeEach(async () => {
+    await pool.query(
+      `INSERT INTO settings (key, value) VALUES ('commission_rate','10'), ('pricing_mode','order_service')
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`
+    );
+  });
+
+  it("cotiza a precio base con línea de servicio redondeada", async () => {
+    // price 5 × 8 = 40 base; servicio ceil(40 × 0.10) = 4; envío 33 + 8 = 41; total 85.
+    const res = await http
+      .post("/api/orders/quote", orderPayload({ items: [{ product_id: product.id, quantity: 8 }] }))
+      .set(bearer(customer.token));
+
+    expect(res.status).toBe(200);
+    expect(res.body.pricing_mode).toBe("order_service");
+    expect(res.body.items[0].price).toBe(5);
+    expect(res.body.subtotal).toBe(40);
+    expect(res.body.commission_amount).toBe(4);
+    expect(res.body.delivery_fee).toBe(41);
+    expect(res.body.total).toBe(85);
+  });
+
+  it("redondea la comisión hacia arriba sin decimales", async () => {
+    // price 5 × 3 = 15 base; servicio ceil(1.5) = 2; total 15 + 2 + (33 + 3) = 53.
+    const res = await http
+      .post("/api/orders/quote", orderPayload({ items: [{ product_id: product.id, quantity: 3 }] }))
+      .set(bearer(customer.token));
+
+    expect(res.body.subtotal).toBe(15);
+    expect(res.body.commission_amount).toBe(2);
+  });
+
+  it("persiste el modo, la comisión y la base de reputación en el pedido", async () => {
+    const res = await http
+      .post("/api/orders", orderPayload({ items: [{ product_id: product.id, quantity: 8 }] }))
+      .set(bearer(customer.token));
+
+    expect(res.status).toBe(201);
+    expect(res.body.pricing_mode).toBe("order_service");
+    expect(res.body.subtotal).toBe(40);
+    expect(res.body.commission_amount).toBe(4);
+    expect(res.body.total).toBe(85);
+    expect(res.body.reputation_amount).toBe(85);
+  });
+});

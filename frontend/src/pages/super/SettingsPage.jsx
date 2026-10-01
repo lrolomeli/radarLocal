@@ -5,10 +5,26 @@ import { superSettingsService } from "../../services/superSettingsService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import MapSection from "../../shared/MapSection.jsx";
 
+const PRICING_MODES = [
+  {
+    value: "per_product",
+    title: "Inflar cada producto",
+    description:
+      "El precio público de cada producto es ceil(base × (1 + comisión / 100)). La comisión queda incluida en cada línea.",
+  },
+  {
+    value: "order_service",
+    title: "Comisión de servicio al final",
+    description:
+      "Los productos se muestran a precio base y se agrega una línea «Servicio» = ceil(subtotal × comisión / 100) al final de la cuenta.",
+  },
+];
+
 const SettingsPage = () => {
   const queryClient = useQueryClient();
   const { push } = useToast();
   const [rate, setRate] = useState("");
+  const [mode, setMode] = useState("order_service");
   const [maxActive, setMaxActive] = useState("3");
   const [stallTimeout, setStallTimeout] = useState("30");
   const [office, setOffice] = useState({ address: "", latitude: "", longitude: "" });
@@ -22,6 +38,9 @@ const SettingsPage = () => {
   useEffect(() => {
     if (settings?.commission_rate !== undefined) {
       setRate(String(settings.commission_rate));
+    }
+    if (settings?.pricing_mode !== undefined) {
+      setMode(settings.pricing_mode);
     }
     if (settings?.driver_max_active_orders !== undefined) {
       setMaxActive(String(settings.driver_max_active_orders));
@@ -56,6 +75,7 @@ const SettingsPage = () => {
     try {
       await superSettingsService.update({
         commission_rate: parsedRate,
+        pricing_mode: mode,
         driver_max_active_orders: parsedMax,
         driver_stall_timeout_minutes: parsedTimeout,
         office_address: office.address,
@@ -84,14 +104,46 @@ const SettingsPage = () => {
       <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
         <div className="flex items-center gap-2 mb-3">
           <Percent size={16} className="text-ate-text-secondary" />
-          <h2 className="text-ate-sm font-bold text-ate-text-primary m-0">Comisión global</h2>
+          <h2 className="text-ate-sm font-bold text-ate-text-primary m-0">
+            Precio al público y comisión
+          </h2>
         </div>
-        <p className="text-ate-xs text-ate-text-secondary mt-0 mb-4">
+        <p className="text-ate-xs text-ate-text-secondary mt-0 mb-3">
           La comisión se aplica sobre el <strong>precio base</strong> que captura cada negocio.
-          El precio público se redondea con techo a pesos enteros:
-          <span className="text-ate-text-primary font-semibold"> ceil(base × (1 + comisión / 100))</span>.
-          Al guardar se recalculan todos los productos.
+          Elige cómo se cobra al cliente.
         </p>
+        <div className="space-y-2 mb-4">
+          {PRICING_MODES.map((option) => {
+            const active = mode === option.value;
+            return (
+              <label
+                key={option.value}
+                className={`block rounded-ate-lg border p-3 cursor-pointer transition-colors ${
+                  active
+                    ? "border-ate-border-strong bg-ate-bg-badge"
+                    : "border-ate-border bg-ate-bg-card"
+                }`}
+              >
+                <span className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    name="pricing_mode"
+                    value={option.value}
+                    checked={active}
+                    onChange={() => setMode(option.value)}
+                    className="accent-ate-black"
+                  />
+                  <span className="text-ate-xs font-semibold text-ate-text-primary">
+                    {option.title}
+                  </span>
+                </span>
+                <span className="block text-ate-2xs text-ate-text-secondary mt-1.5 ml-6">
+                  {option.description}
+                </span>
+              </label>
+            );
+          })}
+        </div>
         <label className="block">
           <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
             Porcentaje (%)

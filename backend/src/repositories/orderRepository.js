@@ -38,10 +38,11 @@ async function createOrder(q, data) {
   const { rows } = await q(
      `INSERT INTO orders
        (order_number, user_id, business_id, status, address_id, items_count,
-        subtotal, delivery_fee, total, commission_amount, payment_method, delivery_code)
+        subtotal, delivery_fee, total, commission_amount, reputation_amount, pricing_mode,
+        payment_method, delivery_code)
      VALUES
-       ('AYT-' || lpad(nextval('order_number_seq')::text, 6, '0'), $1, $2, 'pending', $3, $4, $5, $6, $7, $8, $9,
-        lpad((floor(random() * 1000000))::int::text, 6, '0'))
+       ('AYT-' || lpad(nextval('order_number_seq')::text, 6, '0'), $1, $2, 'pending', $3, $4, $5, $6, $7, $8, $9, $10,
+        $11, lpad((floor(random() * 1000000))::int::text, 6, '0'))
      RETURNING *`,
     [
       data.user_id,
@@ -52,6 +53,8 @@ async function createOrder(q, data) {
       data.delivery_fee,
       data.total,
       data.commission_amount || 0,
+      data.reputation_amount ?? data.subtotal ?? 0,
+      data.pricing_mode || "per_product",
       data.payment_method || "cash",
     ]
   );
@@ -101,9 +104,9 @@ async function findByUser(db, userId) {
   return rows;
 }
 
-async function sumActiveSubtotal(q, userId, { statuses, excludeOrderId = null } = {}) {
+async function sumActiveReputation(q, userId, { statuses, excludeOrderId = null } = {}) {
   const { rows } = await q(
-    `SELECT COALESCE(SUM(subtotal), 0) AS outstanding
+    `SELECT COALESCE(SUM(COALESCE(reputation_amount, subtotal)), 0) AS outstanding
      FROM orders
      WHERE user_id = $1
        AND status = ANY($2::text[])
@@ -160,16 +163,30 @@ async function updateStatus(q, id, fields) {
   return rows[0] || null;
 }
 
-async function updateTotals(q, id, { items_count, subtotal, delivery_fee, total, commission_amount, address_id }) {
+async function updateTotals(
+  q,
+  id,
+  { items_count, subtotal, delivery_fee, total, commission_amount, reputation_amount, pricing_mode, address_id }
+) {
   const setClauses = [
     "items_count = $1",
     "subtotal = $2",
     "delivery_fee = $3",
     "total = $4",
     "commission_amount = $5",
+    "reputation_amount = $6",
+    "pricing_mode = $7",
     "updated_at = now()",
   ];
-  const values = [items_count, subtotal, delivery_fee, total, commission_amount || 0];
+  const values = [
+    items_count,
+    subtotal,
+    delivery_fee,
+    total,
+    commission_amount || 0,
+    reputation_amount ?? subtotal ?? 0,
+    pricing_mode || "per_product",
+  ];
   if (address_id !== undefined) {
     setClauses.push(`address_id = $${values.length + 1}`);
     values.push(address_id);
@@ -188,7 +205,7 @@ export {
   deleteItems,
   findById,
   findByUser,
-  sumActiveSubtotal,
+  sumActiveReputation,
   findAll,
   updateStatus,
   updateTotals,
@@ -199,7 +216,7 @@ export default {
   deleteItems,
   findById,
   findByUser,
-  sumActiveSubtotal,
+  sumActiveReputation,
   findAll,
   updateStatus,
   updateTotals,

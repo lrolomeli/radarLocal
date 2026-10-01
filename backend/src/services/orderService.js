@@ -1,5 +1,6 @@
 import { haversine } from "../../helpers/distance.js";
-import { computePublicPrice } from "../../helpers/pricing.js";
+import { computeDeliveryFee } from "../../helpers/delivery.js";
+import { computeUnitPrice, computeServiceCommission } from "../../helpers/pricing.js";
 import { reputationLevel } from "../../helpers/reputation.js";
 import { isWithinHours } from "./hoursService.js";
 import { emitOrder, broadcastDrivers, serializeOrder } from "./orderEvents.js";
@@ -35,26 +36,6 @@ const safeNotify = async (promise) => {
     console.error(`[notify] ${err.message}`);
   }
 };
-
-function computeDeliveryFee(distanceKm, items, config = {}) {
-  const metersPerPeso = config.metersPerPeso ?? 25;
-  const pesoPerProduct = config.pesoPerProduct ?? 1;
-  const pesoPerKg = config.pesoPerKg ?? 2;
-
-  const distanceMeters = Number(distanceKm) * 1000;
-  const distanceFee =
-    Number.isFinite(distanceMeters) && distanceMeters > 0
-      ? Math.ceil(distanceMeters / metersPerPeso)
-      : 0;
-
-  const productFee = (items || []).reduce((sum, item) => {
-    const quantity = Number(item.quantity) || 0;
-    const rate = item.unit_key === "kg" ? pesoPerKg : pesoPerProduct;
-    return sum + rate * quantity;
-  }, 0);
-
-  return distanceFee + productFee;
-}
 
 async function isBusinessAdmin(db, uid, businessId) {
   const { rows } = await db(
@@ -155,6 +136,8 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null } = {
   );
   const byId = new Map(products.map((p) => [p.id, p]));
   const commissionRate = await settingsRepo.getCommissionRate(db);
+  const pricingMode = await settingsRepo.getPricingMode(db);
+  const perProductPricing = pricingMode === "per_product";
 
   const priced = [];
   let subtotal = 0;
@@ -181,11 +164,14 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null } = {
         "insufficient_stock"
       );
     }
-    const unitPrice = computePublicPrice(product.price, commissionRate) ?? Number(product.price);
+    const unitPrice =
+      computeUnitPrice(product.price, commissionRate, pricingMode) ?? Number(product.price);
     const price = Number(unitPrice);
     const lineSubtotal = Math.round(price * quantity * 100) / 100;
-    const basePrice = Number(product.price) || 0;
-    commissionAmount += (price - basePrice) * quantity;
+    if (perProductPricing) {
+      const basePrice = Number(product.price) || 0;
+      commissionAmount += (price - basePrice) * quantity;
+    }
     subtotal += lineSubtotal;
     rawCount += quantity;
     priced.push({
@@ -202,15 +188,18 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null } = {
   }
 
   subtotal = Math.round(subtotal * 100) / 100;
-  commissionAmount = Math.round(commissionAmount * 100) / 100;
-  const reputation = business.reputation_exempt
-    ? await getReputation(db, user.uid, { excludeOrderId })
-    : await assertWithinReputationLimit(db, user.uid, subtotal, { excludeOrderId });
+  commissionAmount = perProductPricing
+    ? Math.round(commissionAmount * 100) / 100
+    : computeServiceCommission(subtotal, commissionRate);
   const itemsCount = Math.ceil(rawCount);
   const deliveryConfig = await settingsRepo.getDeliveryConfig(db);
   const deliveryFee =
     Math.round(computeDeliveryFee(distanceKm, priced, deliveryConfig) * 100) / 100;
-  const total = Math.round((subtotal + deliveryFee) * 100) / 100;
+  const total = Math.round((subtotal + commissionAmount + deliveryFee) * 100) / 100;
+  const reputationAmount = perProductPricing ? subtotal : total;
+  const reputation = business.reputation_exempt
+    ? await getReputation(db, user.uid, { excludeOrderId })
+    : await assertWithinReputationLimit(db, user.uid, reputationAmount, { excludeOrderId });
 
   return {
     business,
@@ -221,6 +210,8 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null } = {
     deliveryFee,
     total,
     commissionAmount,
+    reputationAmount,
+    pricingMode,
     distanceKm: Math.round(distanceKm * 100) / 100,
     reputation,
   };
@@ -239,8 +230,10 @@ async function quote(db, user, payload) {
     distance_km: result.distanceKm,
     items_count: result.itemsCount,
     subtotal: result.subtotal,
+    commission_amount: result.commissionAmount,
     delivery_fee: result.deliveryFee,
     total: result.total,
+    pricing_mode: result.pricingMode,
     items: result.items,
     proximity_radius_m: ORDER_PROXIMITY_RADIUS_M,
     reputation_exempt: result.business.reputation_exempt === true,
@@ -285,6 +278,8 @@ async function create(db, tx, user, payload) {
       delivery_fee: priced.deliveryFee,
       total: priced.total,
       commission_amount: priced.commissionAmount,
+      reputation_amount: priced.reputationAmount,
+      pricing_mode: priced.pricingMode,
       payment_method: "cash",
     });
     await orderRepo.insertItems(q, order.id, priced.items);
@@ -379,6 +374,8 @@ async function update(db, tx, user, orderId, payload) {
       delivery_fee: priced.deliveryFee,
       total: priced.total,
       commission_amount: priced.commissionAmount,
+      reputation_amount: priced.reputationAmount,
+      pricing_mode: priced.pricingMode,
       address_id: priced.address.id,
     });
   });
@@ -413,9 +410,10 @@ async function awardReputation(db, order) {
   const config = await settingsRepo.getReputationConfig(db);
   const current = await userRepo.findByUid(db, order.user_id);
   const points = Number(current?.reputation_points) || 0;
-  const nextPoints = points + (Number(order.subtotal) || 0);
+  const earned = Number(order.reputation_amount ?? order.subtotal) || 0;
+  const nextPoints = points + earned;
   const level = reputationLevel(nextPoints, config);
-  await userRepo.addReputationPoints(db, order.user_id, Number(order.subtotal) || 0, level);
+  await userRepo.addReputationPoints(db, order.user_id, earned, level);
 }
 
 async function deliver(db, user, orderId) {
@@ -463,7 +461,6 @@ async function unfulfill(db, tx, user, orderId, reason) {
 }
 
 export {
-  computeDeliveryFee,
   quote,
   create,
   listMine,
@@ -480,7 +477,6 @@ export {
   OUT_OF_RANGE_MESSAGE,
 };
 export default {
-  computeDeliveryFee,
   quote,
   create,
   listMine,

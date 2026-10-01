@@ -1,4 +1,4 @@
-import { computeDeliveryFee } from "../../src/services/orderService.js";
+import { computeDeliveryFee } from "../../helpers/delivery.js";
 
 describe("computeDeliveryFee", () => {
   const config = { metersPerPeso: 25, pesoPerProduct: 1, pesoPerKg: 2 };

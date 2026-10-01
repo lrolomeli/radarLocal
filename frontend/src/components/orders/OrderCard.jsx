@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Store, MapPin, AlertTriangle, Clock, Phone, MessageCircle } from "lucide-react";
 import { formatPrice } from "../../utils/units.js";
+import { isOrderServiceMode } from "../../utils/pricing.js";
 import OrderStatusBadge from "./OrderStatusBadge.jsx";
 import OrderProgress from "./OrderProgress.jsx";
 
@@ -127,6 +128,12 @@ const OrderCard = ({
           <dt className="text-ate-text-secondary">Productos</dt>
           <dd className="text-ate-text-primary m-0">{formatPrice(order.subtotal)}</dd>
         </div>
+        {isOrderServiceMode(order.pricing_mode) && (
+          <div className="flex justify-between">
+            <dt className="text-ate-text-secondary">Servicio</dt>
+            <dd className="text-ate-text-primary m-0">{formatPrice(order.commission_amount)}</dd>
+          </div>
+        )}
         <div className="flex justify-between">
           <dt className="text-ate-text-secondary">Envío ({order.items_count} artículos)</dt>
           <dd className="text-ate-text-primary m-0">{formatPrice(order.delivery_fee)}</dd>

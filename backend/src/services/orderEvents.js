@@ -9,6 +9,11 @@ function serializeOrder(order, { includeDriverPhone = false } = {}) {
     subtotal: Number(order.subtotal),
     delivery_fee: Number(order.delivery_fee),
     total: Number(order.total),
+    commission_amount: Number(order.commission_amount) || 0,
+    reputation_amount:
+      order.reputation_amount === null || order.reputation_amount === undefined
+        ? Number(order.subtotal)
+        : Number(order.reputation_amount),
     latitude: order.latitude === null ? null : Number(order.latitude),
     longitude: order.longitude === null ? null : Number(order.longitude),
     items: (order.items || []).map((item) => ({

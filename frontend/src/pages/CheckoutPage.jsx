@@ -8,6 +8,7 @@ import { useToast } from "../contexts/ToastContext.jsx";
 import { useAddresses } from "../hooks/useAddressGate.js";
 import { orderService } from "../services/orderService.js";
 import { formatPrice } from "../utils/units.js";
+import { isOrderServiceMode } from "../utils/pricing.js";
 import { formatAddress } from "../utils/addressFields.js";
 import { haversine } from "../utils/distance.js";
 import { ORDER_LOCATION_REQUIRED_MESSAGE } from "../utils/messages.js";
@@ -210,6 +211,14 @@ const CheckoutPage = () => {
               <dt className="text-ate-text-secondary">Productos</dt>
               <dd className="text-ate-text-primary m-0">{formatPrice(quote?.subtotal ?? subtotal)}</dd>
             </div>
+            {isOrderServiceMode(quote?.pricing_mode) && (
+              <div className="flex justify-between">
+                <dt className="text-ate-text-secondary">Servicio</dt>
+                <dd className="text-ate-text-primary m-0">
+                  {quoting ? "…" : formatPrice(quote?.commission_amount ?? 0)}
+                </dd>
+              </div>
+            )}
             <div className="flex justify-between">
               <dt className="text-ate-text-secondary">
                 Envío{" "}

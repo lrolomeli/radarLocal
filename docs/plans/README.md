@@ -65,3 +65,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `pending/estructura-socio.md` | Pendiente — estructura de sociedad con un socio comercial (fases earn-in, figuras legales y KPIs) |
 | `done/twilio-verify-message-status.md` | Implementado — webhook de Event Streams para el estado de entrega de SMS de Twilio Verify (commit `3795a17`) |
 | `done/grouping-products-m2m.md` | Implementado — agrupadores many-to-many y selector de productos (commit `e440228`) |
+| `pending/precio-publico-modo.md` | En implementación — modo de precio al público: inflar por producto o línea «Servicio» al final |

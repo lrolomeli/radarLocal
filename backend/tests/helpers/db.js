@@ -47,6 +47,7 @@ export async function resetData(pool) {
     `INSERT INTO settings (key, value) VALUES
        ('driver_notify_radius_km','5'),
        ('commission_rate','0'),
+       ('pricing_mode','per_product'),
        ('delivery_meters_per_peso','25'),
        ('delivery_peso_per_product','1'),
        ('delivery_peso_per_kg','2'),

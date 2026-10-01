@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { CheckCircle2, Store, Truck } from "lucide-react";
 import { formatPrice } from "../../utils/units.js";
+import { isOrderServiceMode } from "../../utils/pricing.js";
 
 const OrderConfirmationModal = ({ order }) => {
   const navigate = useNavigate();
@@ -55,6 +56,12 @@ const OrderConfirmationModal = ({ order }) => {
             <dt className="text-ate-text-secondary">Artículos</dt>
             <dd className="text-ate-text-primary m-0">{order.items_count}</dd>
           </div>
+          {isOrderServiceMode(order.pricing_mode) && (
+            <div className="flex justify-between">
+              <dt className="text-ate-text-secondary">Servicio</dt>
+              <dd className="text-ate-text-primary m-0">{formatPrice(order.commission_amount)}</dd>
+            </div>
+          )}
           <div className="flex justify-between">
             <dt className="text-ate-text-secondary">Envío</dt>
             <dd className="text-ate-text-primary m-0">{formatPrice(order.delivery_fee)}</dd>

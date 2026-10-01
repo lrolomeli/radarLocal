@@ -1,8 +1,13 @@
-import { DEFAULT_COMMISSION_RATE } from "../../helpers/pricing.js";
+import {
+  DEFAULT_COMMISSION_RATE,
+  DEFAULT_PRICING_MODE,
+  normalizePricingMode,
+} from "../../helpers/pricing.js";
 
 const DEFAULTS = {
   driver_notify_radius_km: 0.5,
   commission_rate: DEFAULT_COMMISSION_RATE,
+  pricing_mode: DEFAULT_PRICING_MODE,
   delivery_meters_per_peso: 25,
   delivery_peso_per_product: 1,
   delivery_peso_per_kg: 2,
@@ -44,6 +49,11 @@ async function getNumber(db, key, fallback) {
 async function getCommissionRate(db) {
   const rate = await getNumber(db, "commission_rate", DEFAULTS.commission_rate);
   return Number.isNaN(rate) || rate < 0 ? DEFAULTS.commission_rate : rate;
+}
+
+async function getPricingMode(db) {
+  const { rows } = await db("SELECT value FROM settings WHERE key = $1", ["pricing_mode"]);
+  return normalizePricingMode(rows[0]?.value);
 }
 
 async function getDriverConfig(db) {
@@ -118,6 +128,7 @@ export {
   getDeliveryConfig,
   getNumber,
   getCommissionRate,
+  getPricingMode,
   getReputationConfig,
   getDriverConfig,
   getStallTimeoutMinutes,
@@ -130,6 +141,7 @@ export default {
   getDeliveryConfig,
   getNumber,
   getCommissionRate,
+  getPricingMode,
   getReputationConfig,
   getDriverConfig,
   getStallTimeoutMinutes,

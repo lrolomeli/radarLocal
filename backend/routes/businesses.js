@@ -8,10 +8,14 @@ export default () => {
 
   router.get("/config", asyncHandler(async (req, res) => {
     const delivery = await settingsRepo.getDeliveryConfig(req.db);
+    const pricingMode = await settingsRepo.getPricingMode(req.db);
+    const commissionRate = await settingsRepo.getCommissionRate(req.db);
     res.json({
       delivery_meters_per_peso: delivery.metersPerPeso,
       delivery_peso_per_product: delivery.pesoPerProduct,
       delivery_peso_per_kg: delivery.pesoPerKg,
+      pricing_mode: pricingMode,
+      commission_rate: commissionRate,
     });
   }));
 

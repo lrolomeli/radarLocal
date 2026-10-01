@@ -12,7 +12,7 @@ export const REPUTATION_LIMIT_MESSAGE =
 async function getReputation(db, uid, { excludeOrderId = null } = {}) {
   const user = await userRepo.findByUid(db, uid);
   const config = await settingsRepo.getReputationConfig(db);
-  const outstanding = await orderRepo.sumActiveSubtotal(db, uid, {
+  const outstanding = await orderRepo.sumActiveReputation(db, uid, {
     statuses: ACTIVE_ORDER_STATUSES,
     excludeOrderId,
   });
@@ -24,9 +24,9 @@ async function getReputation(db, uid, { excludeOrderId = null } = {}) {
   return { points, level, limit, outstanding: used, available };
 }
 
-async function assertWithinReputationLimit(db, uid, subtotal, { excludeOrderId = null } = {}) {
+async function assertWithinReputationLimit(db, uid, amount, { excludeOrderId = null } = {}) {
   const reputation = await getReputation(db, uid, { excludeOrderId });
-  if (reputation.outstanding + subtotal > reputation.limit) {
+  if (reputation.outstanding + amount > reputation.limit) {
     throw new ForbiddenError(REPUTATION_LIMIT_MESSAGE, "reputation_limit");
   }
   return reputation;
