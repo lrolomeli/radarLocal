@@ -1,6 +1,6 @@
 # Precio al público: inflar producto vs comisión de servicio al final
 
-> **Estado:** En implementación
+> **Estado:** Implementado — commit `f26445d`
 
 ## Contexto
 
