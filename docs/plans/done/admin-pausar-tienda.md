@@ -1,6 +1,6 @@
 # Plan: pausar tienda (admin) y despublicar negocio (super admin)
 
-> **Estado:** Implementado.
+> **Estado:** Implementado — commit `ffce1d0`.
 
 ## 1. Contexto
 

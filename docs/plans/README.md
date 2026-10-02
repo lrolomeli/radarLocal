@@ -71,4 +71,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/reputation-limit-settings.md` | Implementado — límite inicial (nivel 0) y tope máximo de compra editables por super admin (commit `ba43948`) |
 | `done/catalogo-card-carrito-horario.md` | Implementado — card único de producto (`ProductSheet`) y agregar al carrito sin bloquear por horario/rango (commit `6eb3d13`) |
 | `done/catalogo-vista-grid.md` | Implementado — vista grid por defecto con toggle grid/lista persistido, botón de carrito compacto, horario junto al estado e icono `Shapes` sin categoría (commit `1f7d766`) |
-| `done/admin-pausar-tienda.md` | Implementado — pausar tienda (admin, `orders_paused`) y despublicar negocio (super admin, `active`) |
+| `done/admin-pausar-tienda.md` | Implementado — pausar tienda (admin, `orders_paused`) y despublicar negocio (super admin, `active`) (commit `ffce1d0`) |
