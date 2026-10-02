@@ -69,3 +69,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/business-hours-display.md` | Implementado — horario de hoy y detalle semanal en la página del negocio (commit `c380516`) |
 | `done/delivery-rates-settings.md` | Implementado — tarifas de envío (metros por peso, producto y kilo) editables por super admin (commit `ba43948`) |
 | `done/reputation-limit-settings.md` | Implementado — límite inicial (nivel 0) y tope máximo de compra editables por super admin (commit `ba43948`) |
+| `done/catalogo-card-carrito-horario.md` | Implementado — card único de producto (`ProductSheet`) y agregar al carrito sin bloquear por horario/rango (commit `6eb3d13`) |

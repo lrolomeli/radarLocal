@@ -1,6 +1,6 @@
 # Plan: card único de producto y agregar al carrito sin bloquear por horario/rango
 
-> **Estado:** En implementación.
+> **Estado:** Implementado — commit `6eb3d13`.
 
 ## 1. Contexto
 
@@ -42,16 +42,16 @@ Esta decisión reemplaza el "gate de carrito" descrito en `pending/location-onbo
 
 ## 4. Criterios de aceptación
 
-- [ ] Todos los cards del catálogo muestran un único botón "Agregar al carrito" que abre el `ProductSheet`.
-- [ ] El `ProductSheet` funciona para productos sin variantes (cantidad + nota + confirm).
-- [ ] Productos agotados no se pueden agregar (card y sheet deshabilitados).
-- [ ] Con el negocio cerrado se agrega al carrito y aparece el toast de cerrado; la orden no se puede crear.
-- [ ] Fuera de rango se agrega al carrito y aparece el toast de rango; la orden no se puede crear.
-- [ ] Si está cerrado y fuera de rango, el toast prioriza "cerrado".
-- [ ] Sin ubicación conocida, agregar no abre el modal de ubicación; la ubicación se pide al confirmar el pedido.
-- [ ] `GroupingPicker` siempre abre el `ProductSheet`.
-- [ ] Home (product stacks) y buscador siguen agregando al carrito, incluso fuera de horario.
-- [ ] `npm run lint` y `./scripts/run-all-tests.sh unit` pasan.
+- [x] Todos los cards del catálogo muestran un único botón "Agregar al carrito" que abre el `ProductSheet`.
+- [x] El `ProductSheet` funciona para productos sin variantes (cantidad + nota + confirm).
+- [x] Productos agotados no se pueden agregar (card y sheet deshabilitados).
+- [x] Con el negocio cerrado se agrega al carrito y aparece el toast de cerrado; la orden no se puede crear.
+- [x] Fuera de rango se agrega al carrito y aparece el toast de rango; la orden no se puede crear.
+- [x] Si está cerrado y fuera de rango, el toast prioriza "cerrado".
+- [x] Sin ubicación conocida, agregar no abre el modal de ubicación; la ubicación se pide al confirmar el pedido.
+- [x] `GroupingPicker` siempre abre el `ProductSheet`.
+- [x] Home (product stacks) y buscador siguen agregando al carrito, incluso fuera de horario.
+- [x] `npm run lint` y `./scripts/run-all-tests.sh unit` pasan.
 
 ## 5. Verificación
 
