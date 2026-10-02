@@ -1,6 +1,6 @@
 # Plan: horario del negocio en su página de productos
 
-> **Estado:** En implementación.
+> **Estado:** Implementado — commit `c380516` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
@@ -41,4 +41,4 @@ no exponía `hours`; el backend ya calcula `is_open` con `isWithinHours` usando 
 
 ## 5. Commits
 
-_Pendiente._
+- `c380516` — `feat(storefront): horario de hoy y semana en la página del negocio`.

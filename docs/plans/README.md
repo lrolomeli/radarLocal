@@ -66,4 +66,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/twilio-verify-message-status.md` | Implementado — webhook de Event Streams para el estado de entrega de SMS de Twilio Verify (commit `3795a17`) |
 | `done/grouping-products-m2m.md` | Implementado — agrupadores many-to-many y selector de productos (commit `e440228`) |
 | `done/precio-publico-modo.md` | Implementado — modo de precio al público: inflar por producto o línea «Servicio» al final (commit `f26445d`) |
-| `pending/business-hours-display.md` | En implementación — horario de hoy y detalle semanal en la página del negocio |
+| `done/business-hours-display.md` | Implementado — horario de hoy y detalle semanal en la página del negocio (commit `c380516`) |
