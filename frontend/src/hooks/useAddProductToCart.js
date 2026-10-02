@@ -2,28 +2,22 @@ import { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../contexts/CartContext.jsx";
 import { useToast } from "../contexts/ToastContext.jsx";
-import { useRangeGate } from "./useRangeGate.js";
+import {
+  BUSINESS_CLOSED_CAN_ADD_MESSAGE,
+  OUT_OF_RANGE_CAN_ADD_MESSAGE,
+} from "../utils/messages.js";
 
 export function useAddProductToCart() {
   const navigate = useNavigate();
   const cart = useCart();
   const { push } = useToast();
-  const { ensureInRange, pending } = useRangeGate();
 
   const addToCart = useCallback(
-    async (business, product, quantity = 1) => {
+    (business, product, quantity = 1) => {
       if ((product.options || []).length > 0 || (product.grouping_ids || []).length > 0) {
         navigate(`/${business.slug}`);
         return;
       }
-
-      if (!business?.is_open) {
-        push("El negocio está cerrado en este momento", "error");
-        return;
-      }
-
-      const inRange = await ensureInRange(business);
-      if (!inRange) return;
 
       const result = cart.addItem(business, product, quantity);
       if (!result.ok && result.reason === "other_business") {
@@ -32,7 +26,10 @@ export function useAddProductToCart() {
         );
         if (!replace) return;
         cart.replaceCart(business, product, quantity);
-        push("Carrito actualizado", "success");
+        push(
+          business?.is_open ? "Carrito actualizado" : BUSINESS_CLOSED_CAN_ADD_MESSAGE,
+          business?.is_open ? "success" : "info"
+        );
         navigate(`/${business.slug}`);
         return;
       }
@@ -41,11 +38,13 @@ export function useAddProductToCart() {
         return;
       }
 
-      push(`${quantity} ${product.unit_short || ""} de ${product.name} agregado`, "success");
+      if (!business?.is_open) push(BUSINESS_CLOSED_CAN_ADD_MESSAGE, "info");
+      else if (business?.in_range === false) push(OUT_OF_RANGE_CAN_ADD_MESSAGE, "info");
+      else push(`${quantity} ${product.unit_short || ""} de ${product.name} agregado`, "success");
       navigate(`/${business.slug}`);
     },
-    [cart, ensureInRange, navigate, push]
+    [cart, navigate, push]
   );
 
-  return { addToCart, pending };
+  return { addToCart };
 }

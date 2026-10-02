@@ -3,7 +3,7 @@ import { Plus, ChevronRight } from "lucide-react";
 import { formatPrice } from "../../utils/units.js";
 import BusinessLogo from "../../ui/BusinessLogo.jsx";
 
-const ProductStack = ({ stack, onAdd, adding = false }) => {
+const ProductStack = ({ stack, onAdd }) => {
   const { business, products } = stack;
 
   return (
@@ -21,8 +21,7 @@ const ProductStack = ({ stack, onAdd, adding = false }) => {
             key={product.id}
             type="button"
             onClick={() => onAdd(business, product)}
-            disabled={adding}
-            className="shrink-0 w-40 text-left rounded-ate-lg bg-ate-bg-card border border-ate-border overflow-hidden p-0 disabled:opacity-60"
+            className="shrink-0 w-40 text-left rounded-ate-lg bg-ate-bg-card border border-ate-border overflow-hidden p-0"
           >
             <span className="block h-24 bg-ate-bg-badge">
               {product.image ? (

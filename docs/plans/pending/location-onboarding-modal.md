@@ -1,6 +1,8 @@
 # Plan: modal de ubicación (onboarding y gate de carrito)
 
 > **Estado:** En implementación.
+>
+> **Nota:** la parte de "gate de carrito" (pedir ubicación al agregar) fue reemplazada por `pending/catalogo-card-carrito-horario.md`: la ubicación ya no se pide al agregar, solo al confirmar el pedido. El onboarding y las alternativas de ubicación se conservan.
 
 ## 1. Contexto
 

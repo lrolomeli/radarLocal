@@ -5,9 +5,12 @@ import { Store, Clock, MapPin, AlertTriangle, ShoppingCart } from "lucide-react"
 import { useToast } from "../contexts/ToastContext.jsx";
 import { useCart } from "../contexts/CartContext.jsx";
 import { useEffectiveLocation } from "../hooks/useEffectiveLocation.js";
-import { useRangeGate } from "../hooks/useRangeGate.js";
 import { storefrontService } from "../services/storefrontService.js";
 import { formatPrice } from "../utils/units.js";
+import {
+  BUSINESS_CLOSED_CAN_ADD_MESSAGE,
+  OUT_OF_RANGE_CAN_ADD_MESSAGE,
+} from "../utils/messages.js";
 import ProductRow from "../components/storefront/ProductRow.jsx";
 import GroupingPicker from "../components/storefront/GroupingPicker.jsx";
 import ProductSheet from "../components/storefront/ProductSheet.jsx";
@@ -19,9 +22,7 @@ const BusinessPage = () => {
   const navigate = useNavigate();
   const { push } = useToast();
   const cart = useCart();
-  const { ensureInRange, pending: checkingRange } = useRangeGate();
   const { location } = useEffectiveLocation();
-  const [quantities, setQuantities] = useState({});
   const [activeCategory, setActiveCategory] = useState("");
   const [pickerGrouping, setPickerGrouping] = useState(null);
   const [sheetProduct, setSheetProduct] = useState(null);
@@ -68,15 +69,8 @@ const BusinessPage = () => {
     ? grouped.filter((g) => String(g.id) === activeCategory)
     : grouped;
 
-  const quantityOf = (id) => quantities[id] ?? 0;
-  const setQuantity = (id, value) => setQuantities((prev) => ({ ...prev, [id]: value }));
-
-  const addToCart = async (product, quantity = quantityOf(product.id), variantLabel = "", note = "") => {
+  const addToCart = (product, quantity = Number(product.unit_step) || 1, variantLabel = "", note = "") => {
     if (!quantity) return push("Elige una cantidad primero", "error");
-    if (!data.business.is_open) return push("El negocio está cerrado en este momento", "error");
-
-    const inRange = await ensureInRange(data.business);
-    if (!inRange) return;
 
     const result = cart.addItem(data.business, product, quantity, variantLabel, note);
     if (!result.ok && result.reason === "other_business") {
@@ -85,12 +79,17 @@ const BusinessPage = () => {
       );
       if (!replace) return;
       cart.replaceCart(data.business, product, quantity, variantLabel);
-      push("Carrito actualizado", "success");
+      push(
+        data.business.is_open ? "Carrito actualizado" : BUSINESS_CLOSED_CAN_ADD_MESSAGE,
+        data.business.is_open ? "success" : "info"
+      );
       return;
     }
     if (!result.ok) return push("No se pudo agregar el producto", "error");
-    setQuantity(product.id, 0);
-    push(`${quantity} ${product.unit_short || ""} de ${product.name} agregado`, "success");
+
+    if (!data.business.is_open) push(BUSINESS_CLOSED_CAN_ADD_MESSAGE, "info");
+    else if (data.business.in_range === false) push(OUT_OF_RANGE_CAN_ADD_MESSAGE, "info");
+    else push(`${quantity} ${product.unit_short || ""} de ${product.name} agregado`, "success");
   };
 
   const handleSheetConfirm = (product, quantity, variantLabel, note) => {
@@ -100,8 +99,7 @@ const BusinessPage = () => {
 
   const handlePickerSelect = (product) => {
     setPickerGrouping(null);
-    if ((product.options || []).length > 0) setSheetProduct(product);
-    else addToCart(product, Number(product.unit_step) || 1);
+    setSheetProduct(product);
   };
 
   if (isLoading) {
@@ -217,8 +215,8 @@ const BusinessPage = () => {
           <div className="flex items-start gap-2 rounded-ate-lg bg-ate-bg-badge border border-ate-border p-3 mt-4">
             <AlertTriangle size={16} className="text-ate-amber shrink-0 mt-0.5" />
             <p className="text-ate-xs text-ate-text-secondary m-0">
-              El negocio está cerrado ahora mismo. Puedes explorar su catálogo, pero los pedidos se
-              habilitan en su horario.
+              El negocio está cerrado ahora mismo. Puedes agregar productos al carrito, pero no
+              podrás confirmar tu pedido hasta que abra.
             </p>
           </div>
         )}
@@ -295,11 +293,7 @@ const BusinessPage = () => {
                   <ProductRow
                     key={product.id}
                     product={product}
-                    quantity={quantityOf(product.id)}
-                    onQuantityChange={(value) => setQuantity(product.id, value)}
-                    onAdd={() => addToCart(product)}
                     onOpen={() => setSheetProduct(product)}
-                    disabled={checkingRange}
                   />
                 ))}
               </ul>

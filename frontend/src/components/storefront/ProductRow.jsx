@@ -1,13 +1,7 @@
-import { Plus, Star } from "lucide-react";
-import QuantityEditor from "../../ui/QuantityEditor.jsx";
+import { Star } from "lucide-react";
 import { formatPrice } from "../../utils/units.js";
 
-const ProductRow = ({ product, quantity, onQuantityChange, onAdd, onOpen, disabled = false }) => {
-  const unit = {
-    step: product.unit_step,
-    decimals: product.unit_decimals,
-    short_label: product.unit_short,
-  };
+const ProductRow = ({ product, onOpen }) => {
   const soldOut =
     product.stock !== null && product.stock !== undefined && Number(product.stock) <= 0;
 
@@ -39,29 +33,14 @@ const ProductRow = ({ product, quantity, onQuantityChange, onAdd, onOpen, disabl
           )}
         </span>
 
-        {(product.options || []).length > 0 ? (
-          <button
-            type="button"
-            onClick={onOpen}
-            disabled={disabled || soldOut}
-            className="mt-2 w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-xs font-semibold disabled:opacity-60"
-          >
-            Elegir opciones
-          </button>
-        ) : (
-          <div className="flex items-center justify-between gap-2 mt-2">
-            <QuantityEditor value={quantity} unit={unit} onChange={onQuantityChange} />
-            <button
-              type="button"
-              onClick={onAdd}
-              disabled={disabled || soldOut}
-              aria-label={`Agregar ${product.name}`}
-              className="grid place-items-center w-9 h-9 shrink-0 rounded-full bg-ate-black text-white disabled:opacity-60"
-            >
-              <Plus size={17} />
-            </button>
-          </div>
-        )}
+        <button
+          type="button"
+          onClick={onOpen}
+          disabled={soldOut}
+          className="mt-2 w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-xs font-semibold disabled:opacity-60"
+        >
+          Agregar al carrito
+        </button>
       </div>
     </li>
   );

@@ -16,7 +16,7 @@ import OrderTrackingCard from "../components/orders/OrderTrackingCard.jsx";
 const HomePage = () => {
   const { location } = useEffectiveLocation();
   const { isLoggedIn } = useAuth();
-  const { addToCart, pending: addingToCart } = useAddProductToCart();
+  const { addToCart } = useAddProductToCart();
   const [searchOpen, setSearchOpen] = useState(false);
 
   useOrderEvents({ enabled: isLoggedIn });
@@ -93,7 +93,6 @@ const HomePage = () => {
                 key={stack.business.id}
                 stack={stack}
                 onAdd={addToCart}
-                adding={addingToCart}
               />
             ))}
           </section>

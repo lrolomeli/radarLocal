@@ -399,7 +399,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `storefront/BusinessHours.jsx` | Horario del negocio en modo lectura: línea "Hoy" y expansión en línea de la semana (Lunes → Domingo, marca el día actual); se oculta sin horario configurado. |
 | `storefront/BusinessLogoGrid.jsx` | Grid 2×7 de logos de negocios (máx. 13) con celda final "Ver más" → `/negocios`. |
 | `storefront/BusinessMap.jsx` | Mapa Google con pines de negocios y ubicación del usuario; fallback si falta API key. |
-| `storefront/ProductRow.jsx` | Fila de producto en el escaparate: imagen, precio, `QuantityEditor` y botón agregar; con opciones muestra "Elegir opciones". |
+| `storefront/ProductRow.jsx` | Fila de producto en el escaparate: imagen, precio y un único botón "Agregar al carrito" que abre el `ProductSheet`; deshabilitado si está agotado. |
 | `storefront/ProductSheet.jsx` | Bottom-sheet de producto: selector de opciones/variantes, cantidad, nota y agregar al carrito con `variant_label`. |
 | `storefront/GroupingPicker.jsx` | Modal "Elige una presentación" con los productos de un agrupador. |
 | `storefront/ProductStack.jsx` | Pila de la home: encabezado del negocio + fila de hasta 5 productos y tarjeta "Ver más"; al tocar un producto agrega 1 al carrito. |
@@ -424,8 +424,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `useEffectiveLocation.js` | Ubicación efectiva del cliente: dirección activa de la cuenta (con coordenadas) > `localStorage`; expone `isLoading` de auth/direcciones. |
 | `useOrderEvents.js` | Conexión SSE a `/events` que invalida queries de pedidos y dispara callbacks por evento. |
 | `useHighlightOrder.js` | Lee `?order=` y hace scroll + resaltado temporal de la tarjeta del pedido en las listas de admin/super. |
-| `useAddProductToCart.js` | Agrega 1 producto al carrito validando cobertura por ubicación (gate on-demand), negocio abierto y conflicto; navega al negocio. |
-| `useRangeGate.js` | Gate de cobertura: abre el modal de ubicación si falta, revalida `in_range` contra el server y bloquea fuera de rango/sin coordenadas. |
+| `useAddProductToCart.js` | Agrega 1 producto al carrito (home/buscador) sin bloquear por horario/rango; avisa con toast si el negocio está cerrado o fuera de rango y navega al negocio. |
 
 ### `frontend/src/services/`
 

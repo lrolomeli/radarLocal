@@ -9,7 +9,7 @@ import BusinessLogo from "../../ui/BusinessLogo.jsx";
 
 const ProductSearchModal = ({ open, onClose }) => {
   const { location } = useEffectiveLocation();
-  const { addToCart, pending } = useAddProductToCart();
+  const { addToCart } = useAddProductToCart();
   const [query, setQuery] = useState("");
   const [debounced, setDebounced] = useState("");
   const inputRef = useRef(null);
@@ -122,9 +122,8 @@ const ProductSearchModal = ({ open, onClose }) => {
                 <li key={product.id}>
                   <button
                     type="button"
-                    disabled={pending}
                     onClick={() => addToCart(product.business, product, 1)}
-                    className="w-full text-left flex items-center gap-3 rounded-ate-lg bg-ate-bg-card border border-ate-border p-3 disabled:opacity-60"
+                    className="w-full text-left flex items-center gap-3 rounded-ate-lg bg-ate-bg-card border border-ate-border p-3"
                   >
                     <span className="grid place-items-center w-14 h-14 shrink-0 rounded-ate-md bg-ate-bg-badge overflow-hidden">
                       {product.image ? (
