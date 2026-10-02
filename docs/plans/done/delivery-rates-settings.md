@@ -1,6 +1,6 @@
 # Plan: tarifas de envío configurables por super admin
 
-> **Estado:** En implementación.
+> **Estado:** Implementado — commit `ba43948` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
@@ -49,4 +49,4 @@ pero **sin uso**; el cálculo efectivo es server-side.
 
 ## 5. Commits
 
-_Pendiente._
+- `ba43948` — `feat(super): tarifas de envío y límites de reputación configurables`.

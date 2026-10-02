@@ -1,6 +1,6 @@
 # Plan: límite de compra por reputación editable en super admin
 
-> **Estado:** En implementación.
+> **Estado:** Implementado — commit `ba43948` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
@@ -46,4 +46,4 @@ compra**; los incrementos por nivel quedan igual.
 
 ## 5. Commits
 
-_Pendiente._
+- `ba43948` — `feat(super): tarifas de envío y límites de reputación configurables`.
