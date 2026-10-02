@@ -175,7 +175,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `suspensionNotifications.js` | Correos de suspensión al cliente (`notifyCustomerSuspended`) y de devolución no entregada al repartidor (`notifyDriverReturnFailed`). |
 | `productService.js` | Valida y mapea productos (incluido `stock` y opciones); importa desde catálogo/CSV y exporta CSV y lotes. |
 | `groupingService.js` | CRUD de agrupadores por negocio con imagen y reemplazo de productos. |
-| `storefrontService.js` | Directorio público, pines de mapa, destacados, stacks de productos (home), búsqueda de productos y storefront por slug con distancia/horario; aplica el `pricing_mode` (precio inflado o base) y expone `reputation_exempt` del negocio. |
+| `storefrontService.js` | Directorio público, pines de mapa, destacados, stacks de productos (home), búsqueda de productos y storefront por slug con distancia/horario; aplica el `pricing_mode` (precio inflado o base) y expone `reputation_exempt` y `hours` (horario normalizado) del negocio. |
 | `superUserService.js` | Gestión de usuarios por super admin: TOTP, roles, asignación a negocios, alta de repartidor (sin zona) y descarte de solicitudes. |
 | `totpService.js` | Genera secretos/URI otpauth/QR y verifica códigos TOTP de 6 dígitos. |
 
@@ -282,7 +282,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `AccountPage.jsx` | Panel "Mi cuenta": datos del usuario, tarjeta de reputación (nivel, barra de progreso con puntos y límite de compra, y barra roja con la consecuencia si hay reportes negativos), reenvío de verificación, direcciones, solicitud para ser repartidor y logout. |
 | `AddressesPage.jsx` | Lista y gestiona direcciones del cliente (activar, editar, eliminar) con `AddressWizard` y confirmación. |
-| `BusinessPage.jsx` | Escaparate público de un negocio por slug: catálogo por categorías, agregar al carrito, barra de carrito y badge "Sin límite de reputación" si está exento. |
+| `BusinessPage.jsx` | Escaparate público de un negocio por slug: catálogo por categorías, horario de hoy con detalle semanal expandible, agregar al carrito, barra de carrito y badge "Sin límite de reputación" si está exento. |
 | `CartPage.jsx` | Carrito: lista ítems con cantidad/nota, muestra la línea «Servicio» y el total según `pricing_mode` (`/api/config`), calcula envío y dirige a checkout o login. Bloquea si el saldo pendiente (`["orders","mine"]`) más la base de reputación supera el límite; no bloquea en negocios exentos (`reputation_exempt`). |
 | `CheckoutPage.jsx` | Checkout: selección de dirección, cotización de envío, forma de pago y creación del pedido; verifica con GPS que el cliente esté a ≤100 m de la dirección antes de confirmar. |
 | `DirectoryPage.jsx` | Directorio público en `/negocios`: buscador de negocios, ubicación y lista de `BusinessCard`. |
@@ -396,6 +396,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `products/GroupingProductsModal.jsx` | Selector modal de productos existentes para asignar/quitar de un agrupador. |
 | `products/QuickEditModal.jsx` | Edición rápida de precio y disponibilidad de un producto. |
 | `storefront/BusinessCard.jsx` | Tarjeta de negocio para el directorio: banner, logo, estado abierto/cerrado y distancia. |
+| `storefront/BusinessHours.jsx` | Horario del negocio en modo lectura: línea "Hoy" y expansión en línea de la semana (Lunes → Domingo, marca el día actual); se oculta sin horario configurado. |
 | `storefront/BusinessLogoGrid.jsx` | Grid 2×7 de logos de negocios (máx. 13) con celda final "Ver más" → `/negocios`. |
 | `storefront/BusinessMap.jsx` | Mapa Google con pines de negocios y ubicación del usuario; fallback si falta API key. |
 | `storefront/ProductRow.jsx` | Fila de producto en el escaparate: imagen, precio, `QuantityEditor` y botón agregar; con opciones muestra "Elegir opciones". |
@@ -476,6 +477,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `distance.js` | Cálculo de distancia entre coordenadas con fórmula de Haversine. |
 | `geocoding.js` | Geocodificación con Google Maps API y extracción de componentes de dirección. |
 | `geoHelp.js` | Detección de plataforma (`detectGeoPlatform`) y pasos de Ajustes para activar la ubicación (`geoPermissionHelp`) por `ios`/`android`/`other`. |
+| `hours.js` | Horarios en modo lectura: `WEEK_DAYS` (Lunes→Domingo), `todayDayKey(timezone)` (día actual con `Intl`), `daySchedule(hours, dayKey)` y `scheduleLabel(schedule)` (rango o "Cerrado"). |
 | `messages.js` | Mensajes compartidos de UI (`OUT_OF_RANGE_MESSAGE`, `BUSINESS_WITHOUT_LOCATION_MESSAGE`, `ORDER_LOCATION_REQUIRED_MESSAGE`). |
 | `orders.js` | Estados de pedido activos (`ACTIVE_ORDER_STATUSES`) y helper `isActiveOrder`, compartidos por home y carrito. |
 | `pricing.js` | Modo de precio (`isOrderServiceMode`) y `computeServiceCommission` (techo a entero sobre el subtotal), usados por el carrito. |

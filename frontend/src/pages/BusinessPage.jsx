@@ -11,6 +11,7 @@ import { formatPrice } from "../utils/units.js";
 import ProductRow from "../components/storefront/ProductRow.jsx";
 import GroupingPicker from "../components/storefront/GroupingPicker.jsx";
 import ProductSheet from "../components/storefront/ProductSheet.jsx";
+import BusinessHours from "../components/storefront/BusinessHours.jsx";
 import BusinessLogo from "../ui/BusinessLogo.jsx";
 
 const BusinessPage = () => {
@@ -205,6 +206,10 @@ const BusinessPage = () => {
               .join(", ")}
           </p>
         )}
+      </div>
+
+      <div className="px-4 mt-3">
+        <BusinessHours hours={business.hours} timezone={business.timezone} />
       </div>
 
       <div className="px-4">

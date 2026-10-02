@@ -8,7 +8,7 @@ const getPricing = async (db) => {
   ]);
   return { rate, mode };
 };
-import { isWithinHours } from "./hoursService.js";
+import { isWithinHours, normalizeHours } from "./hoursService.js";
 import businessRepo from "../repositories/businessRepository.js";
 import settingsRepo from "../repositories/settingsRepository.js";
 import productRepo from "../repositories/productRepository.js";
@@ -316,6 +316,7 @@ async function getStorefront(db, slug, { lat, lng } = {}) {
       banner: business.banner,
       address: business.address || {},
       timezone: business.timezone,
+      hours: normalizeHours(business.hours),
       delivery_max_distance_km: Number(business.delivery_max_distance_km),
       reputation_exempt: business.reputation_exempt === true,
       ...decorate(business, origin),
