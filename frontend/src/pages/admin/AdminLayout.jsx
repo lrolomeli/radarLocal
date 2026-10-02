@@ -9,6 +9,7 @@ import BusinessLogo from "../../ui/BusinessLogo.jsx";
 const TABS = [
   { to: "productos", label: "Productos", icon: ShoppingBag },
   { to: "ordenes", label: "Pedidos", icon: Inbox },
+  { to: "tienda", label: "Tienda", icon: Store },
   { to: "importar", label: "Importar", icon: Wand2 },
   { to: "marca", label: "Marca", icon: Palette },
   { to: "horarios", label: "Horarios", icon: Clock },

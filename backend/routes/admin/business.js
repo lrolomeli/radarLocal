@@ -52,7 +52,9 @@ export default () => {
       }
 
       if (req.body.category !== undefined) fields.category = cleanCategory(req.body.category);
-      if (req.body.active !== undefined) fields.active = req.body.active !== false;
+      if (req.body.orders_paused !== undefined) {
+        fields.orders_paused = req.body.orders_paused === true;
+      }
       if (req.body.address !== undefined) fields.address = req.body.address || {};
       if (req.body.hours !== undefined) fields.hours = normalizeHours(req.body.hours);
       if (req.body.timezone !== undefined) {
@@ -63,7 +65,10 @@ export default () => {
       }
 
       const business = await businessRepo.update(req.db, existing.id, fields);
-      res.json({ ...business, is_open: isWithinHours(business.hours, business.timezone).open });
+      res.json({
+        ...business,
+        is_open: !business.orders_paused && isWithinHours(business.hours, business.timezone).open,
+      });
     })
   );
 

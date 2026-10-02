@@ -10,5 +10,8 @@ export const ORDER_LOCATION_REQUIRED_MESSAGE =
 export const BUSINESS_CLOSED_CAN_ADD_MESSAGE =
   "El negocio está cerrado. Puedes agregar productos, pero no podrás ordenar hasta que abra.";
 
+export const BUSINESS_PAUSED_MESSAGE =
+  "Este negocio no está aceptando pedidos. Pronto estaremos de vuelta.";
+
 export const OUT_OF_RANGE_CAN_ADD_MESSAGE =
   "Estás fuera del rango de reparto de este negocio. Puedes agregar productos, pero no podrás ordenar.";

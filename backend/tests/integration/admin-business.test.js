@@ -76,6 +76,33 @@ describe("admin: ajustes del negocio", () => {
     expect(res.body.slug).toBe("mi-negocio-nuevo");
   });
 
+  it("pausa y reactiva la tienda sin tocar el horario", async () => {
+    const paused = await http
+      .put(`/api/admin/businesses/${business.id}`, { orders_paused: true })
+      .set(bearer(admin.token));
+
+    expect(paused.status).toBe(200);
+    expect(paused.body.orders_paused).toBe(true);
+    expect(paused.body.is_open).toBe(false);
+
+    const resumed = await http
+      .put(`/api/admin/businesses/${business.id}`, { orders_paused: false })
+      .set(bearer(admin.token));
+
+    expect(resumed.status).toBe(200);
+    expect(resumed.body.orders_paused).toBe(false);
+    expect(resumed.body.is_open).toBe(true);
+  });
+
+  it("el admin no puede despublicar el negocio (active ignorado)", async () => {
+    const res = await http
+      .put(`/api/admin/businesses/${business.id}`, { active: false })
+      .set(bearer(admin.token));
+
+    expect(res.status).toBe(200);
+    expect(res.body.active).toBe(true);
+  });
+
   it("un usuario sin acceso no puede editar el negocio (403)", async () => {
     const res = await http
       .put(`/api/admin/businesses/${business.id}`, { name: "Hack" })

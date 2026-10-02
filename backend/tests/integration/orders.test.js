@@ -189,6 +189,34 @@ describe("orders", () => {
     expect(res.body.proximity_radius_m).toBe(100);
   });
 
+  it("bloquea el pedido con la tienda pausada, pero la deja visible", async () => {
+    await pool.query("UPDATE businesses SET orders_paused = true WHERE id = $1", [business.id]);
+
+    const quote = await http
+      .post("/api/orders/quote", orderPayload())
+      .set(bearer(customer.token));
+    expect(quote.status).toBe(403);
+    expect(quote.body.code).toBe("orders_paused");
+
+    const created = await http.post("/api/orders", orderPayload()).set(bearer(customer.token));
+    expect(created.status).toBe(403);
+    expect(created.body.code).toBe("orders_paused");
+
+    const storefront = await http.get(`/api/businesses/${business.slug}`);
+    expect(storefront.status).toBe(200);
+    expect(storefront.body.business.orders_paused).toBe(true);
+    expect(storefront.body.business.is_open).toBe(false);
+  });
+
+  it("permite pedir de nuevo al reactivar la tienda", async () => {
+    await pool.query("UPDATE businesses SET orders_paused = true WHERE id = $1", [business.id]);
+    await pool.query("UPDATE businesses SET orders_paused = false WHERE id = $1", [business.id]);
+
+    const res = await http.post("/api/orders", orderPayload()).set(bearer(customer.token));
+
+    expect(res.status).toBe(201);
+  });
+
   it("rechaza el carrito vacío y cantidades inválidas", async () => {
     const empty = await http.post("/api/orders", orderPayload({ items: [] })).set(bearer(customer.token));
     expect(empty.status).toBe(400);

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2, MapPin, Store, ShoppingBag, ShieldCheck } from "lucide-react";
+import { Plus, Trash2, MapPin, Store, ShoppingBag, ShieldCheck, Eye, EyeOff } from "lucide-react";
 import { businessService } from "../../services/businessService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import ConfirmDialog from "../../ui/ConfirmDialog.jsx";
@@ -11,6 +11,7 @@ const BusinessesPage = () => {
   const queryClient = useQueryClient();
   const { push } = useToast();
   const [toDelete, setToDelete] = useState(null);
+  const [toUnpublish, setToUnpublish] = useState(null);
 
   const { data: businesses, isLoading } = useQuery({
     queryKey: ["super", "businesses"],
@@ -24,6 +25,17 @@ const BusinessesPage = () => {
       await businessService.remove(id);
       queryClient.invalidateQueries({ queryKey: ["super", "businesses"] });
       push("Negocio eliminado", "success");
+    } catch (err) {
+      push(err.message, "error");
+    }
+  };
+
+  const togglePublish = async (business) => {
+    const publishing = !business.active;
+    try {
+      await businessService.update(business.id, { active: publishing });
+      queryClient.invalidateQueries({ queryKey: ["super", "businesses"] });
+      push(publishing ? "Negocio publicado" : "Negocio despublicado", "success");
     } catch (err) {
       push(err.message, "error");
     }
@@ -69,6 +81,11 @@ const BusinessesPage = () => {
                   >
                     {b.active ? "Activo" : "Inactivo"}
                   </span>
+                  {b.orders_paused && (
+                    <span className="text-ate-2xs font-semibold rounded-ate-pill px-2 py-0.5 border text-ate-amber border-ate-amber/40">
+                      Pausado
+                    </span>
+                  )}
                   {b.reputation_exempt && (
                     <span className="text-ate-2xs font-semibold rounded-ate-pill px-2 py-0.5 border text-ate-amber border-ate-amber/40">
                       Sin límite
@@ -91,6 +108,23 @@ const BusinessesPage = () => {
                   >
                     <MapPin size={14} /> Ver página
                   </Link>
+                  {b.active ? (
+                    <button
+                      type="button"
+                      onClick={() => setToUnpublish(b)}
+                      className="inline-flex items-center gap-1 text-ate-xs font-semibold text-ate-amber bg-transparent border-none cursor-pointer p-0"
+                    >
+                      <EyeOff size={14} /> Despublicar
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => togglePublish(b)}
+                      className="inline-flex items-center gap-1 text-ate-xs font-semibold text-ate-text-secondary bg-transparent border-none cursor-pointer p-0"
+                    >
+                      <Eye size={14} /> Publicar
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => toggleExempt(b)}
@@ -135,6 +169,20 @@ const BusinessesPage = () => {
         destructive
         onConfirm={handleDelete}
         onCancel={() => setToDelete(null)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(toUnpublish)}
+        title="Despublicar negocio"
+        message={`¿Despublicar "${toUnpublish?.name}"? Dejará de aparecer en la plataforma y su página pública no estará disponible.`}
+        confirmLabel="Despublicar"
+        destructive
+        onConfirm={() => {
+          const business = toUnpublish;
+          setToUnpublish(null);
+          togglePublish(business);
+        }}
+        onCancel={() => setToUnpublish(null)}
       />
     </div>
   );

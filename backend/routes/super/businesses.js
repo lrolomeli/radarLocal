@@ -33,14 +33,14 @@ export default () => {
 
   router.get("/businesses", asyncHandler(async (req, res) => {
     const rows = await businessRepo.findAll(req.db);
-    res.json(rows.map((b) => ({ ...b, is_open: isWithinHours(b.hours, b.timezone).open })));
+    res.json(rows.map((b) => ({ ...b, is_open: !b.orders_paused && isWithinHours(b.hours, b.timezone).open })));
   }));
 
   router.get("/businesses/:id", asyncHandler(async (req, res) => {
     const business = await businessRepo.findById(req.db, req.params.id);
     if (!business) return res.status(404).json({ error: "Negocio no encontrado" });
     const members = await businessRepo.listMembers(req.db, business.id);
-    res.json({ ...business, members, is_open: isWithinHours(business.hours, business.timezone).open });
+    res.json({ ...business, members, is_open: !business.orders_paused && isWithinHours(business.hours, business.timezone).open });
   }));
 
   router.post("/businesses", createRules, asyncHandler(async (req, res) => {
@@ -70,7 +70,7 @@ export default () => {
       active: req.body.active !== false,
       reputation_exempt: req.body.reputation_exempt === true,
     });
-    res.status(201).json({ ...business, is_open: isWithinHours(business.hours, business.timezone).open });
+    res.status(201).json({ ...business, is_open: !business.orders_paused && isWithinHours(business.hours, business.timezone).open });
   }));
 
   router.put("/businesses/:id", asyncHandler(async (req, res) => {
@@ -107,7 +107,7 @@ export default () => {
     }
 
     const business = await businessRepo.update(req.db, existing.id, fields);
-    res.json({ ...business, is_open: isWithinHours(business.hours, business.timezone).open });
+    res.json({ ...business, is_open: !business.orders_paused && isWithinHours(business.hours, business.timezone).open });
   }));
 
   router.delete("/businesses/:id", asyncHandler(async (req, res) => {

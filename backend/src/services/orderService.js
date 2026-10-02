@@ -89,6 +89,12 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null } = {
 
   const business = await businessRepo.findById(db, businessId);
   if (!business || !business.active) throw new NotFoundError("Negocio no encontrado");
+  if (business.orders_paused) {
+    throw new ForbiddenError(
+      "El negocio no está aceptando pedidos por ahora. Pronto estaremos de vuelta.",
+      "orders_paused"
+    );
+  }
 
   const addressId = parseInt(payload.address_id, 10);
   const address = addressId

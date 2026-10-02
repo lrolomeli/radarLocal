@@ -4,7 +4,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ImagePlus } from "lucide-react";
 import { adminService } from "../../services/adminService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
-import Toggle from "../../ui/Toggle.jsx";
 import BusinessLogo from "../../ui/BusinessLogo.jsx";
 import { BUSINESS_CATEGORIES } from "../../utils/businessCategories.js";
 
@@ -21,7 +20,6 @@ const BrandPage = () => {
   const [name, setName] = useState(business.name);
   const [description, setDescription] = useState(business.description || "");
   const [category, setCategory] = useState(business.category || "");
-  const [active, setActive] = useState(business.active !== false);
   const [logo, setLogo] = useState(business.logo || "");
   const [banner, setBanner] = useState(business.banner || "");
   const [saving, setSaving] = useState(false);
@@ -56,7 +54,6 @@ const BrandPage = () => {
         name: name.trim(),
         description,
         category: category || null,
-        active,
       });
       refresh();
       push("Marca actualizada", "success");
@@ -163,11 +160,6 @@ const BrandPage = () => {
           ))}
         </select>
       </label>
-
-      <div className="flex items-center justify-between mb-5">
-        <span className="text-ate-sm font-semibold text-ate-text-primary">Negocio activo</span>
-        <Toggle active={active} onToggle={setActive} label="Negocio activo" />
-      </div>
 
       <button
         type="button"

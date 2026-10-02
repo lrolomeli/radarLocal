@@ -30,12 +30,14 @@ function decorate(business, origin) {
   const distance =
     origin && coords ? haversine(origin.lat, origin.lng, coords.lat, coords.lng) : null;
   const maxDistance = Number(business.delivery_max_distance_km);
+  const ordersPaused = business.orders_paused === true;
   return {
     lat: coords?.lat ?? null,
     lng: coords?.lng ?? null,
     distance_km: distance === null ? null : Math.round(distance * 100) / 100,
     in_range: distance === null ? null : distance <= maxDistance,
-    is_open: isWithinHours(business.hours, business.timezone).open,
+    is_open: !ordersPaused && isWithinHours(business.hours, business.timezone).open,
+    orders_paused: ordersPaused,
   };
 }
 
@@ -129,7 +131,7 @@ async function listProductStacks(db, { businesses = 6, perBusiness = 5, lat, lng
   const origin = toNum(lat) !== null && toNum(lng) !== null ? { lat: toNum(lat), lng: toNum(lng) } : null;
 
   const { rows: candidates } = await db(
-    `SELECT DISTINCT b.id, b.slug, b.name, b.logo, b.address, b.hours, b.timezone, b.delivery_max_distance_km, b.reputation_exempt
+    `SELECT DISTINCT b.id, b.slug, b.name, b.logo, b.address, b.hours, b.timezone, b.delivery_max_distance_km, b.orders_paused, b.reputation_exempt
      FROM businesses b
      JOIN products p ON p.business_id = b.id AND p.available = true
        AND (p.stock IS NULL OR p.stock > 0)
@@ -185,6 +187,7 @@ async function listProductStacks(db, { businesses = 6, perBusiness = 5, lat, lng
         is_open: business.is_open,
         in_range: business.in_range,
         distance_km: business.distance_km,
+        orders_paused: business.orders_paused === true,
         reputation_exempt: business.reputation_exempt === true,
       },
       products: byBusiness.get(business.id) || [],
@@ -205,6 +208,7 @@ async function searchProducts(db, { search, lat, lng, inRange, limit } = {}) {
             u.short_label AS unit_short, u.step AS unit_step, u.decimals AS unit_decimals,
             b.id AS business_id, b.slug AS business_slug, b.name AS business_name, b.logo AS business_logo,
             b.address, b.hours, b.timezone, b.delivery_max_distance_km,
+            b.orders_paused AS business_orders_paused,
             b.reputation_exempt AS business_reputation_exempt
      FROM products p
      JOIN businesses b ON b.id = p.business_id
@@ -230,6 +234,7 @@ async function searchProducts(db, { search, lat, lng, inRange, limit } = {}) {
         hours: row.hours,
         timezone: row.timezone,
         delivery_max_distance_km: row.delivery_max_distance_km,
+        orders_paused: row.business_orders_paused,
       },
       origin
     );
@@ -254,6 +259,7 @@ async function searchProducts(db, { search, lat, lng, inRange, limit } = {}) {
         is_open: meta.is_open,
         in_range: meta.in_range,
         distance_km: meta.distance_km,
+        orders_paused: meta.orders_paused === true,
         reputation_exempt: row.business_reputation_exempt === true,
       },
     };

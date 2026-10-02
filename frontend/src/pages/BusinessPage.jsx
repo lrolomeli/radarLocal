@@ -9,6 +9,7 @@ import { storefrontService } from "../services/storefrontService.js";
 import { formatPrice } from "../utils/units.js";
 import {
   BUSINESS_CLOSED_CAN_ADD_MESSAGE,
+  BUSINESS_PAUSED_MESSAGE,
   OUT_OF_RANGE_CAN_ADD_MESSAGE,
 } from "../utils/messages.js";
 import ProductRow from "../components/storefront/ProductRow.jsx";
@@ -85,6 +86,7 @@ const BusinessPage = () => {
     : grouped;
 
   const addToCart = (product, quantity = Number(product.unit_step) || 1, variantLabel = "", note = "") => {
+    if (data.business.orders_paused) return push(BUSINESS_PAUSED_MESSAGE, "info");
     if (!quantity) return push("Elige una cantidad primero", "error");
 
     const result = cart.addItem(data.business, product, quantity, variantLabel, note);
@@ -229,14 +231,21 @@ const BusinessPage = () => {
       </div>
 
       <div className="px-4">
-        {!business.is_open && (
+        {business.orders_paused ? (
           <div className="flex items-start gap-2 rounded-ate-lg bg-ate-bg-badge border border-ate-border p-3 mt-4">
             <AlertTriangle size={16} className="text-ate-amber shrink-0 mt-0.5" />
-            <p className="text-ate-xs text-ate-text-secondary m-0">
-              El negocio está cerrado ahora mismo. Puedes agregar productos al carrito, pero no
-              podrás confirmar tu pedido hasta que abra.
-            </p>
+            <p className="text-ate-xs text-ate-text-secondary m-0">{BUSINESS_PAUSED_MESSAGE}</p>
           </div>
+        ) : (
+          !business.is_open && (
+            <div className="flex items-start gap-2 rounded-ate-lg bg-ate-bg-badge border border-ate-border p-3 mt-4">
+              <AlertTriangle size={16} className="text-ate-amber shrink-0 mt-0.5" />
+              <p className="text-ate-xs text-ate-text-secondary m-0">
+                El negocio está cerrado ahora mismo. Puedes agregar productos al carrito, pero no
+                podrás confirmar tu pedido hasta que abra.
+              </p>
+            </div>
+          )
         )}
 
         <div className="flex items-center gap-2 mt-4">
@@ -354,6 +363,7 @@ const BusinessPage = () => {
                     <ProductCard
                       key={product.id}
                       product={product}
+                      paused={business.orders_paused}
                       onOpen={() => setSheetProduct(product)}
                     />
                   ))}
@@ -364,6 +374,7 @@ const BusinessPage = () => {
                     <ProductRow
                       key={product.id}
                       product={product}
+                      paused={business.orders_paused}
                       onOpen={() => setSheetProduct(product)}
                     />
                   ))}

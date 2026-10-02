@@ -1,9 +1,10 @@
 import { Star, ShoppingCartPlus } from "lucide-react";
 import { formatPrice } from "../../utils/units.js";
 
-const ProductCard = ({ product, onOpen }) => {
+const ProductCard = ({ product, onOpen, paused = false }) => {
   const soldOut =
     product.stock !== null && product.stock !== undefined && Number(product.stock) <= 0;
+  const canAdd = !soldOut && !paused;
 
   return (
     <li className="rounded-ate-lg bg-ate-bg-card border border-ate-border overflow-hidden flex flex-col">
@@ -47,7 +48,7 @@ const ProductCard = ({ product, onOpen }) => {
           <button
             type="button"
             onClick={onOpen}
-            disabled={soldOut}
+            disabled={!canAdd}
             aria-label="Agregar al carrito"
             className="grid place-items-center w-11 h-11 shrink-0 ue-touch-target rounded-ate-full bg-ate-bg-card border border-ate-ink text-ate-ink disabled:opacity-60"
           >

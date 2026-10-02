@@ -109,7 +109,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `index.js` | Router `/api/admin`: aplica `authenticate`, monta submódulos y `requireBusinessAccess` en `/businesses/:id`. |
 | `ai.js` | IA del negocio: estado, parseo de catálogo desde texto y extracción de texto desde imagen (multer). |
 | `brand.js` | Marca del negocio: sube logo o banner. |
-| `business.js` | `PUT /businesses/:id`: ajustes del negocio (nombre, slug, categoría, activo, ubicación, horario, rango). |
+| `business.js` | `PUT /businesses/:id`: ajustes del negocio (nombre, slug, categoría, pausa de pedidos `orders_paused`, ubicación, horario, rango). |
 | `businesses.js` | `GET /businesses`: lista todos si es super admin, o solo los que administra el usuario (con campos completos). |
 | `catalog.js` | Consulta el catálogo global y sus categorías, marcando las plantillas ya importadas por el negocio. |
 | `categories.js` | CRUD de categorías del negocio: listar, crear, renombrar y eliminar. |
@@ -141,7 +141,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `addressRepository.js` | CRUD de direcciones del usuario; marca la activa y reasigna la más reciente al eliminar. |
-| `businessRepository.js` | CRUD de negocios (incluye `reputation_exempt`), búsqueda por slug, conteos y gestión de `business_members`. |
+| `businessRepository.js` | CRUD de negocios (incluye `reputation_exempt`, `active` y `orders_paused`), búsqueda por slug, conteos y gestión de `business_members`. |
 | `catalogRepository.js` | CRUD del catálogo global de plantillas y listado de sus categorías únicas. |
 | `categoryRepository.js` | CRUD de categorías por negocio, `ensure` por nombre y desasignación de productos al borrar. |
 | `driverRepository.js` | Alta/actualización de repartidores, disponibilidad, zona base, listado notificable (con email, nivel y bloqueo) e historial. |
@@ -169,13 +169,13 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `notificationService.js` | Envía y registra notificaciones por email (SMTP) y WhatsApp (Twilio): pedidos, solicitudes de repartidor, pedidos disponibles y pedido estancado (`driver_order_expired`). Los correos de suspensión/devolución viven en `suspensionNotifications.js`. |
 | `orderEvents.js` | Serializa pedidos y publica eventos SSE a super, negocio, cliente y repartidores. |
 | `orderReputation.js` | Regla del límite de reputación del cliente: `ACTIVE_ORDER_STATUSES`, `getReputation` (points/level/limit/outstanding/available) y `assertWithinReputationLimit` (saldo acumulado + subtotal). |
-| `orderService.js` | Cotiza (tarifa/distancia/horario) y crea, modifica, cancela, acepta, entrega o declara pedidos; valida, descuenta y repone stock; al crear exige que el cliente esté a ≤100 m de la dirección de entrega (`location_mismatch`). Aplica el `pricing_mode`: infla por producto (`per_product`) o agrega la línea de servicio redondeada al subtotal (`order_service`), y guarda `pricing_mode`/`reputation_amount`. Bloquea el pedido si el saldo pendiente acumulado (pedidos activos sin pagar + nueva base de reputación) supera el límite; crea/modifica bajo lock del usuario y rechaza cuentas suspendidas (`suspended`). |
+| `orderService.js` | Cotiza (tarifa/distancia/horario/pausa) y crea, modifica, cancela, acepta, entrega o declara pedidos; valida, descuenta y repone stock; rechaza negocios con `orders_paused`; al crear exige que el cliente esté a ≤100 m de la dirección de entrega (`location_mismatch`). Aplica el `pricing_mode`: infla por producto (`per_product`) o agrega la línea de servicio redondeada al subtotal (`order_service`), y guarda `pricing_mode`/`reputation_amount`. Bloquea el pedido si el saldo pendiente acumulado (pedidos activos sin pagar + nueva base de reputación) supera el límite; crea/modifica bajo lock del usuario y rechaza cuentas suspendidas (`suspended`). |
 | `fraudReportService.js` | Reporte de fraude y devoluciones: `reportFraud` (evidencia + pedido a `unfulfilled` sin reponer stock), `completeReturn` (código de oficina → sanción definitiva al cliente + pago/punto al repartidor), `expireStaleReturns` (timeout → fallo y penalización al repartidor) y `recomputeCustomerSuspension`. |
 | `suspension.js` | Evalúa si una cuenta está suspendida (`isSuspended`) y bloquea bajo lock al operar pedidos (`lockAndAssertNotSuspended`); centraliza la regla de suspensión temporal/permanente. |
 | `suspensionNotifications.js` | Correos de suspensión al cliente (`notifyCustomerSuspended`) y de devolución no entregada al repartidor (`notifyDriverReturnFailed`). |
 | `productService.js` | Valida y mapea productos (incluido `stock` y opciones); importa desde catálogo/CSV y exporta CSV y lotes. |
 | `groupingService.js` | CRUD de agrupadores por negocio con imagen y reemplazo de productos. |
-| `storefrontService.js` | Directorio público, pines de mapa, destacados, stacks de productos (home), búsqueda de productos y storefront por slug con distancia/horario; aplica el `pricing_mode` (precio inflado o base) y expone `reputation_exempt` y `hours` (horario normalizado) del negocio. |
+| `storefrontService.js` | Directorio público, pines de mapa, destacados, stacks de productos (home), búsqueda de productos y storefront por slug con distancia/horario; aplica el `pricing_mode` (precio inflado o base) y expone `reputation_exempt`, `orders_paused` (que pliega `is_open` a cerrado) y `hours` (horario normalizado) del negocio. |
 | `superUserService.js` | Gestión de usuarios por super admin: TOTP, roles, asignación a negocios, alta de repartidor (sin zona) y descarte de solicitudes. |
 | `totpService.js` | Genera secretos/URI otpauth/QR y verifica códigos TOTP de 6 dígitos. |
 
@@ -216,6 +216,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/product-options.sql` | Crea `product_option_types` y `product_option_values` (atributos/variantes descriptivos). |
 | `migrations/order-variant-label.sql` | Agrega `order_products.variant_label` (etiqueta de variante por línea). |
 | `migrations/pricing-mode.sql` | Agrega `orders.pricing_mode` y `orders.reputation_amount` (snapshots de modo de precio y base de reputación) con backfill desde `subtotal`. |
+| `migrations/business-orders-paused.sql` | Agrega `businesses.orders_paused` (pausa temporal de pedidos del admin; el negocio sigue visible). |
 
 ### `backend/scripts/`
 
@@ -282,7 +283,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `AccountPage.jsx` | Panel "Mi cuenta": datos del usuario, tarjeta de reputación (nivel, barra de progreso con puntos y límite de compra, y barra roja con la consecuencia si hay reportes negativos), reenvío de verificación, direcciones, solicitud para ser repartidor y logout. |
 | `AddressesPage.jsx` | Lista y gestiona direcciones del cliente (activar, editar, eliminar) con `AddressWizard` y confirmación. |
-| `BusinessPage.jsx` | Escaparate público de un negocio por slug: catálogo por categorías con vista grid (default) o lista y toggle persistido (`ecd_catalog_view`), chip de horario junto al estado con detalle semanal expandible, agregar al carrito, barra de carrito y badge "Sin límite de reputación" si está exento. |
+| `BusinessPage.jsx` | Escaparate público de un negocio por slug: catálogo por categorías con vista grid (default) o lista y toggle persistido (`ecd_catalog_view`), chip de horario junto al estado con detalle semanal expandible, agregar al carrito, barra de carrito, aviso "Pronto estaremos de vuelta" y add-to-cart bloqueado si la tienda está pausada (`orders_paused`), y badge "Sin límite de reputación" si está exento. |
 | `CartPage.jsx` | Carrito: lista ítems con cantidad/nota, muestra la línea «Servicio» y el total según `pricing_mode` (`/api/config`), calcula envío y dirige a checkout o login. Bloquea si el saldo pendiente (`["orders","mine"]`) más la base de reputación supera el límite; no bloquea en negocios exentos (`reputation_exempt`). |
 | `CheckoutPage.jsx` | Checkout: selección de dirección, cotización de envío, forma de pago y creación del pedido; verifica con GPS que el cliente esté a ≤100 m de la dirección antes de confirmar. |
 | `DirectoryPage.jsx` | Directorio público en `/negocios`: buscador de negocios, ubicación y lista de `BusinessCard`. |
@@ -311,13 +312,14 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `AdminLayout.jsx` | Layout del panel de negocio: selector de negocio, pestañas (Productos, Pedidos, Importar, Marca, Horarios, Ubicación, URL, Envíos) y guardia de roles con `Outlet`. |
-| `BrandPage.jsx` | Marca del negocio: nombre, descripción, categoría, activo, logo/banner. |
+| `AdminLayout.jsx` | Layout del panel de negocio: selector de negocio, pestañas (Productos, Pedidos, Tienda, Importar, Marca, Horarios, Ubicación, URL, Envíos) y guardia de roles con `Outlet`. |
+| `BrandPage.jsx` | Marca del negocio: nombre, descripción, categoría, logo/banner. |
 | `ImportPage.jsx` | Herramientas de importación: CSV (importar/exportar), catálogo global e importación con IA. |
 | `LocationPage.jsx` | Ubicación del negocio: dirección y pin en el mapa. |
 | `OrdersPage.jsx` | Lista de pedidos del negocio con filtros, solo lectura, y marcado de "no surtido". |
 | `ProductsPage.jsx` | CRUD de productos: búsqueda, filtro por categoría, stock, selección múltiple, agotar/disponer y borrado. |
 | `SchedulePage.jsx` | Horario del negocio: editor de rangos y zona horaria. |
+| `StorePage.jsx` | Tienda del negocio: toggle "Tienda activa" (pausa `orders_paused`) que impide nuevas órdenes sin ocultar el comercio; avisa si el negocio está despublicado. |
 | `ShippingPage.jsx` | Envíos del negocio: rango de entrega (km). |
 | `UrlPage.jsx` | URL del negocio: edición del slug con validación de disponibilidad. |
 
@@ -338,7 +340,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `BusinessesPage.jsx` | Lista global de negocios con alta, acceso al catálogo/página, eliminación y autorización de exención del límite de reputación (`reputation_exempt`). |
+| `BusinessesPage.jsx` | Lista global de negocios con alta, acceso al catálogo/página, publicar/despublicar (`active`), badge "Pausado" (`orders_paused`), eliminación y autorización de exención del límite de reputación (`reputation_exempt`). |
 | `BusinessForm.jsx` | Alta de negocio (nombre, slug, descripción, categoría); al crear redirige al panel de administrador (`/admin/:id/marca`) para completar el resto. |
 | `CatalogPage.jsx` | CRUD del catálogo global de plantillas de productos con búsqueda, categoría y toggle activo. |
 | `OrdersPage.jsx` | Lista global de pedidos con filtros y acciones aceptar, entregar y no surtido. |
@@ -399,8 +401,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `storefront/BusinessHours.jsx` | Horario del negocio en modo lectura, dos exports: chip de hoy (solo hora + chevron) que va junto al tag de estado; y `BusinessHoursWeek`, card full-width con la semana (Lunes → Domingo, marca el día actual). Se oculta sin horario configurado. |
 | `storefront/BusinessLogoGrid.jsx` | Grid 2×7 de logos de negocios (máx. 13) con celda final "Ver más" → `/negocios`. |
 | `storefront/BusinessMap.jsx` | Mapa Google con pines de negocios y ubicación del usuario; fallback si falta API key. |
-| `storefront/ProductRow.jsx` | Fila de producto de la vista lista: imagen, precio y un botón de icono (`ShoppingCartPlus`) esquinado abajo a la derecha que abre el `ProductSheet`; deshabilitado si está agotado. |
-| `storefront/ProductCard.jsx` | Card de producto de la vista grid (2 columnas): imagen `aspect-square` protagonista, destacado, overlay "Agotado" y botón de carrito junto al precio que abre el `ProductSheet`. |
+| `storefront/ProductRow.jsx` | Fila de producto de la vista lista: imagen, precio y un botón de icono (`ShoppingCartPlus`) esquinado abajo a la derecha que abre el `ProductSheet`; deshabilitado si está agotado o la tienda está pausada (`paused`). |
+| `storefront/ProductCard.jsx` | Card de producto de la vista grid (2 columnas): imagen `aspect-square` protagonista, destacado, overlay "Agotado" y botón de carrito junto al precio que abre el `ProductSheet`; deshabilitado si está agotado o la tienda está pausada (`paused`). |
 | `storefront/ProductSheet.jsx` | Bottom-sheet de producto: selector de opciones/variantes, cantidad, nota y agregar al carrito con `variant_label`. |
 | `storefront/GroupingPicker.jsx` | Modal "Elige una presentación" con los productos de un agrupador. |
 | `storefront/ProductStack.jsx` | Pila de la home: encabezado del negocio + fila de hasta 5 productos y tarjeta "Ver más"; al tocar un producto agrega 1 al carrito. |
@@ -425,7 +427,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `useEffectiveLocation.js` | Ubicación efectiva del cliente: dirección activa de la cuenta (con coordenadas) > `localStorage`; expone `isLoading` de auth/direcciones. |
 | `useOrderEvents.js` | Conexión SSE a `/events` que invalida queries de pedidos y dispara callbacks por evento. |
 | `useHighlightOrder.js` | Lee `?order=` y hace scroll + resaltado temporal de la tarjeta del pedido en las listas de admin/super. |
-| `useAddProductToCart.js` | Agrega 1 producto al carrito (home/buscador) sin bloquear por horario/rango; avisa con toast si el negocio está cerrado o fuera de rango y navega al negocio. |
+| `useAddProductToCart.js` | Agrega 1 producto al carrito (home/buscador) sin bloquear por horario/rango; bloquea si el negocio está pausado (`orders_paused`) y avisa con toast si está cerrado o fuera de rango; navega al negocio. |
 
 ### `frontend/src/services/`
 
@@ -478,7 +480,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `geocoding.js` | Geocodificación con Google Maps API y extracción de componentes de dirección. |
 | `geoHelp.js` | Detección de plataforma (`detectGeoPlatform`) y pasos de Ajustes para activar la ubicación (`geoPermissionHelp`) por `ios`/`android`/`other`. |
 | `hours.js` | Horarios en modo lectura: `WEEK_DAYS` (Lunes→Domingo), `todayDayKey(timezone)` (día actual con `Intl`), `daySchedule(hours, dayKey)` y `scheduleLabel(schedule)` (rango o "Cerrado"). |
-| `messages.js` | Mensajes compartidos de UI (`OUT_OF_RANGE_MESSAGE`, `BUSINESS_WITHOUT_LOCATION_MESSAGE`, `ORDER_LOCATION_REQUIRED_MESSAGE`). |
+| `messages.js` | Mensajes compartidos de UI (`OUT_OF_RANGE_MESSAGE`, `BUSINESS_WITHOUT_LOCATION_MESSAGE`, `ORDER_LOCATION_REQUIRED_MESSAGE`, `BUSINESS_PAUSED_MESSAGE`). |
 | `orders.js` | Estados de pedido activos (`ACTIVE_ORDER_STATUSES`) y helper `isActiveOrder`, compartidos por home y carrito. |
 | `pricing.js` | Modo de precio (`isOrderServiceMode`) y `computeServiceCommission` (techo a entero sobre el subtotal), usados por el carrito. |
 | `postalCode.js` | Consulta de códigos postales en API externa y normalización de colonias/municipio. |

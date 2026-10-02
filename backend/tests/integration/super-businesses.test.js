@@ -57,3 +57,25 @@ describe("super: exención del límite de reputación", () => {
     expect(res.status).toBe(403);
   });
 });
+
+describe("super: despublicar negocio", () => {
+  it("despublica y publica de nuevo, quitando la página pública", async () => {
+    const removed = await http
+      .put(`/api/_super/businesses/${business.id}`, { active: false })
+      .set(bearer(superAdmin.token));
+
+    expect(removed.status).toBe(200);
+    expect(removed.body.active).toBe(false);
+
+    expect((await http.get(`/api/businesses/${business.slug}`)).status).toBe(404);
+    const directory = await http.get("/api/businesses");
+    expect(directory.body.map((b) => b.slug)).not.toContain(business.slug);
+
+    const restored = await http
+      .put(`/api/_super/businesses/${business.id}`, { active: true })
+      .set(bearer(superAdmin.token));
+    expect(restored.body.active).toBe(true);
+
+    expect((await http.get(`/api/businesses/${business.slug}`)).status).toBe(200);
+  });
+});
