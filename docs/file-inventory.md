@@ -128,7 +128,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `orders.js` | Lista y consulta pedidos globales y ejecuta `accept`, `delivered` y `unfulfilled`. |
 | `units.js` | CRUD de unidades de venta, con reset de presets y validación de key/step. |
 | `users.js` | TOTP (setup/verify/disable), listado y consulta de usuarios, `promote`, asignar/quitar negocio, `make-driver` y `driver-level` (nivel de reputación). |
-| `settings.js` | `GET/PUT /settings`: lee y actualiza settings globales (comisión y `pricing_mode`). El precio público se calcula al vuelo; no hay recálculo ni columna derivada. |
+| `settings.js` | `GET/PUT /settings`: lee y actualiza settings globales (comisión, `pricing_mode`, tarifas de envío, límites de reputación y ajustes de repartidor/oficina). El precio público se calcula al vuelo; no hay recálculo ni columna derivada. |
 
 ### `backend/src/boot/`
 
@@ -150,7 +150,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `phoneVerificationRepository.js` | Persistencia de códigos/tokens de verificación telefónica y conteo reciente por número. |
 | `productRepository.js` | CRUD de productos por negocio, bulk delete/disponibilidad, opciones (`product_option_types`/`values`), `attachGroupingIds` (agrupadores del producto) y set de `catalog_id` importados. |
 | `groupingRepository.js` | CRUD de agrupadores por negocio y asignación/reemplazo de sus productos vía `grouping_products` (many-to-many). |
-| `settingsRepository.js` | Lee settings globales (comisión, modo de precio `pricing_mode`, tarifas base/paso, radio de notificación, config del repartidor con `maxActiveOrders`, timeout de estancados y oficina) y hace upsert de valores. |
+| `settingsRepository.js` | Lee settings globales (comisión, modo de precio `pricing_mode`, tarifas de envío `getDeliveryConfig`, radio de notificación, config del repartidor con `maxActiveOrders`, timeout de estancados y oficina) y hace upsert de valores. |
 | `unitRepository.js` | CRUD de `unit_definitions`, presets y generación de key a partir del nombre. |
 | `userRepository.js` | Búsquedas por uid/email/teléfono, alta, verificación, password, listado admin, TOTP/super admin, puntos de reputación y `setSuspension` (estado de suspensión del cliente). |
 
@@ -345,7 +345,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `SuperLayout.jsx` | Layout del super admin con navegación por pestañas y `Outlet`. |
 | `TotpPage.jsx` | Configura/deshabilita TOTP mostrando QR, clave manual y verificación de código. |
 | `UnitsPage.jsx` | Gestión de unidades globales de venta: crear, editar step/visibilidad, eliminar y restablecer. |
-| `SettingsPage.jsx` | Ajustes globales: comisión y modo de precio al público (`per_product` infla cada producto; `order_service` agrega la línea «Servicio» al final), tope de entregas activas, timeout de pedidos estancados y oficina de Aytencargo (con pin en el mapa). |
+| `SettingsPage.jsx` | Ajustes globales: comisión y modo de precio al público (`per_product` infla cada producto; `order_service` agrega la línea «Servicio» al final), límites de reputación (límite inicial del nivel 0 y tope máximo de compra), tarifas de envío (metros por peso, precio por producto y por kilo), tope de entregas activas, timeout de pedidos estancados y oficina de Aytencargo (con pin en el mapa). |
 | `UsersPage.jsx` | Usuarios y roles (asignar negocio, activar repartidor, editar nivel de reputación) con TOTP; filtro "Solicitudes" para revisar/descartar solicitudes de repartidor. |
 
 ### `frontend/src/content/legal/`

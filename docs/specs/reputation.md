@@ -86,10 +86,15 @@ Un pedido activo **sin cambio de estado** durante más de `driver_stall_timeout_
 |---|---|---|
 | `reputation_base_points` | 25 | Puntos del nivel 1 |
 | `reputation_points_growth` | 2 | Factor geométrico de umbrales |
-| `reputation_base_limit` | 125 | Límite del nivel 0 |
-| `reputation_limit_step` | 25 | Escalón del límite por nivel |
-| `reputation_max_order` | 1000 | Tope del límite de compra |
+| `reputation_base_limit` | 125 | Límite del nivel 0 (**editable por super admin**) |
+| `reputation_limit_step` | 25 | Escalón del límite por nivel (fijo) |
+| `reputation_max_order` | 1000 | Tope del límite de compra (**editable por super admin**) |
 | `driver_return_timeout_days` | 3 | Días para devolver en oficinas |
 | `driver_stall_timeout_minutes` | 30 | Minutos sin avance antes de liberar y penalizar |
 | `office_address` | `''` | Dirección de la oficina de Aytencargo |
 | `office_latitude` / `office_longitude` | `''` | Coordenadas de la oficina |
+
+El super admin edita el **límite inicial del nivel 0** y el **tope máximo de compra** desde
+Ajustes (`PUT /api/_super/settings`, campos `reputation_base_limit` y `reputation_max_order`);
+el escalón por nivel (`reputation_limit_step`) queda fijo en 25. El límite inicial no puede
+superar el tope máximo (se rechaza con `invalid_reputation_limits`).

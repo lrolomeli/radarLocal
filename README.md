@@ -52,6 +52,10 @@ En `/super/ajustes` se define la **comisión global** (default 10%, configurable
   agrega una sola línea **«Servicio»** = `ceil(subtotal × comisión/100)` al final de la cuenta;
   el cliente paga `base + servicio + envío`.
 
+En `/super/ajustes` también se ajustan las **tarifas de envío** (metros por peso, precio
+por producto y precio por kilo), editables vía `PUT /api/_super/settings` y expuestas al
+cliente en `GET /api/config`.
+
 Los pedidos guardan `pricing_mode`, `reputation_amount` y la comisión como **snapshot**, por lo que
 el historial no cambia aunque se cambie de modo. En `order_service` la reputación (límite y puntos)
 se calcula sobre el total pagado; en `per_product`, sobre el subtotal.

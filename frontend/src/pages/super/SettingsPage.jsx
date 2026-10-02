@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Percent, Truck, Store, Save } from "lucide-react";
+import { Percent, Truck, Store, Save, Route, Star } from "lucide-react";
 import { superSettingsService } from "../../services/superSettingsService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import MapSection from "../../shared/MapSection.jsx";
@@ -27,6 +27,12 @@ const SettingsPage = () => {
   const [mode, setMode] = useState("order_service");
   const [maxActive, setMaxActive] = useState("3");
   const [stallTimeout, setStallTimeout] = useState("30");
+  const [delivery, setDelivery] = useState({
+    metersPerPeso: "25",
+    pesoPerProduct: "1",
+    pesoPerKg: "2",
+  });
+  const [reputation, setReputation] = useState({ baseLimit: "125", maxOrder: "1000" });
   const [office, setOffice] = useState({ address: "", latitude: "", longitude: "" });
   const [saving, setSaving] = useState(false);
 
@@ -55,6 +61,19 @@ const SettingsPage = () => {
         longitude: settings.office.longitude ?? "",
       });
     }
+    if (settings?.delivery) {
+      setDelivery({
+        metersPerPeso: String(settings.delivery.meters_per_peso ?? 25),
+        pesoPerProduct: String(settings.delivery.peso_per_product ?? 1),
+        pesoPerKg: String(settings.delivery.peso_per_kg ?? 2),
+      });
+    }
+    if (settings?.reputation) {
+      setReputation({
+        baseLimit: String(settings.reputation.base_limit ?? 125),
+        maxOrder: String(settings.reputation.max_order ?? 1000),
+      });
+    }
   }, [settings]);
 
   const save = async () => {
@@ -70,20 +89,50 @@ const SettingsPage = () => {
     if (!Number.isInteger(parsedTimeout) || parsedTimeout < 5 || parsedTimeout > 1440) {
       return push("El tiempo límite debe estar entre 5 y 1440 minutos", "error");
     }
+    const parsedMeters = parseFloat(delivery.metersPerPeso);
+    if (Number.isNaN(parsedMeters) || parsedMeters <= 0 || parsedMeters > 100000) {
+      return push("Los metros por peso deben ser mayores a 0 y hasta 100000", "error");
+    }
+    const parsedPerProduct = parseFloat(delivery.pesoPerProduct);
+    if (Number.isNaN(parsedPerProduct) || parsedPerProduct < 0 || parsedPerProduct > 10000) {
+      return push("El precio por producto debe estar entre 0 y 10000", "error");
+    }
+    const parsedPerKg = parseFloat(delivery.pesoPerKg);
+    if (Number.isNaN(parsedPerKg) || parsedPerKg < 0 || parsedPerKg > 10000) {
+      return push("El precio por kilo debe estar entre 0 y 10000", "error");
+    }
+    const parsedBaseLimit = parseFloat(reputation.baseLimit);
+    if (Number.isNaN(parsedBaseLimit) || parsedBaseLimit < 0 || parsedBaseLimit > 1000000) {
+      return push("El límite inicial debe estar entre 0 y 1000000", "error");
+    }
+    const parsedMaxOrder = parseFloat(reputation.maxOrder);
+    if (Number.isNaN(parsedMaxOrder) || parsedMaxOrder <= 0 || parsedMaxOrder > 1000000) {
+      return push("El tope máximo de compra debe ser mayor a 0 y hasta 1000000", "error");
+    }
+    if (parsedBaseLimit > parsedMaxOrder) {
+      return push("El límite inicial no puede superar el tope máximo de compra", "error");
+    }
 
     setSaving(true);
     try {
       await superSettingsService.update({
         commission_rate: parsedRate,
         pricing_mode: mode,
+        delivery_meters_per_peso: parsedMeters,
+        delivery_peso_per_product: parsedPerProduct,
+        delivery_peso_per_kg: parsedPerKg,
         driver_max_active_orders: parsedMax,
         driver_stall_timeout_minutes: parsedTimeout,
+        reputation_base_limit: parsedBaseLimit,
+        reputation_max_order: parsedMaxOrder,
         office_address: office.address,
         office_latitude: office.latitude,
         office_longitude: office.longitude,
       });
       queryClient.invalidateQueries({ queryKey: ["super", "settings"] });
+      queryClient.invalidateQueries({ queryKey: ["config"] });
       queryClient.invalidateQueries({ queryKey: ["driver"] });
+      queryClient.invalidateQueries({ queryKey: ["me"] });
       push("Ajustes actualizados", "success");
     } catch (err) {
       push(err.message, "error");
@@ -159,6 +208,120 @@ const SettingsPage = () => {
             className="w-32 px-3 py-2 rounded-ate-sm border border-ate-border bg-ate-bg-badge text-ate-sm text-ate-text-primary outline-none focus:border-ate-border-strong"
           />
         </label>
+      </section>
+
+      <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
+        <div className="flex items-center gap-2 mb-3">
+          <Star size={16} className="text-ate-text-secondary" />
+          <h2 className="text-ate-sm font-bold text-ate-text-primary m-0">Reputación</h2>
+        </div>
+        <p className="text-ate-xs text-ate-text-secondary mt-0 mb-3">
+          Límite de compra según el nivel del cliente. El límite sube $25 por nivel.
+        </p>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="block">
+            <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
+              Límite inicial (nivel 0)
+            </span>
+            <input
+              type="number"
+              min="0"
+              max="1000000"
+              step="1"
+              inputMode="decimal"
+              value={reputation.baseLimit}
+              onChange={(e) => setReputation((prev) => ({ ...prev, baseLimit: e.target.value }))}
+              className={inputClass}
+            />
+            <span className="block text-ate-2xs text-ate-text-hint mt-1">
+              Saldo máximo para clientes que recién comienzan.
+            </span>
+          </label>
+          <label className="block">
+            <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
+              Tope máximo de compra
+            </span>
+            <input
+              type="number"
+              min="1"
+              max="1000000"
+              step="1"
+              inputMode="decimal"
+              value={reputation.maxOrder}
+              onChange={(e) => setReputation((prev) => ({ ...prev, maxOrder: e.target.value }))}
+              className={inputClass}
+            />
+            <span className="block text-ate-2xs text-ate-text-hint mt-1">
+              Límite máximo absoluto, sin importar el nivel.
+            </span>
+          </label>
+        </div>
+      </section>
+
+      <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
+        <div className="flex items-center gap-2 mb-3">
+          <Route size={16} className="text-ate-text-secondary" />
+          <h2 className="text-ate-sm font-bold text-ate-text-primary m-0">Envío</h2>
+        </div>
+        <p className="text-ate-xs text-ate-text-secondary mt-0 mb-3">
+          Tarifas del envío compuesto: distancia recorrida más productos del carrito.
+        </p>
+        <label className="block">
+          <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
+            Metros por peso
+          </span>
+          <input
+            type="number"
+            min="1"
+            max="100000"
+            step="1"
+            inputMode="decimal"
+            value={delivery.metersPerPeso}
+            onChange={(e) => setDelivery((prev) => ({ ...prev, metersPerPeso: e.target.value }))}
+            className={inputClass}
+          />
+          <span className="block text-ate-2xs text-ate-text-hint mt-1">
+            Cada $1 de envío cubre N metros de distancia. Ej.: 25 → $40 por km.
+          </span>
+        </label>
+        <div className="grid grid-cols-2 gap-3 mt-3">
+          <label className="block">
+            <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
+              Precio por producto
+            </span>
+            <input
+              type="number"
+              min="0"
+              max="10000"
+              step="0.5"
+              inputMode="decimal"
+              value={delivery.pesoPerProduct}
+              onChange={(e) => setDelivery((prev) => ({ ...prev, pesoPerProduct: e.target.value }))}
+              className={inputClass}
+            />
+            <span className="block text-ate-2xs text-ate-text-hint mt-1">
+              $ por artículo (unidades no-kg).
+            </span>
+          </label>
+          <label className="block">
+            <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
+              Precio por kilo
+            </span>
+            <input
+              type="number"
+              min="0"
+              max="10000"
+              step="0.5"
+              inputMode="decimal"
+              value={delivery.pesoPerKg}
+              onChange={(e) => setDelivery((prev) => ({ ...prev, pesoPerKg: e.target.value }))}
+              className={inputClass}
+            />
+            <span className="block text-ate-2xs text-ate-text-hint mt-1">
+              $ por kg (productos con unidad kg).
+            </span>
+          </label>
+        </div>
       </section>
 
       <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">

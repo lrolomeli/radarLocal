@@ -99,4 +99,82 @@ describe("super: comisión y precios públicos", () => {
     const pechuga = res.body.products.find((p) => p.name === "Pechuga");
     expect(Number(pechuga.price)).toBe(27);
   });
+
+  it("actualiza las tarifas de envío", async () => {
+    const res = await http
+      .put("/api/_super/settings", {
+        delivery_meters_per_peso: 50,
+        delivery_peso_per_product: 2,
+        delivery_peso_per_kg: 4,
+      })
+      .set(bearer(superAdmin.token));
+    expect(res.status).toBe(200);
+
+    const get = await http.get("/api/_super/settings").set(bearer(superAdmin.token));
+    expect(get.body.delivery).toEqual({
+      meters_per_peso: 50,
+      peso_per_product: 2,
+      peso_per_kg: 4,
+    });
+
+    const config = await http.get("/api/config");
+    expect(config.body.delivery_meters_per_peso).toBe(50);
+    expect(config.body.delivery_peso_per_product).toBe(2);
+    expect(config.body.delivery_peso_per_kg).toBe(4);
+  });
+
+  it("rechaza tarifas de envío inválidas", async () => {
+    const zeroMeters = await http
+      .put("/api/_super/settings", { delivery_meters_per_peso: 0 })
+      .set(bearer(superAdmin.token));
+    expect(zeroMeters.status).toBe(400);
+    expect(zeroMeters.body.code).toBe("invalid_delivery_meters_per_peso");
+
+    const negativeProduct = await http
+      .put("/api/_super/settings", { delivery_peso_per_product: -1 })
+      .set(bearer(superAdmin.token));
+    expect(negativeProduct.status).toBe(400);
+    expect(negativeProduct.body.code).toBe("invalid_delivery_peso_per_product");
+
+    const negativeKg = await http
+      .put("/api/_super/settings", { delivery_peso_per_kg: -1 })
+      .set(bearer(superAdmin.token));
+    expect(negativeKg.status).toBe(400);
+    expect(negativeKg.body.code).toBe("invalid_delivery_peso_per_kg");
+  });
+
+  it("actualiza el límite de compra por reputación", async () => {
+    const res = await http
+      .put("/api/_super/settings", { reputation_base_limit: 200, reputation_max_order: 2000 })
+      .set(bearer(superAdmin.token));
+    expect(res.status).toBe(200);
+
+    const get = await http.get("/api/_super/settings").set(bearer(superAdmin.token));
+    expect(get.body.reputation).toEqual({ base_limit: 200, limit_step: 25, max_order: 2000 });
+
+    const customer = await registerUser(app, { phone: "3377770009", first: "Nuevo" });
+    const me = await http.get("/api/me").set(bearer(customer.token));
+    expect(me.status).toBe(200);
+    expect(me.body.reputation.limit).toBe(200);
+  });
+
+  it("rechaza límites de reputación inválidos", async () => {
+    const negative = await http
+      .put("/api/_super/settings", { reputation_base_limit: -1 })
+      .set(bearer(superAdmin.token));
+    expect(negative.status).toBe(400);
+    expect(negative.body.code).toBe("invalid_reputation_base_limit");
+
+    const zeroMax = await http
+      .put("/api/_super/settings", { reputation_max_order: 0 })
+      .set(bearer(superAdmin.token));
+    expect(zeroMax.status).toBe(400);
+    expect(zeroMax.body.code).toBe("invalid_reputation_max_order");
+
+    const inverted = await http
+      .put("/api/_super/settings", { reputation_base_limit: 5000, reputation_max_order: 1000 })
+      .set(bearer(superAdmin.token));
+    expect(inverted.status).toBe(400);
+    expect(inverted.body.code).toBe("invalid_reputation_limits");
+  });
 });

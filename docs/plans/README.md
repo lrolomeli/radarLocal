@@ -67,3 +67,5 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/grouping-products-m2m.md` | Implementado — agrupadores many-to-many y selector de productos (commit `e440228`) |
 | `done/precio-publico-modo.md` | Implementado — modo de precio al público: inflar por producto o línea «Servicio» al final (commit `f26445d`) |
 | `done/business-hours-display.md` | Implementado — horario de hoy y detalle semanal en la página del negocio (commit `c380516`) |
+| `pending/delivery-rates-settings.md` | En implementación — tarifas de envío (metros por peso, producto y kilo) editables por super admin |
+| `pending/reputation-limit-settings.md` | En implementación — límite inicial (nivel 0) y tope máximo de compra editables por super admin |
