@@ -282,7 +282,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `AccountPage.jsx` | Panel "Mi cuenta": datos del usuario, tarjeta de reputación (nivel, barra de progreso con puntos y límite de compra, y barra roja con la consecuencia si hay reportes negativos), reenvío de verificación, direcciones, solicitud para ser repartidor y logout. |
 | `AddressesPage.jsx` | Lista y gestiona direcciones del cliente (activar, editar, eliminar) con `AddressWizard` y confirmación. |
-| `BusinessPage.jsx` | Escaparate público de un negocio por slug: catálogo por categorías, horario de hoy con detalle semanal expandible, agregar al carrito, barra de carrito y badge "Sin límite de reputación" si está exento. |
+| `BusinessPage.jsx` | Escaparate público de un negocio por slug: catálogo por categorías con vista grid (default) o lista y toggle persistido (`ecd_catalog_view`), chip de horario junto al estado con detalle semanal expandible, agregar al carrito, barra de carrito y badge "Sin límite de reputación" si está exento. |
 | `CartPage.jsx` | Carrito: lista ítems con cantidad/nota, muestra la línea «Servicio» y el total según `pricing_mode` (`/api/config`), calcula envío y dirige a checkout o login. Bloquea si el saldo pendiente (`["orders","mine"]`) más la base de reputación supera el límite; no bloquea en negocios exentos (`reputation_exempt`). |
 | `CheckoutPage.jsx` | Checkout: selección de dirección, cotización de envío, forma de pago y creación del pedido; verifica con GPS que el cliente esté a ≤100 m de la dirección antes de confirmar. |
 | `DirectoryPage.jsx` | Directorio público en `/negocios`: buscador de negocios, ubicación y lista de `BusinessCard`. |
@@ -396,10 +396,11 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `products/GroupingProductsModal.jsx` | Selector modal de productos existentes para asignar/quitar de un agrupador. |
 | `products/QuickEditModal.jsx` | Edición rápida de precio y disponibilidad de un producto. |
 | `storefront/BusinessCard.jsx` | Tarjeta de negocio para el directorio: banner, logo, estado abierto/cerrado y distancia. |
-| `storefront/BusinessHours.jsx` | Horario del negocio en modo lectura: línea "Hoy" y expansión en línea de la semana (Lunes → Domingo, marca el día actual); se oculta sin horario configurado. |
+| `storefront/BusinessHours.jsx` | Horario del negocio en modo lectura, dos exports: chip de hoy (solo hora + chevron) que va junto al tag de estado; y `BusinessHoursWeek`, card full-width con la semana (Lunes → Domingo, marca el día actual). Se oculta sin horario configurado. |
 | `storefront/BusinessLogoGrid.jsx` | Grid 2×7 de logos de negocios (máx. 13) con celda final "Ver más" → `/negocios`. |
 | `storefront/BusinessMap.jsx` | Mapa Google con pines de negocios y ubicación del usuario; fallback si falta API key. |
-| `storefront/ProductRow.jsx` | Fila de producto en el escaparate: imagen, precio y un único botón "Agregar al carrito" que abre el `ProductSheet`; deshabilitado si está agotado. |
+| `storefront/ProductRow.jsx` | Fila de producto de la vista lista: imagen, precio y un botón de icono (`ShoppingCartPlus`) esquinado abajo a la derecha que abre el `ProductSheet`; deshabilitado si está agotado. |
+| `storefront/ProductCard.jsx` | Card de producto de la vista grid (2 columnas): imagen `aspect-square` protagonista, destacado, overlay "Agotado" y botón de carrito junto al precio que abre el `ProductSheet`. |
 | `storefront/ProductSheet.jsx` | Bottom-sheet de producto: selector de opciones/variantes, cantidad, nota y agregar al carrito con `variant_label`. |
 | `storefront/GroupingPicker.jsx` | Modal "Elige una presentación" con los productos de un agrupador. |
 | `storefront/ProductStack.jsx` | Pila de la home: encabezado del negocio + fila de hasta 5 productos y tarjeta "Ver más"; al tocar un producto agrega 1 al carrito. |

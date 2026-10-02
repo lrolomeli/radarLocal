@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Store, Clock, MapPin, AlertTriangle, ShoppingCart } from "lucide-react";
+import { Store, MapPin, AlertTriangle, ShoppingCart, LayoutGrid, List, Shapes } from "lucide-react";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { useCart } from "../contexts/CartContext.jsx";
 import { useEffectiveLocation } from "../hooks/useEffectiveLocation.js";
@@ -12,10 +12,13 @@ import {
   OUT_OF_RANGE_CAN_ADD_MESSAGE,
 } from "../utils/messages.js";
 import ProductRow from "../components/storefront/ProductRow.jsx";
+import ProductCard from "../components/storefront/ProductCard.jsx";
 import GroupingPicker from "../components/storefront/GroupingPicker.jsx";
 import ProductSheet from "../components/storefront/ProductSheet.jsx";
-import BusinessHours from "../components/storefront/BusinessHours.jsx";
+import BusinessHours, { BusinessHoursWeek } from "../components/storefront/BusinessHours.jsx";
 import BusinessLogo from "../ui/BusinessLogo.jsx";
+
+const VIEW_KEY = "ecd_catalog_view";
 
 const BusinessPage = () => {
   const { slug } = useParams();
@@ -26,6 +29,15 @@ const BusinessPage = () => {
   const [activeCategory, setActiveCategory] = useState("");
   const [pickerGrouping, setPickerGrouping] = useState(null);
   const [sheetProduct, setSheetProduct] = useState(null);
+  const [hoursOpen, setHoursOpen] = useState(false);
+  const [viewMode, setViewMode] = useState(() =>
+    localStorage.getItem(VIEW_KEY) === "list" ? "list" : "grid"
+  );
+
+  const changeView = (mode) => {
+    setViewMode(mode);
+    localStorage.setItem(VIEW_KEY, mode);
+  };
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ["storefront", "business", slug, location?.lat, location?.lng],
@@ -41,12 +53,15 @@ const BusinessPage = () => {
       if (!byCategory.has(key)) byCategory.set(key, []);
       byCategory.get(key).push(product);
     }
-    const nameOf = (id) => data.categories.find((c) => c.id === id)?.name || "Otros";
-    return [...byCategory.entries()].map(([id, products]) => ({
-      id,
-      name: nameOf(id),
-      products,
-    }));
+    return [...byCategory.entries()].map(([id, products]) => {
+      const category = data.categories.find((c) => c.id === id) || null;
+      return {
+        id,
+        name: category?.name || "Otros",
+        isUncategorized: !category,
+        products,
+      };
+    });
   }, [data]);
 
   const groupings = useMemo(() => {
@@ -109,9 +124,9 @@ const BusinessPage = () => {
         <div className="flex justify-center -mt-10">
           <div className="w-20 h-20 rounded-full bg-ate-bg-card border-4 border-ate-bg-page animate-skeleton-pulse" />
         </div>
-        <div className="p-4 space-y-3">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="h-24 rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse" />
+        <div className="p-4 grid grid-cols-2 gap-3">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="h-40 rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse" />
           ))}
         </div>
       </div>
@@ -172,9 +187,12 @@ const BusinessPage = () => {
           >
             {business.is_open ? "Abierto" : "Cerrado"}
           </span>
-          <span className="inline-flex items-center gap-1 text-ate-2xs text-ate-text-hint">
-            <Clock size={11} /> {data.products.length} productos
-          </span>
+          <BusinessHours
+            hours={business.hours}
+            timezone={business.timezone}
+            open={hoursOpen}
+            onToggle={() => setHoursOpen((value) => !value)}
+          />
           {business.distance_km !== null && (
             <span className="inline-flex items-center gap-1 text-ate-2xs text-ate-text-hint">
               <MapPin size={11} /> a {business.distance_km} km
@@ -192,6 +210,10 @@ const BusinessPage = () => {
           )}
         </div>
 
+        {hoursOpen && (
+          <BusinessHoursWeek hours={business.hours} timezone={business.timezone} />
+        )}
+
         {business.description && (
           <p className="text-ate-sm text-ate-text-secondary mt-3 mb-0">{business.description}</p>
         )}
@@ -206,10 +228,6 @@ const BusinessPage = () => {
         )}
       </div>
 
-      <div className="px-4 mt-3">
-        <BusinessHours hours={business.hours} timezone={business.timezone} />
-      </div>
-
       <div className="px-4">
         {!business.is_open && (
           <div className="flex items-start gap-2 rounded-ate-lg bg-ate-bg-badge border border-ate-border p-3 mt-4">
@@ -221,35 +239,71 @@ const BusinessPage = () => {
           </div>
         )}
 
-        {grouped.length > 1 && (
-          <div className="flex gap-1.5 overflow-x-auto pb-1 mt-4 -mx-4 px-4">
+        <div className="flex items-center gap-2 mt-4">
+          <div className="flex-1 min-w-0 flex gap-1.5 overflow-x-auto pb-1 -ml-4 pl-4 pr-2">
+            {grouped.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setActiveCategory("")}
+                  className={`shrink-0 px-3 py-1.5 rounded-ate-pill text-ate-2xs font-semibold border ${
+                    !activeCategory
+                      ? "bg-ate-black text-white border-ate-black"
+                      : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
+                  }`}
+                >
+                  Todo
+                </button>
+                {grouped.map((group) => (
+                  <button
+                    key={group.id}
+                    type="button"
+                    onClick={() => setActiveCategory(String(group.id))}
+                    aria-label={group.isUncategorized ? "Sin categoría" : undefined}
+                    className={`shrink-0 rounded-ate-pill text-ate-2xs font-semibold border ${
+                      group.isUncategorized ? "grid place-items-center w-7 h-7 p-0" : "px-3 py-1.5"
+                    } ${
+                      activeCategory === String(group.id)
+                        ? "bg-ate-black text-white border-ate-black"
+                        : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
+                    }`}
+                  >
+                    {group.isUncategorized ? <Shapes size={14} aria-hidden="true" /> : group.name}
+                  </button>
+                ))}
+              </>
+            )}
+          </div>
+
+          <div
+            role="group"
+            aria-label="Vista de productos"
+            className="shrink-0 inline-flex items-center rounded-ate-lg border border-ate-border bg-ate-bg-card p-0.5"
+          >
             <button
               type="button"
-              onClick={() => setActiveCategory("")}
-              className={`shrink-0 px-3 py-1.5 rounded-ate-pill text-ate-2xs font-semibold border ${
-                !activeCategory
-                  ? "bg-ate-black text-white border-ate-black"
-                  : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
+              onClick={() => changeView("grid")}
+              aria-label="Vista grid"
+              aria-pressed={viewMode === "grid"}
+              className={`grid place-items-center w-10 h-10 ue-touch-target rounded-ate-md ${
+                viewMode === "grid" ? "bg-ate-black text-white" : "text-ate-text-secondary"
               }`}
             >
-              Todo
+              <LayoutGrid size={16} />
             </button>
-            {grouped.map((group) => (
-              <button
-                key={group.id}
-                type="button"
-                onClick={() => setActiveCategory(String(group.id))}
-                className={`shrink-0 px-3 py-1.5 rounded-ate-pill text-ate-2xs font-semibold border ${
-                  activeCategory === String(group.id)
-                    ? "bg-ate-black text-white border-ate-black"
-                    : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
-                }`}
-              >
-                {group.name}
-              </button>
-            ))}
+            <button
+              type="button"
+              onClick={() => changeView("list")}
+              aria-label="Vista lista"
+              aria-pressed={viewMode === "list"}
+              className={`grid place-items-center w-10 h-10 ue-touch-target rounded-ate-md ${
+                viewMode === "list" ? "bg-ate-black text-white" : "text-ate-text-secondary"
+              }`}
+            >
+              <List size={16} />
+            </button>
           </div>
-        )}
+        </div>
 
         {!activeCategory && groupings.length > 0 && (
           <section className="mt-4">
@@ -287,16 +341,34 @@ const BusinessPage = () => {
         <div className="mt-4 space-y-5">
           {visible.map((group) => (
             <section key={group.id}>
-              <h2 className="text-ate-sm font-bold text-ate-text-primary m-0 mb-2">{group.name}</h2>
-              <ul className="list-none p-0 m-0 space-y-3">
-                {group.products.map((product) => (
-                  <ProductRow
-                    key={product.id}
-                    product={product}
-                    onOpen={() => setSheetProduct(product)}
-                  />
-                ))}
-              </ul>
+              {group.isUncategorized ? (
+                <h2 className="flex items-center text-ate-text-primary m-0 mb-2" aria-label="Sin categoría">
+                  <Shapes size={16} aria-hidden="true" />
+                </h2>
+              ) : (
+                <h2 className="text-ate-sm font-bold text-ate-text-primary m-0 mb-2">{group.name}</h2>
+              )}
+              {viewMode === "grid" ? (
+                <ul className="list-none p-0 m-0 grid grid-cols-2 gap-3">
+                  {group.products.map((product) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      onOpen={() => setSheetProduct(product)}
+                    />
+                  ))}
+                </ul>
+              ) : (
+                <ul className="list-none p-0 m-0 space-y-3">
+                  {group.products.map((product) => (
+                    <ProductRow
+                      key={product.id}
+                      product={product}
+                      onOpen={() => setSheetProduct(product)}
+                    />
+                  ))}
+                </ul>
+              )}
             </section>
           ))}
           {!data.products.length && (
