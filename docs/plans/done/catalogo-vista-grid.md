@@ -1,6 +1,6 @@
 # Plan: vista grid del catálogo (por defecto) con toggle grid/lista
 
-> **Estado:** En progreso.
+> **Estado:** Implementado — commit `1f7d766`.
 
 ## 1. Contexto
 
@@ -33,11 +33,13 @@ Precedente visual: `pages/admin/ProductsPage.jsx` (grid 2 columnas con imagen `a
 
 ## 4. Criterios de aceptación
 
-- [ ] El catálogo abre en grid de 2 columnas con la imagen predominante.
-- [ ] El toggle alterna grid/lista y la preferencia persiste tras recargar.
-- [ ] Cambiar de categoría mantiene la vista elegida.
-- [ ] Productos agotados: overlay y botón deshabilitado; grid y lista abren el mismo `ProductSheet`.
-- [ ] `npm run lint` y `./scripts/run-all-tests.sh unit` pasan.
+- [x] El catálogo abre en grid de 2 columnas con la imagen predominante.
+- [x] El toggle alterna grid/lista y la preferencia persiste tras recargar.
+- [x] Cambiar de categoría mantiene la vista elegida.
+- [x] Productos agotados: overlay y botón deshabilitado; grid y lista abren el mismo `ProductSheet`.
+- [x] `npm run lint` y `./scripts/run-all-tests.sh unit` pasan.
+
+Cambios extra incluidos en el mismo commit: botón de carrito compacto en `ProductRow`, horario junto al tag de estado (`BusinessHours` chip + `BusinessHoursWeek`) y sección sin categoría con icono `Shapes`.
 
 ## 5. Verificación
 
