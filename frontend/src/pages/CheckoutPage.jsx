@@ -238,7 +238,7 @@ const CheckoutPage = () => {
             </div>
           </dl>
           <p className="text-ate-2xs text-ate-text-hint mt-2 mb-0">
-            Pedido para <strong>{business.name}</strong>. El envío se calcula en el servidor.
+            Pedido para <strong>{business.name}</strong>.
           </p>
         </section>
 
