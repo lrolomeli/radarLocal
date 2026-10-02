@@ -122,8 +122,8 @@ async function listFeatured(db, { limit = 12 } = {}) {
   return withOptions.map((row) => ({ ...row, price: computeUnitPrice(row.price, rate, mode) }));
 }
 
-async function listProductStacks(db, { businesses = 3, perBusiness = 5, lat, lng, inRange } = {}) {
-  const businessLimit = Math.min(Math.max(parseInt(businesses, 10) || 3, 1), 3);
+async function listProductStacks(db, { businesses = 6, perBusiness = 5, lat, lng, inRange } = {}) {
+  const businessLimit = Math.min(Math.max(parseInt(businesses, 10) || 6, 1), 6);
   const productLimit = Math.min(Math.max(parseInt(perBusiness, 10) || 5, 1), 5);
 
   const origin = toNum(lat) !== null && toNum(lng) !== null ? { lat: toNum(lat), lng: toNum(lng) } : null;
