@@ -57,40 +57,9 @@ describe("super: comisión y precios públicos", () => {
     expect(bad.status).toBe(400);
   });
 
-  it("actualiza el modo de precio", async () => {
-    const res = await http
-      .put("/api/_super/settings", { pricing_mode: "per_product" })
-      .set(bearer(superAdmin.token));
-    expect(res.status).toBe(200);
-    expect(res.body.pricing_mode).toBe("per_product");
-
-    const get = await http.get("/api/_super/settings").set(bearer(superAdmin.token));
-    expect(get.body.pricing_mode).toBe("per_product");
-  });
-
-  it("rechaza modos de precio inválidos", async () => {
-    const bad = await http
-      .put("/api/_super/settings", { pricing_mode: "nope" })
-      .set(bearer(superAdmin.token));
-    expect(bad.status).toBe(400);
-    expect(bad.body.code).toBe("invalid_pricing_mode");
-  });
-
-  it("en per_product el storefront infla el producto", async () => {
+  it("el storefront muestra el precio base del producto", async () => {
     await http
-      .put("/api/_super/settings", { commission_rate: 5, pricing_mode: "per_product" })
-      .set(bearer(superAdmin.token));
-    await createProduct(pool, business.id, { name: "Pechuga", price: 27, unit: "kg" });
-
-    const res = await http.get(`/api/businesses/${business.slug}`);
-    expect(res.status).toBe(200);
-    const pechuga = res.body.products.find((p) => p.name === "Pechuga");
-    expect(Number(pechuga.price)).toBe(29);
-  });
-
-  it("en order_service el storefront muestra el precio base", async () => {
-    await http
-      .put("/api/_super/settings", { commission_rate: 5, pricing_mode: "order_service" })
+      .put("/api/_super/settings", { commission_rate: 5 })
       .set(bearer(superAdmin.token));
     await createProduct(pool, business.id, { name: "Pechuga", price: 27, unit: "kg" });
 

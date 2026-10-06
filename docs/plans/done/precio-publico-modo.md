@@ -1,6 +1,10 @@
 # Precio al público: inflar producto vs comisión de servicio al final
 
 > **Estado:** Implementado — commit `f26445d`
+>
+> **Nota (posterior):** el modo `per_product` fue **eliminado**; el precio público es siempre
+> `order_service` (precio base + línea «Servicio») y el límite de reputación se calcula sobre el
+> subtotal de productos base. Ver `docs/plans/pending/limite-compra-base-sin-per-product.md`.
 
 ## Contexto
 

@@ -524,10 +524,10 @@ describe("orders", () => {
   });
 });
 
-describe("pricing_mode order_service", () => {
+describe("comisión de servicio", () => {
   beforeEach(async () => {
     await pool.query(
-      `INSERT INTO settings (key, value) VALUES ('commission_rate','10'), ('pricing_mode','order_service')
+      `INSERT INTO settings (key, value) VALUES ('commission_rate','10')
        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`
     );
   });
@@ -539,7 +539,6 @@ describe("pricing_mode order_service", () => {
       .set(bearer(customer.token));
 
     expect(res.status).toBe(200);
-    expect(res.body.pricing_mode).toBe("order_service");
     expect(res.body.items[0].price).toBe(5);
     expect(res.body.subtotal).toBe(40);
     expect(res.body.commission_amount).toBe(4);
@@ -557,7 +556,7 @@ describe("pricing_mode order_service", () => {
     expect(res.body.commission_amount).toBe(2);
   });
 
-  it("persiste el modo, la comisión y la base de reputación en el pedido", async () => {
+  it("persiste la comisión y la base de reputación sobre el subtotal", async () => {
     const res = await http
       .post("/api/orders", orderPayload({ items: [{ product_id: product.id, quantity: 8 }] }))
       .set(bearer(customer.token));
@@ -567,6 +566,6 @@ describe("pricing_mode order_service", () => {
     expect(res.body.subtotal).toBe(40);
     expect(res.body.commission_amount).toBe(4);
     expect(res.body.total).toBe(85);
-    expect(res.body.reputation_amount).toBe(85);
+    expect(res.body.reputation_amount).toBe(40);
   });
 });

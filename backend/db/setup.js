@@ -30,6 +30,7 @@ const MIGRATIONS = [
   { name: "order-variant-label", file: "migrations/order-variant-label.sql" },
   { name: "pricing-mode", file: "migrations/pricing-mode.sql" },
   { name: "business-orders-paused", file: "migrations/business-orders-paused.sql" },
+  { name: "pricing-mode-default", file: "migrations/pricing-mode-default.sql" },
 ];
 
 const runSetup = async (pool) => {

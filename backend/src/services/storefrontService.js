@@ -1,17 +1,13 @@
 import { haversine } from "../../helpers/distance.js";
-import { computeUnitPrice } from "../../helpers/pricing.js";
-
-const getPricing = async (db) => {
-  const [rate, mode] = await Promise.all([
-    settingsRepo.getCommissionRate(db),
-    settingsRepo.getPricingMode(db),
-  ]);
-  return { rate, mode };
-};
 import { isWithinHours, normalizeHours } from "./hoursService.js";
 import businessRepo from "../repositories/businessRepository.js";
-import settingsRepo from "../repositories/settingsRepository.js";
 import productRepo from "../repositories/productRepository.js";
+
+const toPrice = (value) => {
+  if (value === null || value === undefined || value === "") return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+};
 
 const toNum = (value) => {
   if (value === null || value === undefined || value === "") return null;
@@ -116,12 +112,11 @@ async function listFeatured(db, { limit = 12 } = {}) {
      LIMIT $1`,
     [Math.min(Math.max(parseInt(limit, 10) || 12, 1), 50)]
   );
-  const { rate, mode } = await getPricing(db);
   const withOptions = await productRepo.attachGroupingIds(
     db,
     await productRepo.attachOptions(db, rows)
   );
-  return withOptions.map((row) => ({ ...row, price: computeUnitPrice(row.price, rate, mode) }));
+  return withOptions.map((row) => ({ ...row, price: toPrice(row.price) }));
 }
 
 async function listProductStacks(db, { businesses = 6, perBusiness = 5, lat, lng, inRange } = {}) {
@@ -162,13 +157,12 @@ async function listProductStacks(db, { businesses = 6, perBusiness = 5, lat, lng
      ORDER BY p.business_id, p.is_featured DESC, p.name`,
     [ids]
   );
-  const { rate, mode } = await getPricing(db);
   const withOptions = await productRepo.attachGroupingIds(
     db,
     await productRepo.attachOptions(db, products)
   );
   for (const product of withOptions) {
-    product.price = computeUnitPrice(product.price, rate, mode);
+    product.price = toPrice(product.price);
   }
 
   const byBusiness = new Map(ids.map((id) => [id, []]));
@@ -221,7 +215,6 @@ async function searchProducts(db, { search, lat, lng, inRange, limit } = {}) {
      LIMIT $2`,
     [`%${term}%`, max]
   );
-  const { rate, mode } = await getPricing(db);
   const withOptions = await productRepo.attachGroupingIds(
     db,
     await productRepo.attachOptions(db, rows)
@@ -242,7 +235,7 @@ async function searchProducts(db, { search, lat, lng, inRange, limit } = {}) {
       id: row.id,
       name: row.name,
       description: row.description,
-      price: computeUnitPrice(row.price, rate, mode),
+      price: toPrice(row.price),
       image: row.image,
       is_featured: row.is_featured,
       unit_key: row.unit_key,
@@ -289,13 +282,12 @@ async function getStorefront(db, slug, { lat, lng } = {}) {
      ORDER BY p.is_featured DESC, p.name`,
     [business.id]
   );
-  const { rate, mode } = await getPricing(db);
   const withOptions = await productRepo.attachGroupingIds(
     db,
     await productRepo.attachOptions(db, products)
   );
   for (const product of withOptions) {
-    product.price = computeUnitPrice(product.price, rate, mode);
+    product.price = toPrice(product.price);
   }
   const { rows: units } = await db(
     "SELECT key, name, short_label, step, decimals FROM unit_definitions WHERE active = true ORDER BY sort_order, id"

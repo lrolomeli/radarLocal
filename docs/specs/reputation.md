@@ -14,7 +14,7 @@ Documento de referencia del sistema de reputación de Aytencargo. Cubre los dos 
 
 ## 2. Puntaje y niveles (positivos)
 
-- 1 punto = **$1** de la **base de reputación** del pedido entregado (`orders.reputation_amount`), que depende del `pricing_mode` del pedido: `per_product` usa el subtotal público (precio con comisión incluida, sin envío); `order_service` usa el total (`base + servicio + envío`).
+- 1 punto = **$1** de la **base de reputación** del pedido entregado (`orders.reputation_amount`), que es el **subtotal de productos base** (sin servicio ni envío).
 - Nivel por **umbral acumulado geométrico**: nivel `n` se alcanza con `basePoints · growthFactor^(n-1)` puntos. Default `25 · 2^(n-1)` → nivel 1 a 25, 2 a 50, 3 a 100, 4 a 200, 5 a 400…
 - Configurable con `reputation_base_points` y `reputation_points_growth`. Sin tope de nivel.
 - `reputationLimit` (fórmula, sin cambios): `min(1000, 125 + 25 · (nivel·(nivel+1)/2))`. Es un tope sobre el **saldo pendiente acumulado** (pedidos activos sin pagar + subtotal nuevo), no por pedido. Tope duro $1000.

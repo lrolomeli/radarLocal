@@ -7,7 +7,7 @@ import { useCart } from "../contexts/CartContext.jsx";
 import { orderService } from "../services/orderService.js";
 import { storefrontService } from "../services/storefrontService.js";
 import { formatPrice } from "../utils/units.js";
-import { computeServiceCommission, isOrderServiceMode } from "../utils/pricing.js";
+import { computeServiceCommission } from "../utils/pricing.js";
 import { ACTIVE_ORDER_STATUSES } from "../utils/orders.js";
 import HeaderAction from "../components/layout/HeaderAction.jsx";
 import CartItemRow from "../components/cart/CartItemRow.jsx";
@@ -38,10 +38,7 @@ const CartPage = () => {
     queryFn: () => storefrontService.config(),
   });
 
-  const serviceMode = isOrderServiceMode(config?.pricing_mode);
-  const service = serviceMode
-    ? computeServiceCommission(subtotal, config?.commission_rate)
-    : 0;
+  const service = computeServiceCommission(subtotal, config?.commission_rate);
   const outstanding = (orders || [])
     .filter((order) => ACTIVE_ORDER_STATUSES.includes(order.status))
     .reduce(
@@ -51,7 +48,7 @@ const CartPage = () => {
   const total = Math.round((subtotal + service) * 100) / 100;
   const limit = reputation?.limit ?? null;
   const exempt = business?.reputation_exempt === true;
-  const reachesLimit = isLoggedIn && !exempt && limit !== null && outstanding + total > limit;
+  const reachesLimit = isLoggedIn && !exempt && limit !== null && outstanding + subtotal > limit;
 
   if (!items.length) {
     return (
@@ -123,12 +120,10 @@ const CartPage = () => {
               <dt className="text-ate-text-secondary">Productos</dt>
               <dd className="text-ate-text-primary m-0">{formatPrice(subtotal)}</dd>
             </div>
-            {serviceMode && (
-              <div className="flex justify-between">
-                <dt className="text-ate-text-secondary">Servicio</dt>
-                <dd className="text-ate-text-primary m-0">{formatPrice(service)}</dd>
-              </div>
-            )}
+            <div className="flex justify-between">
+              <dt className="text-ate-text-secondary">Servicio</dt>
+              <dd className="text-ate-text-primary m-0">{formatPrice(service)}</dd>
+            </div>
             <div className="flex justify-between">
               <dt className="text-ate-text-secondary">Envío</dt>
               <dd className="text-ate-text-hint m-0">Se calcula al confirmar tu dirección</dd>

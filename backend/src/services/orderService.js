@@ -1,6 +1,6 @@
 import { haversine } from "../../helpers/distance.js";
 import { computeDeliveryFee } from "../../helpers/delivery.js";
-import { computeUnitPrice, computeServiceCommission } from "../../helpers/pricing.js";
+import { computeServiceCommission } from "../../helpers/pricing.js";
 import { reputationLevel } from "../../helpers/reputation.js";
 import { isWithinHours } from "./hoursService.js";
 import { emitOrder, broadcastDrivers, serializeOrder } from "./orderEvents.js";
@@ -142,12 +142,9 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null } = {
   );
   const byId = new Map(products.map((p) => [p.id, p]));
   const commissionRate = await settingsRepo.getCommissionRate(db);
-  const pricingMode = await settingsRepo.getPricingMode(db);
-  const perProductPricing = pricingMode === "per_product";
 
   const priced = [];
   let subtotal = 0;
-  let commissionAmount = 0;
   let rawCount = 0;
 
   for (const item of items) {
@@ -170,14 +167,8 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null } = {
         "insufficient_stock"
       );
     }
-    const unitPrice =
-      computeUnitPrice(product.price, commissionRate, pricingMode) ?? Number(product.price);
-    const price = Number(unitPrice);
+    const price = Number(product.price);
     const lineSubtotal = Math.round(price * quantity * 100) / 100;
-    if (perProductPricing) {
-      const basePrice = Number(product.price) || 0;
-      commissionAmount += (price - basePrice) * quantity;
-    }
     subtotal += lineSubtotal;
     rawCount += quantity;
     priced.push({
@@ -194,15 +185,13 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null } = {
   }
 
   subtotal = Math.round(subtotal * 100) / 100;
-  commissionAmount = perProductPricing
-    ? Math.round(commissionAmount * 100) / 100
-    : computeServiceCommission(subtotal, commissionRate);
+  const commissionAmount = computeServiceCommission(subtotal, commissionRate);
   const itemsCount = Math.ceil(rawCount);
   const deliveryConfig = await settingsRepo.getDeliveryConfig(db);
   const deliveryFee =
     Math.round(computeDeliveryFee(distanceKm, priced, deliveryConfig) * 100) / 100;
   const total = Math.round((subtotal + commissionAmount + deliveryFee) * 100) / 100;
-  const reputationAmount = perProductPricing ? subtotal : total;
+  const reputationAmount = subtotal;
   const reputation = business.reputation_exempt
     ? await getReputation(db, user.uid, { excludeOrderId })
     : await assertWithinReputationLimit(db, user.uid, reputationAmount, { excludeOrderId });
@@ -217,7 +206,6 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null } = {
     total,
     commissionAmount,
     reputationAmount,
-    pricingMode,
     distanceKm: Math.round(distanceKm * 100) / 100,
     reputation,
   };
@@ -239,7 +227,6 @@ async function quote(db, user, payload) {
     commission_amount: result.commissionAmount,
     delivery_fee: result.deliveryFee,
     total: result.total,
-    pricing_mode: result.pricingMode,
     items: result.items,
     proximity_radius_m: ORDER_PROXIMITY_RADIUS_M,
     reputation_exempt: result.business.reputation_exempt === true,
@@ -285,7 +272,6 @@ async function create(db, tx, user, payload) {
       total: priced.total,
       commission_amount: priced.commissionAmount,
       reputation_amount: priced.reputationAmount,
-      pricing_mode: priced.pricingMode,
       payment_method: "cash",
     });
     await orderRepo.insertItems(q, order.id, priced.items);
@@ -381,7 +367,6 @@ async function update(db, tx, user, orderId, payload) {
       total: priced.total,
       commission_amount: priced.commissionAmount,
       reputation_amount: priced.reputationAmount,
-      pricing_mode: priced.pricingMode,
       address_id: priced.address.id,
     });
   });

@@ -83,7 +83,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `business.js` | Helpers de negocio: `SLUG_RE`, `RESERVED_SLUGS`, `cleanCategory` y `validateBusinessPayload`. |
 | `distance.js` | Calcula la distancia en km entre dos coordenadas con la fórmula de Haversine. |
 | `delivery.js` | Calcula el envío compuesto: componente por distancia (techo) + tarifa por producto/kilo según config. |
-| `pricing.js` | Precio público y comisión: `computePublicPrice` (techo a entero por producto), `computeServiceCommission` (techo a entero sobre el subtotal), `computeUnitPrice`/`normalizePricingMode` (modos `per_product`/`order_service`), `DEFAULT_PRICING_MODE` (default `order_service`) y `DEFAULT_COMMISSION_RATE` (default desde la env var, fallback 10). |
+| `pricing.js` | Comisión de servicio: `computeServiceCommission` (techo a entero sobre el subtotal) y `DEFAULT_COMMISSION_RATE` (default desde la env var, fallback 10). Los precios se manejan a base. |
 | `reputation.js` | Reputación del cliente: `levelThreshold` (umbral acumulado `25·2^(nivel-1)`), `reputationLevel` (nivel por umbrales), `reputationLimit` (`min(1000, 125 + 25·Σ)`) y `reputationProgress` (piso del nivel y puntos para el siguiente). |
 | `driverReputation.js` | Reputación del repartidor: `levelFromPoints` (1 punto = 1 nivel, tope 11), `maxEarningsForLevel` (tabla 20→∞) y `commissionShare`. El tope se relaja si no hay repartidores de mayor nivel activos en la zona del pedido. |
 | `images.js` | Procesa y guarda imágenes subidas con `sharp` (rota EXIF, redimensiona por tipo, WebP q80) en `frontend/public/images/<slug>/<subdir>` y devuelve su URL pública; expone `MAX_UPLOAD_BYTES` e `imageFileFilter`. |
@@ -96,7 +96,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `auth.js` | `/api/auth/*` y `/api/me`: registro, login, verificación de email, reenvío y perfil con roles. |
-| `businesses.js` | `/api/config` (tarifas de envío, `pricing_mode` y `commission_rate`), `/api/businesses`, `/api/businesses/featured`, `/api/businesses/product-stacks`, `/api/businesses/products` (búsqueda), `/api/map/businesses` y detalle por slug. |
+| `businesses.js` | `/api/config` (tarifas de envío y `commission_rate`), `/api/businesses`, `/api/businesses/featured`, `/api/businesses/product-stacks`, `/api/businesses/products` (búsqueda), `/api/map/businesses` y detalle por slug. |
 | `driver.js` | `/api/driver/*`: perfil, disponibilidad, pedidos disponibles/activos/historial, accept/release, transiciones `at-store`/`on-the-way`/`arrived`, `delivered` con código, `unfulfilled`, recolección en bloque (`at-store-batch`), `report-fraud` (multipart) y devoluciones (`fraud-reports`, `complete`). |
 | `orders.js` | `/api/orders/*`: cotización, creación, listado, detalle, edición, cancelación y SSE `/events`. |
 | `phone.js` | `/api/phone/send-code` y `/api/phone/verify-code`: OTP por Twilio o fallback local, devuelve token. `/api/phone/twilio-events`: webhook de Event Streams con el estado de entrega de los SMS (firma validada, persistido). |
@@ -128,7 +128,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `orders.js` | Lista y consulta pedidos globales y ejecuta `accept`, `delivered` y `unfulfilled`. |
 | `units.js` | CRUD de unidades de venta, con reset de presets y validación de key/step. |
 | `users.js` | TOTP (setup/verify/disable), listado y consulta de usuarios, `promote`, asignar/quitar negocio, `make-driver` y `driver-level` (nivel de reputación). |
-| `settings.js` | `GET/PUT /settings`: lee y actualiza settings globales (comisión, `pricing_mode`, tarifas de envío, límites de reputación y ajustes de repartidor/oficina). El precio público se calcula al vuelo; no hay recálculo ni columna derivada. |
+| `settings.js` | `GET/PUT /settings`: lee y actualiza settings globales (comisión, tarifas de envío, límites de reputación y ajustes de repartidor/oficina). La comisión de servicio se calcula al vuelo; no hay recálculo ni columna derivada. |
 
 ### `backend/src/boot/`
 
@@ -146,11 +146,11 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `categoryRepository.js` | CRUD de categorías por negocio, `ensure` por nombre y desasignación de productos al borrar. |
 | `driverRepository.js` | Alta/actualización de repartidores, disponibilidad, zona base, listado notificable (con email, nivel y bloqueo) e historial. |
 | `fraudReportRepository.js` | CRUD de `fraud_reports` (tareas de devolución/historial): crear, listar por repartidor, pendientes expiradas y transiciones `complete`/`fail`. |
-| `orderRepository.js` | CRUD de pedidos y `order_products`, folio `AYT-*`, `delivery_code`, actualización de estado (incluye `at_store`/`on_the_way`/`arrived`), totales, snapshot de `pricing_mode`/`reputation_amount` y `sumActiveReputation` (saldo pendiente del cliente para el límite de reputación). |
+| `orderRepository.js` | CRUD de pedidos y `order_products`, folio `AYT-*`, `delivery_code`, actualización de estado (incluye `at_store`/`on_the_way`/`arrived`), totales, snapshot de `reputation_amount` (y `pricing_mode` histórico) y `sumActiveReputation` (saldo pendiente del cliente para el límite de reputación). |
 | `phoneVerificationRepository.js` | Persistencia de códigos/tokens de verificación telefónica y conteo reciente por número. |
 | `productRepository.js` | CRUD de productos por negocio, bulk delete/disponibilidad, opciones (`product_option_types`/`values`), `attachGroupingIds` (agrupadores del producto) y set de `catalog_id` importados. |
 | `groupingRepository.js` | CRUD de agrupadores por negocio y asignación/reemplazo de sus productos vía `grouping_products` (many-to-many). |
-| `settingsRepository.js` | Lee settings globales (comisión, modo de precio `pricing_mode`, tarifas de envío `getDeliveryConfig`, radio de notificación, config del repartidor con `maxActiveOrders`, timeout de estancados y oficina) y hace upsert de valores. |
+| `settingsRepository.js` | Lee settings globales (comisión, tarifas de envío `getDeliveryConfig`, radio de notificación, config del repartidor con `maxActiveOrders`, timeout de estancados y oficina) y hace upsert de valores. |
 | `unitRepository.js` | CRUD de `unit_definitions`, presets y generación de key a partir del nombre. |
 | `userRepository.js` | Búsquedas por uid/email/teléfono, alta, verificación, password, listado admin, TOTP/super admin, puntos de reputación y `setSuspension` (estado de suspensión del cliente). |
 
@@ -169,13 +169,13 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `notificationService.js` | Envía y registra notificaciones por email (SMTP) y WhatsApp (Twilio): pedidos, solicitudes de repartidor, pedidos disponibles y pedido estancado (`driver_order_expired`). Los correos de suspensión/devolución viven en `suspensionNotifications.js`. |
 | `orderEvents.js` | Serializa pedidos y publica eventos SSE a super, negocio, cliente y repartidores. |
 | `orderReputation.js` | Regla del límite de reputación del cliente: `ACTIVE_ORDER_STATUSES`, `getReputation` (points/level/limit/outstanding/available) y `assertWithinReputationLimit` (saldo acumulado + subtotal). |
-| `orderService.js` | Cotiza (tarifa/distancia/horario/pausa) y crea, modifica, cancela, acepta, entrega o declara pedidos; valida, descuenta y repone stock; rechaza negocios con `orders_paused`; al crear exige que el cliente esté a ≤100 m de la dirección de entrega (`location_mismatch`). Aplica el `pricing_mode`: infla por producto (`per_product`) o agrega la línea de servicio redondeada al subtotal (`order_service`), y guarda `pricing_mode`/`reputation_amount`. Bloquea el pedido si el saldo pendiente acumulado (pedidos activos sin pagar + nueva base de reputación) supera el límite; crea/modifica bajo lock del usuario y rechaza cuentas suspendidas (`suspended`). |
+| `orderService.js` | Cotiza (tarifa/distancia/horario/pausa) y crea, modifica, cancela, acepta, entrega o declara pedidos; valida, descuenta y repone stock; rechaza negocios con `orders_paused`; al crear exige que el cliente esté a ≤100 m de la dirección de entrega (`location_mismatch`). Agrega la línea de servicio redondeada al subtotal y guarda `reputation_amount` = subtotal de productos base (sin servicio ni envío). Bloquea el pedido si el saldo pendiente acumulado (pedidos activos sin pagar + nueva base de reputación) supera el límite; crea/modifica bajo lock del usuario y rechaza cuentas suspendidas (`suspended`). |
 | `fraudReportService.js` | Reporte de fraude y devoluciones: `reportFraud` (evidencia + pedido a `unfulfilled` sin reponer stock), `completeReturn` (código de oficina → sanción definitiva al cliente + pago/punto al repartidor), `expireStaleReturns` (timeout → fallo y penalización al repartidor) y `recomputeCustomerSuspension`. |
 | `suspension.js` | Evalúa si una cuenta está suspendida (`isSuspended`) y bloquea bajo lock al operar pedidos (`lockAndAssertNotSuspended`); centraliza la regla de suspensión temporal/permanente. |
 | `suspensionNotifications.js` | Correos de suspensión al cliente (`notifyCustomerSuspended`) y de devolución no entregada al repartidor (`notifyDriverReturnFailed`). |
 | `productService.js` | Valida y mapea productos (incluido `stock` y opciones); importa desde catálogo/CSV y exporta CSV y lotes. |
 | `groupingService.js` | CRUD de agrupadores por negocio con imagen y reemplazo de productos. |
-| `storefrontService.js` | Directorio público, pines de mapa, destacados, stacks de productos (home), búsqueda de productos y storefront por slug con distancia/horario; aplica el `pricing_mode` (precio inflado o base) y expone `reputation_exempt`, `orders_paused` (que pliega `is_open` a cerrado) y `hours` (horario normalizado) del negocio. |
+| `storefrontService.js` | Directorio público, pines de mapa, destacados, stacks de productos (home), búsqueda de productos y storefront por slug con distancia/horario; expone los precios base y `reputation_exempt`, `orders_paused` (que pliega `is_open` a cerrado) y `hours` (horario normalizado) del negocio. |
 | `superUserService.js` | Gestión de usuarios por super admin: TOTP, roles, asignación a negocios, alta de repartidor (sin zona) y descarte de solicitudes. |
 | `totpService.js` | Genera secretos/URI otpauth/QR y verifica códigos TOTP de 6 dígitos. |
 
@@ -216,6 +216,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/product-options.sql` | Crea `product_option_types` y `product_option_values` (atributos/variantes descriptivos). |
 | `migrations/order-variant-label.sql` | Agrega `order_products.variant_label` (etiqueta de variante por línea). |
 | `migrations/pricing-mode.sql` | Agrega `orders.pricing_mode` y `orders.reputation_amount` (snapshots de modo de precio y base de reputación) con backfill desde `subtotal`. |
+| `migrations/pricing-mode-default.sql` | Cambia el default de `orders.pricing_mode` a `order_service` (el precio público es siempre precio base + línea «Servicio»). |
 | `migrations/business-orders-paused.sql` | Agrega `businesses.orders_paused` (pausa temporal de pedidos del admin; el negocio sigue visible). |
 
 ### `backend/scripts/`
@@ -233,7 +234,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `helpers/db.js` | Crea la base de prueba, pool, TRUNCATE/reset de datos y helper de consultas. |
 | `helpers/env.js` | Define variables de entorno de prueba: JWT, DB, OTP deshabilitado, WhatsApp off y uploads temporales. |
 | `unit/distance.test.js` | Pruebas de Haversine: mismo punto, distancia GDL-Zapopan, distancias cortas y simetría. |
-| `unit/pricing.test.js` | Pruebas de `computePublicPrice`: techo a entero, comisión configurable, comisión 0, error de punto flotante e inválidos. |
+| `unit/pricing.test.js` | Pruebas de `computeServiceCommission`: techo a entero, comisión configurable, comisión 0 y comisión por defecto. |
 | `unit/reputation.test.js` | Pruebas de nivel y límite de reputación: umbrales, ejemplo del flujo, tope 1000 y config. |
 | `unit/driverReputation.test.js` | Pruebas del repartidor: 1 punto = 1 nivel, tope 11, tabla de ganancia máxima y comisión compartida. |
 | `unit/fee.test.js` | Pruebas de `computeDeliveryFee`: componente de distancia con techo, $1 por producto, $2 por kilo, tarifas configurables y ejemplo del flujo. |
@@ -284,7 +285,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `AccountPage.jsx` | Panel "Mi cuenta": datos del usuario, tarjeta de reputación (nivel, barra de progreso con puntos y límite de compra, y barra roja con la consecuencia si hay reportes negativos), reenvío de verificación, direcciones, solicitud para ser repartidor y logout. |
 | `AddressesPage.jsx` | Lista y gestiona direcciones del cliente (activar, editar, eliminar) con `AddressWizard` y confirmación. |
 | `BusinessPage.jsx` | Escaparate público de un negocio por slug: catálogo por categorías con vista grid (default) o lista y toggle persistido (`ecd_catalog_view`), chip de horario junto al estado con detalle semanal expandible, agregar al carrito, barra de carrito, aviso "Pronto estaremos de vuelta" y add-to-cart bloqueado si la tienda está pausada (`orders_paused`), y badge "Sin límite de reputación" si está exento. |
-| `CartPage.jsx` | Carrito: lista ítems con cantidad/nota, muestra la línea «Servicio» y el total según `pricing_mode` (`/api/config`), calcula envío y dirige a checkout o login. Bloquea si el saldo pendiente (`["orders","mine"]`) más la base de reputación supera el límite; no bloquea en negocios exentos (`reputation_exempt`). |
+| `CartPage.jsx` | Carrito: lista ítems con cantidad/nota, muestra la línea «Servicio» y el total, calcula envío y dirige a checkout o login. Bloquea si el saldo pendiente (`["orders","mine"]`) más el subtotal de productos base supera el límite; no bloquea en negocios exentos (`reputation_exempt`). |
 | `CheckoutPage.jsx` | Checkout: selección de dirección, cotización de envío, forma de pago y creación del pedido; verifica con GPS que el cliente esté a ≤100 m de la dirección antes de confirmar. |
 | `DirectoryPage.jsx` | Directorio público en `/negocios`: buscador de negocios, ubicación y lista de `BusinessCard`. |
 | `HomePage.jsx` | Inicio del delivery: buscador de productos, pedidos en curso del cliente (seguimiento en 3 pasos), grid de negocios y pilas de productos. |
@@ -347,7 +348,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `SuperLayout.jsx` | Layout del super admin con navegación por pestañas y `Outlet`. |
 | `TotpPage.jsx` | Configura/deshabilita TOTP mostrando QR, clave manual y verificación de código. |
 | `UnitsPage.jsx` | Gestión de unidades globales de venta: crear, editar step/visibilidad, eliminar y restablecer. |
-| `SettingsPage.jsx` | Ajustes globales: comisión y modo de precio al público (`per_product` infla cada producto; `order_service` agrega la línea «Servicio» al final), límites de reputación (límite inicial del nivel 0 y tope máximo de compra), tarifas de envío (metros por peso, precio por producto y por kilo), tope de entregas activas, timeout de pedidos estancados y oficina de Aytencargo (con pin en el mapa). |
+| `SettingsPage.jsx` | Ajustes globales: comisión de servicio (los productos se muestran a precio base y se agrega la línea «Servicio» al final), límites de reputación (límite inicial del nivel 0 y tope máximo de compra), tarifas de envío (metros por peso, precio por producto y por kilo), tope de entregas activas, timeout de pedidos estancados y oficina de Aytencargo (con pin en el mapa). |
 | `UsersPage.jsx` | Usuarios y roles (asignar negocio, activar repartidor, editar nivel de reputación) con TOTP; filtro "Solicitudes" para revisar/descartar solicitudes de repartidor. |
 
 ### `frontend/src/content/legal/`
@@ -482,7 +483,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `hours.js` | Horarios en modo lectura: `WEEK_DAYS` (Lunes→Domingo), `todayDayKey(timezone)` (día actual con `Intl`), `daySchedule(hours, dayKey)` y `scheduleLabel(schedule)` (rango o "Cerrado"). |
 | `messages.js` | Mensajes compartidos de UI (`OUT_OF_RANGE_MESSAGE`, `BUSINESS_WITHOUT_LOCATION_MESSAGE`, `ORDER_LOCATION_REQUIRED_MESSAGE`, `BUSINESS_PAUSED_MESSAGE`). |
 | `orders.js` | Estados de pedido activos (`ACTIVE_ORDER_STATUSES`) y helper `isActiveOrder`, compartidos por home y carrito. |
-| `pricing.js` | Modo de precio (`isOrderServiceMode`) y `computeServiceCommission` (techo a entero sobre el subtotal), usados por el carrito. |
+| `pricing.js` | `computeServiceCommission` (techo a entero sobre el subtotal), usado por el carrito, e `isOrderServiceMode` (render histórico de pedidos). |
 | `postalCode.js` | Consulta de códigos postales en API externa y normalización de colonias/municipio. |
 | `units.js` | Unidades fallback, búsqueda de unidad, formateo de precios MXN y precio con unidad. |
 

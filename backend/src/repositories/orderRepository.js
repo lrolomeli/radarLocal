@@ -54,7 +54,7 @@ async function createOrder(q, data) {
       data.total,
       data.commission_amount || 0,
       data.reputation_amount ?? data.subtotal ?? 0,
-      data.pricing_mode || "per_product",
+      data.pricing_mode || "order_service",
       data.payment_method || "cash",
     ]
   );
@@ -185,7 +185,7 @@ async function updateTotals(
     total,
     commission_amount || 0,
     reputation_amount ?? subtotal ?? 0,
-    pricing_mode || "per_product",
+    pricing_mode || "order_service",
   ];
   if (address_id !== undefined) {
     setClauses.push(`address_id = $${values.length + 1}`);

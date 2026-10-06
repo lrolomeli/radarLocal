@@ -3,7 +3,6 @@ import { authenticate, requireSuperAdmin } from "../../middleware/auth.js";
 import { asyncHandler } from "../../src/utils/asyncHandler.js";
 import { ValidationError } from "../../src/errors/AppError.js";
 import settingsRepo from "../../src/repositories/settingsRepository.js";
-import { PRICING_MODES, normalizePricingMode } from "../../helpers/pricing.js";
 
 const parseCoordinate = (value, { min, max, code, label }) => {
   if (value === "" || value === null || value === undefined) return "";
@@ -31,7 +30,6 @@ export default () => {
   router.get("/settings", asyncHandler(async (req, res) => {
     const all = await settingsRepo.getAll(req.db);
     const commissionRate = await settingsRepo.getCommissionRate(req.db);
-    const pricingMode = await settingsRepo.getPricingMode(req.db);
     const driverConfig = await settingsRepo.getDriverConfig(req.db);
     const stallTimeout = await settingsRepo.getStallTimeoutMinutes(req.db);
     const office = await settingsRepo.getOfficeConfig(req.db);
@@ -40,7 +38,6 @@ export default () => {
     res.json({
       ...all,
       commission_rate: commissionRate,
-      pricing_mode: pricingMode,
       driver_max_active_orders: driverConfig.maxActiveOrders,
       driver_stall_timeout_minutes: stallTimeout,
       office,
@@ -67,16 +64,6 @@ export default () => {
         throw new ValidationError("La comisión debe estar entre 0 y 100", "invalid_commission_rate");
       }
       updates.commission_rate = rate;
-    }
-
-    if (body.pricing_mode !== undefined) {
-      if (!PRICING_MODES.includes(body.pricing_mode)) {
-        throw new ValidationError(
-          "El modo de precio debe ser 'per_product' u 'order_service'",
-          "invalid_pricing_mode"
-        );
-      }
-      updates.pricing_mode = normalizePricingMode(body.pricing_mode);
     }
 
     if (body.delivery_meters_per_peso !== undefined) {
