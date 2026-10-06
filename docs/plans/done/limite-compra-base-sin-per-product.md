@@ -1,6 +1,6 @@
 # Plan: límite de compra sobre productos base y eliminación de `per_product`
 
-> **Estado:** En implementación.
+> **Estado:** Implementado — commit `6c7c51b` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
@@ -80,4 +80,4 @@ histórico) y se deja solo `order_service` (precio base + línea «Servicio»).
 
 ## 6. Commits
 
-- (pendiente confirmar con el usuario)
+- `6c7c51b` — `feat(orders): límite sobre productos base y elimina modo per_product`
