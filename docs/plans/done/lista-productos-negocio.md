@@ -1,6 +1,6 @@
 # Plan: lista enumerada de productos del negocio
 
-> **Estado:** En implementación.
+> **Estado:** Implementado — commit `c026329`.
 
 ## 1. Contexto
 
@@ -41,3 +41,4 @@ Hoy el panel del negocio (`/admin/:id/productos`) muestra los productos con CRUD
 ## 5. Verificación
 
 - `cd frontend && npm run lint` ✅
+- Pendiente: prueba manual en el navegador (verificar el copiado al portapapeles).
