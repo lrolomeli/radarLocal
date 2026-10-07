@@ -313,12 +313,13 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `AdminLayout.jsx` | Layout del panel de negocio: selector de negocio, pestañas (Productos, Pedidos, Tienda, Importar, Marca, Horarios, Ubicación, URL, Envíos) y guardia de roles con `Outlet`. |
+| `AdminLayout.jsx` | Layout del panel de negocio: selector de negocio, pestañas (Productos, Lista, Pedidos, Tienda, Importar, Marca, Horarios, Ubicación, URL, Envíos) y guardia de roles con `Outlet`. |
 | `BrandPage.jsx` | Marca del negocio: nombre, descripción, categoría, logo/banner. |
 | `ImportPage.jsx` | Herramientas de importación: CSV (importar/exportar), catálogo global e importación con IA. |
 | `LocationPage.jsx` | Ubicación del negocio: dirección y pin en el mapa. |
 | `OrdersPage.jsx` | Lista de pedidos del negocio con filtros, solo lectura, y marcado de "no surtido". |
 | `ProductsPage.jsx` | CRUD de productos: búsqueda, filtro por categoría, stock, selección múltiple, agotar/disponer y borrado. |
+| `ProductListPage.jsx` | Lista enumerada de productos disponibles (nombre + precio/unidad) con botón "Copiar lista" en texto plano para compartir (p. ej. WhatsApp). |
 | `SchedulePage.jsx` | Horario del negocio: editor de rangos y zona horaria. |
 | `StorePage.jsx` | Tienda del negocio: toggle "Tienda activa" (pausa `orders_paused`) que impide nuevas órdenes sin ocultar el comercio; avisa si el negocio está despublicado. |
 | `ShippingPage.jsx` | Envíos del negocio: rango de entrega (km). |

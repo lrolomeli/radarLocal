@@ -60,6 +60,7 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `pending/reputation-limit-cumulative.md` | En implementación — límite de reputación sobre el saldo pendiente acumulado |
 | `pending/business-reputation-exempt.md` | En implementación — negocios exentos del límite autorizados por super admin |
 | `pending/account-driver-reputation.md` | En implementación — reputación del cliente en Mi cuenta y pestaña de reputación del repartidor |
+| `pending/lista-productos-negocio.md` | En implementación — lista enumerada de productos disponibles con botón copiar para compartir |
 | `done/product-groupings-and-variants.md` | Implementado — agrupadores y variantes/opciones de producto (commit `6b75dea`) |
 | `done/drag-drop-product-image.md` | Implementado — arrastrar imagen al formulario de producto (HTML5 nativo) (commit `1e40f05`) |
 | `pending/estructura-socio.md` | Pendiente — estructura de sociedad con un socio comercial (fases earn-in, figuras legales y KPIs) |
