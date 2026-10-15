@@ -19,6 +19,7 @@ import BusinessPage from "./pages/BusinessPage.jsx";
 import CartPage from "./pages/CartPage.jsx";
 import MyOrdersPage from "./pages/MyOrdersPage.jsx";
 import OrderDetailPage from "./pages/OrderDetailPage.jsx";
+import CouponsPage from "./pages/CouponsPage.jsx";
 import DriverLayout, { DriverIndex } from "./pages/driver/DriverLayout.jsx";
 import DriverAvailablePage from "./pages/driver/AvailablePage.jsx";
 import DriverActivePage from "./pages/driver/ActivePage.jsx";
@@ -47,6 +48,7 @@ import TotpPage from "./pages/super/TotpPage.jsx";
 import UnitsPage from "./pages/super/UnitsPage.jsx";
 import CatalogPage from "./pages/super/CatalogPage.jsx";
 import SettingsPage from "./pages/super/SettingsPage.jsx";
+import SuperCouponsPage from "./pages/super/CouponsPage.jsx";
 
 const MapPage = lazy(() => import("./pages/MapPage.jsx"));
 const BrandHomePage = lazy(() => import("./pages/brand/BrandHomePage.jsx"));
@@ -122,6 +124,15 @@ function DeliveryApp() {
           />
 
           <Route
+            path="/cupones"
+            element={
+              <PrivateRoute>
+                <CouponsPage />
+              </PrivateRoute>
+            }
+          />
+
+          <Route
             path="/carrito/checkout"
             element={
               <PrivateRoute>
@@ -149,6 +160,7 @@ function DeliveryApp() {
           <Route path="negocios/nuevo" element={<BusinessForm />} />
           <Route path="unidades" element={<UnitsPage />} />
           <Route path="catalogo" element={<CatalogPage />} />
+          <Route path="cupones" element={<SuperCouponsPage />} />
           <Route path="ajustes" element={<SettingsPage />} />
         </Route>
 

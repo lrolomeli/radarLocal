@@ -99,6 +99,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `businesses.js` | `/api/config` (tarifas de envío y `commission_rate`), `/api/businesses`, `/api/businesses/featured`, `/api/businesses/product-stacks`, `/api/businesses/products` (búsqueda), `/api/map/businesses` y detalle por slug. |
 | `driver.js` | `/api/driver/*`: perfil, disponibilidad, pedidos disponibles/activos/historial, accept/release, transiciones `at-store`/`on-the-way`/`arrived`, `delivered` con código, `unfulfilled`, recolección en bloque (`at-store-batch`), `report-fraud` (multipart) y devoluciones (`fraud-reports`, `complete`). |
 | `orders.js` | `/api/orders/*`: cotización, creación, listado, detalle, edición, cancelación y SSE `/events`. |
+| `coupons.js` | `/api/coupons/mine` (mis créditos) y `/api/coupons/redeem` (canje de código). |
 | `phone.js` | `/api/phone/send-code` y `/api/phone/verify-code`: OTP por Twilio o fallback local, devuelve token. `/api/phone/twilio-events`: webhook de Event Streams con el estado de entrega de los SMS (firma validada, persistido). |
 | `profile.js` | `/api/profile/addresses/*` (CRUD y dirección activa) y `/api/profile/become-driver` (solicitud para ser repartidor). |
 
@@ -128,7 +129,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `orders.js` | Lista y consulta pedidos globales y ejecuta `accept`, `delivered` y `unfulfilled`. |
 | `units.js` | CRUD de unidades de venta, con reset de presets y validación de key/step. |
 | `users.js` | TOTP (setup/verify/disable), listado y consulta de usuarios, `promote`, asignar/quitar negocio, `make-driver` y `driver-level` (nivel de reputación). |
-| `settings.js` | `GET/PUT /settings`: lee y actualiza settings globales (comisión, tarifas de envío, límites de reputación y ajustes de repartidor/oficina). La comisión de servicio se calcula al vuelo; no hay recálculo ni columna derivada. |
+| `settings.js` | `GET/PUT /settings`: lee y actualiza settings globales (comisión, tarifas de envío, límites de reputación y ajustes de repartidor/oficina, más la promo de primera compra). La comisión de servicio se calcula al vuelo; no hay recálculo ni columna derivada. |
+| `coupons.js` | CRUD del super admin para `/_super/coupons` (código manual, descripción, negocio opcional, expiración y activo) con conteo de canjes. |
 
 ### `backend/src/boot/`
 
@@ -150,7 +152,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `phoneVerificationRepository.js` | Persistencia de códigos/tokens de verificación telefónica y conteo reciente por número. |
 | `productRepository.js` | CRUD de productos por negocio, bulk delete/disponibilidad, opciones (`product_option_types`/`values`), `attachGroupingIds` (agrupadores del producto) y set de `catalog_id` importados. |
 | `groupingRepository.js` | CRUD de agrupadores por negocio y asignación/reemplazo de sus productos vía `grouping_products` (many-to-many). |
-| `settingsRepository.js` | Lee settings globales (comisión, tarifas de envío `getDeliveryConfig`, radio de notificación, config del repartidor con `maxActiveOrders`, timeout de estancados y oficina) y hace upsert de valores. |
+| `settingsRepository.js` | Lee settings globales (comisión, tarifas de envío `getDeliveryConfig`, radio de notificación, config del repartidor con `maxActiveOrders`, timeout de estancados y oficina) y hace upsert de valores. Expone `getFirstOrderPromoEnabled` (promo de primera compra). |
+| `couponRepository.js` | CRUD de `coupons` (con conteo de canjes) y de `coupon_redemptions`: crear, buscar por código, listar por usuario, créditos disponibles por negocio, marcar usado y restaurar. |
 | `unitRepository.js` | CRUD de `unit_definitions`, presets y generación de key a partir del nombre. |
 | `userRepository.js` | Búsquedas por uid/email/teléfono, alta, verificación, password, listado admin, TOTP/super admin, puntos de reputación y `setSuspension` (estado de suspensión del cliente). |
 
@@ -168,6 +171,9 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `hoursService.js` | Normaliza y evalúa horarios de negocio por timezone; valida apertura con `validateBusinessHours`. |
 | `notificationService.js` | Envía y registra notificaciones por email (SMTP) y WhatsApp (Twilio): pedidos, solicitudes de repartidor, pedidos disponibles y pedido estancado (`driver_order_expired`). Los correos de suspensión/devolución viven en `suspensionNotifications.js`. |
 | `orderEvents.js` | Serializa pedidos y publica eventos SSE a super, negocio, cliente y repartidores. |
+| `discountService.js` | Resuelve el descuento del pedido: promo de primera compra (envío + comisión) o cupón de envío gratis; valida elegibilidad y devuelve `discount_kind`/`discount_amount`. |
+| `couponService.js` | Canje de cupones (`redeem`), mis créditos (`listMine`), disponibilidad por negocio, sincronización del crédito al pedido y restauración al cancelar/no surtir. |
+| `orderAccess.js` | Acceso a pedidos y stock: `loadOrderForUser` (proyección por rol), `applyStock` (descuento/reposición) e `isBusinessAdmin`. |
 | `orderReputation.js` | Regla del límite de reputación del cliente: `ACTIVE_ORDER_STATUSES`, `getReputation` (points/level/limit/outstanding/available) y `assertWithinReputationLimit` (saldo acumulado + subtotal). |
 | `orderService.js` | Cotiza (tarifa/distancia/horario/pausa) y crea, modifica, cancela, acepta, entrega o declara pedidos; valida, descuenta y repone stock; rechaza negocios con `orders_paused`; al crear exige que el cliente esté a ≤100 m de la dirección de entrega (`location_mismatch`). Agrega la línea de servicio redondeada al subtotal y guarda `reputation_amount` = subtotal de productos base (sin servicio ni envío). Bloquea el pedido si el saldo pendiente acumulado (pedidos activos sin pagar + nueva base de reputación) supera el límite; crea/modifica bajo lock del usuario y rechaza cuentas suspendidas (`suspended`). |
 | `fraudReportService.js` | Reporte de fraude y devoluciones: `reportFraud` (evidencia + pedido a `unfulfilled` sin reponer stock), `completeReturn` (código de oficina → sanción definitiva al cliente + pago/punto al repartidor), `expireStaleReturns` (timeout → fallo y penalización al repartidor) y `recomputeCustomerSuspension`. |
@@ -218,6 +224,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/pricing-mode.sql` | Agrega `orders.pricing_mode` y `orders.reputation_amount` (snapshots de modo de precio y base de reputación) con backfill desde `subtotal`. |
 | `migrations/pricing-mode-default.sql` | Cambia el default de `orders.pricing_mode` a `order_service` (el precio público es siempre precio base + línea «Servicio»). |
 | `migrations/business-orders-paused.sql` | Agrega `businesses.orders_paused` (pausa temporal de pedidos del admin; el negocio sigue visible). |
+| `migrations/first-order-promo.sql` | Promo primera compra: `users.first_order_promo_available`, `orders.discount_amount`/`discount_kind` y el setting `first_order_promo_enabled`. |
+| `migrations/coupons.sql` | Cupones de envío gratis: tablas `coupons` y `coupon_redemptions` y `orders.coupon_redemption_id`. |
 
 ### `backend/scripts/`
 
@@ -296,6 +304,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `OrderDetailPage.jsx` | Detalle de un pedido (`/mis-ordenes/:id`): `OrderCard` con checkpoint (`showProgress`), datos completos, repartidor y acciones de modificar/cancelar si está pendiente. |
 | `RegisterPage.jsx` | Registro por pasos: teléfono, código SMS, datos personales y correo/contraseña; aviso de aceptación de Términos y Aviso de Privacidad con links. |
 | `VerifyEmailPage.jsx` | Verifica el email mediante el token de la URL y muestra éxito/error con acceso a login. |
+| `CouponsPage.jsx` | Página `/cupones`: canjea códigos de cupón y lista los créditos de envío gratis (disponibles/usados con descripción, negocio y expiración). |
 
 ### `frontend/src/pages/account/`
 
@@ -349,7 +358,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `SuperLayout.jsx` | Layout del super admin con navegación por pestañas y `Outlet`. |
 | `TotpPage.jsx` | Configura/deshabilita TOTP mostrando QR, clave manual y verificación de código. |
 | `UnitsPage.jsx` | Gestión de unidades globales de venta: crear, editar step/visibilidad, eliminar y restablecer. |
-| `SettingsPage.jsx` | Ajustes globales: comisión de servicio (los productos se muestran a precio base y se agrega la línea «Servicio» al final), límites de reputación (límite inicial del nivel 0 y tope máximo de compra), tarifas de envío (metros por peso, precio por producto y por kilo), tope de entregas activas, timeout de pedidos estancados y oficina de Aytencargo (con pin en el mapa). |
+| `SettingsPage.jsx` | Ajustes globales: comisión de servicio (los productos se muestran a precio base y se agrega la línea «Servicio» al final), límites de reputación (límite inicial del nivel 0 y tope máximo de compra), tarifas de envío (metros por peso, precio por producto y por kilo), tope de entregas activas, timeout de pedidos estancados, oficina de Aytencargo (con pin en el mapa) y la promo de primera compra (toggle). |
+| `CouponsPage.jsx` | CRUD de cupones de envío gratis (código manual, descripción, negocio opcional, expiración y activo) con conteo de canjes. |
 | `UsersPage.jsx` | Usuarios y roles (asignar negocio, activar repartidor, editar nivel de reputación) con TOTP; filtro "Solicitudes" para revisar/descartar solicitudes de repartidor. |
 
 ### `frontend/src/content/legal/`
@@ -450,6 +460,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `storefrontService.js` | API pública del storefront: config, directorio, destacados, stacks de productos, búsqueda de productos, pines de mapa y negocio por slug. |
 | `superUserService.js` | API super de usuarios/roles y TOTP, y descarte de solicitudes de repartidor. |
 | `superSettingsService.js` | API super de settings globales (`/_super/settings`): leer y actualizar la comisión. |
+| `couponService.js` | API cliente de cupones: mis créditos (`/coupons/mine`) y canje (`/coupons/redeem`). |
+| `superCouponService.js` | API super de cupones (`/_super/coupons`): listar, crear, actualizar y eliminar. |
 | `unitService.js` | API super de unidades de venta: listar, crear, editar, eliminar y restablecer. |
 | `upload.js` | Helpers `uploadFile` (multipart con token) y `downloadFile` (blob) para archivos. |
 

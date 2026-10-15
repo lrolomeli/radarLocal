@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Percent, Truck, Store, Save, Route, Star } from "lucide-react";
+import { Percent, Truck, Store, Save, Route, Star, Gift } from "lucide-react";
 import { superSettingsService } from "../../services/superSettingsService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import MapSection from "../../shared/MapSection.jsx";
+import Toggle from "../../ui/Toggle.jsx";
 
 const SettingsPage = () => {
   const queryClient = useQueryClient();
@@ -18,6 +19,7 @@ const SettingsPage = () => {
   });
   const [reputation, setReputation] = useState({ baseLimit: "125", maxOrder: "1000" });
   const [office, setOffice] = useState({ address: "", latitude: "", longitude: "" });
+  const [promoEnabled, setPromoEnabled] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const { data: settings, isLoading } = useQuery({
@@ -55,6 +57,7 @@ const SettingsPage = () => {
         maxOrder: String(settings.reputation.max_order ?? 1000),
       });
     }
+    setPromoEnabled(settings?.first_order_promo_enabled === true);
   }, [settings]);
 
   const save = async () => {
@@ -105,6 +108,7 @@ const SettingsPage = () => {
         driver_stall_timeout_minutes: parsedTimeout,
         reputation_base_limit: parsedBaseLimit,
         reputation_max_order: parsedMaxOrder,
+        first_order_promo_enabled: promoEnabled,
         office_address: office.address,
         office_latitude: office.latitude,
         office_longitude: office.longitude,
@@ -156,6 +160,24 @@ const SettingsPage = () => {
             className="w-32 px-3 py-2 rounded-ate-sm border border-ate-border bg-ate-bg-badge text-ate-sm text-ate-text-primary outline-none focus:border-ate-border-strong"
           />
         </label>
+      </section>
+
+      <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
+        <div className="flex items-center justify-between mb-1">
+          <div className="flex items-center gap-2">
+            <Gift size={16} className="text-ate-text-secondary" />
+            <h2 className="text-ate-sm font-bold text-ate-text-primary m-0">Promo primera compra</h2>
+          </div>
+          <Toggle
+            active={promoEnabled}
+            onToggle={setPromoEnabled}
+            label="Promo primera compra"
+          />
+        </div>
+        <p className="text-ate-xs text-ate-text-secondary mt-0 mb-0">
+          Al activarla, quien se registre obtiene <strong>envío y comisión gratis</strong> en su
+          primer pedido entregado. Al apagarla se revoca para todos.
+        </p>
       </section>
 
       <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">

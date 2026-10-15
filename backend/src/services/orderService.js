@@ -7,13 +7,15 @@ import { emitOrder, broadcastDrivers, serializeOrder } from "./orderEvents.js";
 import { assertWithinReputationLimit, getReputation } from "./orderReputation.js";
 import notificationService from "./notificationService.js";
 import driverService from "./driverService.js";
+import couponService from "./couponService.js";
+import { resolveDiscount } from "./discountService.js";
+import { isBusinessAdmin, loadOrderForUser, applyStock } from "./orderAccess.js";
 import { lockAndAssertNotSuspended } from "./suspension.js";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors/AppError.js";
 import businessRepo from "../repositories/businessRepository.js";
 import addressRepo from "../repositories/addressRepository.js";
 import settingsRepo from "../repositories/settingsRepository.js";
 import orderRepo from "../repositories/orderRepository.js";
-import productRepo from "../repositories/productRepository.js";
 import userRepo from "../repositories/userRepository.js";
 
 const OUT_OF_RANGE_MESSAGE =
@@ -37,50 +39,7 @@ const safeNotify = async (promise) => {
   }
 };
 
-async function isBusinessAdmin(db, uid, businessId) {
-  const { rows } = await db(
-    `SELECT 1 FROM business_members m
-     JOIN users u ON u.uid = m.user_id
-     WHERE m.user_id = $1 AND m.business_id = $2 AND m.role = 'admin'`,
-    [uid, businessId]
-  );
-  return rows.length > 0;
-}
-
-async function loadOrderForUser(db, user, orderId, { requireOwnership = false } = {}) {
-  const id = parseInt(orderId, 10);
-  if (!id) throw new ValidationError("Pedido inválido", "invalid_order");
-
-  const { rows: flags } = await db("SELECT is_super_admin FROM users WHERE uid = $1", [user.uid]);
-  const isSuper = Boolean(flags[0]?.is_super_admin);
-
-  const order = await orderRepo.findById(db, id);
-  if (!order) throw new NotFoundError("Pedido no encontrado");
-
-  const isOwner = order.user_id === user.uid;
-  if (requireOwnership && !isOwner) throw new ForbiddenError("Este pedido no es tuyo", "not_your_order");
-
-  if (!isOwner && !isSuper && !(await isBusinessAdmin(db, user.uid, order.business_id))) {
-    throw new ForbiddenError("No tienes acceso a este pedido", "forbidden");
-  }
-  return { order, isSuper, isOwner };
-}
-
-async function applyStock(q, businessId, items, direction) {
-  for (const item of items || []) {
-    if (!item.stock_tracked) continue;
-    if (direction === "decrement") {
-      const ok = await productRepo.decrementStock(q, businessId, item.product_id, item.quantity);
-      if (!ok) {
-        throw new ValidationError(`"${item.name}" no tiene suficiente existencia`, "insufficient_stock");
-      }
-    } else {
-      await productRepo.restoreStock(q, item.product_id, item.quantity);
-    }
-  }
-}
-
-async function validateAndPrice(db, user, payload, { excludeOrderId = null } = {}) {
+async function validateAndPrice(db, user, payload, { excludeOrderId = null, existingOrder = null } = {}) {
   const businessId = parseInt(payload.business_id, 10);
   if (!businessId) throw new ValidationError("El negocio es requerido", "business_required");
 
@@ -190,7 +149,18 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null } = {
   const deliveryConfig = await settingsRepo.getDeliveryConfig(db);
   const deliveryFee =
     Math.round(computeDeliveryFee(distanceKm, priced, deliveryConfig) * 100) / 100;
-  const total = Math.round((subtotal + commissionAmount + deliveryFee) * 100) / 100;
+
+  const discount = await resolveDiscount(db, user, {
+    businessId,
+    commissionAmount,
+    deliveryFee,
+    payload,
+    excludeOrderId,
+    existingOrder,
+  });
+
+  const total =
+    Math.round((subtotal + commissionAmount + deliveryFee - discount.discountAmount) * 100) / 100;
   const reputationAmount = subtotal;
   const reputation = business.reputation_exempt
     ? await getReputation(db, user.uid, { excludeOrderId })
@@ -205,6 +175,11 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null } = {
     deliveryFee,
     total,
     commissionAmount,
+    discountKind: discount.discountKind,
+    discountAmount: discount.discountAmount,
+    couponRedemptionId: discount.couponRedemptionId,
+    promoAvailable: discount.promoAvailable,
+    availableCoupons: discount.availableCoupons,
     reputationAmount,
     distanceKm: Math.round(distanceKm * 100) / 100,
     reputation,
@@ -226,6 +201,15 @@ async function quote(db, user, payload) {
     subtotal: result.subtotal,
     commission_amount: result.commissionAmount,
     delivery_fee: result.deliveryFee,
+    discount_kind: result.discountKind,
+    discount_amount: result.discountAmount,
+    promo_available: result.promoAvailable,
+    available_coupons: result.availableCoupons.map((coupon) => ({
+      id: coupon.id,
+      code: coupon.code,
+      description: coupon.description || "",
+      business_id: coupon.business_id ?? null,
+    })),
     total: result.total,
     items: result.items,
     proximity_radius_m: ORDER_PROXIMITY_RADIUS_M,
@@ -271,10 +255,14 @@ async function create(db, tx, user, payload) {
       delivery_fee: priced.deliveryFee,
       total: priced.total,
       commission_amount: priced.commissionAmount,
+      discount_amount: priced.discountAmount,
+      discount_kind: priced.discountKind,
+      coupon_redemption_id: priced.couponRedemptionId,
       reputation_amount: priced.reputationAmount,
       payment_method: "cash",
     });
     await orderRepo.insertItems(q, order.id, priced.items);
+    await couponService.syncOrderDiscount(q, null, priced.couponRedemptionId, order.id);
     return { created: order, result: priced };
   });
 
@@ -326,6 +314,7 @@ async function cancel(db, tx, user, orderId) {
 
   const updated = await tx(async (q) => {
     await applyStock(q, order.business_id, order.items, "restore");
+    await couponService.restoreForOrder(q, order);
     return orderRepo.updateStatus(q, order.id, { status: "cancelled", driver_id: null });
   });
   const full = await orderRepo.findById(db, updated.id);
@@ -347,6 +336,12 @@ async function update(db, tx, user, orderId, payload) {
   await tx(async (q) => {
     await lockAndAssertNotSuspended(q, user.uid);
     await applyStock(q, order.business_id, order.items, "restore");
+    const discount =
+      payload.discount !== undefined
+        ? payload.discount
+        : order.discount_kind
+        ? { kind: order.discount_kind, redemption_id: order.coupon_redemption_id }
+        : null;
     const priced = await validateAndPrice(
       q,
       user,
@@ -354,8 +349,9 @@ async function update(db, tx, user, orderId, payload) {
         business_id: order.business_id,
         address_id: payload.address_id ?? order.address_id,
         items: payload.items,
+        discount,
       },
-      { excludeOrderId: order.id }
+      { excludeOrderId: order.id, existingOrder: order }
     );
     await applyStock(q, order.business_id, priced.items, "decrement");
     await orderRepo.deleteItems(q, order.id);
@@ -366,9 +362,13 @@ async function update(db, tx, user, orderId, payload) {
       delivery_fee: priced.deliveryFee,
       total: priced.total,
       commission_amount: priced.commissionAmount,
+      discount_amount: priced.discountAmount,
+      discount_kind: priced.discountKind,
+      coupon_redemption_id: priced.couponRedemptionId,
       reputation_amount: priced.reputationAmount,
       address_id: priced.address.id,
     });
+    await couponService.syncOrderDiscount(q, order, priced.couponRedemptionId, order.id);
   });
 
   const full = await orderRepo.findById(db, order.id);
@@ -421,6 +421,9 @@ async function deliver(db, user, orderId) {
     delivered_at: new Date(),
   });
   await awardReputation(db, updated);
+  if (updated.discount_kind === "first_order") {
+    await userRepo.setFirstOrderPromoAvailable(db, updated.user_id, false);
+  }
   await driverService.awardDriverPoint(db, updated.driver_id);
   const full = await orderRepo.findById(db, updated.id);
   emitOrder(full, "order_status_changed");
@@ -438,6 +441,7 @@ async function unfulfill(db, tx, user, orderId, reason) {
 
   const updated = await tx(async (q) => {
     await applyStock(q, order.business_id, order.items, "restore");
+    await couponService.restoreForOrder(q, order);
     return orderRepo.updateStatus(q, order.id, {
       status: "unfulfilled",
       unfulfilled_reason: reason ? String(reason).slice(0, 500) : null,

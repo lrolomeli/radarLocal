@@ -39,10 +39,11 @@ async function createOrder(q, data) {
      `INSERT INTO orders
        (order_number, user_id, business_id, status, address_id, items_count,
         subtotal, delivery_fee, total, commission_amount, reputation_amount, pricing_mode,
+        discount_amount, discount_kind, coupon_redemption_id,
         payment_method, delivery_code)
      VALUES
        ('AYT-' || lpad(nextval('order_number_seq')::text, 6, '0'), $1, $2, 'pending', $3, $4, $5, $6, $7, $8, $9, $10,
-        $11, lpad((floor(random() * 1000000))::int::text, 6, '0'))
+        $11, $12, $13, $14, lpad((floor(random() * 1000000))::int::text, 6, '0'))
      RETURNING *`,
     [
       data.user_id,
@@ -55,6 +56,9 @@ async function createOrder(q, data) {
       data.commission_amount || 0,
       data.reputation_amount ?? data.subtotal ?? 0,
       data.pricing_mode || "order_service",
+      data.discount_amount || 0,
+      data.discount_kind || null,
+      data.coupon_redemption_id || null,
       data.payment_method || "cash",
     ]
   );
@@ -116,6 +120,19 @@ async function sumActiveReputation(q, userId, { statuses, excludeOrderId = null 
   return Number(rows[0]?.outstanding) || 0;
 }
 
+async function findActivePromoOrder(q, userId, { statuses, excludeOrderId = null } = {}) {
+  const { rows } = await q(
+    `SELECT id FROM orders
+     WHERE user_id = $1
+       AND discount_kind = 'first_order'
+       AND status = ANY($2::text[])
+       AND ($3::int IS NULL OR id <> $3)
+     LIMIT 1`,
+    [userId, statuses, excludeOrderId]
+  );
+  return rows[0] || null;
+}
+
 async function findAll(db, { status, businessId } = {}) {
   const clauses = [];
   const values = [];
@@ -166,7 +183,7 @@ async function updateStatus(q, id, fields) {
 async function updateTotals(
   q,
   id,
-  { items_count, subtotal, delivery_fee, total, commission_amount, reputation_amount, pricing_mode, address_id }
+  { items_count, subtotal, delivery_fee, total, commission_amount, reputation_amount, pricing_mode, address_id, discount_amount, discount_kind, coupon_redemption_id }
 ) {
   const setClauses = [
     "items_count = $1",
@@ -176,6 +193,9 @@ async function updateTotals(
     "commission_amount = $5",
     "reputation_amount = $6",
     "pricing_mode = $7",
+    "discount_amount = $8",
+    "discount_kind = $9",
+    "coupon_redemption_id = $10",
     "updated_at = now()",
   ];
   const values = [
@@ -186,6 +206,9 @@ async function updateTotals(
     commission_amount || 0,
     reputation_amount ?? subtotal ?? 0,
     pricing_mode || "order_service",
+    discount_amount || 0,
+    discount_kind || null,
+    coupon_redemption_id || null,
   ];
   if (address_id !== undefined) {
     setClauses.push(`address_id = $${values.length + 1}`);
@@ -206,6 +229,7 @@ export {
   findById,
   findByUser,
   sumActiveReputation,
+  findActivePromoOrder,
   findAll,
   updateStatus,
   updateTotals,
@@ -217,6 +241,7 @@ export default {
   findById,
   findByUser,
   sumActiveReputation,
+  findActivePromoOrder,
   findAll,
   updateStatus,
   updateTotals,

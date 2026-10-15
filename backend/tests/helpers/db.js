@@ -27,6 +27,8 @@ const DATA_TABLES = [
   "notifications",
   "order_products",
   "orders",
+  "coupon_redemptions",
+  "coupons",
   "products",
   "categories",
   "catalog_products",
@@ -55,6 +57,7 @@ export async function resetData(pool) {
        ('reputation_max_order','1000'),
        ('driver_max_active_orders','3'),
        ('driver_stall_timeout_minutes','30'),
+       ('first_order_promo_enabled','false'),
        ('office_address',''),
        ('office_latitude',''),
        ('office_longitude','')

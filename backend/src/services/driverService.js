@@ -388,6 +388,9 @@ async function deliverOrder(db, user, orderId, code) {
   });
   const full = await orderRepo.findById(db, updated.id);
   await awardCustomerReputation(db, full);
+  if (full.discount_kind === "first_order") {
+    await userRepo.setFirstOrderPromoAvailable(db, full.user_id, false);
+  }
   await awardDriverPoint(db, user.uid);
   emitOrder(full, "order_status_changed");
   await safeNotify(notificationService.notifyOrderStatusChanged(db, full, { actorUid: user.uid }));

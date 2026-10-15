@@ -5,6 +5,7 @@ import catalogRoutes from "./catalog.js";
 import ordersRoutes from "./orders.js";
 import usersRoutes from "./users.js";
 import settingsRoutes from "./settings.js";
+import couponsRoutes from "./coupons.js";
 
 export default () => {
   const router = express.Router();
@@ -14,5 +15,6 @@ export default () => {
   router.use(ordersRoutes());
   router.use(usersRoutes());
   router.use(settingsRoutes());
+  router.use(couponsRoutes());
   return router;
 };

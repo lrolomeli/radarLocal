@@ -10,6 +10,9 @@ function serializeOrder(order, { includeDriverPhone = false } = {}) {
     delivery_fee: Number(order.delivery_fee),
     total: Number(order.total),
     commission_amount: Number(order.commission_amount) || 0,
+    discount_amount: Number(order.discount_amount) || 0,
+    discount_kind: order.discount_kind || null,
+    coupon_redemption_id: order.coupon_redemption_id || null,
     reputation_amount:
       order.reputation_amount === null || order.reputation_amount === undefined
         ? Number(order.subtotal)

@@ -46,6 +46,12 @@ async function getCommissionRate(db) {
   return Number.isNaN(rate) || rate < 0 ? DEFAULTS.commission_rate : rate;
 }
 
+async function getFirstOrderPromoEnabled(db) {
+  const { rows } = await db("SELECT value FROM settings WHERE key = 'first_order_promo_enabled'");
+  const value = rows[0]?.value;
+  return value === "true" || value === true;
+}
+
 async function getDriverConfig(db) {
   const [share, blockDays, maxLevel, maxActiveOrders] = await Promise.all([
     getNumber(db, "driver_commission_share", DEFAULTS.driver_commission_share),
@@ -118,6 +124,7 @@ export {
   getDeliveryConfig,
   getNumber,
   getCommissionRate,
+  getFirstOrderPromoEnabled,
   getReputationConfig,
   getDriverConfig,
   getStallTimeoutMinutes,
@@ -130,6 +137,7 @@ export default {
   getDeliveryConfig,
   getNumber,
   getCommissionRate,
+  getFirstOrderPromoEnabled,
   getReputationConfig,
   getDriverConfig,
   getStallTimeoutMinutes,

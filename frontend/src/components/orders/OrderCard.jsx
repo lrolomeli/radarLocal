@@ -138,6 +138,14 @@ const OrderCard = ({
           <dt className="text-ate-text-secondary">Envío ({order.items_count} artículos)</dt>
           <dd className="text-ate-text-primary m-0">{formatPrice(order.delivery_fee)}</dd>
         </div>
+        {Number(order.discount_amount) > 0 && (
+          <div className="flex justify-between">
+            <dt className="text-ate-text-savings">
+              {order.discount_kind === "coupon" ? "Cupón envío gratis" : "Promo primera compra"}
+            </dt>
+            <dd className="text-ate-text-savings m-0">−{formatPrice(order.discount_amount)}</dd>
+          </div>
+        )}
         <div className="flex justify-between">
           <dt className="font-bold text-ate-text-primary">Total</dt>
           <dd className="font-bold text-ate-text-primary m-0">{formatPrice(order.total)}</dd>

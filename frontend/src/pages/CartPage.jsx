@@ -15,7 +15,7 @@ import ReputationLimitModal from "../components/cart/ReputationLimitModal.jsx";
 import BusinessLogo from "../ui/BusinessLogo.jsx";
 
 const CartPage = () => {
-  const { isLoggedIn, reputation } = useAuth();
+  const { isLoggedIn, reputation, user } = useAuth();
   const {
     business,
     items,
@@ -39,13 +39,15 @@ const CartPage = () => {
   });
 
   const service = computeServiceCommission(subtotal, config?.commission_rate);
+  const promoAvailable = isLoggedIn && user?.first_order_promo?.available === true;
+  const serviceCharge = promoAvailable ? 0 : service;
   const outstanding = (orders || [])
     .filter((order) => ACTIVE_ORDER_STATUSES.includes(order.status))
     .reduce(
       (sum, order) => sum + (Number(order.reputation_amount ?? order.subtotal) || 0),
       0
     );
-  const total = Math.round((subtotal + service) * 100) / 100;
+  const total = Math.round((subtotal + serviceCharge) * 100) / 100;
   const limit = reputation?.limit ?? null;
   const exempt = business?.reputation_exempt === true;
   const reachesLimit = isLoggedIn && !exempt && limit !== null && outstanding + subtotal > limit;
@@ -122,7 +124,13 @@ const CartPage = () => {
             </div>
             <div className="flex justify-between">
               <dt className="text-ate-text-secondary">Servicio</dt>
-              <dd className="text-ate-text-primary m-0">{formatPrice(service)}</dd>
+              <dd className="text-ate-text-primary m-0">
+                {promoAvailable ? (
+                  <span className="text-ate-text-savings font-semibold">Gratis (primera compra)</span>
+                ) : (
+                  formatPrice(service)
+                )}
+              </dd>
             </div>
             <div className="flex justify-between">
               <dt className="text-ate-text-secondary">Envío</dt>

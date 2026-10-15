@@ -52,9 +52,19 @@ En `/super/ajustes` también se ajustan las **tarifas de envío** (metros por pe
 por producto y precio por kilo), editables vía `PUT /api/_super/settings` y expuestas al
 cliente en `GET /api/config`.
 
+La **promo de primera compra** (toggle en `/super/ajustes`) da envío y comisión gratis en
+el primer pedido entregado de quienes se registren mientras esté activa; el repartidor
+cobra normal (Aytencargo subsidia). Se consume al entregar y cerrarla la revoca para todos.
+
+Los **cupones de envío gratis** se crean en `/super/cupones` (código manual, negocio
+opcional, expiración y activo). El cliente los canjea en `/cupones`; el crédito queda en su
+cuenta y se aplica a un pedido eligiéndolo en el checkout (uno por pedido). Si el pedido se
+cancela o no se surte, el crédito se devuelve.
+
 Los pedidos guardan `reputation_amount` y la comisión como **snapshot**, por lo que el historial no
-cambia. La reputación (límite y puntos) se calcula sobre el **subtotal de productos base**, sin
-servicio ni envío.
+cambia. Los descuentos (promo/cupón) se guardan como `discount_amount`/`discount_kind` y el
+`total` los refleja; el pago del repartidor usa los valores de lista. La reputación (límite y
+puntos) se calcula sobre el **subtotal de productos base**, sin servicio ni envío.
 
 ## Tests
 

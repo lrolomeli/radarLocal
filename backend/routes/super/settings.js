@@ -38,6 +38,7 @@ export default () => {
     res.json({
       ...all,
       commission_rate: commissionRate,
+      first_order_promo_enabled: await settingsRepo.getFirstOrderPromoEnabled(req.db),
       driver_max_active_orders: driverConfig.maxActiveOrders,
       driver_stall_timeout_minutes: stallTimeout,
       office,
@@ -64,6 +65,11 @@ export default () => {
         throw new ValidationError("La comisión debe estar entre 0 y 100", "invalid_commission_rate");
       }
       updates.commission_rate = rate;
+    }
+
+    if (body.first_order_promo_enabled !== undefined) {
+      updates.first_order_promo_enabled =
+        body.first_order_promo_enabled === true || body.first_order_promo_enabled === "true";
     }
 
     if (body.delivery_meters_per_peso !== undefined) {

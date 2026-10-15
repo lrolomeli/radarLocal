@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { MapPin, ChevronRight, Navigation } from "lucide-react";
+import { MapPin, ChevronRight, Navigation, Ticket } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { apiClient } from "../services/apiClient.js";
@@ -152,6 +152,20 @@ const AccountPage = () => {
           <span className="text-ate-xs text-ate-text-hint">
             {gate.hasAddress ? gate.activeAddress.label || "Activa" : "Sin dirección"}
           </span>
+          <ChevronRight size={18} className="text-ate-text-hint" />
+        </Link>
+      </section>
+
+      <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border mb-4 overflow-hidden">
+        <Link
+          to="/cupones"
+          className="flex items-center gap-3 p-4 text-ate-text-primary no-underline"
+        >
+          <span className="grid place-items-center w-9 h-9 rounded-full bg-ate-bg-badge">
+            <Ticket size={18} />
+          </span>
+          <span className="flex-1 text-ate-sm font-semibold">Mis cupones</span>
+          <span className="text-ate-xs text-ate-text-hint">Envío gratis</span>
           <ChevronRight size={18} className="text-ate-text-hint" />
         </Link>
       </section>

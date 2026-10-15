@@ -10,6 +10,7 @@ import {
   Store,
   Truck,
   ShieldCheck,
+  Ticket,
   LogIn,
   LogOut,
   MessageCircle,
@@ -155,6 +156,7 @@ const AppDrawer = () => {
           {isLoggedIn && (
             <Section title="Cuenta">
               <NavItem to="/mis-ordenes" icon={Inbox} label="Mis pedidos" active={isActive("/mis-ordenes")} onNavigate={go} />
+              <NavItem to="/cupones" icon={Ticket} label="Cupones" active={isActive("/cupones")} onNavigate={go} />
               <NavItem to="/cuenta" icon={User} label="Mi cuenta" active={location.pathname === "/cuenta"} onNavigate={go} />
             </Section>
           )}

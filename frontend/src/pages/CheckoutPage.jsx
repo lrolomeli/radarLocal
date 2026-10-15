@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { MapPin, Wallet, AlertTriangle, ArrowLeft, ChevronRight } from "lucide-react";
+import { MapPin, Wallet, AlertTriangle, ArrowLeft, ChevronRight, Gift, Ticket } from "lucide-react";
 import { useCart } from "../contexts/CartContext.jsx";
+import { useAuth } from "../contexts/AuthContext.jsx";
 import { useLocation } from "../contexts/LocationContext.jsx";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { useAddresses } from "../hooks/useAddressGate.js";
@@ -21,6 +22,7 @@ const CheckoutPage = () => {
   const { push } = useToast();
   const queryClient = useQueryClient();
   const { business, items, subtotal, clear } = useCart();
+  const { user } = useAuth();
   const { getCurrentPosition } = useLocation();
   const { data: addresses, isLoading: loadingAddresses } = useAddresses();
 
@@ -32,6 +34,16 @@ const CheckoutPage = () => {
   const [verifying, setVerifying] = useState(false);
   const [mismatch, setMismatch] = useState(null);
   const [currentCoords, setCurrentCoords] = useState(null);
+  const [selected, setSelected] = useState(() =>
+    user?.first_order_promo?.available ? "first_order" : "none"
+  );
+
+  const discount =
+    selected === "first_order"
+      ? { kind: "first_order" }
+      : selected === "none"
+      ? { kind: "none" }
+      : { kind: "coupon", redemption_id: selected };
 
   useEffect(() => {
     if (addressId || !addresses?.length) return;
@@ -43,6 +55,7 @@ const CheckoutPage = () => {
     ? {
         business_id: business.id,
         address_id: addressId || undefined,
+        discount,
         items: items.map((i) => ({
           product_id: i.product_id,
           quantity: i.quantity,
@@ -62,6 +75,7 @@ const CheckoutPage = () => {
       "quote",
       business?.id,
       addressId,
+      selected,
       items.map((i) => `${i.line_id}:${i.quantity}`).join(","),
     ],
     queryFn: () => orderService.quote(quotePayload),
@@ -85,6 +99,12 @@ const CheckoutPage = () => {
   const selectedAddress = addresses?.find((a) => a.id === addressId) || null;
   const total = quote?.total ?? subtotal;
   const radius = quote?.proximity_radius_m ?? 100;
+  const promoAvailable = quote?.promo_available === true;
+  const availableCoupons = quote?.available_coupons || [];
+  const discountAmount = Number(quote?.discount_amount) || 0;
+  const hasDiscountOptions = promoAvailable || availableCoupons.length > 0;
+  const optionClass =
+    "flex items-center gap-2.5 rounded-ate-md border border-ate-border bg-ate-bg-input p-2.5 cursor-pointer";
 
   const handleVerify = async () => {
     if (!selectedAddress?.latitude || !selectedAddress?.longitude) return;
@@ -203,6 +223,65 @@ const CheckoutPage = () => {
           </div>
         </section>
 
+        {hasDiscountOptions && (
+          <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mt-4">
+            <h2 className="text-ate-sm font-bold text-ate-text-primary m-0 mb-2">Descuento</h2>
+            <div className="space-y-2">
+              {promoAvailable && (
+                <label className={optionClass}>
+                  <input
+                    type="radio"
+                    name="discount"
+                    checked={selected === "first_order"}
+                    onChange={() => setSelected("first_order")}
+                  />
+                  <Gift size={15} className="text-ate-text-savings shrink-0" />
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-ate-xs font-semibold text-ate-text-primary">
+                      Promo primera compra
+                    </span>
+                    <span className="block text-ate-2xs text-ate-text-hint">
+                      Envío y servicio gratis
+                    </span>
+                  </span>
+                </label>
+              )}
+              {availableCoupons.map((coupon) => (
+                <label key={coupon.id} className={optionClass}>
+                  <input
+                    type="radio"
+                    name="discount"
+                    checked={selected === coupon.id}
+                    onChange={() => setSelected(coupon.id)}
+                  />
+                  <Ticket size={15} className="text-ate-text-secondary shrink-0" />
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-ate-xs font-semibold text-ate-text-primary truncate">
+                      Envío gratis · {coupon.code}
+                    </span>
+                    {coupon.description && (
+                      <span className="block text-ate-2xs text-ate-text-hint truncate">
+                        {coupon.description}
+                      </span>
+                    )}
+                  </span>
+                </label>
+              ))}
+              <label className={optionClass}>
+                <input
+                  type="radio"
+                  name="discount"
+                  checked={selected === "none"}
+                  onChange={() => setSelected("none")}
+                />
+                <span className="flex-1 text-ate-xs font-semibold text-ate-text-primary">
+                  Sin descuento
+                </span>
+              </label>
+            </div>
+          </section>
+        )}
+
         <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
           <h2 className="text-ate-sm font-bold text-ate-text-primary m-0 mb-2">Resumen</h2>
           <dl className="m-0 space-y-2 text-ate-sm">
@@ -227,6 +306,12 @@ const CheckoutPage = () => {
                 {quoting ? "…" : formatPrice(quote?.delivery_fee ?? 0)}
               </dd>
             </div>
+            {discountAmount > 0 && (
+              <div className="flex justify-between">
+                <dt className="text-ate-text-savings">Descuento</dt>
+                <dd className="text-ate-text-savings m-0">−{formatPrice(discountAmount)}</dd>
+              </div>
+            )}
             <div className="flex justify-between pt-2 border-t border-ate-border">
               <dt className="font-bold text-ate-text-primary">Total</dt>
               <dd className="font-bold text-ate-text-primary m-0">

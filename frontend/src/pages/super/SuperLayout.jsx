@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { ChevronLeft, Store, Ruler, Boxes, ShieldCheck, Inbox, Users, Lock, Menu, Settings } from "lucide-react";
+import { ChevronLeft, Store, Ruler, Boxes, ShieldCheck, Inbox, Users, Lock, Menu, Settings, Ticket } from "lucide-react";
 import { useMobileMenu } from "../../contexts/MobileMenuContext.jsx";
 
 const TABS = [
@@ -9,6 +9,7 @@ const TABS = [
   { to: "/super/negocios", label: "Negocios", icon: Store },
   { to: "/super/unidades", label: "Unidades", icon: Ruler },
   { to: "/super/catalogo", label: "Catálogo", icon: Boxes },
+  { to: "/super/cupones", label: "Cupones", icon: Ticket },
   { to: "/super/ajustes", label: "Ajustes", icon: Settings },
 ];
 
