@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext.jsx";
@@ -9,6 +10,7 @@ import { storefrontService } from "../services/storefrontService.js";
 import { orderService } from "../services/orderService.js";
 import { ACTIVE_ORDER_STATUSES } from "../utils/orders.js";
 import BusinessLogoGrid from "../components/storefront/BusinessLogoGrid.jsx";
+import BusinessCarousel from "../components/storefront/BusinessCarousel.jsx";
 import ProductStack from "../components/storefront/ProductStack.jsx";
 import ProductSearchModal from "../components/storefront/ProductSearchModal.jsx";
 import OrderTrackingCard from "../components/orders/OrderTrackingCard.jsx";
@@ -39,6 +41,11 @@ const HomePage = () => {
     queryFn: () => storefrontService.productStacks({ lat: location?.lat, lng: location?.lng, inRange: true }),
   });
 
+  const { data: nearBusinesses, isLoading: isNearLoading } = useQuery({
+    queryKey: ["storefront", "directory-near", location?.lat, location?.lng],
+    queryFn: () => storefrontService.directory({ lat: location?.lat, lng: location?.lng }),
+  });
+
   return (
     <div className="min-h-screen bg-ate-bg-page pb-10">
       <main className="px-4 animate-fade-slide-up">
@@ -58,6 +65,25 @@ const HomePage = () => {
           </button>
         </section>
 
+        {(isNearLoading || nearBusinesses?.length > 0) && (
+          <section className="mb-6">
+            <BusinessCarousel
+              businesses={nearBusinesses || []}
+              isLoading={isNearLoading}
+              pad={4}
+              renderLink={(business, content) => (
+                <Link
+                  to={`/${business.slug}`}
+                  aria-label={business.name}
+                  className="block no-underline"
+                >
+                  {content}
+                </Link>
+              )}
+            />
+          </section>
+        )}
+
         {isLoggedIn && activeOrders.length > 0 && (
           <section className="mb-6">
             <h2 className="text-ate-sm font-bold text-ate-text-primary m-0 mb-3">
@@ -76,7 +102,7 @@ const HomePage = () => {
               {Array.from({ length: 14 }).map((_, i) => (
                 <div
                   key={i}
-                  className="aspect-square rounded-ate-md bg-ate-bg-card border border-ate-border animate-skeleton-pulse"
+                  className="aspect-square rounded-ate-full bg-ate-bg-card border border-ate-border animate-skeleton-pulse"
                 />
               ))}
             </div>

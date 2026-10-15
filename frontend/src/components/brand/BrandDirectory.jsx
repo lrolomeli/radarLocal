@@ -35,7 +35,8 @@ const BrandDirectory = ({ businesses = [], isLoading, search, onSearchChange }) 
             >
               <BusinessLogo
                 logo={business.logo}
-                className="w-12 h-12 rounded-ate-md"
+                className="w-12 h-12 rounded-ate-full bg-ate-bg-card border border-ate-border p-2"
+                fallbackBg={false}
                 iconClassName="text-ate-text-hint"
               />
               <span className="flex-1 min-w-0">

@@ -296,7 +296,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `CartPage.jsx` | Carrito: lista ítems con cantidad/nota, muestra la línea «Servicio» y el total, calcula envío y dirige a checkout o login. Bloquea si el saldo pendiente (`["orders","mine"]`) más el subtotal de productos base supera el límite; no bloquea en negocios exentos (`reputation_exempt`). |
 | `CheckoutPage.jsx` | Checkout: selección de dirección, cotización de envío, forma de pago y creación del pedido; verifica con GPS que el cliente esté a ≤100 m de la dirección antes de confirmar. |
 | `DirectoryPage.jsx` | Directorio público en `/negocios`: buscador de negocios, ubicación y lista de `BusinessCard`. |
-| `HomePage.jsx` | Inicio del delivery: buscador de productos, pedidos en curso del cliente (seguimiento en 3 pasos), grid de negocios y pilas de productos. |
+| `HomePage.jsx` | Inicio del delivery: buscador de productos, carrusel de negocios (banner + nombre, ordenado por distancia), pedidos en curso del cliente (seguimiento en 3 pasos), grid de negocios y pilas de productos. |
 | `LegalPage.jsx` | Página pública de documentos legales (`/terminos`, `/aviso-de-privacidad`): renderiza las secciones de `content/legal/` con tokens `ate-*`. |
 | `LoginPage.jsx` | Formulario de inicio de sesión por teléfono/correo y contraseña, con aviso de email verificado. |
 | `MapPage.jsx` | Mapa de negocios con filtro "en mi rango", selección de pin y acceso al negocio. |
@@ -316,7 +316,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `BrandHomePage.jsx` | Landing de marca: compone hero, cómo funciona, pilares, promesa, directorio buscable, CTA y footer; enlaza al delivery. |
+| `BrandHomePage.jsx` | Landing de marca: compone el carrusel de negocios (primera sección, arriba del hero), hero, cómo funciona, pilares, promesa, directorio buscable, CTA y footer; enlaza al delivery. El botón del header es "Regístrate" → registro. |
 
 ### `frontend/src/pages/admin/`
 
@@ -377,10 +377,10 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `RoleRoute.jsx` | Guardia de ruta por rol (`superadmin`, `admin`, `driver`) que redirige si no está permitido. |
 | `ui.jsx` | Primitivas de UI compartidas: `AuthShell`, `Field`, `inputClass` y botones primario/secundario. |
 | `address/AddressWizard.jsx` | Modal de dos pasos para crear/editar dirección: búsqueda, campos CP/colonia y ubicación en mapa. |
-| `brand/BrandHero.jsx` | Hero de la landing: fondo de página, eyebrow "El delivery tapatío", fila de proceso (tienda → paquete → bici → casa), titular serif, CTAs, chips, aviso de que no opera los negocios y tira de logos reales (3+). |
+| `brand/BrandHero.jsx` | Hero de la landing: fondo de página, eyebrow "El delivery tapatío", fila de proceso (tienda → paquete → bici → casa), titular serif, CTAs, chips, aviso de que no opera los negocios y tira de logos reales (3+) en contenedores circulares. |
 | `brand/BrandPillars.jsx` | Cards "Por qué Aytencargo": todos los comercios, precio justo, reparto digno y cercanía. |
 | `brand/BrandPromise.jsx` | Banda con la promesa de marca. |
-| `brand/BrandDirectory.jsx` | Directorio buscable de negocios con enlace a "ver todos" en el delivery. |
+| `brand/BrandDirectory.jsx` | Directorio buscable de negocios (logo en contenedor circular + estado) con enlace a "ver todos" en el delivery. |
 | `brand/BrandCta.jsx` | CTA final en card claro hacia el delivery. |
 | `brand/BrandFooter.jsx` | Footer de la landing: logo, nombre y origen. |
 | `cart/CartItemRow.jsx` | Fila de ítem del carrito: imagen, precio, `QuantityEditor`, nota y eliminar. |
@@ -410,8 +410,9 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `products/GroupingProductsModal.jsx` | Selector modal de productos existentes para asignar/quitar de un agrupador. |
 | `products/QuickEditModal.jsx` | Edición rápida de precio y disponibilidad de un producto. |
 | `storefront/BusinessCard.jsx` | Tarjeta de negocio para el directorio: banner, logo, estado abierto/cerrado y distancia. |
+| `storefront/BusinessCarousel.jsx` | Carrusel horizontal de negocios (banner + nombre) usado por la landing y la home; cada tarjeta enlaza al negocio y muestra placeholder si no hay banner. |
 | `storefront/BusinessHours.jsx` | Horario del negocio en modo lectura, dos exports: chip de hoy (solo hora + chevron) que va junto al tag de estado; y `BusinessHoursWeek`, card full-width con la semana (Lunes → Domingo, marca el día actual). Se oculta sin horario configurado. |
-| `storefront/BusinessLogoGrid.jsx` | Grid 2×7 de logos de negocios (máx. 13) con celda final "Ver más" → `/negocios`. |
+| `storefront/BusinessLogoGrid.jsx` | Grid 2×7 de logos de negocios (máx. 13) en contenedores circulares (avatar con fondo y borde) con celda final "Ver más" circular → `/negocios`. |
 | `storefront/BusinessMap.jsx` | Mapa Google con pines de negocios y ubicación del usuario; fallback si falta API key. |
 | `storefront/ProductRow.jsx` | Fila de producto de la vista lista: imagen, precio y un botón de icono (`ShoppingCartPlus`) esquinado abajo a la derecha que abre el `ProductSheet`; deshabilitado si está agotado o la tienda está pausada (`paused`). |
 | `storefront/ProductCard.jsx` | Card de producto de la vista grid (2 columnas): imagen `aspect-square` protagonista, destacado, overlay "Agotado" y botón de carrito junto al precio que abre el `ProductSheet`; deshabilitado si está agotado o la tienda está pausada (`paused`). |

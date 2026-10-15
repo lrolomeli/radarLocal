@@ -83,7 +83,11 @@ const BrandHero = ({ businesses = [] }) => {
                     aria-label={business.name}
                     className="block"
                   >
-                    <BusinessLogo logo={business.logo} className="w-11 h-11 rounded-ate-md" />
+                    <BusinessLogo
+                      logo={business.logo}
+                      className="w-11 h-11 rounded-ate-full bg-ate-bg-card border border-ate-border p-1.5"
+                      fallbackBg={false}
+                    />
                   </a>
                 </li>
               ))}

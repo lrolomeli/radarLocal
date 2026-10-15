@@ -14,11 +14,11 @@ const BusinessLogoGrid = ({ businesses = [] }) => {
           key={business.id}
           to={`/${business.slug}`}
           aria-label={business.name}
-          className="aspect-square grid place-items-center no-underline"
+          className="aspect-square grid place-items-center rounded-ate-full bg-ate-bg-card border border-ate-border overflow-hidden no-underline"
         >
           <BusinessLogo
             logo={business.logo}
-            className="w-full h-full"
+            className="w-full h-full p-2"
             fallbackBg={false}
             iconClassName="text-ate-text-hint"
             iconSize={22}
@@ -29,7 +29,7 @@ const BusinessLogoGrid = ({ businesses = [] }) => {
       <Link
         to="/negocios"
         aria-label="Ver más negocios"
-        className="aspect-square grid place-items-center rounded-ate-md bg-ate-bg-card no-underline text-ate-text-secondary"
+        className="aspect-square grid place-items-center rounded-ate-full bg-ate-bg-card border border-ate-border no-underline text-ate-text-secondary"
       >
         <span className="flex flex-col items-center gap-1">
           <Plus size={16} />

@@ -4,6 +4,7 @@ import { BRAND_NAME, deliveryLink } from "../../config.js";
 import { storefrontService } from "../../services/storefrontService.js";
 import Logo from "../../components/layout/Logo.jsx";
 import BrandHero from "../../components/brand/BrandHero.jsx";
+import BusinessCarousel from "../../components/storefront/BusinessCarousel.jsx";
 import BrandPillars from "../../components/brand/BrandPillars.jsx";
 import BrandPromise from "../../components/brand/BrandPromise.jsx";
 import BrandDirectory from "../../components/brand/BrandDirectory.jsx";
@@ -32,15 +33,33 @@ const BrandHomePage = () => {
           </span>
           <div className="flex-1" />
           <a
-            href={deliveryLink()}
+            href={deliveryLink("/auth/register")}
             className="ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-semibold px-4 grid place-items-center no-underline"
           >
-            Pedir ahora
+            Regístrate
           </a>
         </div>
       </header>
 
       <main className="animate-fade-slide-up">
+        {(isLoading || businesses?.length > 0) && (
+          <section className="px-5 pt-5">
+            <BusinessCarousel
+              businesses={businesses || []}
+              isLoading={isLoading}
+              pad={5}
+              renderLink={(business, content) => (
+                <a
+                  href={deliveryLink(`/${business.slug}`)}
+                  aria-label={business.name}
+                  className="block no-underline"
+                >
+                  {content}
+                </a>
+              )}
+            />
+          </section>
+        )}
         <BrandHero businesses={businesses || []} />
         <BrandPillars />
         <BrandPromise />
