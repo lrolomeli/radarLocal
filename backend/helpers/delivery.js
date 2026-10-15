@@ -1,17 +1,18 @@
-export function computeDeliveryFee(distanceKm, items, config = {}) {
-  const metersPerPeso = config.metersPerPeso ?? 25;
-  const pesoPerProduct = config.pesoPerProduct ?? 1;
-  const pesoPerKg = config.pesoPerKg ?? 2;
+const DELIVERY_BLOCK_METERS = 100;
+const DELIVERY_BLOCK_PRICE = 5;
+const PESO_PER_PRODUCT = 1;
+const PESO_PER_KG = 2;
 
+export function computeDeliveryFee(distanceKm, items) {
   const distanceMeters = Number(distanceKm) * 1000;
   const distanceFee =
     Number.isFinite(distanceMeters) && distanceMeters > 0
-      ? Math.ceil(distanceMeters / metersPerPeso)
+      ? Math.ceil(distanceMeters / DELIVERY_BLOCK_METERS) * DELIVERY_BLOCK_PRICE
       : 0;
 
   const productFee = (items || []).reduce((sum, item) => {
     const quantity = Number(item.quantity) || 0;
-    const rate = item.unit_key === "kg" ? pesoPerKg : pesoPerProduct;
+    const rate = item.unit_key === "kg" ? PESO_PER_KG : PESO_PER_PRODUCT;
     return sum + rate * quantity;
   }, 0);
 

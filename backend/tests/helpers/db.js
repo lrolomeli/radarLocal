@@ -49,19 +49,24 @@ export async function resetData(pool) {
     `INSERT INTO settings (key, value) VALUES
        ('driver_notify_radius_km','5'),
        ('commission_rate','0'),
-       ('delivery_meters_per_peso','25'),
-       ('delivery_peso_per_product','1'),
-       ('delivery_peso_per_kg','2'),
+       ('order_max_items','1000'),
        ('reputation_base_limit','125'),
        ('reputation_limit_step','25'),
        ('reputation_max_order','1000'),
        ('driver_max_active_orders','3'),
        ('driver_stall_timeout_minutes','30'),
-       ('first_order_promo_enabled','false'),
+       ('loyalty_coupon_orders','5'),
        ('office_address',''),
        ('office_latitude',''),
        ('office_longitude','')
      ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`
+  );
+  await pool.query(
+    `INSERT INTO coupons (code, description, business_id, active, expires_at, covers_service, system_kind)
+     VALUES
+       ('AYT-BIENVENIDA','Envío y servicio gratis de bienvenida',NULL,true,NULL,true,'welcome'),
+       ('AYT-LEALTAD','Envío gratis de lealtad',NULL,true,NULL,false,'loyalty')
+     ON CONFLICT (code) DO NOTHING`
   );
   await pool.query(
     `INSERT INTO unit_definitions (key, name, short_label, step, decimals, is_preset, active, sort_order)

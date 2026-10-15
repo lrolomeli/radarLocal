@@ -1,7 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { SESSION_RESET_EVENT } from "../services/session.js";
+import { storefrontService } from "../services/storefrontService.js";
 
 const STORAGE_KEY = "ecd_cart";
+
+const sumQuantities = (items) =>
+  (items || []).reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
 
 const CartContext = createContext(null);
 
@@ -48,6 +53,14 @@ const buildEntry = (product, quantity, variantLabel, note = "") => ({
 
 export const CartProvider = ({ children }) => {
   const [cart, setCart] = useState(read);
+  const { data: config } = useQuery({
+    queryKey: ["config"],
+    queryFn: () => storefrontService.config(),
+  });
+  const maxItems = useMemo(() => {
+    const value = Number(config?.order_max_items);
+    return Number.isFinite(value) && value > 0 ? Math.floor(value) : null;
+  }, [config]);
 
   useEffect(() => {
     if (!cart || !cart.items.length) {
@@ -72,6 +85,9 @@ export const CartProvider = ({ children }) => {
     if (current && current.items.length && current.business.id !== business.id) {
       return { ok: false, reason: "other_business", business: current.business };
     }
+    if (maxItems !== null && sumQuantities(current?.items) + Number(quantity) > maxItems) {
+      return { ok: false, reason: "max_items", maxItems };
+    }
     const nextItems = [...(current?.items ?? [])];
     const targetLineId = lineId(product.id, variantLabel);
     const index = nextItems.findIndex((i) => i.line_id === targetLineId);
@@ -91,9 +107,12 @@ export const CartProvider = ({ children }) => {
       items: nextItems,
     });
     return { ok: true };
-  }, []);
+  }, [maxItems]);
 
   const replaceCart = useCallback((business, product, quantity, variantLabel = "") => {
+    if (maxItems !== null && Number(quantity) > maxItems) {
+      return { ok: false, reason: "max_items", maxItems };
+    }
     setCart({
       business: {
         id: business.id,
@@ -105,20 +124,29 @@ export const CartProvider = ({ children }) => {
       items: [buildEntry(product, quantity, variantLabel)],
     });
     return { ok: true };
-  }, []);
+  }, [maxItems]);
 
   const setQuantity = useCallback((key, quantity) => {
+    let result = { ok: true };
     setCart((prev) => {
       if (!prev) return prev;
       if (!quantity || quantity <= 0) {
         return { ...prev, items: prev.items.filter((i) => i.line_id !== key) };
+      }
+      if (maxItems !== null) {
+        const otherTotal = sumQuantities(prev.items.filter((i) => i.line_id !== key));
+        if (otherTotal + Number(quantity) > maxItems) {
+          result = { ok: false, reason: "max_items", maxItems };
+          return prev;
+        }
       }
       return {
         ...prev,
         items: prev.items.map((i) => (i.line_id === key ? { ...i, quantity } : i)),
       };
     });
-  }, []);
+    return result;
+  }, [maxItems]);
 
   const setNote = useCallback((key, note) => {
     setCart((prev) =>
@@ -157,6 +185,7 @@ export const CartProvider = ({ children }) => {
         subtotal,
         count,
         itemsCount,
+        maxItems,
         addItem,
         replaceCart,
         setQuantity,

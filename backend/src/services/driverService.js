@@ -5,6 +5,7 @@ import { publish } from "./eventsService.js";
 import { emitOrder, broadcastDrivers, driverOrderSummary, serializeOrder } from "./orderEvents.js";
 import { toSummary, distanceFromBase } from "./driverSummary.js";
 import notificationService from "./notificationService.js";
+import couponService from "./couponService.js";
 import suspensionNotifications from "./suspensionNotifications.js";
 import { atStoreBatch } from "./driverBatchService.js";
 import {
@@ -388,9 +389,7 @@ async function deliverOrder(db, user, orderId, code) {
   });
   const full = await orderRepo.findById(db, updated.id);
   await awardCustomerReputation(db, full);
-  if (full.discount_kind === "first_order") {
-    await userRepo.setFirstOrderPromoAvailable(db, full.user_id, false);
-  }
+  await couponService.grantLoyalty(db, full.user_id);
   await awardDriverPoint(db, user.uid);
   emitOrder(full, "order_status_changed");
   await safeNotify(notificationService.notifyOrderStatusChanged(db, full, { actorUid: user.uid }));

@@ -1,5 +1,6 @@
 const COUPON_SELECT = `
   SELECT c.id, c.code, c.description, c.business_id, c.active, c.expires_at, c.created_at,
+         c.covers_service, c.system_kind,
          b.name AS business_name, b.slug AS business_slug
   FROM coupons c
   LEFT JOIN businesses b ON b.id = c.business_id
@@ -41,6 +42,17 @@ async function findCouponByCode(db, code) {
   const { rows } = await db(
     `SELECT * FROM coupons WHERE upper(code) = upper($1)`,
     [code]
+  );
+  return rows[0] || null;
+}
+
+async function findSystemCoupon(db, kind) {
+  const { rows } = await db(
+    `SELECT * FROM coupons
+     WHERE system_kind = $1 AND active = true
+       AND (expires_at IS NULL OR expires_at > now())
+     LIMIT 1`,
+    [kind]
   );
   return rows[0] || null;
 }
@@ -97,16 +109,24 @@ async function createRedemption(db, { couponId, userId }) {
 
 async function findRedemptionByUserAndCoupon(db, userId, couponId) {
   const { rows } = await db(
-    "SELECT * FROM coupon_redemptions WHERE user_id = $1 AND coupon_id = $2",
+    "SELECT * FROM coupon_redemptions WHERE user_id = $1 AND coupon_id = $2 LIMIT 1",
     [userId, couponId]
   );
   return rows[0] || null;
 }
 
+async function countRedemptionsForCouponUser(db, couponId, userId) {
+  const { rows } = await db(
+    "SELECT COUNT(*)::int AS total FROM coupon_redemptions WHERE coupon_id = $1 AND user_id = $2",
+    [couponId, userId]
+  );
+  return Number(rows[0]?.total) || 0;
+}
+
 async function listRedemptionsByUser(db, userId) {
   const { rows } = await db(
     `SELECT r.id, r.status, r.redeemed_at, r.used_at, r.order_id,
-            c.code, c.description, c.expires_at, c.business_id,
+            c.code, c.description, c.expires_at, c.business_id, c.covers_service, c.system_kind,
             b.name AS business_name, b.slug AS business_slug
      FROM coupon_redemptions r
      JOIN coupons c ON c.id = r.coupon_id
@@ -120,7 +140,9 @@ async function listRedemptionsByUser(db, userId) {
 
 async function listAvailableForBusiness(db, userId, businessId, { excludeOrderId = null } = {}) {
   const { rows } = await db(
-    `SELECT r.id, r.coupon_id, c.code, c.description, c.business_id, c.expires_at
+    `SELECT DISTINCT ON (c.code)
+            r.id, r.coupon_id, c.code, c.description, c.business_id, c.expires_at,
+            c.covers_service, c.system_kind
      FROM coupon_redemptions r
      JOIN coupons c ON c.id = r.coupon_id
      WHERE r.user_id = $1
@@ -128,7 +150,9 @@ async function listAvailableForBusiness(db, userId, businessId, { excludeOrderId
        AND (c.expires_at IS NULL OR c.expires_at > now())
        AND (c.business_id IS NULL OR c.business_id = $2)
        AND (r.status = 'available' OR ($3::int IS NOT NULL AND r.order_id = $3))
-     ORDER BY c.expires_at NULLS LAST, r.redeemed_at`,
+     ORDER BY c.code,
+              CASE WHEN $3::int IS NOT NULL AND r.order_id = $3 THEN 0 ELSE 1 END,
+              r.redeemed_at`,
     [userId, businessId, excludeOrderId]
   );
   return rows;
@@ -160,11 +184,13 @@ export {
   listCoupons,
   findCouponById,
   findCouponByCode,
+  findSystemCoupon,
   createCoupon,
   updateCoupon,
   deleteCoupon,
   createRedemption,
   findRedemptionByUserAndCoupon,
+  countRedemptionsForCouponUser,
   listRedemptionsByUser,
   listAvailableForBusiness,
   markUsed,
@@ -174,11 +200,13 @@ export default {
   listCoupons,
   findCouponById,
   findCouponByCode,
+  findSystemCoupon,
   createCoupon,
   updateCoupon,
   deleteCoupon,
   createRedemption,
   findRedemptionByUserAndCoupon,
+  countRedemptionsForCouponUser,
   listRedemptionsByUser,
   listAvailableForBusiness,
   markUsed,

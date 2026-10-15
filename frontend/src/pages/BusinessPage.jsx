@@ -10,6 +10,7 @@ import { formatPrice } from "../utils/units.js";
 import {
   BUSINESS_CLOSED_CAN_ADD_MESSAGE,
   BUSINESS_PAUSED_MESSAGE,
+  MAX_ITEMS_MESSAGE,
   OUT_OF_RANGE_CAN_ADD_MESSAGE,
 } from "../utils/messages.js";
 import ProductRow from "../components/storefront/ProductRow.jsx";
@@ -90,12 +91,18 @@ const BusinessPage = () => {
     if (!quantity) return push("Elige una cantidad primero", "error");
 
     const result = cart.addItem(data.business, product, quantity, variantLabel, note);
+    if (!result.ok && result.reason === "max_items") {
+      return push(MAX_ITEMS_MESSAGE(result.maxItems), "error");
+    }
     if (!result.ok && result.reason === "other_business") {
       const replace = window.confirm(
         `Tu carrito tiene productos de "${result.business.name}". ¿Quieres vaciarlo y agregar los de ${data.business.name}?`
       );
       if (!replace) return;
-      cart.replaceCart(data.business, product, quantity, variantLabel);
+      const replaced = cart.replaceCart(data.business, product, quantity, variantLabel);
+      if (!replaced.ok && replaced.reason === "max_items") {
+        return push(MAX_ITEMS_MESSAGE(replaced.maxItems), "error");
+      }
       push(
         data.business.is_open ? "Carrito actualizado" : BUSINESS_CLOSED_CAN_ADD_MESSAGE,
         data.business.is_open ? "success" : "info"
@@ -419,6 +426,7 @@ const BusinessPage = () => {
       {sheetProduct && (
         <ProductSheet
           product={sheetProduct}
+          maxItems={cart.maxItems ?? null}
           onClose={() => setSheetProduct(null)}
           onConfirm={handleSheetConfirm}
         />

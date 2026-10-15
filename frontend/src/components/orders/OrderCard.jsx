@@ -140,9 +140,7 @@ const OrderCard = ({
         </div>
         {Number(order.discount_amount) > 0 && (
           <div className="flex justify-between">
-            <dt className="text-ate-text-savings">
-              {order.discount_kind === "coupon" ? "Cupón envío gratis" : "Promo primera compra"}
-            </dt>
+            <dt className="text-ate-text-savings">Cupón</dt>
             <dd className="text-ate-text-savings m-0">−{formatPrice(order.discount_amount)}</dd>
           </div>
         )}

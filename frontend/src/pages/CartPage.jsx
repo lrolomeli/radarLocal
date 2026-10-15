@@ -15,11 +15,13 @@ import ReputationLimitModal from "../components/cart/ReputationLimitModal.jsx";
 import BusinessLogo from "../ui/BusinessLogo.jsx";
 
 const CartPage = () => {
-  const { isLoggedIn, reputation, user } = useAuth();
+  const { isLoggedIn, reputation } = useAuth();
   const {
     business,
     items,
     subtotal,
+    itemsCount,
+    maxItems,
     setQuantity,
     setNote,
     removeItem,
@@ -39,15 +41,13 @@ const CartPage = () => {
   });
 
   const service = computeServiceCommission(subtotal, config?.commission_rate);
-  const promoAvailable = isLoggedIn && user?.first_order_promo?.available === true;
-  const serviceCharge = promoAvailable ? 0 : service;
   const outstanding = (orders || [])
     .filter((order) => ACTIVE_ORDER_STATUSES.includes(order.status))
     .reduce(
       (sum, order) => sum + (Number(order.reputation_amount ?? order.subtotal) || 0),
       0
     );
-  const total = Math.round((subtotal + serviceCharge) * 100) / 100;
+  const total = Math.round((subtotal + service) * 100) / 100;
   const limit = reputation?.limit ?? null;
   const exempt = business?.reputation_exempt === true;
   const reachesLimit = isLoggedIn && !exempt && limit !== null && outstanding + subtotal > limit;
@@ -109,6 +109,11 @@ const CartPage = () => {
             <CartItemRow
               key={item.line_id}
               item={item}
+              max={
+                maxItems
+                  ? item.quantity + Math.max(maxItems - itemsCount, 0)
+                  : 9999
+              }
               onQuantityChange={(value) => setQuantity(item.line_id, value)}
               onNoteChange={(value) => setNote(item.line_id, value)}
               onRemove={() => removeItem(item.line_id)}
@@ -124,13 +129,7 @@ const CartPage = () => {
             </div>
             <div className="flex justify-between">
               <dt className="text-ate-text-secondary">Servicio</dt>
-              <dd className="text-ate-text-primary m-0">
-                {promoAvailable ? (
-                  <span className="text-ate-text-savings font-semibold">Gratis (primera compra)</span>
-                ) : (
-                  formatPrice(service)
-                )}
-              </dd>
+              <dd className="text-ate-text-primary m-0">{formatPrice(service)}</dd>
             </div>
             <div className="flex justify-between">
               <dt className="text-ate-text-secondary">Envío</dt>
@@ -145,6 +144,18 @@ const CartPage = () => {
             El envío depende de tu distancia y de los productos; lo confirma el servidor.
           </p>
         </section>
+
+        {maxItems ? (
+          <p
+            className={`text-ate-2xs mt-3 mb-0 ${
+              itemsCount >= maxItems ? "text-ate-red font-semibold" : "text-ate-text-hint"
+            }`}
+          >
+            {itemsCount >= maxItems
+              ? `Alcanzaste el máximo de ${maxItems} artículos por pedido.`
+              : `Máximo ${maxItems} artículos por pedido.`}
+          </p>
+        ) : null}
 
         {reachesLimit && (
           <button

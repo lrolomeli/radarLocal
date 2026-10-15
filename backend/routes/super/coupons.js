@@ -77,6 +77,15 @@ export default () => {
       const existing = await couponRepo.findCouponById(req.db, id);
       if (!existing) throw new NotFoundError("Cupón no encontrado");
       const data = parseCouponPayload(req.body || {}, { partial: true });
+      if (existing.system_kind) {
+        const extra = Object.keys(data).filter((key) => key !== "active");
+        if (extra.length) {
+          throw new ValidationError(
+            "Los cupones automáticos solo se pueden activar o desactivar",
+            "coupon_system_readonly"
+          );
+        }
+      }
       res.json(await couponRepo.updateCoupon(req.db, id, data));
     })
   );
@@ -87,6 +96,12 @@ export default () => {
       const id = parseInt(req.params.id, 10);
       const existing = await couponRepo.findCouponById(req.db, id);
       if (!existing) throw new NotFoundError("Cupón no encontrado");
+      if (existing.system_kind) {
+        throw new ValidationError(
+          "Los cupones automáticos no se pueden eliminar",
+          "coupon_system_readonly"
+        );
+      }
       await couponRepo.deleteCoupon(req.db, id);
       res.status(204).end();
     })

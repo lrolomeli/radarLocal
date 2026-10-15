@@ -3,9 +3,7 @@ import { DEFAULT_COMMISSION_RATE } from "../../helpers/pricing.js";
 const DEFAULTS = {
   driver_notify_radius_km: 0.5,
   commission_rate: DEFAULT_COMMISSION_RATE,
-  delivery_meters_per_peso: 25,
-  delivery_peso_per_product: 1,
-  delivery_peso_per_kg: 2,
+  order_max_items: 10,
   reputation_base_points: 25,
   reputation_points_growth: 2,
   reputation_base_limit: 125,
@@ -17,22 +15,12 @@ const DEFAULTS = {
   driver_return_timeout_days: 3,
   driver_max_active_orders: 3,
   driver_stall_timeout_minutes: 30,
+  loyalty_coupon_orders: 5,
 };
 
 async function getAll(db) {
   const { rows } = await db("SELECT key, value FROM settings");
   return rows.reduce((acc, row) => ({ ...acc, [row.key]: row.value }), {});
-}
-
-async function getDeliveryConfig(db) {
-  const metersPerPeso = await getNumber(db, "delivery_meters_per_peso", DEFAULTS.delivery_meters_per_peso);
-  const pesoPerProduct = await getNumber(db, "delivery_peso_per_product", DEFAULTS.delivery_peso_per_product);
-  const pesoPerKg = await getNumber(db, "delivery_peso_per_kg", DEFAULTS.delivery_peso_per_kg);
-  return {
-    metersPerPeso: metersPerPeso > 0 ? metersPerPeso : DEFAULTS.delivery_meters_per_peso,
-    pesoPerProduct: pesoPerProduct >= 0 ? pesoPerProduct : DEFAULTS.delivery_peso_per_product,
-    pesoPerKg: pesoPerKg >= 0 ? pesoPerKg : DEFAULTS.delivery_peso_per_kg,
-  };
 }
 
 async function getNumber(db, key, fallback) {
@@ -41,15 +29,19 @@ async function getNumber(db, key, fallback) {
   return Number.isNaN(parsed) ? fallback : parsed;
 }
 
+async function getOrderMaxItems(db) {
+  const value = await getNumber(db, "order_max_items", DEFAULTS.order_max_items);
+  return Number.isFinite(value) && value > 0 ? Math.floor(value) : DEFAULTS.order_max_items;
+}
+
 async function getCommissionRate(db) {
   const rate = await getNumber(db, "commission_rate", DEFAULTS.commission_rate);
   return Number.isNaN(rate) || rate < 0 ? DEFAULTS.commission_rate : rate;
 }
 
-async function getFirstOrderPromoEnabled(db) {
-  const { rows } = await db("SELECT value FROM settings WHERE key = 'first_order_promo_enabled'");
-  const value = rows[0]?.value;
-  return value === "true" || value === true;
+async function getLoyaltyCouponOrders(db) {
+  const value = await getNumber(db, "loyalty_coupon_orders", DEFAULTS.loyalty_coupon_orders);
+  return Number.isFinite(value) && value >= 1 ? Math.floor(value) : DEFAULTS.loyalty_coupon_orders;
 }
 
 async function getDriverConfig(db) {
@@ -121,10 +113,10 @@ async function set(db, key, value) {
 
 export {
   getAll,
-  getDeliveryConfig,
   getNumber,
+  getOrderMaxItems,
   getCommissionRate,
-  getFirstOrderPromoEnabled,
+  getLoyaltyCouponOrders,
   getReputationConfig,
   getDriverConfig,
   getStallTimeoutMinutes,
@@ -134,10 +126,10 @@ export {
 };
 export default {
   getAll,
-  getDeliveryConfig,
   getNumber,
+  getOrderMaxItems,
   getCommissionRate,
-  getFirstOrderPromoEnabled,
+  getLoyaltyCouponOrders,
   getReputationConfig,
   getDriverConfig,
   getStallTimeoutMinutes,

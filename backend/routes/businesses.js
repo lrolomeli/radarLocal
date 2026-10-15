@@ -7,12 +7,10 @@ export default () => {
   const router = express.Router();
 
   router.get("/config", asyncHandler(async (req, res) => {
-    const delivery = await settingsRepo.getDeliveryConfig(req.db);
     const commissionRate = await settingsRepo.getCommissionRate(req.db);
+    const orderMaxItems = await settingsRepo.getOrderMaxItems(req.db);
     res.json({
-      delivery_meters_per_peso: delivery.metersPerPeso,
-      delivery_peso_per_product: delivery.pesoPerProduct,
-      delivery_peso_per_kg: delivery.pesoPerKg,
+      order_max_items: orderMaxItems,
       commission_rate: commissionRate,
     });
   }));

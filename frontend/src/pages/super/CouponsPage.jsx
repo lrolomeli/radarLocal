@@ -11,6 +11,12 @@ const inputClass =
 
 const emptyDraft = { id: null, code: "", description: "", business_id: "", expires_at: "", active: true };
 
+const systemKindLabel = (kind) => {
+  if (kind === "welcome") return "Bienvenida";
+  if (kind === "loyalty") return "Lealtad";
+  return "Automático";
+};
+
 const formatDate = (value) => {
   if (!value) return "Sin vencimiento";
   return new Intl.DateTimeFormat("es-MX", { dateStyle: "medium" }).format(new Date(value));
@@ -99,8 +105,9 @@ const SuperCouponsPage = () => {
   return (
     <div className="pb-20 space-y-4">
       <p className="text-ate-xs text-ate-text-secondary m-0">
-        Los cupones otorgan <strong>envío gratis</strong>. El usuario los canjea en{" "}
-        <strong>/cupones</strong> y elige cuál aplicar al confirmar su pedido.
+        Los cupones otorgan <strong>envío gratis</strong> (los de bienvenida también la comisión). El
+        usuario los canjea o recibe automáticamente y elige cuál aplicar al confirmar su pedido. Los
+        cupones <strong>automáticos</strong> no se editan ni se eliminan: solo se activan o desactivan.
       </p>
 
       <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
@@ -211,6 +218,11 @@ const SuperCouponsPage = () => {
                   >
                     {coupon.code}
                   </span>
+                  {coupon.system_kind && (
+                    <span className="rounded-ate-pill bg-ate-bg-badge px-2 py-0.5 text-ate-2xs font-semibold text-ate-text-secondary">
+                      {systemKindLabel(coupon.system_kind)}
+                    </span>
+                  )}
                   <span className="text-ate-2xs text-ate-text-hint">
                     {coupon.redemptions} canje(s)
                   </span>
@@ -219,6 +231,7 @@ const SuperCouponsPage = () => {
                   {coupon.description || "Envío gratis"}
                 </span>
                 <span className="block text-ate-2xs text-ate-text-hint">
+                  {coupon.covers_service ? "Envío y servicio" : "Envío"} ·{" "}
                   {coupon.business_name ? `Solo en ${coupon.business_name}` : "Global"} ·{" "}
                   {formatDate(coupon.expires_at)}
                 </span>
@@ -228,22 +241,26 @@ const SuperCouponsPage = () => {
                 onToggle={() => toggleActive(coupon)}
                 label={`Activar ${coupon.code}`}
               />
-              <button
-                type="button"
-                onClick={() => edit(coupon)}
-                aria-label={`Editar ${coupon.code}`}
-                className="text-ate-text-secondary bg-transparent border-none cursor-pointer p-1"
-              >
-                <Pencil size={15} />
-              </button>
-              <button
-                type="button"
-                onClick={() => remove(coupon)}
-                aria-label={`Eliminar ${coupon.code}`}
-                className="text-ate-red bg-transparent border-none cursor-pointer p-1"
-              >
-                <Trash2 size={15} />
-              </button>
+              {!coupon.system_kind && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => edit(coupon)}
+                    aria-label={`Editar ${coupon.code}`}
+                    className="text-ate-text-secondary bg-transparent border-none cursor-pointer p-1"
+                  >
+                    <Pencil size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => remove(coupon)}
+                    aria-label={`Eliminar ${coupon.code}`}
+                    className="text-ate-red bg-transparent border-none cursor-pointer p-1"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </>
+              )}
             </li>
           ))}
         </ul>

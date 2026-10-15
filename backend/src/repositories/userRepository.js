@@ -13,12 +13,12 @@ async function findByEmail(db, email) {
   return rows[0] || null;
 }
 
-async function create(db, { uid, email, passwordHash, firstName, lastName, phone, firstOrderPromo = false }) {
+async function create(db, { uid, email, passwordHash, firstName, lastName, phone }) {
   const { rows } = await db(
-    `INSERT INTO users (uid, email, password_hash, first_name, last_name, phone, phone_verified, first_order_promo_available)
-     VALUES ($1, $2, $3, $4, $5, $6, true, $7)
+    `INSERT INTO users (uid, email, password_hash, first_name, last_name, phone, phone_verified)
+     VALUES ($1, $2, $3, $4, $5, $6, true)
      RETURNING *`,
-    [uid, email, passwordHash, firstName, lastName, phone, firstOrderPromo === true]
+    [uid, email, passwordHash, firstName, lastName, phone]
   );
   return rows[0];
 }
@@ -148,10 +148,6 @@ async function setDriverRequested(db, uid, requested) {
   return rows[0] || null;
 }
 
-async function setFirstOrderPromoAvailable(db, uid, value) {
-  await db("UPDATE users SET first_order_promo_available = $1 WHERE uid = $2", [value === true, uid]);
-}
-
 export {
   findByUid,
   findByPhone,
@@ -165,7 +161,6 @@ export {
   addReputationPoints,
   setSuspension,
   setDriverRequested,
-  setFirstOrderPromoAvailable,
 };
 export default {
   findByUid,
@@ -180,5 +175,4 @@ export default {
   addReputationPoints,
   setSuspension,
   setDriverRequested,
-  setFirstOrderPromoAvailable,
 };

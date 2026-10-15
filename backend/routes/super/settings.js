@@ -33,20 +33,16 @@ export default () => {
     const driverConfig = await settingsRepo.getDriverConfig(req.db);
     const stallTimeout = await settingsRepo.getStallTimeoutMinutes(req.db);
     const office = await settingsRepo.getOfficeConfig(req.db);
-    const delivery = await settingsRepo.getDeliveryConfig(req.db);
+    const orderMaxItems = await settingsRepo.getOrderMaxItems(req.db);
     const reputation = await settingsRepo.getReputationConfig(req.db);
     res.json({
       ...all,
       commission_rate: commissionRate,
-      first_order_promo_enabled: await settingsRepo.getFirstOrderPromoEnabled(req.db),
+      loyalty_coupon_orders: await settingsRepo.getLoyaltyCouponOrders(req.db),
       driver_max_active_orders: driverConfig.maxActiveOrders,
       driver_stall_timeout_minutes: stallTimeout,
       office,
-      delivery: {
-        meters_per_peso: delivery.metersPerPeso,
-        peso_per_product: delivery.pesoPerProduct,
-        peso_per_kg: delivery.pesoPerKg,
-      },
+      order_max_items: orderMaxItems,
       reputation: {
         base_limit: reputation.baseLimit,
         limit_step: reputation.limitStep,
@@ -67,37 +63,26 @@ export default () => {
       updates.commission_rate = rate;
     }
 
-    if (body.first_order_promo_enabled !== undefined) {
-      updates.first_order_promo_enabled =
-        body.first_order_promo_enabled === true || body.first_order_promo_enabled === "true";
+    if (body.loyalty_coupon_orders !== undefined) {
+      const value = parseInt(body.loyalty_coupon_orders, 10);
+      if (!Number.isInteger(value) || value < 1 || value > 1000) {
+        throw new ValidationError(
+          "El cupón de lealtad debe otorgarse cada 1 a 1000 entregas",
+          "invalid_loyalty_coupon_orders"
+        );
+      }
+      updates.loyalty_coupon_orders = value;
     }
 
-    if (body.delivery_meters_per_peso !== undefined) {
-      updates.delivery_meters_per_peso = parseRate(body.delivery_meters_per_peso, {
-        min: 0,
-        max: 100000,
-        exclusiveMin: true,
-        code: "invalid_delivery_meters_per_peso",
-        label: "Los metros por peso",
-      });
-    }
-
-    if (body.delivery_peso_per_product !== undefined) {
-      updates.delivery_peso_per_product = parseRate(body.delivery_peso_per_product, {
-        min: 0,
-        max: 10000,
-        code: "invalid_delivery_peso_per_product",
-        label: "El precio por producto",
-      });
-    }
-
-    if (body.delivery_peso_per_kg !== undefined) {
-      updates.delivery_peso_per_kg = parseRate(body.delivery_peso_per_kg, {
-        min: 0,
-        max: 10000,
-        code: "invalid_delivery_peso_per_kg",
-        label: "El precio por kilo",
-      });
+    if (body.order_max_items !== undefined) {
+      const value = parseInt(body.order_max_items, 10);
+      if (!Number.isInteger(value) || value < 1 || value > 1000) {
+        throw new ValidationError(
+          "El máximo de artículos por pedido debe estar entre 1 y 1000",
+          "invalid_order_max_items"
+        );
+      }
+      updates.order_max_items = value;
     }
 
     if (body.driver_max_active_orders !== undefined) {

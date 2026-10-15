@@ -114,6 +114,13 @@ const RegisterPage = () => {
         terms_accepted: true,
       });
       login(data.token, data);
+      if (data.welcome_coupon) {
+        push(
+          `Te regalamos un cupón de bienvenida: ${data.welcome_coupon.code}`,
+          "success",
+          6000
+        );
+      }
       navigate("/", { replace: true });
     } catch (err) {
       setError(err.message);

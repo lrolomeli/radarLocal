@@ -3,7 +3,7 @@ import { X } from "lucide-react";
 import QuantityEditor from "../../ui/QuantityEditor.jsx";
 import { formatPrice } from "../../utils/units.js";
 
-const ProductSheet = ({ product, onClose, onConfirm }) => {
+const ProductSheet = ({ product, maxItems = null, onClose, onConfirm }) => {
   const options = useMemo(() => product.options || [], [product.options]);
   const hasOptions = options.length > 0;
   const [selectedOptions, setSelectedOptions] = useState(() => {
@@ -122,7 +122,7 @@ const ProductSheet = ({ product, onClose, onConfirm }) => {
               value={quantity}
               unit={unit}
               onChange={setQuantity}
-              max={Math.min(maxStock, 9999)}
+              max={Math.min(maxStock, Number.isFinite(maxItems) ? maxItems : 9999)}
             />
           </div>
 

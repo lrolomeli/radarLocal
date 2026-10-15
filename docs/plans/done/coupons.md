@@ -1,6 +1,9 @@
 # Cupones de envío gratis
 
 > **Estado:** Implementado — commit `e21bfba`
+>
+> **Extensión:** los cupones de sistema (bienvenida y lealtad, con `system_kind`/`covers_service`) y su
+> otorgamiento automático se agregaron en `docs/plans/pending/welcome-loyalty-coupons.md`.
 
 ## Contexto
 

@@ -1,6 +1,8 @@
 # Promo primera compra (envío + comisión gratis)
 
-> **Estado:** Implementado — commit `e21bfba`
+> **Estado:** Descartado — reemplazado por los cupones automáticos de bienvenida y lealtad
+> (`docs/plans/pending/welcome-loyalty-coupons.md`). La promo oculta se retiró en favor de un cupón
+> de bienvenida visible que descuenta envío + servicio.
 
 ## Contexto
 

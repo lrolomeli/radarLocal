@@ -3,7 +3,7 @@ import { Trash2, MessageSquarePlus } from "lucide-react";
 import QuantityEditor from "../../ui/QuantityEditor.jsx";
 import { formatPrice } from "../../utils/units.js";
 
-const CartItemRow = ({ item, onQuantityChange, onNoteChange, onRemove }) => {
+const CartItemRow = ({ item, max = 9999, onQuantityChange, onNoteChange, onRemove }) => {
   const [showNote, setShowNote] = useState(Boolean(item.note));
 
   const unit = {
@@ -48,7 +48,13 @@ const CartItemRow = ({ item, onQuantityChange, onNoteChange, onRemove }) => {
       </div>
 
       <div className="flex items-center justify-between gap-2 mt-2.5">
-        <QuantityEditor value={item.quantity} unit={unit} onChange={onQuantityChange} min={0} />
+        <QuantityEditor
+          value={item.quantity}
+          unit={unit}
+          onChange={onQuantityChange}
+          min={0}
+          max={max}
+        />
         <button
           type="button"
           onClick={() => setShowNote((v) => !v)}

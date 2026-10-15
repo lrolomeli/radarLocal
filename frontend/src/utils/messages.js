@@ -15,3 +15,6 @@ export const BUSINESS_PAUSED_MESSAGE =
 
 export const OUT_OF_RANGE_CAN_ADD_MESSAGE =
   "Estás fuera del rango de reparto de este negocio. Puedes agregar productos, pero no podrás ordenar.";
+
+export const MAX_ITEMS_MESSAGE = (max) =>
+  `Puedes pedir hasta ${max} artículos por pedido.`;

@@ -129,8 +129,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `orders.js` | Lista y consulta pedidos globales y ejecuta `accept`, `delivered` y `unfulfilled`. |
 | `units.js` | CRUD de unidades de venta, con reset de presets y validación de key/step. |
 | `users.js` | TOTP (setup/verify/disable), listado y consulta de usuarios, `promote`, asignar/quitar negocio, `make-driver` y `driver-level` (nivel de reputación). |
-| `settings.js` | `GET/PUT /settings`: lee y actualiza settings globales (comisión, tarifas de envío, límites de reputación y ajustes de repartidor/oficina, más la promo de primera compra). La comisión de servicio se calcula al vuelo; no hay recálculo ni columna derivada. |
-| `coupons.js` | CRUD del super admin para `/_super/coupons` (código manual, descripción, negocio opcional, expiración y activo) con conteo de canjes. |
+| `settings.js` | `GET/PUT /settings`: lee y actualiza settings globales (comisión, tarifas de envío, límites de reputación, ajustes de repartidor/oficina y cada cuántas entregas se otorga el cupón de lealtad). La comisión de servicio se calcula al vuelo; no hay recálculo ni columna derivada. |
+| `coupons.js` | CRUD del super admin para `/_super/coupons` (código manual, descripción, negocio opcional, expiración y activo) con conteo de canjes; los cupones de sistema (bienvenida/lealtad) son de solo lectura (solo activar/desactivar). |
 
 ### `backend/src/boot/`
 
@@ -152,8 +152,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `phoneVerificationRepository.js` | Persistencia de códigos/tokens de verificación telefónica y conteo reciente por número. |
 | `productRepository.js` | CRUD de productos por negocio, bulk delete/disponibilidad, opciones (`product_option_types`/`values`), `attachGroupingIds` (agrupadores del producto) y set de `catalog_id` importados. |
 | `groupingRepository.js` | CRUD de agrupadores por negocio y asignación/reemplazo de sus productos vía `grouping_products` (many-to-many). |
-| `settingsRepository.js` | Lee settings globales (comisión, tarifas de envío `getDeliveryConfig`, radio de notificación, config del repartidor con `maxActiveOrders`, timeout de estancados y oficina) y hace upsert de valores. Expone `getFirstOrderPromoEnabled` (promo de primera compra). |
-| `couponRepository.js` | CRUD de `coupons` (con conteo de canjes) y de `coupon_redemptions`: crear, buscar por código, listar por usuario, créditos disponibles por negocio, marcar usado y restaurar. |
+| `settingsRepository.js` | Lee settings globales (comisión, máximo de artículos por pedido `getOrderMaxItems`, radio de notificación, config del repartidor con `maxActiveOrders`, timeout de estancados, oficina y `getLoyaltyCouponOrders`) y hace upsert de valores. |
+| `couponRepository.js` | CRUD de `coupons` (con conteo de canjes y cupones de sistema `system_kind`/`covers_service`, `findSystemCoupon`) y de `coupon_redemptions`: crear, buscar por código, listar por usuario, créditos disponibles por negocio (deduplicados por código), contar por cupón/usuario, marcar usado y restaurar. |
 | `unitRepository.js` | CRUD de `unit_definitions`, presets y generación de key a partir del nombre. |
 | `userRepository.js` | Búsquedas por uid/email/teléfono, alta, verificación, password, listado admin, TOTP/super admin, puntos de reputación y `setSuspension` (estado de suspensión del cliente). |
 
@@ -171,8 +171,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `hoursService.js` | Normaliza y evalúa horarios de negocio por timezone; valida apertura con `validateBusinessHours`. |
 | `notificationService.js` | Envía y registra notificaciones por email (SMTP) y WhatsApp (Twilio): pedidos, solicitudes de repartidor, pedidos disponibles y pedido estancado (`driver_order_expired`). Los correos de suspensión/devolución viven en `suspensionNotifications.js`. |
 | `orderEvents.js` | Serializa pedidos y publica eventos SSE a super, negocio, cliente y repartidores. |
-| `discountService.js` | Resuelve el descuento del pedido: promo de primera compra (envío + comisión) o cupón de envío gratis; valida elegibilidad y devuelve `discount_kind`/`discount_amount`. |
-| `couponService.js` | Canje de cupones (`redeem`), mis créditos (`listMine`), disponibilidad por negocio, sincronización del crédito al pedido y restauración al cancelar/no surtir. |
+| `discountService.js` | Resuelve el descuento del pedido a partir de un cupón: los de bienvenida condonan envío + comisión y los de envío/lealtad solo el envío; valida el crédito y devuelve `discount_kind`/`discount_amount`. |
+| `couponService.js` | Cupones: canje manual por código (`redeem`, bloqueado para los cupones de sistema), mis créditos (`listMine`), disponibilidad por negocio, otorgamiento automático (`grantWelcome` al registrarse y `grantLoyalty` cada N entregas), sincronización del crédito al pedido y restauración al cancelar/no surtir. |
 | `orderAccess.js` | Acceso a pedidos y stock: `loadOrderForUser` (proyección por rol), `applyStock` (descuento/reposición) e `isBusinessAdmin`. |
 | `orderReputation.js` | Regla del límite de reputación del cliente: `ACTIVE_ORDER_STATUSES`, `getReputation` (points/level/limit/outstanding/available) y `assertWithinReputationLimit` (saldo acumulado + subtotal). |
 | `orderService.js` | Cotiza (tarifa/distancia/horario/pausa) y crea, modifica, cancela, acepta, entrega o declara pedidos; valida, descuenta y repone stock; rechaza negocios con `orders_paused`; al crear exige que el cliente esté a ≤100 m de la dirección de entrega (`location_mismatch`). Agrega la línea de servicio redondeada al subtotal y guarda `reputation_amount` = subtotal de productos base (sin servicio ni envío). Bloquea el pedido si el saldo pendiente acumulado (pedidos activos sin pagar + nueva base de reputación) supera el límite; crea/modifica bajo lock del usuario y rechaza cuentas suspendidas (`suspended`). |
@@ -206,7 +206,9 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/address-int-num-notes.sql` | Agrega `addresses.int_num` (número interior) y `addresses.notes` (referencias de entrega). |
 | `migrations/users-driver-request.sql` | Agrega `users.driver_requested` y `users.driver_requested_at` (solicitudes para ser repartidor). |
 | `migrations/pricing-commission.sql` | (Superada) Antes creaba el setting `commission_rate` y `products.public_price`; ahora es no-op. La comisión sale de `DEFAULT_COMMISSION_RATE` y el precio público se calcula al vuelo. |
-| `migrations/delivery-fee.sql` | Agrega settings del envío compuesto: `delivery_meters_per_peso`, `delivery_peso_per_product` y `delivery_peso_per_kg`. |
+| `migrations/delivery-fee.sql` | (Superada) Creaba los settings del envío compuesto; `delivery-flat-rate.sql` los elimina al pasar el envío a tarifa fija por bloques de 100 m. |
+| `migrations/delivery-flat-rate.sql` | Elimina los settings `delivery_meters_per_peso`, `delivery_peso_per_product` y `delivery_peso_per_kg` (envío ahora fijo en código). |
+| `migrations/order-max-items.sql` | Agrega el setting `order_max_items` (máximo de artículos por pedido, default 10). |
 | `migrations/reputation.sql` | Agrega `users.reputation_points`/`reputation_level` y settings de reputación. |
 | `migrations/reputation-level-curve.sql` | Reemplaza `reputation_points_per_level` por `reputation_base_points` (25) y `reputation_points_growth` (2) para la curva geométrica de niveles. |
 | `migrations/order-flow.sql` | Agrega `orders.delivery_code`, `at_store_at`, `on_the_way_at` y `arrived_at` con backfill del código. |
@@ -224,8 +226,9 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/pricing-mode.sql` | Agrega `orders.pricing_mode` y `orders.reputation_amount` (snapshots de modo de precio y base de reputación) con backfill desde `subtotal`. |
 | `migrations/pricing-mode-default.sql` | Cambia el default de `orders.pricing_mode` a `order_service` (el precio público es siempre precio base + línea «Servicio»). |
 | `migrations/business-orders-paused.sql` | Agrega `businesses.orders_paused` (pausa temporal de pedidos del admin; el negocio sigue visible). |
-| `migrations/first-order-promo.sql` | Promo primera compra: `users.first_order_promo_available`, `orders.discount_amount`/`discount_kind` y el setting `first_order_promo_enabled`. |
+| `migrations/first-order-promo.sql` | (Superada) Promo primera compra: agregaba `users.first_order_promo_available` y el setting `first_order_promo_enabled`. Reemplazada por `welcome-loyalty-coupons.sql`. |
 | `migrations/coupons.sql` | Cupones de envío gratis: tablas `coupons` y `coupon_redemptions` y `orders.coupon_redemption_id`. |
+| `migrations/welcome-loyalty-coupons.sql` | Cupones automáticos: `coupons.covers_service`/`system_kind`, cupones `AYT-BIENVENIDA` (envío+servicio) y `AYT-LEALTAD` (envío cada N), backfill de la promo anterior, quita el `UNIQUE (coupon_id, user_id)` y retira la promo (`users.first_order_promo_available`, setting y toggle). |
 
 ### `backend/scripts/`
 
@@ -245,7 +248,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `unit/pricing.test.js` | Pruebas de `computeServiceCommission`: techo a entero, comisión configurable, comisión 0 y comisión por defecto. |
 | `unit/reputation.test.js` | Pruebas de nivel y límite de reputación: umbrales, ejemplo del flujo, tope 1000 y config. |
 | `unit/driverReputation.test.js` | Pruebas del repartidor: 1 punto = 1 nivel, tope 11, tabla de ganancia máxima y comisión compartida. |
-| `unit/fee.test.js` | Pruebas de `computeDeliveryFee`: componente de distancia con techo, $1 por producto, $2 por kilo, tarifas configurables y ejemplo del flujo. |
+| `unit/fee.test.js` | Pruebas de `computeDeliveryFee`: $5 por bloque de 100 m (redondeo arriba), $1 por producto y $2 por kilo. |
 | `unit/hours.test.js` | Pruebas de normalización y evaluación de horarios con timezone y `validateBusinessHours`. |
 | `unit/totp.test.js` | Pruebas de TOTP: secreto base32, URI otpauth, verificación de códigos y QR data URL. |
 | `unit/images.test.js` | Pruebas de `saveImageFile`: resize por tipo, salida WebP, sin agrandar y rechazo de buffers no-imagen. |
@@ -304,7 +307,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `OrderDetailPage.jsx` | Detalle de un pedido (`/mis-ordenes/:id`): `OrderCard` con checkpoint (`showProgress`), datos completos, repartidor y acciones de modificar/cancelar si está pendiente. |
 | `RegisterPage.jsx` | Registro por pasos: teléfono, código SMS, datos personales y correo/contraseña; aviso de aceptación de Términos y Aviso de Privacidad con links. |
 | `VerifyEmailPage.jsx` | Verifica el email mediante el token de la URL y muestra éxito/error con acceso a login. |
-| `CouponsPage.jsx` | Página `/cupones`: canjea códigos de cupón y lista los créditos de envío gratis (disponibles/usados con descripción, negocio y expiración). |
+| `CouponsPage.jsx` | Página `/cupones`: canjea códigos de cupón y lista los créditos (bienvenida, lealtad y manuales) agrupados por código con conteo, estado, negocio y expiración. |
 
 ### `frontend/src/pages/account/`
 
@@ -358,7 +361,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `SuperLayout.jsx` | Layout del super admin con navegación por pestañas y `Outlet`. |
 | `TotpPage.jsx` | Configura/deshabilita TOTP mostrando QR, clave manual y verificación de código. |
 | `UnitsPage.jsx` | Gestión de unidades globales de venta: crear, editar step/visibilidad, eliminar y restablecer. |
-| `SettingsPage.jsx` | Ajustes globales: comisión de servicio (los productos se muestran a precio base y se agrega la línea «Servicio» al final), límites de reputación (límite inicial del nivel 0 y tope máximo de compra), tarifas de envío (metros por peso, precio por producto y por kilo), tope de entregas activas, timeout de pedidos estancados, oficina de Aytencargo (con pin en el mapa) y la promo de primera compra (toggle). |
+| `SettingsPage.jsx` | Ajustes globales: comisión de servicio (los productos se muestran a precio base y se agrega la línea «Servicio» al final), cupón de lealtad (cada cuántas entregas se otorga), límites de reputación (límite inicial del nivel 0 y tope máximo de compra), tarifas de envío (metros por peso, precio por producto y por kilo), tope de entregas activas, timeout de pedidos estancados y oficina de Aytencargo (con pin en el mapa). |
 | `CouponsPage.jsx` | CRUD de cupones de envío gratis (código manual, descripción, negocio opcional, expiración y activo) con conteo de canjes. |
 | `UsersPage.jsx` | Usuarios y roles (asignar negocio, activar repartidor, editar nivel de reputación) con TOTP; filtro "Solicitudes" para revisar/descartar solicitudes de repartidor. |
 

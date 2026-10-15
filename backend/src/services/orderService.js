@@ -144,11 +144,16 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null, exis
   }
 
   subtotal = Math.round(subtotal * 100) / 100;
-  const commissionAmount = computeServiceCommission(subtotal, commissionRate);
   const itemsCount = Math.ceil(rawCount);
-  const deliveryConfig = await settingsRepo.getDeliveryConfig(db);
-  const deliveryFee =
-    Math.round(computeDeliveryFee(distanceKm, priced, deliveryConfig) * 100) / 100;
+  const maxItems = await settingsRepo.getOrderMaxItems(db);
+  if (itemsCount > maxItems) {
+    throw new ValidationError(
+      `Puedes pedir hasta ${maxItems} artículos por pedido`,
+      "too_many_items"
+    );
+  }
+  const commissionAmount = computeServiceCommission(subtotal, commissionRate);
+  const deliveryFee = Math.round(computeDeliveryFee(distanceKm, priced) * 100) / 100;
 
   const discount = await resolveDiscount(db, user, {
     businessId,
@@ -178,7 +183,6 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null, exis
     discountKind: discount.discountKind,
     discountAmount: discount.discountAmount,
     couponRedemptionId: discount.couponRedemptionId,
-    promoAvailable: discount.promoAvailable,
     availableCoupons: discount.availableCoupons,
     reputationAmount,
     distanceKm: Math.round(distanceKm * 100) / 100,
@@ -203,12 +207,12 @@ async function quote(db, user, payload) {
     delivery_fee: result.deliveryFee,
     discount_kind: result.discountKind,
     discount_amount: result.discountAmount,
-    promo_available: result.promoAvailable,
     available_coupons: result.availableCoupons.map((coupon) => ({
       id: coupon.id,
       code: coupon.code,
       description: coupon.description || "",
       business_id: coupon.business_id ?? null,
+      covers_service: coupon.covers_service === true,
     })),
     total: result.total,
     items: result.items,
@@ -421,9 +425,7 @@ async function deliver(db, user, orderId) {
     delivered_at: new Date(),
   });
   await awardReputation(db, updated);
-  if (updated.discount_kind === "first_order") {
-    await userRepo.setFirstOrderPromoAvailable(db, updated.user_id, false);
-  }
+  await couponService.grantLoyalty(db, updated.user_id);
   await driverService.awardDriverPoint(db, updated.driver_id);
   const full = await orderRepo.findById(db, updated.id);
   emitOrder(full, "order_status_changed");

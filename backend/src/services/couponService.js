@@ -1,5 +1,7 @@
 import { ValidationError, ConflictError } from "../errors/AppError.js";
 import couponRepo from "../repositories/couponRepository.js";
+import orderRepo from "../repositories/orderRepository.js";
+import settingsRepo from "../repositories/settingsRepository.js";
 
 const normalizeCode = (code) => String(code || "").trim().toUpperCase();
 
@@ -16,6 +18,8 @@ function decorateRedemption(row) {
     business_id: row.business_id ?? null,
     business_name: row.business_name || null,
     business_slug: row.business_slug || null,
+    covers_service: row.covers_service === true,
+    system_kind: row.system_kind || null,
     expires_at: row.expires_at || null,
     redeemed_at: row.redeemed_at,
     used_at: row.used_at || null,
@@ -30,6 +34,12 @@ async function redeem(db, user, code) {
   const coupon = await couponRepo.findCouponByCode(db, normalized);
   if (!coupon || !coupon.active) {
     throw new ValidationError("El cupón no es válido", "coupon_invalid");
+  }
+  if (coupon.system_kind) {
+    throw new ValidationError(
+      "Este cupón se otorga automáticamente, no requiere código",
+      "coupon_not_redeemable"
+    );
   }
   if (isExpired(coupon)) {
     throw new ValidationError("Este cupón ya expiró", "coupon_expired");
@@ -48,6 +58,32 @@ async function redeem(db, user, code) {
     business_id: coupon.business_id ?? null,
     expires_at: coupon.expires_at || null,
   };
+}
+
+async function grantWelcome(db, userId) {
+  const coupon = await couponRepo.findSystemCoupon(db, "welcome");
+  if (!coupon) return null;
+  const existing = await couponRepo.findRedemptionByUserAndCoupon(db, userId, coupon.id);
+  if (existing) return null;
+  await couponRepo.createRedemption(db, { couponId: coupon.id, userId });
+  return { code: coupon.code, description: coupon.description || "" };
+}
+
+async function grantLoyalty(db, userId) {
+  const coupon = await couponRepo.findSystemCoupon(db, "loyalty");
+  if (!coupon) return null;
+
+  const everyOrders = await settingsRepo.getLoyaltyCouponOrders(db);
+  const delivered = await orderRepo.countDeliveredByUser(db, userId);
+  const earned = Math.floor(delivered / everyOrders);
+  if (earned <= 0) return null;
+
+  const granted = await couponRepo.countRedemptionsForCouponUser(db, coupon.id, userId);
+  let last = null;
+  for (let i = granted; i < earned; i += 1) {
+    last = await couponRepo.createRedemption(db, { couponId: coupon.id, userId });
+  }
+  return last;
 }
 
 async function listMine(db, user) {
@@ -78,6 +114,8 @@ async function restoreForOrder(q, order) {
 export {
   normalizeCode,
   redeem,
+  grantWelcome,
+  grantLoyalty,
   listMine,
   listAvailableForBusiness,
   syncOrderDiscount,
@@ -86,6 +124,8 @@ export {
 export default {
   normalizeCode,
   redeem,
+  grantWelcome,
+  grantLoyalty,
   listMine,
   listAvailableForBusiness,
   syncOrderDiscount,

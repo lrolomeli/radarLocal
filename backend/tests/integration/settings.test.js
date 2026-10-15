@@ -69,47 +69,31 @@ describe("super: comisión y precios públicos", () => {
     expect(Number(pechuga.price)).toBe(27);
   });
 
-  it("actualiza las tarifas de envío", async () => {
+  it("actualiza el máximo de artículos por pedido", async () => {
     const res = await http
-      .put("/api/_super/settings", {
-        delivery_meters_per_peso: 50,
-        delivery_peso_per_product: 2,
-        delivery_peso_per_kg: 4,
-      })
+      .put("/api/_super/settings", { order_max_items: 25 })
       .set(bearer(superAdmin.token));
     expect(res.status).toBe(200);
 
     const get = await http.get("/api/_super/settings").set(bearer(superAdmin.token));
-    expect(get.body.delivery).toEqual({
-      meters_per_peso: 50,
-      peso_per_product: 2,
-      peso_per_kg: 4,
-    });
+    expect(get.body.order_max_items).toBe(25);
 
     const config = await http.get("/api/config");
-    expect(config.body.delivery_meters_per_peso).toBe(50);
-    expect(config.body.delivery_peso_per_product).toBe(2);
-    expect(config.body.delivery_peso_per_kg).toBe(4);
+    expect(config.body.order_max_items).toBe(25);
   });
 
-  it("rechaza tarifas de envío inválidas", async () => {
-    const zeroMeters = await http
-      .put("/api/_super/settings", { delivery_meters_per_peso: 0 })
+  it("rechaza un máximo de artículos inválido", async () => {
+    const zero = await http
+      .put("/api/_super/settings", { order_max_items: 0 })
       .set(bearer(superAdmin.token));
-    expect(zeroMeters.status).toBe(400);
-    expect(zeroMeters.body.code).toBe("invalid_delivery_meters_per_peso");
+    expect(zero.status).toBe(400);
+    expect(zero.body.code).toBe("invalid_order_max_items");
 
-    const negativeProduct = await http
-      .put("/api/_super/settings", { delivery_peso_per_product: -1 })
+    const tooBig = await http
+      .put("/api/_super/settings", { order_max_items: 5000 })
       .set(bearer(superAdmin.token));
-    expect(negativeProduct.status).toBe(400);
-    expect(negativeProduct.body.code).toBe("invalid_delivery_peso_per_product");
-
-    const negativeKg = await http
-      .put("/api/_super/settings", { delivery_peso_per_kg: -1 })
-      .set(bearer(superAdmin.token));
-    expect(negativeKg.status).toBe(400);
-    expect(negativeKg.body.code).toBe("invalid_delivery_peso_per_kg");
+    expect(tooBig.status).toBe(400);
+    expect(tooBig.body.code).toBe("invalid_order_max_items");
   });
 
   it("actualiza el límite de compra por reputación", async () => {

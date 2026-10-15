@@ -120,17 +120,12 @@ async function sumActiveReputation(q, userId, { statuses, excludeOrderId = null 
   return Number(rows[0]?.outstanding) || 0;
 }
 
-async function findActivePromoOrder(q, userId, { statuses, excludeOrderId = null } = {}) {
+async function countDeliveredByUser(q, userId) {
   const { rows } = await q(
-    `SELECT id FROM orders
-     WHERE user_id = $1
-       AND discount_kind = 'first_order'
-       AND status = ANY($2::text[])
-       AND ($3::int IS NULL OR id <> $3)
-     LIMIT 1`,
-    [userId, statuses, excludeOrderId]
+    "SELECT COUNT(*)::int AS total FROM orders WHERE user_id = $1 AND status = 'delivered'",
+    [userId]
   );
-  return rows[0] || null;
+  return Number(rows[0]?.total) || 0;
 }
 
 async function findAll(db, { status, businessId } = {}) {
@@ -229,7 +224,7 @@ export {
   findById,
   findByUser,
   sumActiveReputation,
-  findActivePromoOrder,
+  countDeliveredByUser,
   findAll,
   updateStatus,
   updateTotals,
@@ -241,7 +236,7 @@ export default {
   findById,
   findByUser,
   sumActiveReputation,
-  findActivePromoOrder,
+  countDeliveredByUser,
   findAll,
   updateStatus,
   updateTotals,

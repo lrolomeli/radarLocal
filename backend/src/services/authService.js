@@ -6,6 +6,7 @@ import { reputationLevel, reputationLimit, reputationProgress } from "../../help
 import userRepo from "../repositories/userRepository.js";
 import phoneVerificationRepo from "../repositories/phoneVerificationRepository.js";
 import settingsRepo from "../repositories/settingsRepository.js";
+import couponService from "./couponService.js";
 import { normalizePhone } from "../utils/phone.js";
 
 import {
@@ -72,7 +73,6 @@ async function register(db, payload) {
 
   const uid = `local_${crypto.randomBytes(16).toString("hex")}`;
 
-  const firstOrderPromo = await settingsRepo.getFirstOrderPromoEnabled(db);
   await userRepo.create(db, {
     uid,
     email: emailLower,
@@ -80,9 +80,12 @@ async function register(db, payload) {
     firstName: first_name || "",
     lastName: last_name || "",
     phone: normalizedPhone,
-    firstOrderPromo,
   });
 
+  const welcomeRedemption = await couponService.grantWelcome(db, uid);
+  const welcome = welcomeRedemption
+    ? { code: welcomeRedemption.code, description: welcomeRedemption.description || "" }
+    : null;
   const token = jwt.sign({ uid, email: emailLower }, JWT_SECRET, { expiresIn: "7d" });
 
   return {
@@ -95,7 +98,7 @@ async function register(db, payload) {
     email_verified: false,
     is_super_admin: false,
     driver_requested: false,
-    first_order_promo: { available: firstOrderPromo },
+    welcome_coupon: welcome,
     roles: { businesses: [], driver: false },
     requires_email_verification: true,
   };
@@ -139,7 +142,6 @@ async function login(db, identifier, password) {
     is_super_admin: user.is_super_admin,
     driver_requested: Boolean(user.driver_requested),
     reputation: await buildReputation(db, user),
-    first_order_promo: await buildFirstOrderPromo(db, user),
     roles,
   };
 }
@@ -229,15 +231,8 @@ async function getMe(db, uid) {
     is_super_admin: user.is_super_admin,
     driver_requested: Boolean(user.driver_requested),
     reputation: await buildReputation(db, user),
-    first_order_promo: await buildFirstOrderPromo(db, user),
     roles,
   };
-}
-
-async function buildFirstOrderPromo(db, user) {
-  if (!user?.first_order_promo_available) return { available: false };
-  const enabled = await settingsRepo.getFirstOrderPromoEnabled(db);
-  return { available: enabled };
 }
 
 function termsAccepted(payload) {

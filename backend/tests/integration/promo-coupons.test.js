@@ -74,85 +74,127 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetData(pool);
   await setSetting("commission_rate", 10);
-  await setSetting("first_order_promo_enabled", "true");
   customer = await registerUser(app, { phone: "3323330001", first: "Cliente" });
   business = await createBusiness(pool, { maxKm: 5 });
   product = await createProduct(pool, business.id, { price: 5 });
   address = await createAddress(pool, customer.uid);
 });
 
-describe("promo primera compra", () => {
-  it("marca elegible al registrarse con la promo activa", async () => {
-    const me = await http.get("/api/me").set(bearer(customer.token));
-    expect(me.body.first_order_promo.available).toBe(true);
+describe("cupón de bienvenida", () => {
+  const findCoupon = async (token, code) => {
+    const mine = await http.get("/api/coupons/mine").set(bearer(token));
+    return mine.body.find((coupon) => coupon.code === code);
+  };
+
+  it("se otorga al registrarse y aparece disponible", async () => {
+    const welcome = await findCoupon(customer.token, "AYT-BIENVENIDA");
+    expect(welcome).toBeTruthy();
+    expect(welcome.status).toBe("available");
+    expect(welcome.covers_service).toBe(true);
   });
 
-  it("aplica envío y comisión gratis al primer pedido", async () => {
-    const quote = await http.post("/api/orders/quote", orderPayload()).set(bearer(customer.token));
+  it("aplica envío y servicio gratis (total = subtotal)", async () => {
+    const welcome = await findCoupon(customer.token, "AYT-BIENVENIDA");
+    const discount = { kind: "coupon", redemption_id: welcome.id };
 
+    const quote = await http
+      .post("/api/orders/quote", orderPayload({ discount }))
+      .set(bearer(customer.token));
     expect(quote.status).toBe(200);
-    expect(quote.body.promo_available).toBe(true);
-    expect(quote.body.discount_kind).toBe("first_order");
+    expect(quote.body.discount_kind).toBe("coupon");
     expect(quote.body.discount_amount).toBe(quote.body.commission_amount + quote.body.delivery_fee);
     expect(quote.body.total).toBe(quote.body.subtotal);
 
-    const created = await http.post("/api/orders", orderPayload()).set(bearer(customer.token));
+    const created = await http
+      .post("/api/orders", orderPayload({ discount }))
+      .set(bearer(customer.token));
     expect(created.status).toBe(201);
-    expect(created.body.discount_amount).toBe(created.body.commission_amount + created.body.delivery_fee);
     expect(created.body.total).toBe(created.body.subtotal);
   });
 
-  it("se consume al entregar y no aplica en el siguiente pedido", async () => {
-    const created = await http.post("/api/orders", orderPayload()).set(bearer(customer.token));
-    const driver = await registerUser(app, { phone: "3323330002", first: "Repa" });
-    await createDriver(pool, driver.uid);
-    await deliver(created.body, driver.token);
+  it("se consume al usarlo", async () => {
+    const welcome = await findCoupon(customer.token, "AYT-BIENVENIDA");
+    const discount = { kind: "coupon", redemption_id: welcome.id };
+    await http.post("/api/orders", orderPayload({ discount })).set(bearer(customer.token));
 
-    const me = await http.get("/api/me").set(bearer(customer.token));
-    expect(me.body.first_order_promo.available).toBe(false);
+    const after = await findCoupon(customer.token, "AYT-BIENVENIDA");
+    expect(after.status).toBe("used");
 
     const second = await http.post("/api/orders", orderPayload()).set(bearer(customer.token));
     expect(second.body.discount_amount).toBe(0);
-    expect(second.body.total).toBe(second.body.subtotal + second.body.commission_amount + second.body.delivery_fee);
   });
 
-  it("conserva la promo si el pedido se cancela", async () => {
-    const created = await http.post("/api/orders", orderPayload()).set(bearer(customer.token));
+  it("se restaura al cancelar el pedido", async () => {
+    const welcome = await findCoupon(customer.token, "AYT-BIENVENIDA");
+    const discount = { kind: "coupon", redemption_id: welcome.id };
+    const created = await http
+      .post("/api/orders", orderPayload({ discount }))
+      .set(bearer(customer.token));
     await http.post(`/api/orders/${created.body.id}/cancel`).set(bearer(customer.token));
 
-    const me = await http.get("/api/me").set(bearer(customer.token));
-    expect(me.body.first_order_promo.available).toBe(true);
-
-    const again = await http.post("/api/orders", orderPayload()).set(bearer(customer.token));
-    expect(again.body.discount_kind).toBe("first_order");
+    const restored = await findCoupon(customer.token, "AYT-BIENVENIDA");
+    expect(restored.status).toBe("available");
   });
 
-  it("se revoca para los elegibles al cerrar la promo", async () => {
-    await setSetting("first_order_promo_enabled", "false");
-
-    const created = await http.post("/api/orders", orderPayload()).set(bearer(customer.token));
-    expect(created.body.discount_amount).toBe(0);
-    expect(created.body.discount_kind).toBeNull();
+  it("no se canjea por código", async () => {
+    const res = await http
+      .post("/api/coupons/redeem", { code: "AYT-BIENVENIDA" })
+      .set(bearer(customer.token));
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe("coupon_not_redeemable");
   });
 
-  it("no aplica a usuarios registrados antes de la promo", async () => {
-    await setSetting("first_order_promo_enabled", "false");
-    const early = await registerUser(app, { phone: "3323330003", first: "Previo" });
-    const earlyAddress = await createAddress(pool, early.uid);
-    await setSetting("first_order_promo_enabled", "true");
+  it("deja de otorgarse si el cupón se desactiva", async () => {
+    await pool.query("UPDATE coupons SET active = false WHERE code = 'AYT-BIENVENIDA'");
+    const fresh = await registerUser(app, { phone: "3323330004", first: "Nuevo" });
+    const mine = await http.get("/api/coupons/mine").set(bearer(fresh.token));
+    expect(mine.body.some((coupon) => coupon.code === "AYT-BIENVENIDA")).toBe(false);
+  });
+});
 
-    const created = await http
-      .post(
-        "/api/orders",
-        orderPayload({
-          address_id: earlyAddress.id,
-          current_latitude: earlyAddress.latitude,
-          current_longitude: earlyAddress.longitude,
-        })
-      )
-      .set(bearer(early.token));
-    expect(created.status).toBe(201);
-    expect(created.body.discount_amount).toBe(0);
+describe("cupón de lealtad", () => {
+  const deliverOrders = async (count) => {
+    const driver = await registerUser(app, { phone: "3323330010", first: "RepaL" });
+    await createDriver(pool, driver.uid);
+    for (let i = 0; i < count; i += 1) {
+      const created = await http.post("/api/orders", orderPayload()).set(bearer(customer.token));
+      await deliver(created.body, driver.token);
+    }
+  };
+
+  const loyaltyCoupons = async (token) => {
+    const mine = await http.get("/api/coupons/mine").set(bearer(token));
+    return mine.body.filter((coupon) => coupon.code === "AYT-LEALTAD");
+  };
+
+  it("se otorga cada N entregas y es solo envío", async () => {
+    await setSetting("loyalty_coupon_orders", "2");
+    await deliverOrders(2);
+
+    const loyalty = await loyaltyCoupons(customer.token);
+    expect(loyalty).toHaveLength(1);
+    expect(loyalty[0].status).toBe("available");
+
+    const discount = { kind: "coupon", redemption_id: loyalty[0].id };
+    const quote = await http
+      .post("/api/orders/quote", orderPayload({ discount }))
+      .set(bearer(customer.token));
+    expect(quote.body.discount_kind).toBe("coupon");
+    expect(quote.body.discount_amount).toBe(quote.body.delivery_fee);
+    expect(quote.body.total).toBe(quote.body.subtotal + quote.body.commission_amount);
+  });
+
+  it("acumula uno por cada múltiplo de N", async () => {
+    await setSetting("loyalty_coupon_orders", "2");
+    await deliverOrders(4);
+    expect(await loyaltyCoupons(customer.token)).toHaveLength(2);
+  });
+
+  it("no se otorga si el cupón está inactivo", async () => {
+    await setSetting("loyalty_coupon_orders", "1");
+    await pool.query("UPDATE coupons SET active = false WHERE code = 'AYT-LEALTAD'");
+    await deliverOrders(1);
+    expect(await loyaltyCoupons(customer.token)).toHaveLength(0);
   });
 });
 
@@ -168,8 +210,8 @@ describe("cupones de envío gratis", () => {
     expect(redeemed.body.id).toBeTruthy();
 
     const mine = await http.get("/api/coupons/mine").set(bearer(customer.token));
-    expect(mine.body).toHaveLength(1);
-    expect(mine.body[0].status).toBe("available");
+    const redeemedCoupon = mine.body.find((row) => row.code === "AYT-VALIDO");
+    expect(redeemedCoupon.status).toBe("available");
   });
 
   it("rechaza códigos inválidos, expirados y duplicados", async () => {
@@ -217,8 +259,9 @@ describe("cupones de envío gratis", () => {
     expect(created.status).toBe(201);
 
     const mine = await http.get("/api/coupons/mine").set(bearer(customer.token));
-    expect(mine.body[0].status).toBe("used");
-    expect(mine.body[0].order_id).toBe(created.body.id);
+    const used = mine.body.find((row) => row.code === "AYT-ENVIO");
+    expect(used.status).toBe("used");
+    expect(used.order_id).toBe(created.body.id);
   });
 
   it("un cupón de negocio específico solo aplica a ese negocio", async () => {
@@ -262,35 +305,15 @@ describe("cupones de envío gratis", () => {
     await http.post(`/api/orders/${created.body.id}/cancel`).set(bearer(customer.token));
 
     const mine = await http.get("/api/coupons/mine").set(bearer(customer.token));
-    expect(mine.body[0].status).toBe("available");
-    expect(mine.body[0].order_id).toBeNull();
+    const restored = mine.body.find((row) => row.code === "AYT-REGRESA");
+    expect(restored.status).toBe("available");
+    expect(restored.order_id).toBeNull();
 
     const reusable = await http
       .post("/api/orders", orderPayload({ discount }))
       .set(bearer(customer.token));
     expect(reusable.status).toBe(201);
     expect(reusable.body.discount_kind).toBe("coupon");
-  });
-
-  it("deja elegir entre promo y cupón cuando ambos aplican", async () => {
-    await createCoupon({ code: "AYT-ELIGE" });
-    const redeemed = await http
-      .post("/api/coupons/redeem", { code: "AYT-ELIGE" })
-      .set(bearer(customer.token));
-
-    const withCoupon = await http
-      .post("/api/orders/quote", orderPayload({ discount: { kind: "coupon", redemption_id: redeemed.body.id } }))
-      .set(bearer(customer.token));
-    expect(withCoupon.body.discount_kind).toBe("coupon");
-    expect(withCoupon.body.discount_amount).toBe(withCoupon.body.delivery_fee);
-
-    const withPromo = await http
-      .post("/api/orders/quote", orderPayload({ discount: { kind: "first_order" } }))
-      .set(bearer(customer.token));
-    expect(withPromo.body.discount_kind).toBe("first_order");
-    expect(withPromo.body.discount_amount).toBe(
-      withPromo.body.commission_amount + withPromo.body.delivery_fee
-    );
   });
 
   it("solo el super admin administra cupones", async () => {
@@ -311,5 +334,30 @@ describe("cupones de envío gratis", () => {
     const list = await http.get("/api/_super/coupons").set(bearer(superAdmin.token));
     expect(list.status).toBe(200);
     expect(list.body.some((coupon) => coupon.code === "AYT-ADMIN")).toBe(true);
+  });
+
+  it("los cupones de sistema son de solo lectura (solo activar/desactivar)", async () => {
+    const superAdmin = await registerUser(app, { phone: "3323330011", first: "Super2" });
+    await makeSuperAdmin(pool, superAdmin.uid);
+
+    const list = await http.get("/api/_super/coupons").set(bearer(superAdmin.token));
+    const welcome = list.body.find((coupon) => coupon.code === "AYT-BIENVENIDA");
+    expect(welcome.system_kind).toBe("welcome");
+
+    const remove = await http
+      .delete(`/api/_super/coupons/${welcome.id}`)
+      .set(bearer(superAdmin.token));
+    expect(remove.status).toBe(400);
+
+    const edit = await http
+      .put(`/api/_super/coupons/${welcome.id}`, { description: "otro" })
+      .set(bearer(superAdmin.token));
+    expect(edit.status).toBe(400);
+
+    const toggle = await http
+      .put(`/api/_super/coupons/${welcome.id}`, { active: false })
+      .set(bearer(superAdmin.token));
+    expect(toggle.status).toBe(200);
+    expect(toggle.body.active).toBe(false);
   });
 });

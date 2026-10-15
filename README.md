@@ -48,9 +48,9 @@ En `/super/ajustes` se define la **comisión global** (default 10%, configurable
 línea **«Servicio»** = `ceil(subtotal × comisión/100)` al final de la cuenta; el cliente paga
 `base + servicio + envío`.
 
-En `/super/ajustes` también se ajustan las **tarifas de envío** (metros por peso, precio
-por producto y precio por kilo), editables vía `PUT /api/_super/settings` y expuestas al
-cliente en `GET /api/config`.
+El **envío** es fijo: `ceil(distancia_m / 100) × 5` más $1 por producto y $2 por kg. En
+`/super/ajustes` se ajusta el **máximo de artículos por pedido** (default 10), editable vía
+`PUT /api/_super/settings` (`order_max_items`) y expuesto al cliente en `GET /api/config`.
 
 La **promo de primera compra** (toggle en `/super/ajustes`) da envío y comisión gratis en
 el primer pedido entregado de quienes se registren mientras esté activa; el repartidor
