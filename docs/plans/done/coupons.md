@@ -1,6 +1,6 @@
 # Cupones de envío gratis
 
-> **Estado:** En implementación
+> **Estado:** Implementado — commit `e21bfba`
 
 ## Contexto
 

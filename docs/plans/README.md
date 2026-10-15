@@ -74,4 +74,6 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/catalogo-vista-grid.md` | Implementado — vista grid por defecto con toggle grid/lista persistido, botón de carrito compacto, horario junto al estado e icono `Shapes` sin categoría (commit `1f7d766`) |
 | `done/admin-pausar-tienda.md` | Implementado — pausar tienda (admin, `orders_paused`) y despublicar negocio (super admin, `active`) (commit `ffce1d0`) |
 | `done/limite-compra-base-sin-per-product.md` | Implementado — límite sobre productos base y eliminación del modo `per_product` (commit `6c7c51b`) |
+| `done/first-order-promo.md` | Implementado — promo de primera compra: envío y comisión gratis en el primer pedido entregado (commit `e21bfba`) |
+| `done/coupons.md` | Implementado — cupones de envío gratis: creación por super admin, canje en `/cupones` y aplicación en el checkout (commit `e21bfba`) |
 | `pending/business-carousel-and-circular-logos.md` | Pendiente — carrusel de negocios (banner + nombre) en landing y home, logos circulares y botón "Regístrate" |

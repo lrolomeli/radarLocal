@@ -1,6 +1,6 @@
 # Promo primera compra (envío + comisión gratis)
 
-> **Estado:** En implementación
+> **Estado:** Implementado — commit `e21bfba`
 
 ## Contexto
 
