@@ -1,6 +1,6 @@
 # Plan: carrusel de negocios y logos circulares en la landing y la home
 
-> **Estado:** Pendiente — esperando indicación para ejecutar.
+> **Estado:** Implementado — commit `cf7de89` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
