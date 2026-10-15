@@ -1,6 +1,6 @@
 # Plan: envío por bloques de 100 m y límite de artículos por pedido
 
-> **Estado:** En implementación.
+> **Estado:** Implementado — commit `9ac2970` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
@@ -62,4 +62,4 @@ Se quiere:
 
 ## 5. Commits
 
-- (pendiente)
+- `9ac2970` — `feat(envio): tarifa fija por bloques de 100 m y límite de artículos por pedido`.
