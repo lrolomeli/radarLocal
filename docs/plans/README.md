@@ -77,5 +77,5 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `deprecated/first-order-promo.md` | Descartado — promo de primera compra (reemplazada por `welcome-loyalty-coupons.md`) |
 | `done/coupons.md` | Implementado — cupones de envío gratis: creación por super admin, canje en `/cupones` y aplicación en el checkout (commit `e21bfba`) |
 | `done/business-carousel-and-circular-logos.md` | Implementado — carrusel de negocios, logos circulares y botón "Regístrate" (commit `cf7de89`) |
-| `pending/welcome-loyalty-coupons.md` | Pendiente — cupones automáticos de bienvenida (envío+servicio) y lealtad (envío gratis cada N) |
+| `done/welcome-loyalty-coupons.md` | Implementado — cupones automáticos de bienvenida (envío+servicio) y lealtad (envío gratis cada N) (commit `9ac2970`) |
 | `done/delivery-flat-rate-and-order-limit.md` | Implementado — envío fijo por bloques de 100 m, cargos por producto/kg fijos y límite de artículos por pedido configurable (commit `9ac2970`) |

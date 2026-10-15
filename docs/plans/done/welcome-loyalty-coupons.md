@@ -1,6 +1,6 @@
 # Plan: cupones automáticos — bienvenida y lealtad
 
-> **Estado:** Pendiente — esperando indicación para ejecutar.
+> **Estado:** Implementado — commit `9ac2970` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
