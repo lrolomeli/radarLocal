@@ -88,6 +88,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `driverReputation.js` | Reputación del repartidor: `levelFromPoints` (1 punto = 1 nivel, tope 11), `maxEarningsForLevel` (tabla 20→∞) y `commissionShare`. El tope se relaja si no hay repartidores de mayor nivel activos en la zona del pedido. |
 | `images.js` | Procesa y guarda imágenes subidas con `sharp` (rota EXIF, redimensiona por tipo, WebP q80) en `frontend/public/images/<slug>/<subdir>` y devuelve su URL pública; expone `MAX_UPLOAD_BYTES` e `imageFileFilter`. |
 | `notifications.js` | Envía OTP por Twilio Verify y correos de verificación por SMTP; expone transportador y helpers. |
+| `telegram.js` | Canal Telegram: envía mensajes cortos con enlace al grupo del operador (`sendTelegram`), expone `isTelegramConfigured`/`telegramChatIds` y arma la entrada de auditoría `superTelegramEntries`. |
 | `validate.js` | Middleware de validación declarativa de body/params/query y helper de paginación. |
 | `whatsapp.js` | Genera el enlace `wa.me` de contacto para entrenamiento de repartidores con mensaje prellenado. |
 
@@ -169,7 +170,9 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `driverSummary.js` | Resumen de pedido para el repartidor: distancia base↔tienda/cliente y desglose de ganancia (envío + comisión). |
 | `eventsService.js` | Pub/sub SSE en memoria con canales, heartbeat, publish, conteo y shutdown. |
 | `hoursService.js` | Normaliza y evalúa horarios de negocio por timezone; valida apertura con `validateBusinessHours`. |
-| `notificationService.js` | Envía y registra notificaciones por email (SMTP) y WhatsApp (Twilio): pedidos, solicitudes de repartidor, pedidos disponibles y pedido estancado (`driver_order_expired`). Los correos de suspensión/devolución viven en `suspensionNotifications.js`. |
+| `notificationService.js` | Envía y registra notificaciones por email (SMTP), WhatsApp (Twilio) y Telegram: pedidos, solicitudes de repartidor, pedidos disponibles y pedido estancado (`driver_order_expired`). Los correos de suspensión/devolución viven en `suspensionNotifications.js`. |
+| `superAlerts.js` | Alertas inmediatas al grupo del operador por Telegram (mensaje corto + enlace): pedido nuevo, cancelación del cliente, no surtido, solicitud de repartidor, fraude, sin repartidor en zona, liberado por inactividad, devolución fallida, cliente suspendido y pendiente sin aceptar. |
+| `orderAlerts.js` | `alertUnacceptedOrders`: avisa al grupo cuando un pedido pendiente supera `ORDER_PENDING_ALERT_MINUTES` sin repartidor; idempotente por `orders.alerted_pending_at`. |
 | `orderEvents.js` | Serializa pedidos y publica eventos SSE a super, negocio, cliente y repartidores. |
 | `discountService.js` | Resuelve el descuento del pedido a partir de un cupón: los de bienvenida condonan envío + comisión y los de envío/lealtad solo el envío; valida el crédito y devuelve `discount_kind`/`discount_amount`. |
 | `couponService.js` | Cupones: canje manual por código (`redeem`, bloqueado para los cupones de sistema), mis créditos (`listMine`), disponibilidad por negocio, otorgamiento automático (`grantWelcome` al registrarse y `grantLoyalty` cada N entregas), sincronización del crédito al pedido y restauración al cancelar/no surtir. |
@@ -178,7 +181,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `orderService.js` | Cotiza (tarifa/distancia/horario/pausa) y crea, modifica, cancela, acepta, entrega o declara pedidos; valida, descuenta y repone stock; rechaza negocios con `orders_paused`; al crear exige que el cliente esté a ≤100 m de la dirección de entrega (`location_mismatch`). Agrega la línea de servicio redondeada al subtotal y guarda `reputation_amount` = subtotal de productos base (sin servicio ni envío). Bloquea el pedido si el saldo pendiente acumulado (pedidos activos sin pagar + nueva base de reputación) supera el límite; crea/modifica bajo lock del usuario y rechaza cuentas suspendidas (`suspended`). |
 | `fraudReportService.js` | Reporte de fraude y devoluciones: `reportFraud` (evidencia + pedido a `unfulfilled` sin reponer stock), `completeReturn` (código de oficina → sanción definitiva al cliente + pago/punto al repartidor), `expireStaleReturns` (timeout → fallo y penalización al repartidor) y `recomputeCustomerSuspension`. |
 | `suspension.js` | Evalúa si una cuenta está suspendida (`isSuspended`) y bloquea bajo lock al operar pedidos (`lockAndAssertNotSuspended`); centraliza la regla de suspensión temporal/permanente. |
-| `suspensionNotifications.js` | Correos de suspensión al cliente (`notifyCustomerSuspended`) y de devolución no entregada al repartidor (`notifyDriverReturnFailed`). |
+| `suspensionNotifications.js` | Correos de suspensión al cliente (`notifyCustomerSuspended`) y de devolución no entregada al repartidor (`notifyDriverReturnFailed`); ambos también avisan al grupo por Telegram. |
 | `productService.js` | Valida y mapea productos (incluido `stock` y opciones); importa desde catálogo/CSV y exporta CSV y lotes. |
 | `groupingService.js` | CRUD de agrupadores por negocio con imagen y reemplazo de productos. |
 | `storefrontService.js` | Directorio público, pines de mapa, destacados, stacks de productos (home), búsqueda de productos y storefront por slug con distancia/horario; expone los precios base y `reputation_exempt`, `orders_paused` (que pliega `is_open` a cerrado) y `hours` (horario normalizado) del negocio. |
@@ -230,6 +233,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/first-order-promo.sql` | (Superada) Promo primera compra: agregaba `users.first_order_promo_available` y el setting `first_order_promo_enabled`. Reemplazada por `welcome-loyalty-coupons.sql`. |
 | `migrations/coupons.sql` | Cupones de envío gratis: tablas `coupons` y `coupon_redemptions` y `orders.coupon_redemption_id`. |
 | `migrations/welcome-loyalty-coupons.sql` | Cupones automáticos: `coupons.covers_service`/`system_kind`, cupones `AYT-BIENVENIDA` (envío+servicio) y `AYT-LEALTAD` (envío cada N), backfill de la promo anterior, quita el `UNIQUE (coupon_id, user_id)` y retira la promo (`users.first_order_promo_available`, setting y toggle). |
+| `migrations/order-pending-alert.sql` | Agrega `orders.alerted_pending_at` (marca de la última alerta de pedido pendiente sin aceptar por Telegram). |
 
 ### `backend/scripts/`
 
@@ -254,11 +258,13 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `unit/totp.test.js` | Pruebas de TOTP: secreto base32, URI otpauth, verificación de códigos y QR data URL. |
 | `unit/images.test.js` | Pruebas de `saveImageFile`: resize por tipo, salida WebP, sin agrandar y rechazo de buffers no-imagen. |
 | `unit/whatsapp.test.js` | Pruebas de `driverTrainingLink` con link, query existente, teléfono alterno y sin datos. |
+| `unit/telegram.test.js` | Pruebas de `helpers/telegram.js`: envío con HTML y enlace, multi chat, deshabilitado/sin config y entradas de auditoría. |
 | `integration/auth.test.js` | Flujo teléfono→registro→login (email/teléfono), duplicados, token inválido y `GET /me` con roles. |
 | `integration/driver-accept.test.js` | Aceptación atómica, validaciones de repartidor/zona, listados, release/delivered e historial. |
 | `integration/orders.test.js` | Cotización con envío compuesto, creación con totales del servidor, rango, productos, edición/cancelación y notificaciones. |
 | `integration/settings.test.js` | Settings del super admin: actualización de la comisión y precio con comisión calculado al vuelo en el storefront público. |
 | `integration/twilioWebhook.test.js` | Webhook de Event Streams de Twilio Verify: firma obligatoria, persistencia de delivered/undelivered, idempotencia y 503 sin configurar. |
+| `integration/telegram-alerts.test.js` | Canal Telegram: pedido nuevo, sin repartidor en zona, cancelación, solicitud de repartidor y alerta idempotente de pendientes sin aceptar. |
 
 ---
 

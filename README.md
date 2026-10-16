@@ -150,7 +150,7 @@ docker compose exec backend node scripts/make-super-admin.js 3312345678
 - JWT (teléfono + contraseña), OTP por SMS (Twilio Verify)
 - TOTP (`otplib` + `qrcode`) para acciones sensibles del super admin
 - SSE para eventos de órdenes en vivo (bus en proceso)
-- Nodemailer (email) + Twilio WhatsApp
+- Nodemailer (email) + Twilio WhatsApp + Telegram (alertas al operador)
 - Google Maps (geocoding, mapas)
 - IA de catálogo con Google Gemini (opcional: `GEMINI_API_KEY`)
 - React 19 + Vite 6 + Tailwind 4 + React Query

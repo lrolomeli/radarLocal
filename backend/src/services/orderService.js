@@ -6,6 +6,7 @@ import { isWithinHours } from "./hoursService.js";
 import { emitOrder, broadcastDrivers, serializeOrder } from "./orderEvents.js";
 import { assertWithinReputationLimit, getReputation } from "./orderReputation.js";
 import notificationService from "./notificationService.js";
+import superAlerts from "./superAlerts.js";
 import driverService from "./driverService.js";
 import couponService from "./couponService.js";
 import { resolveDiscount } from "./discountService.js";
@@ -279,6 +280,7 @@ async function create(db, tx, user, payload) {
   emitOrder(full, "order_created");
   await driverService.notifyDriversInZone(db, full);
   await safeNotify(notificationService.notifyOrderCreated(db, full));
+  await safeNotify(superAlerts.notifyOrderCreated(db, full));
 
   return {
     order: serializeOrder(full),
@@ -330,6 +332,7 @@ async function cancel(db, tx, user, orderId) {
   emitOrder(full, "order_status_changed");
   broadcastDrivers();
   await safeNotify(notificationService.notifyOrderStatusChanged(db, full, { actorUid: user.uid }));
+  await safeNotify(superAlerts.notifyOrderCancelledByCustomer(db, full, { actorUid: user.uid }));
   return serializeOrder(full);
 }
 
@@ -459,6 +462,7 @@ async function unfulfill(db, tx, user, orderId, reason) {
   emitOrder(full, "order_status_changed");
   broadcastDrivers();
   await safeNotify(notificationService.notifyOrderStatusChanged(db, full, { actorUid: user.uid }));
+  await safeNotify(superAlerts.notifyOrderUnfulfilled(db, full));
   return serializeOrder(full);
 }
 

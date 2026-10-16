@@ -4,6 +4,7 @@ import { asyncHandler } from "../src/utils/asyncHandler.js";
 import addressRepo from "../src/repositories/addressRepository.js";
 import userRepo from "../src/repositories/userRepository.js";
 import notificationService from "../src/services/notificationService.js";
+import superAlerts from "../src/services/superAlerts.js";
 import { publish } from "../src/services/eventsService.js";
 
 const validateAddress = (body) => {
@@ -97,6 +98,7 @@ export default () => {
     if (!user.driver_requested) {
       await userRepo.setDriverRequested(req.db, req.user.uid, true);
       await notificationService.notifyDriverRequest(req.db, user);
+      await superAlerts.notifyDriverRequest(req.db, user);
       publish("super", "driver_request", {
         user: { uid: user.uid, first_name: user.first_name, last_name: user.last_name },
       });

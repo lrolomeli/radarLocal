@@ -11,6 +11,7 @@ import runSetup from "../../db/setup.js";
 import seedCatalog from "../../db/catalog-seed.js";
 import { apiLimiter, buildAll, shutdownRateLimitStore } from "../../middleware/rateLimiter.js";
 import { channelCount, shutdownEvents } from "../../src/services/eventsService.js";
+import { alertUnacceptedOrders } from "../../src/services/orderAlerts.js";
 import { errorHandler } from "../../middleware/errorHandler.js";
 import phoneRoutes from "../../routes/phone.js";
 import authRoutes from "../../routes/auth.js";
@@ -57,6 +58,14 @@ export async function runPrimary() {
   console.timeEnd("db-setup");
   console.log("Setup complete. Starting workers...");
 
+  const alertDb = (text, params) => adminPool.query(text, params);
+  const alertTimer = setInterval(() => {
+    alertUnacceptedOrders(alertDb).catch((err) =>
+      console.error(`[order-alerts] ${err.message}`)
+    );
+  }, 60 * 1000);
+  if (alertTimer.unref) alertTimer.unref();
+
   const numWorkers = parseInt(process.env.CLUSTER_WORKERS) || os.cpus().length;
   console.log(`Forking ${numWorkers} worker(s)...`);
 
@@ -79,6 +88,7 @@ export async function runPrimary() {
 
   process.on("SIGTERM", () => {
     console.log("SIGTERM received, draining workers gracefully...");
+    clearInterval(alertTimer);
     const workers = Object.values(cluster.workers).filter(Boolean);
     let completed = 0;
     let drained = false;

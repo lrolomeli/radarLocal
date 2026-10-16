@@ -27,6 +27,12 @@ const superDriverRequestsLink = (user) => {
   return `${appUrl()}/super/usuarios${query}`;
 };
 
+const superCustomerLink = (user) => {
+  const q = String(user?.phone || user?.email || "").trim();
+  const query = q ? `?q=${encodeURIComponent(q)}` : "";
+  return `${appUrl()}/super/usuarios${query}`;
+};
+
 export {
   appUrl,
   customerOrderLink,
@@ -38,6 +44,7 @@ export {
   driverReturnsLink,
   customerAccountLink,
   superDriverRequestsLink,
+  superCustomerLink,
 };
 export default {
   appUrl,
@@ -50,4 +57,5 @@ export default {
   driverReturnsLink,
   customerAccountLink,
   superDriverRequestsLink,
+  superCustomerLink,
 };

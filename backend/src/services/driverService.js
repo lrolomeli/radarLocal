@@ -5,6 +5,7 @@ import { publish } from "./eventsService.js";
 import { emitOrder, broadcastDrivers, driverOrderSummary, serializeOrder } from "./orderEvents.js";
 import { toSummary, distanceFromBase } from "./driverSummary.js";
 import notificationService from "./notificationService.js";
+import superAlerts from "./superAlerts.js";
 import couponService from "./couponService.js";
 import suspensionNotifications from "./suspensionNotifications.js";
 import { atStoreBatch } from "./driverBatchService.js";
@@ -123,6 +124,7 @@ async function expireStalledOrders(db) {
     emitOrder(full, "order_status_changed");
     await notifyDriversInZone(db, full);
     await safeNotify(suspensionNotifications.notifyDriverOrderExpired(db, row.driver_id, full));
+    await safeNotify(superAlerts.notifyOrderReleased(db, full));
   }
   if (expired) broadcastDrivers();
   return expired;
@@ -149,6 +151,8 @@ async function notifyDriversInZone(db, order) {
 
   if (inZone.length) {
     await safeNotify(notificationService.notifyDriversOrderAvailable(db, order, inZone));
+  } else {
+    await safeNotify(superAlerts.notifyNoDriverAvailable(db, order));
   }
   return inZone.length;
 }

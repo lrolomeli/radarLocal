@@ -38,6 +38,7 @@ const MIGRATIONS = [
   { name: "delivery-block-config", file: "migrations/delivery-block-config.sql" },
   { name: "order-max-items", file: "migrations/order-max-items.sql" },
   { name: "business-delivery-time", file: "migrations/business-delivery-time.sql" },
+  { name: "order-pending-alert", file: "migrations/order-pending-alert.sql" },
 ];
 
 const runSetup = async (pool) => {

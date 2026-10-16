@@ -81,3 +81,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/welcome-loyalty-coupons.md` | Implementado — cupones automáticos de bienvenida (envío+servicio) y lealtad (envío gratis cada N) (commit `9ac2970`) |
 | `done/delivery-flat-rate-and-order-limit.md` | Implementado — envío fijo por bloques de 100 m, cargos por producto/kg fijos y límite de artículos por pedido configurable (commit `9ac2970`) |
 | `done/delivery-block-config.md` | Implementado — envío por bloques configurable (tamaño del bloque y precio) desde `/super/ajustes` (commit `670b72c`) |
+| `pending/telegram-alerts.md` | En implementación — alertas inmediatas al operador por Telegram (canal, 10 eventos y scheduler de pendientes) |

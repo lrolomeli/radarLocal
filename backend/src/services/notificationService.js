@@ -1,4 +1,5 @@
 import { emailTransporter, mailFrom, mailReplyTo } from "../../helpers/notifications.js";
+import { sendTelegram } from "../../helpers/telegram.js";
 import {
   customerOrderLink,
   staffOrderLink,
@@ -131,13 +132,19 @@ async function persist(db, event, orderId, results) {
   }
 }
 
+const sendByChannel = (entry) => {
+  if (entry.channel === "email") return sendEmail(entry);
+  if (entry.channel === "telegram") return sendTelegram(entry);
+  return sendWhatsApp(entry);
+};
+
 async function dispatch(db, { event, orderId, entries }) {
   const results = [];
   for (const entry of entries) {
     let status = "skipped";
     let error = null;
     try {
-      const result = entry.channel === "email" ? await sendEmail(entry) : await sendWhatsApp(entry);
+      const result = await sendByChannel(entry);
       status = result.status;
       error = result.error || null;
     } catch (err) {

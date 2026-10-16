@@ -6,6 +6,7 @@ import orderRepo from "../repositories/orderRepository.js";
 import settingsRepo from "../repositories/settingsRepository.js";
 import userRepo from "../repositories/userRepository.js";
 import notificationService from "./notificationService.js";
+import superAlerts from "./superAlerts.js";
 import suspensionNotifications from "./suspensionNotifications.js";
 import { broadcastDrivers, emitOrder, serializeOrder } from "./orderEvents.js";
 import driverService from "./driverService.js";
@@ -126,6 +127,7 @@ async function reportFraud(db, tx, user, orderId, { reason, files = [] } = {}) {
   emitOrder(full, "order_status_changed");
   broadcastDrivers();
   await safeNotify(notificationService.notifyOrderStatusChanged(db, full, { actorUid: user.uid }));
+  await safeNotify(superAlerts.notifyFraudReport(db, full));
 
   return { report: serializeReport(report), order: serializeOrder(full) };
 }

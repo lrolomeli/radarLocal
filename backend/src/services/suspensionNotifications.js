@@ -1,8 +1,9 @@
 import { dispatch, appName } from "./notificationService.js";
+import superAlerts from "./superAlerts.js";
 import { customerAccountLink, driverReturnsLink, driverReputationLink } from "../../helpers/appLinks.js";
 
 async function notifyCustomerSuspended(db, customerUid, { permanent, until, reason } = {}) {
-  const { rows } = await db("SELECT first_name, email FROM users WHERE uid = $1", [customerUid]);
+  const { rows } = await db("SELECT first_name, email, phone FROM users WHERE uid = $1", [customerUid]);
   const customer = rows[0];
   if (!customer?.email) return [];
 
@@ -22,6 +23,8 @@ async function notifyCustomerSuspended(db, customerUid, { permanent, until, reas
         ? `Tu cuenta quedó suspendida hasta el ${untilText}. Contacta a soporte.`
         : "Tu cuenta quedó suspendida temporalmente. Contacta a soporte.",
   ].join("\n");
+
+  await superAlerts.notifyCustomerSuspended(db, customer, { permanent, untilText });
 
   return dispatch(db, {
     event: "customer_suspended",
@@ -91,6 +94,8 @@ async function notifyDriverReturnFailed(db, driverUid, { orderId, blockedUntil }
   ]
     .filter(Boolean)
     .join("\n");
+
+  await superAlerts.notifyReturnFailed(db, { orderId, driverName: driver.first_name });
 
   return dispatch(db, {
     event: "driver_return_failed",

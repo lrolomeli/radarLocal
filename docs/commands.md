@@ -140,6 +140,7 @@ Las migraciones corren automáticamente al arrancar el backend. Para agregar una
 - `backend/.env` **no** entra al contenedor automáticamente: cada variable nueva que lea el backend debe mapearse EXPLÍCITAMENTE en `docker-compose.yml` (servicio `backend` → `environment:`).
 - Sin SMTP ni Twilio configurados los envíos se **omiten** y se registran en la tabla `notifications` con `status='skipped'`.
 - `WHATSAPP_DISABLED=true` desactiva WhatsApp aunque Twilio esté configurado.
+- Telegram: `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID` (varios por coma) envían alertas al grupo del operador; `TELEGRAM_DISABLED=true` las apaga y `ORDER_PENDING_ALERT_MINUTES` (default 10, `0` desactiva) define cuándo avisar de un pedido sin aceptar.
 - Sin `GEMINI_API_KEY` los endpoints `/admin/businesses/:id/ai/*` responden 503.
 - Lista completa y comentada: `.env.example`.
 

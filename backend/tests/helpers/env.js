@@ -9,6 +9,9 @@ process.env.TEST_DB_NAME = process.env.TEST_DB_NAME || `${process.env.DB_NAME}_t
 process.env.LOAD_TEST_KEY = process.env.LOAD_TEST_KEY || "test-load-key";
 process.env.PHONE_VERIFICATION_ENABLED = "false";
 process.env.WHATSAPP_DISABLED = "true";
+delete process.env.TELEGRAM_BOT_TOKEN;
+delete process.env.TELEGRAM_CHAT_ID;
+process.env.ORDER_PENDING_ALERT_MINUTES = "0";
 process.env.APP_NAME = process.env.APP_NAME || "Ay! Te Encargo Delivery (test)";
 process.env.UPLOADS_DIR = process.env.UPLOADS_DIR || "/tmp/ecd-test-uploads";
 process.env.APP_URL = process.env.APP_URL || "http://localhost:5173";
