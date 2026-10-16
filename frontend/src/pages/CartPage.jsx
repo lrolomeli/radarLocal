@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ShoppingBag, ArrowRight, Trash2 } from "lucide-react";
+import { ShoppingBag, ArrowRight, Trash2, Clock } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { useCart } from "../contexts/CartContext.jsx";
 import { orderService } from "../services/orderService.js";
@@ -101,6 +101,12 @@ const CartPage = () => {
             Seguir comprando <ArrowRight size={12} />
           </span>
         </Link>
+
+        {business.delivery_time_estimate && (
+          <p className="flex items-center gap-1.5 text-ate-2xs text-ate-text-secondary m-0 -mt-2 mb-3">
+            <Clock size={12} className="shrink-0" /> Tiempo de entrega: {business.delivery_time_estimate}
+          </p>
+        )}
 
         <h1 className="text-ate-lg font-bold text-ate-text-primary m-0 mb-3">Tu carrito</h1>
 

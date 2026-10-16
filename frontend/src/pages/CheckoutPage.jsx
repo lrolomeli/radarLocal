@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { MapPin, Wallet, AlertTriangle, ArrowLeft, ChevronRight, Ticket } from "lucide-react";
+import { MapPin, Wallet, AlertTriangle, ArrowLeft, ChevronRight, Ticket, Clock } from "lucide-react";
 import { useCart } from "../contexts/CartContext.jsx";
 import { useLocation } from "../contexts/LocationContext.jsx";
 import { useToast } from "../contexts/ToastContext.jsx";
@@ -295,6 +295,12 @@ const CheckoutPage = () => {
           <p className="text-ate-2xs text-ate-text-hint mt-2 mb-0">
             Pedido para <strong>{business.name}</strong>.
           </p>
+          {business.delivery_time_estimate && (
+            <p className="flex items-center gap-1.5 text-ate-2xs text-ate-text-secondary mt-1.5 mb-0">
+              <Clock size={12} className="shrink-0" /> Tiempo de entrega:{" "}
+              {business.delivery_time_estimate}
+            </p>
+          )}
         </section>
 
         {quoteError && (

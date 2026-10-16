@@ -6,6 +6,7 @@ import {
   SLUG_RE,
   RESERVED_SLUGS,
   cleanCategory,
+  cleanDeliveryTime,
   validateBusinessPayload,
 } from "../../helpers/business.js";
 
@@ -62,6 +63,9 @@ export default () => {
       }
       if (req.body.delivery_max_distance_km !== undefined) {
         fields.delivery_max_distance_km = parseFloat(req.body.delivery_max_distance_km);
+      }
+      if (req.body.delivery_time_estimate !== undefined) {
+        fields.delivery_time_estimate = cleanDeliveryTime(req.body.delivery_time_estimate);
       }
 
       const business = await businessRepo.update(req.db, existing.id, fields);

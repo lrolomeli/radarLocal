@@ -9,6 +9,7 @@ const BUSINESS_FIELDS = [
   "hours",
   "timezone",
   "delivery_max_distance_km",
+  "delivery_time_estimate",
   "active",
   "orders_paused",
   "reputation_exempt",
@@ -126,7 +127,7 @@ async function removeMember(db, businessId, userId) {
 async function listForUser(db, uid) {
   const { rows } = await db(
     `SELECT b.id, b.slug, b.name, b.description, b.category, b.logo, b.banner, b.address, b.hours,
-            b.timezone, b.delivery_max_distance_km, b.active, b.orders_paused, m.role
+            b.timezone, b.delivery_max_distance_km, b.delivery_time_estimate, b.active, b.orders_paused, m.role
      FROM businesses b
      JOIN business_members m ON m.business_id = b.id
      WHERE m.user_id = $1 AND m.role = 'admin'

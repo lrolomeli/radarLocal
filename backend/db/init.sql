@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS businesses (
   hours JSONB DEFAULT '{}',
   timezone VARCHAR DEFAULT 'America/Mexico_City',
   delivery_max_distance_km NUMERIC(5,2) DEFAULT 0.5,
+  delivery_time_estimate VARCHAR(120),
   active BOOLEAN DEFAULT true,
   created_at TIMESTAMP DEFAULT now()
 );

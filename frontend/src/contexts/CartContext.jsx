@@ -103,6 +103,7 @@ export const CartProvider = ({ children }) => {
         name: business.name,
         logo: business.logo || null,
         reputation_exempt: business.reputation_exempt === true,
+        delivery_time_estimate: business.delivery_time_estimate || null,
       },
       items: nextItems,
     });
@@ -120,6 +121,7 @@ export const CartProvider = ({ children }) => {
         name: business.name,
         logo: business.logo || null,
         reputation_exempt: business.reputation_exempt === true,
+        delivery_time_estimate: business.delivery_time_estimate || null,
       },
       items: [buildEntry(product, quantity, variantLabel)],
     });

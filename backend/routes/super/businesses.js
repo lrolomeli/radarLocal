@@ -10,6 +10,7 @@ import {
   SLUG_RE,
   RESERVED_SLUGS,
   cleanCategory,
+  cleanDeliveryTime,
   validateBusinessPayload,
 } from "../../helpers/business.js";
 
@@ -67,6 +68,7 @@ export default () => {
       hours: normalizeHours(req.body.hours),
       timezone: req.body.timezone || "America/Mexico_City",
       delivery_max_distance_km: parseFloat(req.body.delivery_max_distance_km ?? 0.5),
+      delivery_time_estimate: cleanDeliveryTime(req.body.delivery_time_estimate),
       active: req.body.active !== false,
       reputation_exempt: req.body.reputation_exempt === true,
     });
@@ -104,6 +106,9 @@ export default () => {
     if (req.body.hours !== undefined) fields.hours = normalizeHours(req.body.hours);
     if (req.body.delivery_max_distance_km !== undefined) {
       fields.delivery_max_distance_km = parseFloat(req.body.delivery_max_distance_km);
+    }
+    if (req.body.delivery_time_estimate !== undefined) {
+      fields.delivery_time_estimate = cleanDeliveryTime(req.body.delivery_time_estimate);
     }
 
     const business = await businessRepo.update(req.db, existing.id, fields);

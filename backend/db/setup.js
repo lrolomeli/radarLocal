@@ -36,6 +36,7 @@ const MIGRATIONS = [
   { name: "welcome-loyalty-coupons", file: "migrations/welcome-loyalty-coupons.sql" },
   { name: "delivery-flat-rate", file: "migrations/delivery-flat-rate.sql" },
   { name: "order-max-items", file: "migrations/order-max-items.sql" },
+  { name: "business-delivery-time", file: "migrations/business-delivery-time.sql" },
 ];
 
 const runSetup = async (pool) => {

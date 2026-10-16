@@ -316,6 +316,7 @@ async function getStorefront(db, slug, { lat, lng } = {}) {
       timezone: business.timezone,
       hours: normalizeHours(business.hours),
       delivery_max_distance_km: Number(business.delivery_max_distance_km),
+      delivery_time_estimate: business.delivery_time_estimate || null,
       reputation_exempt: business.reputation_exempt === true,
       ...decorate(business, origin),
     },

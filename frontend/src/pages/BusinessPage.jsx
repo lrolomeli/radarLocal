@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Store, MapPin, AlertTriangle, ShoppingCart, LayoutGrid, List, Shapes } from "lucide-react";
+import { Store, MapPin, AlertTriangle, ShoppingCart, LayoutGrid, List, Shapes, Clock } from "lucide-react";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { useCart } from "../contexts/CartContext.jsx";
 import { useEffectiveLocation } from "../hooks/useEffectiveLocation.js";
@@ -218,6 +218,12 @@ const BusinessPage = () => {
             </span>
           )}
         </div>
+
+        {business.delivery_time_estimate && (
+          <p className="inline-flex items-center gap-1 rounded-ate-pill bg-ate-bg-badge border border-ate-border px-2.5 py-1 text-ate-2xs font-semibold text-ate-text-secondary mt-2 mb-0">
+            <Clock size={11} /> Tiempo de entrega: {business.delivery_time_estimate}
+          </p>
+        )}
 
         {hoursOpen && (
           <BusinessHoursWeek hours={business.hours} timezone={business.timezone} />

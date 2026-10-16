@@ -58,6 +58,28 @@ describe("super: exención del límite de reputación", () => {
   });
 });
 
+describe("super: tiempo de entrega estimado", () => {
+  it("guarda el tiempo de entrega y lo expone en la tienda", async () => {
+    const res = await http
+      .put(`/api/_super/businesses/${business.id}`, { delivery_time_estimate: "30-45 min" })
+      .set(bearer(superAdmin.token));
+
+    expect(res.status).toBe(200);
+    expect(res.body.delivery_time_estimate).toBe("30-45 min");
+
+    const storefront = await http.get(`/api/businesses/${business.slug}`);
+    expect(storefront.body.business.delivery_time_estimate).toBe("30-45 min");
+  });
+
+  it("rechaza un tiempo de entrega mayor a 120 caracteres", async () => {
+    const res = await http
+      .put(`/api/_super/businesses/${business.id}`, { delivery_time_estimate: "x".repeat(121) })
+      .set(bearer(superAdmin.token));
+
+    expect(res.status).toBe(400);
+  });
+});
+
 describe("super: despublicar negocio", () => {
   it("despublica y publica de nuevo, quitando la página pública", async () => {
     const removed = await http

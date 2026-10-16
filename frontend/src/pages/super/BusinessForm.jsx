@@ -19,7 +19,7 @@ const slugify = (value) =>
     .replace(/^-+|-+$/g, "")
     .slice(0, 50);
 
-const EMPTY = { name: "", slug: "", description: "", category: "" };
+const EMPTY = { name: "", slug: "", description: "", category: "", delivery_time_estimate: "" };
 
 const BusinessForm = () => {
   const navigate = useNavigate();
@@ -46,6 +46,7 @@ const BusinessForm = () => {
         slug: form.slug,
         description: form.description,
         category: form.category || null,
+        delivery_time_estimate: form.delivery_time_estimate,
       });
       push("Negocio creado", "success");
       queryClient.invalidateQueries({ queryKey: ["admin", "businesses"] });
@@ -129,6 +130,23 @@ const BusinessForm = () => {
               </option>
             ))}
           </select>
+        </label>
+
+        <label className="block">
+          <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
+            Tiempo de entrega estimado
+          </span>
+          <input
+            className={inputClass}
+            type="text"
+            maxLength={120}
+            value={form.delivery_time_estimate}
+            onChange={(e) => setField("delivery_time_estimate", e.target.value)}
+            placeholder="Ej. 30-45 min"
+          />
+          <span className="block text-ate-2xs text-ate-text-hint mt-1">
+            Informativo: se muestra a los clientes al pedir.
+          </span>
         </label>
       </section>
 
