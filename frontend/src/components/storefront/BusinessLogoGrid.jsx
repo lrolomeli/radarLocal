@@ -2,13 +2,13 @@ import { Link } from "react-router-dom";
 import { Plus } from "lucide-react";
 import BusinessLogo from "../../ui/BusinessLogo.jsx";
 
-const MAX_BUSINESSES = 13;
+const MAX_BUSINESSES = 7;
 
 const BusinessLogoGrid = ({ businesses = [] }) => {
   const shown = businesses.slice(0, MAX_BUSINESSES);
 
   return (
-    <div className="grid grid-cols-7 gap-x-2 gap-y-3">
+    <div className="grid grid-cols-4 gap-x-3 gap-y-3">
       {shown.map((business) => (
         <Link
           key={business.id}

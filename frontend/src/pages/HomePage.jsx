@@ -98,8 +98,8 @@ const HomePage = () => {
         <section className="mb-6">
           <h2 className="text-ate-sm font-bold text-ate-text-primary m-0 mb-3">Negocios</h2>
           {isLoading ? (
-            <div className="grid grid-cols-7 gap-x-2 gap-y-3">
-              {Array.from({ length: 14 }).map((_, i) => (
+            <div className="grid grid-cols-4 gap-x-3 gap-y-3">
+              {Array.from({ length: 8 }).map((_, i) => (
                 <div
                   key={i}
                   className="aspect-square rounded-ate-full bg-ate-bg-card border border-ate-border animate-skeleton-pulse"

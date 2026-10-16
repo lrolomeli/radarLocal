@@ -12,7 +12,7 @@ const PROCESS = [
 ];
 
 const BrandHero = ({ businesses = [] }) => {
-  const logos = businesses.filter((business) => business.logo).slice(0, 6);
+  const logos = businesses.filter((business) => business.logo).slice(0, 8);
 
   return (
     <section className="bg-ate-bg-page">
@@ -75,17 +75,17 @@ const BrandHero = ({ businesses = [] }) => {
             <p className="text-ate-2xs font-semibold uppercase tracking-wide text-ate-text-secondary m-0 mb-3">
               Ya venden con nosotros
             </p>
-            <ul className="list-none p-0 m-0 flex flex-wrap justify-center gap-2">
+            <ul className="list-none p-0 m-0 grid grid-cols-4 gap-2">
               {logos.map((business) => (
-                <li key={business.id}>
+                <li key={business.id} className="aspect-square">
                   <a
                     href={deliveryLink(`/${business.slug}`)}
                     aria-label={business.name}
-                    className="block"
+                    className="block w-full h-full"
                   >
                     <BusinessLogo
                       logo={business.logo}
-                      className="w-11 h-11 rounded-ate-full bg-ate-bg-card border border-ate-border p-1.5"
+                      className="w-full h-full rounded-ate-full bg-ate-bg-card border border-ate-border p-2"
                       fallbackBg={false}
                     />
                   </a>
