@@ -43,4 +43,4 @@ Hoy la tabla `businesses` no tiene ningún campo de tiempo/ETA (ver `backend/db/
 
 ## Estado
 
-En implementación.
+> **Estado:** Implementado — commit `e7e2061`
