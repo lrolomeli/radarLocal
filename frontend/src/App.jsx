@@ -3,6 +3,7 @@ import { isBrandHost } from "./config.js";
 import { Routes, Route, Navigate } from "react-router-dom";
 import PrivateRoute from "./components/PrivateRoute.jsx";
 import RoleRoute from "./components/RoleRoute.jsx";
+import GuestRoute from "./components/GuestRoute.jsx";
 import ClientLayout from "./components/layout/ClientLayout.jsx";
 import AppDrawer from "./components/layout/AppDrawer.jsx";
 import LocationOnboardingGate from "./components/location/LocationOnboardingGate.jsx";
@@ -65,8 +66,8 @@ function DeliveryApp() {
       <AppDrawer />
       <LocationOnboardingGate />
       <Routes>
-        <Route path="/auth/login" element={<LoginPage />} />
-        <Route path="/auth/register" element={<RegisterPage />} />
+        <Route path="/auth/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
+        <Route path="/auth/register" element={<GuestRoute><RegisterPage /></GuestRoute>} />
         <Route path="/terminos" element={<LegalPage document="terms" />} />
         <Route path="/aviso-de-privacidad" element={<LegalPage document="privacy" />} />
         <Route path="/verify-email/:token" element={<VerifyEmailPage />} />

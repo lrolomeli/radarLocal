@@ -71,6 +71,7 @@ Definidas en `index.css`: `.animate-fade-slide-up`, `.animate-skeleton-pulse` (s
 - Guards en `src/components/`:
   - `PrivateRoute`: exige sesión.
   - `RoleRoute` con `allow="superadmin" | "admin" | "driver"`: valida `isSuperAdmin`, `businessRoles.length > 0` o `isDriver` desde `useAuth()`.
+  - `GuestRoute`: para vistas de invitado (`/auth/login`, `/auth/register`); si ya hay sesión redirige a `/` (home). Cubre el caso de pulsar "Regístrate" en la landing con sesión activa: como la sesión vive en `localStorage` por origen y la landing de marca es cross-domain, el redirect ocurre al aterrizar en `/auth/register` del delivery.
 - Layouts anidados con `Outlet`: `/admin` (AdminLayout), `/super` (SuperLayout), `/repartidor` (DriverLayout).
 
 ## Navegación
