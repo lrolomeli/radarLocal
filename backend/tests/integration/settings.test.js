@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "@jest/glo
 import {
   api,
   bearer,
+  createAddress,
   createBusiness,
   createProduct,
   makeSuperAdmin,
@@ -129,5 +130,59 @@ describe("super: comisión y precios públicos", () => {
       .set(bearer(superAdmin.token));
     expect(inverted.status).toBe(400);
     expect(inverted.body.code).toBe("invalid_reputation_limits");
+  });
+
+  it("actualiza el tamaño y el precio del bloque de envío", async () => {
+    const res = await http
+      .put("/api/_super/settings", { delivery_block_meters: 200, delivery_block_price: 7 })
+      .set(bearer(superAdmin.token));
+    expect(res.status).toBe(200);
+
+    const get = await http.get("/api/_super/settings").set(bearer(superAdmin.token));
+    expect(get.body.delivery_block_meters).toBe(200);
+    expect(get.body.delivery_block_price).toBe(7);
+  });
+
+  it("rechaza valores inválidos del bloque de envío", async () => {
+    const zeroMeters = await http
+      .put("/api/_super/settings", { delivery_block_meters: 0 })
+      .set(bearer(superAdmin.token));
+    expect(zeroMeters.status).toBe(400);
+    expect(zeroMeters.body.code).toBe("invalid_delivery_block_meters");
+
+    const decimalPrice = await http
+      .put("/api/_super/settings", { delivery_block_price: 4.5 })
+      .set(bearer(superAdmin.token));
+    expect(decimalPrice.status).toBe(400);
+    expect(decimalPrice.body.code).toBe("invalid_delivery_block_price");
+
+    const huge = await http
+      .put("/api/_super/settings", { delivery_block_price: 10001 })
+      .set(bearer(superAdmin.token));
+    expect(huge.status).toBe(400);
+    expect(huge.body.code).toBe("invalid_delivery_block_price");
+  });
+
+  it("la cotización usa la configuración del bloque de envío", async () => {
+    await http
+      .put("/api/_super/settings", { delivery_block_meters: 100, delivery_block_price: 3 })
+      .set(bearer(superAdmin.token));
+    const product = await createProduct(pool, business.id, { price: 5 });
+    const customer = await registerUser(app, { phone: "3377770010", first: "Cliente" });
+    const address = await createAddress(pool, customer.uid);
+
+    const quote = await http
+      .post("/api/orders/quote", {
+        business_id: business.id,
+        address_id: address.id,
+        items: [{ product_id: product.id, quantity: 1 }],
+        current_latitude: address.latitude,
+        current_longitude: address.longitude,
+      })
+      .set(bearer(customer.token));
+
+    // Distancia ≈ 814 m → ceil(814/100) × $3 = 27.
+    expect(quote.status).toBe(200);
+    expect(quote.body.delivery_fee).toBe(27);
   });
 });

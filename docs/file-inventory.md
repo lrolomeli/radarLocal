@@ -82,7 +82,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `appLinks.js` | Construye los enlaces absolutos a la app (desde `APP_URL`) que se insertan en notificaciones: pedido del cliente/admin/super, pedidos disponibles, solicitud de repartidor, reputación, devoluciones y cuenta. |
 | `business.js` | Helpers de negocio: `SLUG_RE`, `RESERVED_SLUGS`, `cleanCategory` y `validateBusinessPayload`. |
 | `distance.js` | Calcula la distancia en km entre dos coordenadas con la fórmula de Haversine. |
-| `delivery.js` | Calcula el envío por distancia: `ceil(distancia_m / 100) × 5` (no depende de la cantidad ni del tipo de producto). |
+| `delivery.js` | Calcula el envío por distancia: `ceil(distancia_m / blockMeters) × blockPrice` (no depende de la cantidad ni del tipo de producto); `blockMeters`/`blockPrice` son configurables (defaults 100 m / $4). |
 | `pricing.js` | Comisión de servicio: `computeServiceCommission` (techo a entero sobre el subtotal) y `DEFAULT_COMMISSION_RATE` (default desde la env var, fallback 10). Los precios se manejan a base. |
 | `reputation.js` | Reputación del cliente: `levelThreshold` (umbral acumulado `25·2^(nivel-1)`), `reputationLevel` (nivel por umbrales), `reputationLimit` (`min(1000, 125 + 25·Σ)`) y `reputationProgress` (piso del nivel y puntos para el siguiente). |
 | `driverReputation.js` | Reputación del repartidor: `levelFromPoints` (1 punto = 1 nivel, tope 11), `maxEarningsForLevel` (tabla 20→∞) y `commissionShare`. El tope se relaja si no hay repartidores de mayor nivel activos en la zona del pedido. |
@@ -129,7 +129,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `orders.js` | Lista y consulta pedidos globales y ejecuta `accept`, `delivered` y `unfulfilled`. |
 | `units.js` | CRUD de unidades de venta, con reset de presets y validación de key/step. |
 | `users.js` | TOTP (setup/verify/disable), listado y consulta de usuarios, `promote`, asignar/quitar negocio, `make-driver` y `driver-level` (nivel de reputación). |
-| `settings.js` | `GET/PUT /settings`: lee y actualiza settings globales (comisión, tarifas de envío, límites de reputación, ajustes de repartidor/oficina y cada cuántas entregas se otorga el cupón de lealtad). La comisión de servicio se calcula al vuelo; no hay recálculo ni columna derivada. |
+| `settings.js` | `GET/PUT /settings`: lee y actualiza settings globales (comisión, envío por bloques `delivery_block_meters`/`delivery_block_price`, límites de reputación, ajustes de repartidor/oficina y cada cuántas entregas se otorga el cupón de lealtad). La comisión de servicio se calcula al vuelo; no hay recálculo ni columna derivada. |
 | `coupons.js` | CRUD del super admin para `/_super/coupons` (código manual, descripción, negocio opcional, expiración y activo) con conteo de canjes; los cupones de sistema (bienvenida/lealtad) son de solo lectura (solo activar/desactivar). |
 
 ### `backend/src/boot/`
@@ -207,7 +207,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/users-driver-request.sql` | Agrega `users.driver_requested` y `users.driver_requested_at` (solicitudes para ser repartidor). |
 | `migrations/pricing-commission.sql` | (Superada) Antes creaba el setting `commission_rate` y `products.public_price`; ahora es no-op. La comisión sale de `DEFAULT_COMMISSION_RATE` y el precio público se calcula al vuelo. |
 | `migrations/delivery-fee.sql` | (Superada) Creaba los settings del envío compuesto; `delivery-flat-rate.sql` los elimina al pasar el envío a tarifa fija por bloques de 100 m. |
-| `migrations/delivery-flat-rate.sql` | Elimina los settings `delivery_meters_per_peso`, `delivery_peso_per_product` y `delivery_peso_per_kg` (envío ahora fijo en código). |
+| `migrations/delivery-flat-rate.sql` | Elimina los settings `delivery_meters_per_peso`, `delivery_peso_per_product` y `delivery_peso_per_kg`. |
+| `migrations/delivery-block-config.sql` | Agrega los settings `delivery_block_meters` (default 100) y `delivery_block_price` (default 4) para el envío configurable por bloques. |
 | `migrations/order-max-items.sql` | Agrega el setting `order_max_items` (máximo de artículos por pedido, default 10). |
 | `migrations/reputation.sql` | Agrega `users.reputation_points`/`reputation_level` y settings de reputación. |
 | `migrations/reputation-level-curve.sql` | Reemplaza `reputation_points_per_level` por `reputation_base_points` (25) y `reputation_points_growth` (2) para la curva geométrica de niveles. |
@@ -248,7 +249,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `unit/pricing.test.js` | Pruebas de `computeServiceCommission`: techo a entero, comisión configurable, comisión 0 y comisión por defecto. |
 | `unit/reputation.test.js` | Pruebas de nivel y límite de reputación: umbrales, ejemplo del flujo, tope 1000 y config. |
 | `unit/driverReputation.test.js` | Pruebas del repartidor: 1 punto = 1 nivel, tope 11, tabla de ganancia máxima y comisión compartida. |
-| `unit/fee.test.js` | Pruebas de `computeDeliveryFee`: $5 por bloque de 100 m (redondeo arriba), $1 por producto y $2 por kilo. |
+| `unit/fee.test.js` | Pruebas de `computeDeliveryFee`: default (bloques de 100 m a $4, redondeo arriba) y tamaño/precio de bloque configurables. |
 | `unit/hours.test.js` | Pruebas de normalización y evaluación de horarios con timezone y `validateBusinessHours`. |
 | `unit/totp.test.js` | Pruebas de TOTP: secreto base32, URI otpauth, verificación de códigos y QR data URL. |
 | `unit/images.test.js` | Pruebas de `saveImageFile`: resize por tipo, salida WebP, sin agrandar y rechazo de buffers no-imagen. |
@@ -361,7 +362,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `SuperLayout.jsx` | Layout del super admin con navegación por pestañas y `Outlet`. |
 | `TotpPage.jsx` | Configura/deshabilita TOTP mostrando QR, clave manual y verificación de código. |
 | `UnitsPage.jsx` | Gestión de unidades globales de venta: crear, editar step/visibilidad, eliminar y restablecer. |
-| `SettingsPage.jsx` | Ajustes globales: comisión de servicio (los productos se muestran a precio base y se agrega la línea «Servicio» al final), cupón de lealtad (cada cuántas entregas se otorga), límites de reputación (límite inicial del nivel 0 y tope máximo de compra), tarifas de envío (metros por peso, precio por producto y por kilo), tope de entregas activas, timeout de pedidos estancados y oficina de Aytencargo (con pin en el mapa). |
+| `SettingsPage.jsx` | Ajustes globales: comisión de servicio (los productos se muestran a precio base y se agrega la línea «Servicio» al final), cupón de lealtad (cada cuántas entregas se otorga), límites de reputación (límite inicial del nivel 0 y tope máximo de compra), envío por bloques (tamaño del bloque en metros y precio por bloque, más el máximo de artículos por pedido), tope de entregas activas, timeout de pedidos estancados y oficina de Aytencargo (con pin en el mapa). |
 | `CouponsPage.jsx` | CRUD de cupones de envío gratis (código manual, descripción, negocio opcional, expiración y activo) con conteo de canjes. |
 | `UsersPage.jsx` | Usuarios y roles (asignar negocio, activar repartidor, editar nivel de reputación) con TOTP; filtro "Solicitudes" para revisar/descartar solicitudes de repartidor. |
 

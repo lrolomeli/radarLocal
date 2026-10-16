@@ -3,6 +3,8 @@ import { DEFAULT_COMMISSION_RATE } from "../../helpers/pricing.js";
 const DEFAULTS = {
   driver_notify_radius_km: 0.5,
   commission_rate: DEFAULT_COMMISSION_RATE,
+  delivery_block_meters: 100,
+  delivery_block_price: 4,
   order_max_items: 10,
   reputation_base_points: 25,
   reputation_points_growth: 2,
@@ -32,6 +34,16 @@ async function getNumber(db, key, fallback) {
 async function getOrderMaxItems(db) {
   const value = await getNumber(db, "order_max_items", DEFAULTS.order_max_items);
   return Number.isFinite(value) && value > 0 ? Math.floor(value) : DEFAULTS.order_max_items;
+}
+
+async function getDeliveryBlockMeters(db) {
+  const value = await getNumber(db, "delivery_block_meters", DEFAULTS.delivery_block_meters);
+  return Number.isFinite(value) && value >= 1 ? Math.floor(value) : DEFAULTS.delivery_block_meters;
+}
+
+async function getDeliveryBlockPrice(db) {
+  const value = await getNumber(db, "delivery_block_price", DEFAULTS.delivery_block_price);
+  return Number.isFinite(value) && value >= 1 ? Math.floor(value) : DEFAULTS.delivery_block_price;
 }
 
 async function getCommissionRate(db) {
@@ -115,6 +127,8 @@ export {
   getAll,
   getNumber,
   getOrderMaxItems,
+  getDeliveryBlockMeters,
+  getDeliveryBlockPrice,
   getCommissionRate,
   getLoyaltyCouponOrders,
   getReputationConfig,
@@ -128,6 +142,8 @@ export default {
   getAll,
   getNumber,
   getOrderMaxItems,
+  getDeliveryBlockMeters,
+  getDeliveryBlockPrice,
   getCommissionRate,
   getLoyaltyCouponOrders,
   getReputationConfig,

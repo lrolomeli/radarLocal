@@ -34,6 +34,8 @@ export default () => {
     const stallTimeout = await settingsRepo.getStallTimeoutMinutes(req.db);
     const office = await settingsRepo.getOfficeConfig(req.db);
     const orderMaxItems = await settingsRepo.getOrderMaxItems(req.db);
+    const deliveryBlockMeters = await settingsRepo.getDeliveryBlockMeters(req.db);
+    const deliveryBlockPrice = await settingsRepo.getDeliveryBlockPrice(req.db);
     const reputation = await settingsRepo.getReputationConfig(req.db);
     res.json({
       ...all,
@@ -43,6 +45,8 @@ export default () => {
       driver_stall_timeout_minutes: stallTimeout,
       office,
       order_max_items: orderMaxItems,
+      delivery_block_meters: deliveryBlockMeters,
+      delivery_block_price: deliveryBlockPrice,
       reputation: {
         base_limit: reputation.baseLimit,
         limit_step: reputation.limitStep,
@@ -83,6 +87,28 @@ export default () => {
         );
       }
       updates.order_max_items = value;
+    }
+
+    if (body.delivery_block_meters !== undefined) {
+      const value = Number(body.delivery_block_meters);
+      if (!Number.isInteger(value) || value < 1 || value > 10000) {
+        throw new ValidationError(
+          "El tamaño del bloque de envío debe ser un entero entre 1 y 10000 metros",
+          "invalid_delivery_block_meters"
+        );
+      }
+      updates.delivery_block_meters = value;
+    }
+
+    if (body.delivery_block_price !== undefined) {
+      const value = Number(body.delivery_block_price);
+      if (!Number.isInteger(value) || value < 1 || value > 10000) {
+        throw new ValidationError(
+          "El precio del bloque de envío debe ser un entero entre 1 y 10000",
+          "invalid_delivery_block_price"
+        );
+      }
+      updates.delivery_block_price = value;
     }
 
     if (body.driver_max_active_orders !== undefined) {

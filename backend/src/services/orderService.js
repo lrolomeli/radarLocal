@@ -153,7 +153,12 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null, exis
     );
   }
   const commissionAmount = computeServiceCommission(subtotal, commissionRate);
-  const deliveryFee = Math.round(computeDeliveryFee(distanceKm) * 100) / 100;
+  const [blockMeters, blockPrice] = await Promise.all([
+    settingsRepo.getDeliveryBlockMeters(db),
+    settingsRepo.getDeliveryBlockPrice(db),
+  ]);
+  const deliveryFee =
+    Math.round(computeDeliveryFee(distanceKm, { blockMeters, blockPrice }) * 100) / 100;
 
   const discount = await resolveDiscount(db, user, {
     businessId,

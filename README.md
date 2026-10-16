@@ -48,7 +48,7 @@ En `/super/ajustes` se define la **comisión global** (default 10%, configurable
 línea **«Servicio»** = `ceil(subtotal × comisión/100)` al final de la cuenta; el cliente paga
 `base + servicio + envío`.
 
-El **envío** depende solo de la distancia: `ceil(distancia_m / 100) × 5` (no depende de la cantidad ni del tipo de producto). En
+El **envío** depende solo de la distancia: `ceil(distancia_m / delivery_block_meters) × delivery_block_price`. El tamaño del bloque (metros) y su precio (pesos) son **configurables** por el super admin en `/super/ajustes` (default 100 m y $4); no dependen de la cantidad ni del tipo de producto. En
 `/super/ajustes` se ajusta el **máximo de artículos por pedido** (default 10), editable vía
 `PUT /api/_super/settings` (`order_max_items`) y expuesto al cliente en `GET /api/config`.
 

@@ -6,11 +6,20 @@ describe("computeDeliveryFee", () => {
     expect(computeDeliveryFee(undefined)).toBe(0);
   });
 
-  it("cobra $5 por cada bloque de 100 m (redondeo arriba)", () => {
-    expect(computeDeliveryFee(0.05)).toBe(5);
-    expect(computeDeliveryFee(0.1)).toBe(5);
-    expect(computeDeliveryFee(0.101)).toBe(10);
-    expect(computeDeliveryFee(0.2)).toBe(10);
-    expect(computeDeliveryFee(0.256)).toBe(15);
+  it("usa el default (bloques de 100 m a $4) con redondeo arriba", () => {
+    expect(computeDeliveryFee(0.05)).toBe(4);
+    expect(computeDeliveryFee(0.1)).toBe(4);
+    expect(computeDeliveryFee(0.101)).toBe(8);
+    expect(computeDeliveryFee(0.2)).toBe(8);
+    expect(computeDeliveryFee(0.256)).toBe(12);
+  });
+
+  it("respeta el tamaño y precio de bloque configurados", () => {
+    expect(computeDeliveryFee(0.15, { blockMeters: 50, blockPrice: 10 })).toBe(30);
+    expect(computeDeliveryFee(0.1, { blockMeters: 1000, blockPrice: 25 })).toBe(25);
+  });
+
+  it("no cobra si el tamaño de bloque es inválido", () => {
+    expect(computeDeliveryFee(0.5, { blockMeters: 0, blockPrice: 4 })).toBe(0);
   });
 });
