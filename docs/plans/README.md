@@ -80,4 +80,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/business-carousel-and-circular-logos.md` | Implementado — carrusel de negocios, logos circulares y botón "Regístrate" (commit `cf7de89`) |
 | `done/welcome-loyalty-coupons.md` | Implementado — cupones automáticos de bienvenida (envío+servicio) y lealtad (envío gratis cada N) (commit `9ac2970`) |
 | `done/delivery-flat-rate-and-order-limit.md` | Implementado — envío fijo por bloques de 100 m, cargos por producto/kg fijos y límite de artículos por pedido configurable (commit `9ac2970`) |
-| `pending/delivery-block-config.md` | En implementación — envío por bloques configurable (tamaño del bloque y precio) desde `/super/ajustes` |
+| `done/delivery-block-config.md` | Implementado — envío por bloques configurable (tamaño del bloque y precio) desde `/super/ajustes` (commit `670b72c`) |

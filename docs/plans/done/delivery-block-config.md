@@ -1,6 +1,6 @@
 # Plan: envío por bloques configurable (tamaño y precio)
 
-> **Estado:** En implementación.
+> **Estado:** Implementado — commit `670b72c` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
@@ -61,4 +61,4 @@ Se quiere que el super admin ajuste desde la UI el **tamaño del bloque** (metro
 
 ## 5. Commits
 
-- (pendiente)
+- `670b72c` — `feat(envio): precio y tamaño del bloque configurables desde /super/ajustes`.
