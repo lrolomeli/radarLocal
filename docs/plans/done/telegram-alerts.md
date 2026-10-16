@@ -1,6 +1,6 @@
 # Plan: alertas inmediatas por Telegram
 
-> **Estado:** En implementación.
+> **Estado:** Implementado — commit `3124495` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
