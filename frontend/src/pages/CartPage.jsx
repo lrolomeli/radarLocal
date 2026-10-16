@@ -5,9 +5,7 @@ import { ShoppingBag, ArrowRight, Trash2, Clock } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { useCart } from "../contexts/CartContext.jsx";
 import { orderService } from "../services/orderService.js";
-import { storefrontService } from "../services/storefrontService.js";
 import { formatPrice } from "../utils/units.js";
-import { computeServiceCommission } from "../utils/pricing.js";
 import { ACTIVE_ORDER_STATUSES } from "../utils/orders.js";
 import HeaderAction from "../components/layout/HeaderAction.jsx";
 import CartItemRow from "../components/cart/CartItemRow.jsx";
@@ -35,19 +33,12 @@ const CartPage = () => {
     enabled: isLoggedIn,
   });
 
-  const { data: config } = useQuery({
-    queryKey: ["config"],
-    queryFn: () => storefrontService.config(),
-  });
-
-  const service = computeServiceCommission(subtotal, config?.commission_rate);
   const outstanding = (orders || [])
     .filter((order) => ACTIVE_ORDER_STATUSES.includes(order.status))
     .reduce(
       (sum, order) => sum + (Number(order.reputation_amount ?? order.subtotal) || 0),
       0
     );
-  const total = Math.round((subtotal + service) * 100) / 100;
   const limit = reputation?.limit ?? null;
   const exempt = business?.reputation_exempt === true;
   const reachesLimit = isLoggedIn && !exempt && limit !== null && outstanding + subtotal > limit;
@@ -130,24 +121,12 @@ const CartPage = () => {
         <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mt-4">
           <dl className="m-0 space-y-2 text-ate-sm">
             <div className="flex justify-between">
-              <dt className="text-ate-text-secondary">Productos</dt>
-              <dd className="text-ate-text-primary m-0">{formatPrice(subtotal)}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-ate-text-secondary">Servicio</dt>
-              <dd className="text-ate-text-primary m-0">{formatPrice(service)}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-ate-text-secondary">Envío</dt>
-              <dd className="text-ate-text-hint m-0">Se calcula al confirmar tu dirección</dd>
-            </div>
-            <div className="flex justify-between pt-2 border-t border-ate-border">
               <dt className="font-bold text-ate-text-primary">Subtotal</dt>
-              <dd className="font-bold text-ate-text-primary m-0">{formatPrice(total)}</dd>
+              <dd className="font-bold text-ate-text-primary m-0">{formatPrice(subtotal)}</dd>
             </div>
           </dl>
           <p className="text-ate-2xs text-ate-text-hint mt-2 mb-0">
-            El envío depende de tu distancia y de los productos; lo confirma el servidor.
+            El servicio y el envío se calculan al confirmar tu pedido.
           </p>
         </section>
 
@@ -206,7 +185,7 @@ const CartPage = () => {
               to="/carrito/checkout"
               className="block w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold text-center leading-[3rem] no-underline"
             >
-              Continuar · {formatPrice(total)}
+              Continuar · {formatPrice(subtotal)}
             </Link>
           )
         ) : (
