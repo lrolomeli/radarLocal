@@ -82,7 +82,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `appLinks.js` | Construye los enlaces absolutos a la app (desde `APP_URL`) que se insertan en notificaciones: pedido del cliente/admin/super, pedidos disponibles, solicitud de repartidor, reputación, devoluciones y cuenta. |
 | `business.js` | Helpers de negocio: `SLUG_RE`, `RESERVED_SLUGS`, `cleanCategory` y `validateBusinessPayload`. |
 | `distance.js` | Calcula la distancia en km entre dos coordenadas con la fórmula de Haversine. |
-| `delivery.js` | Calcula el envío compuesto: componente por distancia (techo) + tarifa por producto/kilo según config. |
+| `delivery.js` | Calcula el envío por distancia: `ceil(distancia_m / 100) × 5` (no depende de la cantidad ni del tipo de producto). |
 | `pricing.js` | Comisión de servicio: `computeServiceCommission` (techo a entero sobre el subtotal) y `DEFAULT_COMMISSION_RATE` (default desde la env var, fallback 10). Los precios se manejan a base. |
 | `reputation.js` | Reputación del cliente: `levelThreshold` (umbral acumulado `25·2^(nivel-1)`), `reputationLevel` (nivel por umbrales), `reputationLimit` (`min(1000, 125 + 25·Σ)`) y `reputationProgress` (piso del nivel y puntos para el siguiente). |
 | `driverReputation.js` | Reputación del repartidor: `levelFromPoints` (1 punto = 1 nivel, tope 11), `maxEarningsForLevel` (tabla 20→∞) y `commissionShare`. El tope se relaja si no hay repartidores de mayor nivel activos en la zona del pedido. |
