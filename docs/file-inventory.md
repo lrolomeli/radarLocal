@@ -234,6 +234,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/coupons.sql` | Cupones de envío gratis: tablas `coupons` y `coupon_redemptions` y `orders.coupon_redemption_id`. |
 | `migrations/welcome-loyalty-coupons.sql` | Cupones automáticos: `coupons.covers_service`/`system_kind`, cupones `AYT-BIENVENIDA` (envío+servicio) y `AYT-LEALTAD` (envío cada N), backfill de la promo anterior, quita el `UNIQUE (coupon_id, user_id)` y retira la promo (`users.first_order_promo_available`, setting y toggle). |
 | `migrations/order-pending-alert.sql` | Agrega `orders.alerted_pending_at` (marca de la última alerta de pedido pendiente sin aceptar por Telegram). |
+| `migrations/welcome-coupon-backfill.sql` | Otorga el cupón de bienvenida a usuarios existentes sin canje previo (cuentas creadas antes del otorgamiento automático); idempotente. |
 
 ### `backend/scripts/`
 

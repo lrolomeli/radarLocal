@@ -135,3 +135,9 @@ Ambos son globales (cualquier negocio), un crédito = un pedido, y **no canjeabl
 - Frontend: `cd frontend && npm run lint && npm run build` (preguntar antes de ejecutar).
 - Manual con `?app=1`: registro → `/cupones` (bienvenida visible) → checkout (total = subtotal); N entregas →
   cupón de lealtad (solo envío, con comisión).
+
+## 9. Seguimiento
+
+- `migrations/welcome-coupon-backfill.sql`: otorga la bienvenida a las cuentas creadas **antes** de la
+  migración original que no tenían `first_order_promo_available = true` (quedaban sin cupón). Es idempotente:
+  no duplica canjes existentes.
