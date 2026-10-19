@@ -1,6 +1,6 @@
 # Plan: pedidos en vivo, super admin y claridad del panel repartidor
 
-> **Estado:** Implementado — pendiente de commit.
+> **Estado:** Implementado — commit `fc06aa2` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
