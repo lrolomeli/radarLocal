@@ -154,6 +154,8 @@ describe("repartidores", () => {
     expect(nearList.body[0].client_reputation).toEqual({ level: 0, stars: 0 });
     expect(nearList.body[0].earnings).toBe(order.delivery_fee);
     expect(nearList.body[0].business_address.street).toBe("Av. Hidalgo");
+    expect(nearList.body[0].distance_to_store_km).toBeCloseTo(0.74, 2);
+    expect(nearList.body[0].distance_to_customer_km).toBeCloseTo(0.81, 2);
 
     const farList = await http.get("/api/driver/orders/available").set(bearer(far.token));
     expect(farList.body).toHaveLength(0);
@@ -182,6 +184,8 @@ describe("repartidores", () => {
 
     const active = await http.get("/api/driver/orders/active").set(bearer(driver.token));
     expect(active.body).toHaveLength(1);
+    expect(active.body[0].earnings).toBeGreaterThan(0);
+    expect(active.body[0].earnings_breakdown.delivery_fee).toBe(order.delivery_fee);
 
     const released = await http.post(`/api/driver/orders/${order.id}/release`).set(bearer(driver.token));
     expect(released.status).toBe(200);
@@ -505,6 +509,8 @@ describe("repartidores", () => {
 
     const active = await http.get("/api/driver/orders/active").set(bearer(driver.token));
     expect(active.body).toHaveLength(1);
+    expect(active.body[0].earnings).toBeGreaterThan(0);
+    expect(active.body[0].earnings_breakdown.delivery_fee).toBe(order.delivery_fee);
     expect(active.body[0].status).toBe("arrived");
   });
 

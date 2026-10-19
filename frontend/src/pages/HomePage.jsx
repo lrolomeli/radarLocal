@@ -27,6 +27,7 @@ const HomePage = () => {
     queryKey: ["orders", "mine"],
     queryFn: () => orderService.mine(),
     enabled: isLoggedIn,
+    refetchInterval: 15000,
   });
 
   const activeOrders = (orders || []).filter((order) => ACTIVE_ORDER_STATUSES.includes(order.status));

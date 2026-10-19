@@ -6,19 +6,39 @@ import { orderService } from "../services/orderService.js";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { useOrderEvents } from "../hooks/useOrderEvents.js";
 import OrderCard from "../components/orders/OrderCard.jsx";
+import { ACTIVE_ORDER_STATUSES } from "../utils/orders.js";
 import ModifyOrderModal from "../components/orders/ModifyOrderModal.jsx";
+
+const FINISHED_ORDER_STATUSES = ["delivered", "unfulfilled", "cancelled"];
+
+const TABS = [
+  { value: "active", label: "En curso" },
+  { value: "finished", label: "Finalizados" },
+];
 
 const MyOrdersPage = () => {
   const queryClient = useQueryClient();
   const { push } = useToast();
   const [modifying, setModifying] = useState(null);
+  const [tab, setTab] = useState("active");
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["orders", "mine"] });
 
   const { data: orders, isLoading } = useQuery({
     queryKey: ["orders", "mine"],
     queryFn: () => orderService.mine(),
+    refetchInterval: 15000,
   });
+
+  const activeOrders = (orders || []).filter((order) =>
+    ACTIVE_ORDER_STATUSES.includes(order.status)
+  );
+  const finishedOrders = (orders || []).filter((order) =>
+    FINISHED_ORDER_STATUSES.includes(order.status)
+  );
+  const visibleOrders = tab === "active" ? activeOrders : finishedOrders;
+  const activeCount = activeOrders.length;
+  const finishedCount = finishedOrders.length;
 
   useOrderEvents({
     onEvent: (event, payload) => {
@@ -45,15 +65,36 @@ const MyOrdersPage = () => {
       <main className="px-4 pt-2 animate-fade-slide-up">
         <h1 className="text-ate-xl font-bold text-ate-text-primary m-0 mb-4">Mis pedidos</h1>
 
+        <div className="flex gap-1.5 overflow-x-auto pb-3 -mb-1">
+          {TABS.map((item) => {
+            const count = item.value === "active" ? activeCount : finishedCount;
+            return (
+              <button
+                key={item.value}
+                type="button"
+                onClick={() => setTab(item.value)}
+                className={`shrink-0 px-3 py-1.5 rounded-ate-pill text-ate-2xs font-semibold border ${
+                  tab === item.value
+                    ? "bg-ate-black text-white border-ate-black"
+                    : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
+                }`}
+              >
+                {item.label}
+                {count > 0 ? ` (${count})` : ""}
+              </button>
+            );
+          })}
+        </div>
+
         {isLoading ? (
           <div className="space-y-3">
             {[0, 1, 2].map((i) => (
               <div key={i} className="h-48 rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse" />
             ))}
           </div>
-        ) : orders?.length ? (
+        ) : visibleOrders.length ? (
           <ul className="list-none p-0 m-0 space-y-3">
-            {orders.map((order) => (
+            {visibleOrders.map((order) => (
               <li key={order.id}>
                 <OrderCard order={order} showBusiness showDriver showAddress showDeliveryCode>
                   {order.status === "pending" && (
@@ -87,7 +128,11 @@ const MyOrdersPage = () => {
         ) : (
           <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-8 text-center">
             <ShoppingBag size={28} className="mx-auto mb-2 text-ate-text-hint" />
-            <p className="text-ate-sm text-ate-text-secondary m-0">Todavía no tienes pedidos.</p>
+            <p className="text-ate-sm text-ate-text-secondary m-0">
+              {tab === "active"
+                ? "No tienes pedidos en curso."
+                : "Todavía no tienes pedidos finalizados o cancelados."}
+            </p>
             <Link
               to="/"
               className="inline-block mt-4 rounded-ate-lg bg-ate-black text-white text-ate-sm font-semibold px-4 ue-touch-target leading-[3rem] no-underline"

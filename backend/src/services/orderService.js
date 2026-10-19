@@ -299,8 +299,12 @@ async function listMine(db, user) {
 }
 
 async function getOrder(db, user, orderId) {
-  const { order } = await loadOrderForUser(db, user, orderId);
-  return serializeOrder(order, { includeDriverPhone: true });
+  const { order, isSuper } = await loadOrderForUser(db, user, orderId);
+  return serializeOrder(order, {
+    includeDriverPhone: true,
+    includeContacts: isSuper,
+    forceDriverPhone: isSuper,
+  });
 }
 
 async function cancel(db, tx, user, orderId) {

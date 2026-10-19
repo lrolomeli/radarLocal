@@ -3,7 +3,7 @@ import { useNavigate, useLocation, Link } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { apiClient } from "../services/apiClient.js";
-import { AuthShell, Field, inputClass, primaryBtn } from "../components/ui.jsx";
+import { AuthShell, Field, PasswordField, inputClass, primaryBtn } from "../components/ui.jsx";
 
 const LoginPage = () => {
   const { login } = useAuth();
@@ -55,15 +55,13 @@ const LoginPage = () => {
             autoFocus
           />
         </Field>
-        <Field label="Contraseña">
-          <input
-            className={inputClass}
-            type="password"
-            placeholder="Tu contraseña"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </Field>
+        <PasswordField
+          label="Contraseña"
+          placeholder="Tu contraseña"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
         {error && <p className="text-ate-sm text-ate-red mb-4">{error}</p>}
         <button className={primaryBtn} disabled={loading || !identifier || !password}>
           {loading ? "Entrando…" : "Iniciar sesión"}

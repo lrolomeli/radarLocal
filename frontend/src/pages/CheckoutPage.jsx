@@ -80,6 +80,8 @@ const CheckoutPage = () => {
     onSuccess: (order) => {
       setConfirmed(order);
       clear();
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
+      queryClient.invalidateQueries({ queryKey: ["driver"] });
     },
     onError: (err) => push(err.message, "error", 6000),
   });

@@ -6,30 +6,40 @@ import { orderService } from "../../services/orderService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { useOrderEvents } from "../../hooks/useOrderEvents.js";
 import { useHighlightOrder } from "../../hooks/useHighlightOrder.js";
-import OrderCard from "../../components/orders/OrderCard.jsx";
+import SuperOrderCard from "../../components/orders/SuperOrderCard.jsx";
 import UnfulfilledModal from "../../components/orders/UnfulfilledModal.jsx";
 
 const FILTERS = [
-  { value: "", label: "Todos" },
-  { value: "pending", label: "Pendientes" },
-  { value: "accepted", label: "En reparto" },
-  { value: "delivered", label: "Entregados" },
-  { value: "unfulfilled", label: "No surtidos" },
-  { value: "cancelled", label: "Cancelados" },
+  { value: "active", label: "Activas", active: true },
+  { value: "pending", label: "Pendientes", status: "pending" },
+  {
+    value: "in_progress",
+    label: "En reparto",
+    status: "accepted,at_store,on_the_way,arrived",
+  },
+  { value: "delivered", label: "Entregados", status: "delivered" },
+  { value: "unfulfilled", label: "No surtidos", status: "unfulfilled" },
+  { value: "cancelled", label: "Cancelados", status: "cancelled" },
+  { value: "all", label: "Todas" },
 ];
 
 const SuperOrdersPage = () => {
   const queryClient = useQueryClient();
   const { push } = useToast();
   const [searchParams] = useSearchParams();
-  const [status, setStatus] = useState("");
+  const [filter, setFilter] = useState(FILTERS[0]);
   const [unfulfilling, setUnfulfilling] = useState(null);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["orders", "super"] });
 
   const { data: orders, isLoading } = useQuery({
-    queryKey: ["orders", "super", status],
-    queryFn: () => orderService.superList({ status }),
+    queryKey: ["orders", "super", filter.value],
+    queryFn: () =>
+      orderService.superList({
+        active: filter.active,
+        status: filter.status,
+      }),
+    refetchInterval: 15000,
   });
 
   useHighlightOrder(searchParams.get("order"), { ready: Boolean(orders) });
@@ -52,19 +62,23 @@ const SuperOrdersPage = () => {
 
   return (
     <div className="pb-10">
+      <p className="text-ate-xs text-ate-text-hint mt-0 mb-3">
+        Vista global sin filtro de zona. Incluye datos completos de cliente y repartidor.
+      </p>
+
       <div className="flex gap-1.5 overflow-x-auto pb-3 -mb-1">
-        {FILTERS.map((filter) => (
+        {FILTERS.map((item) => (
           <button
-            key={filter.value}
+            key={item.value}
             type="button"
-            onClick={() => setStatus(filter.value)}
+            onClick={() => setFilter(item)}
             className={`shrink-0 px-3 py-1.5 rounded-ate-pill text-ate-2xs font-semibold border ${
-              status === filter.value
+              filter.value === item.value
                 ? "bg-ate-black text-white border-ate-black"
                 : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
             }`}
           >
-            {filter.label}
+            {item.label}
           </button>
         ))}
       </div>
@@ -72,14 +86,17 @@ const SuperOrdersPage = () => {
       {isLoading ? (
         <div className="space-y-3">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-48 rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse" />
+            <div
+              key={i}
+              className="h-48 rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse"
+            />
           ))}
         </div>
       ) : orders?.length ? (
         <ul className="list-none p-0 m-0 space-y-3">
           {orders.map((order) => (
             <li key={order.id} id={`order-${order.id}`} className="rounded-ate-lg">
-              <OrderCard order={order} showBusiness showDriver showAddress>
+              <SuperOrderCard order={order}>
                 {order.status === "pending" && (
                   <button
                     type="button"
@@ -107,7 +124,7 @@ const SuperOrdersPage = () => {
                     <PackageX size={14} /> No surtido
                   </button>
                 )}
-              </OrderCard>
+              </SuperOrderCard>
             </li>
           ))}
         </ul>
@@ -115,7 +132,7 @@ const SuperOrdersPage = () => {
         <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-8 text-center">
           <Inbox size={26} className="mx-auto mb-2 text-ate-text-hint" />
           <p className="text-ate-sm text-ate-text-secondary m-0">
-            {status ? "Sin pedidos en este estado." : "Todavía no hay pedidos."}
+            {filter.value === "all" ? "Todavía no hay pedidos." : "Sin pedidos en este filtro."}
           </p>
         </div>
       )}

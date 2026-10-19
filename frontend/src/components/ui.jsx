@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Eye, EyeOff } from "lucide-react";
 import { APP_NAME } from "../config.js";
 import Logo from "./layout/Logo.jsx";
 
@@ -31,6 +32,44 @@ export const Field = ({ label, error, children }) => (
     {error && <span className="block text-ate-xs text-ate-red mt-1">{error}</span>}
   </label>
 );
+
+export const PasswordField = ({
+  label,
+  value,
+  onChange,
+  placeholder = "Tu contraseña",
+  autoComplete = "current-password",
+  autoFocus = false,
+  ...props
+}) => {
+  const [visible, setVisible] = useState(false);
+
+  return (
+    <Field label={label}>
+      <div className="relative">
+        <input
+          className={`${inputClass} pr-14`}
+          type={visible ? "text" : "password"}
+          placeholder={placeholder}
+          value={value}
+          onChange={onChange}
+          autoComplete={autoComplete}
+          autoFocus={autoFocus}
+          {...props}
+        />
+        <button
+          type="button"
+          onClick={() => setVisible((current) => !current)}
+          aria-label={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
+          aria-pressed={visible}
+          className="absolute inset-y-0 right-0 grid w-12 place-items-center text-ate-text-hint"
+        >
+          {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+        </button>
+      </div>
+    </Field>
+  );
+};
 
 export const inputClass =
   "w-full h-12 px-4 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-base text-ate-text-primary placeholder:text-ate-text-hint focus:outline-none focus:border-ate-border-strong focus:ring-2 focus:ring-ate-border-strong/20";

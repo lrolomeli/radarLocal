@@ -2,7 +2,10 @@ import { publish } from "./eventsService.js";
 
 const ACTIVE_DRIVER_STATUSES = ["accepted", "at_store", "on_the_way", "arrived"];
 
-function serializeOrder(order, { includeDriverPhone = false } = {}) {
+function serializeOrder(
+  order,
+  { includeDriverPhone = false, includeContacts = false, forceDriverPhone = false } = {}
+) {
   if (!order) return null;
   const data = {
     ...order,
@@ -26,8 +29,28 @@ function serializeOrder(order, { includeDriverPhone = false } = {}) {
       subtotal: Number(item.subtotal),
     })),
   };
-  if (!includeDriverPhone || !ACTIVE_DRIVER_STATUSES.includes(order.status)) {
+  if (
+    forceDriverPhone ||
+    (includeDriverPhone && ACTIVE_DRIVER_STATUSES.includes(order.status))
+  ) {
+    data.driver_phone = order.driver_phone;
+  } else {
     delete data.driver_phone;
+  }
+  if (includeContacts) {
+    data.client_email = order.client_email || null;
+    data.driver_email = order.driver_email || null;
+    data.driver_active = order.driver_active;
+    data.driver_available = order.driver_available;
+    data.driver_reputation_points = Number(order.driver_reputation_points) || 0;
+    data.driver_reputation_level = order.driver_reputation_level ?? 0;
+  } else {
+    delete data.client_email;
+    delete data.driver_email;
+    delete data.driver_active;
+    delete data.driver_available;
+    delete data.driver_reputation_points;
+    delete data.driver_reputation_level;
   }
   return data;
 }

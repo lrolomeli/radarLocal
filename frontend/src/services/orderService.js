@@ -9,6 +9,7 @@ export const orderService = {
   cancel: (id) => apiClient.post(`/orders/${id}/cancel`),
   superList: (params = {}) => {
     const qs = new URLSearchParams();
+    if (params.active) qs.set("active", "1");
     if (params.status) qs.set("status", params.status);
     if (params.business_id) qs.set("business_id", params.business_id);
     const query = qs.toString();

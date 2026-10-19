@@ -3,7 +3,7 @@ import { reputationLevel } from "../../helpers/reputation.js";
 import { levelFromPoints, maxEarningsForLevel } from "../../helpers/driverReputation.js";
 import { publish } from "./eventsService.js";
 import { emitOrder, broadcastDrivers, driverOrderSummary, serializeOrder } from "./orderEvents.js";
-import { toSummary, distanceFromBase } from "./driverSummary.js";
+import { toSummary, distanceFromBase, earningsBreakdown } from "./driverSummary.js";
 import notificationService from "./notificationService.js";
 import superAlerts from "./superAlerts.js";
 import couponService from "./couponService.js";
@@ -194,12 +194,22 @@ async function listAvailable(db, uid) {
   return summaries;
 }
 
+async function serializeDriverOrder(db, order) {
+  const earnings = await earningsBreakdown(db, order);
+  return {
+    ...serializeOrder(order),
+    earnings: earnings.total,
+    earnings_breakdown: earnings,
+  };
+}
+
 async function listActive(db, uid) {
   await expireStalledOrders(db);
   const all = await orderRepo.findAll(db);
-  return all
-    .filter((order) => order.driver_id === uid && ACTIVE_ORDER_STATUSES.includes(order.status))
-    .map((order) => serializeOrder(order));
+  const active = all.filter(
+    (order) => order.driver_id === uid && ACTIVE_ORDER_STATUSES.includes(order.status)
+  );
+  return Promise.all(active.map((order) => serializeDriverOrder(db, order)));
 }
 
 async function history(db, uid) {
@@ -290,7 +300,7 @@ async function acceptOrder(db, tx, user, orderId) {
   emitOrder(full, "order_status_changed");
   broadcastDrivers();
   await safeNotify(notificationService.notifyOrderStatusChanged(db, full, { actorUid: user.uid }));
-  return serializeOrder(full);
+  return serializeDriverOrder(db, full);
 }
 
 async function releaseOrder(db, user, orderId) {
@@ -328,7 +338,7 @@ async function releaseOrder(db, user, orderId) {
     await safeNotify(notificationService.notifyDriverBlocked(db, user.uid, { blockedUntil, order: full }));
   }
 
-  return serializeOrder(full);
+  return serializeDriverOrder(db, full);
 }
 
 async function loadOwnOrder(db, uid, orderId) {
@@ -353,7 +363,7 @@ async function advanceOrder(db, user, orderId, { from, to, field }) {
   const full = await orderRepo.findById(db, updated.id);
   emitOrder(full, "order_status_changed");
   await safeNotify(notificationService.notifyOrderStatusChanged(db, full, { actorUid: user.uid }));
-  return serializeOrder(full);
+  return serializeDriverOrder(db, full);
 }
 
 const atStore = (db, user, orderId) =>
@@ -397,7 +407,7 @@ async function deliverOrder(db, user, orderId, code) {
   await awardDriverPoint(db, user.uid);
   emitOrder(full, "order_status_changed");
   await safeNotify(notificationService.notifyOrderStatusChanged(db, full, { actorUid: user.uid }));
-  return serializeOrder(full);
+  return serializeDriverOrder(db, full);
 }
 
 async function unfulfillOrder(db, tx, user, orderId, reason) {
@@ -419,7 +429,7 @@ async function unfulfillOrder(db, tx, user, orderId, reason) {
   emitOrder(full, "order_status_changed");
   broadcastDrivers();
   await safeNotify(notificationService.notifyOrderStatusChanged(db, full, { actorUid: user.uid }));
-  return serializeOrder(full);
+  return serializeDriverOrder(db, full);
 }
 
 async function awardCustomerReputation(db, order) {

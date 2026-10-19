@@ -52,6 +52,7 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/mail-from-brevo.md` | Implementado — remitente `MAIL_FROM`/`MAIL_REPLY_TO` y envío por Brevo (commit `949a3d5`) |
 | `done/commission-rate-10.md` | Implementado — comisión default 10% (env var) y `public_price` calculado al vuelo (commit `674f9b4`) |
 | `done/driver-panel-batching-and-timeout.md` | Implementado — multi-orden por negocio, timeout de pedidos estancados y oficina de Aytencargo (commit `d51e06e`) |
+| `pending/pedidos-vivo-y-panel-repartidor.md` | Implementado — pendiente de commit; SSE multi-worker, distancias, super admin y claridad de la orden del repartidor |
 | `pending/location-onboarding-modal.md` | En implementación — modal de ubicación (onboarding + gate de carrito) |
 | `pending/ios-safari-geolocation-fix.md` | En implementación — diagnóstico y ayuda de permisos de geolocalización (Fases 1-2 hechas; falta verificación manual) |
 | `pending/terminos-condiciones.md` | En implementación — Términos y Condiciones, Aviso de Privacidad y aceptación en el registro |

@@ -3,7 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { apiClient } from "../services/apiClient.js";
-import { AuthShell, Field, inputClass, primaryBtn, secondaryBtn } from "../components/ui.jsx";
+import { AuthShell, Field, PasswordField, inputClass, primaryBtn, secondaryBtn } from "../components/ui.jsx";
 
 const STEPS = ["Teléfono", "Verifica", "Tus datos", "Contraseña"];
 
@@ -229,15 +229,13 @@ const RegisterPage = () => {
               autoFocus
             />
           </Field>
-          <Field label="Contraseña (mínimo 6 caracteres)">
-            <input
-              className={inputClass}
-              type="password"
-              placeholder="••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </Field>
+          <PasswordField
+            label="Contraseña (mínimo 6 caracteres)"
+            placeholder="••••••"
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
           {error && <p className="text-ate-sm text-ate-red mb-4">{error}</p>}
           <button className={primaryBtn} disabled={loading}>
             {loading ? "Creando cuenta…" : "Crear cuenta"}

@@ -10,7 +10,7 @@ import { fileURLToPath } from "url";
 import runSetup from "../../db/setup.js";
 import seedCatalog from "../../db/catalog-seed.js";
 import { apiLimiter, buildAll, shutdownRateLimitStore } from "../../middleware/rateLimiter.js";
-import { channelCount, shutdownEvents } from "../../src/services/eventsService.js";
+import { channelCount, publishLocal, shutdownEvents } from "../../src/services/eventsService.js";
 import { alertUnacceptedOrders } from "../../src/services/orderAlerts.js";
 import { errorHandler } from "../../middleware/errorHandler.js";
 import phoneRoutes from "../../routes/phone.js";
@@ -84,6 +84,24 @@ export async function runPrimary() {
   cluster.on("exit", (worker) => {
     console.warn(`Worker ${worker.process.pid} exited. Restarting...`);
     setTimeout(() => cluster.fork(), 3000);
+  });
+
+  cluster.on("message", (worker, msg) => {
+    if (!msg || msg.type !== "sse_publish") return;
+    const message = {
+      type: "sse_publish",
+      channels: msg.channels,
+      event: msg.event,
+      data: msg.data,
+    };
+    for (const target of Object.values(cluster.workers)) {
+      if (!target || target.id === worker.id || !target.isConnected()) continue;
+      try {
+        target.send(message);
+      } catch {
+        // El worker destino puede estar cerrándose.
+      }
+    }
   });
 
   process.on("SIGTERM", () => {
@@ -315,6 +333,10 @@ export function startWorker(pool) {
   });
 
   process.on("message", (msg) => {
+    if (msg && msg.type === "sse_publish") {
+      publishLocal(msg.channels, msg.event, msg.data);
+      return;
+    }
     if (msg === "shutdown") {
       console.log(`[worker ${process.pid}] Shutdown signal received from primary, draining...`);
       shutdownEvents();

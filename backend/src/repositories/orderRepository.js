@@ -5,7 +5,11 @@ const ORDER_SELECT = `
          d.first_name AS driver_first_name, d.last_name AS driver_last_name, d.phone AS driver_phone,
          ucust.reputation_points AS client_reputation_points,
          ucust.first_name AS client_first_name, ucust.last_name AS client_last_name,
-         ucust.phone AS client_phone,
+         ucust.phone AS client_phone, ucust.email AS client_email,
+         d.email AS driver_email,
+         dr.active AS driver_active, dr.is_available AS driver_available,
+         dr.reputation_points AS driver_reputation_points,
+         dr.reputation_level AS driver_reputation_level,
          a.label AS address_label, a.street, a.ext_num, a.int_num, a.colonia, a.city, a.zip, a.notes,
          a.latitude, a.longitude,
          COALESCE(
@@ -19,20 +23,23 @@ const ORDER_SELECT = `
                 'subtotal', op.subtotal,
                 'note', op.note,
                 'variant_label', op.variant_label,
-                'stock_tracked', op.stock_tracked
+                'stock_tracked', op.stock_tracked,
+                'image', p.image
               ) ORDER BY op.ctid
            ) FILTER (WHERE op.order_id IS NOT NULL),
            '[]'
          ) AS items
   FROM orders o
   LEFT JOIN order_products op ON op.order_id = o.id
+  LEFT JOIN products p ON p.id = op.product_id
   LEFT JOIN businesses b ON b.id = o.business_id
   LEFT JOIN users d ON d.uid = o.driver_id
+  LEFT JOIN drivers dr ON dr.user_id = o.driver_id
   LEFT JOIN users ucust ON ucust.uid = o.user_id
   LEFT JOIN addresses a ON a.id = o.address_id
 `;
 
-const ORDER_GROUP = "GROUP BY o.id, b.id, d.uid, ucust.uid, a.id";
+const ORDER_GROUP = "GROUP BY o.id, b.id, d.uid, dr.user_id, ucust.uid, a.id";
 
 async function createOrder(q, data) {
   const { rows } = await q(
@@ -128,11 +135,14 @@ async function countDeliveredByUser(q, userId) {
   return Number(rows[0]?.total) || 0;
 }
 
-async function findAll(db, { status, businessId } = {}) {
+async function findAll(db, { status, statuses, businessId } = {}) {
   const clauses = [];
   const values = [];
   let i = 1;
-  if (status) {
+  if (Array.isArray(statuses) && statuses.length) {
+    clauses.push(`o.status = ANY($${i++}::text[])`);
+    values.push(statuses);
+  } else if (status) {
     clauses.push(`o.status = $${i++}`);
     values.push(status);
   }

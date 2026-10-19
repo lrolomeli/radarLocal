@@ -4,17 +4,35 @@ import { asyncHandler } from "../../src/utils/asyncHandler.js";
 import orderService from "../../src/services/orderService.js";
 import orderRepo from "../../src/repositories/orderRepository.js";
 
+const ACTIVE_STATUSES = ["pending", "accepted", "at_store", "on_the_way", "arrived"];
+
 export default () => {
   const router = express.Router();
 
   router.use(authenticate, requireSuperAdmin);
 
   router.get("/orders", asyncHandler(async (req, res) => {
+    const active = req.query.active === "1" || req.query.active === "true";
+    const rawStatus = String(req.query.status || "").trim();
+    const statuses = active
+      ? ACTIVE_STATUSES
+      : rawStatus === "active"
+        ? ACTIVE_STATUSES
+        : rawStatus
+          ? rawStatus.split(",").map((value) => value.trim()).filter(Boolean)
+          : undefined;
     const rows = await orderRepo.findAll(req.db, {
-      status: req.query.status || undefined,
+      statuses,
       businessId: req.query.business_id ? parseInt(req.query.business_id, 10) : undefined,
     });
-    res.json(rows.map(orderService.serializeOrder));
+    res.json(
+      rows.map((order) =>
+        orderService.serializeOrder(order, {
+          includeContacts: true,
+          forceDriverPhone: true,
+        })
+      )
+    );
   }));
 
   router.get("/orders/:id", asyncHandler(async (req, res) => {

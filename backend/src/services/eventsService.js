@@ -29,7 +29,7 @@ function subscribe(res, channels) {
   return () => unsubscribe(subscriber);
 }
 
-function publish(channels, event, data) {
+function publishLocal(channels, event, data) {
   const list = Array.isArray(channels) ? channels : [channels];
   for (const subscriber of [...subscribers]) {
     if (!list.some((channel) => subscriber.channels.has(channel))) continue;
@@ -37,6 +37,18 @@ function publish(channels, event, data) {
       write(subscriber.res, event, data);
     } catch {
       unsubscribe(subscriber);
+    }
+  }
+}
+
+function publish(channels, event, data) {
+  const list = Array.isArray(channels) ? channels : [channels];
+  publishLocal(list, event, data);
+  if (typeof process.send === "function" && process.connected) {
+    try {
+      process.send({ type: "sse_publish", channels: list, event, data });
+    } catch {
+      // El worker puede estar cerrándose; el evento local ya se entregó.
     }
   }
 }
@@ -53,5 +65,13 @@ function shutdownEvents() {
   subscribers.clear();
 }
 
-export { subscribe, unsubscribe, publish, channelCount, shutdownEvents, HEARTBEAT_MS };
-export default { subscribe, publish, channelCount, shutdownEvents };
+export {
+  subscribe,
+  unsubscribe,
+  publish,
+  publishLocal,
+  channelCount,
+  shutdownEvents,
+  HEARTBEAT_MS,
+};
+export default { subscribe, publish, publishLocal, channelCount, shutdownEvents };

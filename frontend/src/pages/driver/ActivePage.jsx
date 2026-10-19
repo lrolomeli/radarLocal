@@ -1,32 +1,30 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { MapPin, Wallet, PackageCheck, XCircle, Route, Store, Phone, MessageCircle, AlertTriangle } from "lucide-react";
+import { AlertTriangle, PackageCheck, Route, XCircle } from "lucide-react";
 import { driverService } from "../../services/driverService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { useOrderEvents } from "../../hooks/useOrderEvents.js";
-import { formatPrice } from "../../utils/units.js";
+import { useHighlightOrder } from "../../hooks/useHighlightOrder.js";
 import ConfirmDialog from "../../ui/ConfirmDialog.jsx";
 import FraudReportModal from "../../components/driver/FraudReportModal.jsx";
-
-const waitFor = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-const shopAddressOf = (businessAddress) =>
-  businessAddress
-    ? [businessAddress.street, businessAddress.ext_num, businessAddress.colonia].filter(Boolean).join(", ")
-    : "";
+import DeliveryEarningsModal from "../../components/driver/DeliveryEarningsModal.jsx";
+import DriverOrderCard, { DriverBusinessCard } from "../../components/driver/DriverOrderCard.jsx";
 
 const ActivePage = () => {
   const queryClient = useQueryClient();
   const { push } = useToast();
+  const [searchParams] = useSearchParams();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [rejecting, setRejecting] = useState(null);
   const [reporting, setReporting] = useState(null);
+  const [completed, setCompleted] = useState(null);
 
   const { data: orders, isLoading } = useQuery({
     queryKey: ["driver", "active"],
     queryFn: () => driverService.active(),
+    refetchInterval: 15000,
   });
 
   const { data: profile } = useQuery({
@@ -35,6 +33,7 @@ const ActivePage = () => {
   });
 
   useOrderEvents();
+  useHighlightOrder(searchParams.get("order"), { ready: Boolean(orders) });
 
   const groups = useMemo(() => {
     const map = new Map();
@@ -84,7 +83,10 @@ const ActivePage = () => {
     }, "Pedido marcado como no disponible");
 
   const atStoreGroup = (group) =>
-    run(() => driverService.atStoreBatch(group.business_id), "Marcaste la recolección en la tienda");
+    run(
+      () => driverService.atStoreBatch(group.business_id),
+      "Marcaste la recolección en la tienda"
+    );
   const onTheWay = (order) => run(() => driverService.onTheWay(order.id));
   const arrived = (order) => run(() => driverService.arrived(order.id));
 
@@ -92,10 +94,10 @@ const ActivePage = () => {
     if (!code.trim()) return push("Ingresa el código del cliente", "error");
     setBusy(true);
     try {
-      await driverService.deliver(order.id, code.trim());
+      const delivered = await driverService.deliver(order.id, code.trim());
+      setCompleted({ ...order, ...delivered });
       push("Pedido entregado", "success");
       setCode("");
-      await waitFor(200);
       refresh();
     } catch (err) {
       push(err.message, "error", 6000);
@@ -127,31 +129,12 @@ const ActivePage = () => {
     <div className="pb-8 space-y-6">
       {groups.map((group) => {
         const acceptedCount = group.orders.filter((order) => order.status === "accepted").length;
-        const shopAddress = shopAddressOf(group.business_address);
         return (
           <section key={group.business_id ?? group.business_name} className="space-y-3">
-            <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 text-ate-sm font-bold text-ate-text-primary">
-                  <Store size={15} /> {group.business_name}
-                </span>
-                {group.orders.length > 1 && (
-                  <span className="rounded-ate-pill px-2 py-0.5 text-ate-2xs font-semibold bg-ate-amber-bg text-ate-amber">
-                    {group.orders.length} pedidos
-                  </span>
-                )}
-              </div>
-              {shopAddress && <span className="block text-ate-2xs text-ate-text-hint mt-0.5">{shopAddress}</span>}
-              {group.business_address?.latitude && group.business_address?.longitude && (
-                <a
-                  href={`https://www.google.com/maps/dir/?api=1&destination=${group.business_address.latitude},${group.business_address.longitude}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-1 inline-flex items-center gap-1.5 text-ate-xs font-semibold text-ate-text-link no-underline"
-                >
-                  <Route size={13} /> Ir a la tienda
-                </a>
-              )}
+            <DriverBusinessCard
+              businessName={group.business_name}
+              address={group.business_address}
+            >
               {acceptedCount > 0 && (
                 <button
                   type="button"
@@ -159,180 +142,90 @@ const ActivePage = () => {
                   disabled={busy}
                   className="mt-3 w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold disabled:opacity-50"
                 >
-                  {acceptedCount > 1 ? `Llegué a la tienda (${acceptedCount} pedidos)` : "Llegué a la tienda"}
+                  {acceptedCount > 1
+                    ? `Llegué a la tienda (${acceptedCount} pedidos)`
+                    : "Llegué a la tienda"}
                 </button>
               )}
-            </div>
+            </DriverBusinessCard>
 
-            {group.orders.map((order) => {
-              const address = [order.street, order.ext_num, order.int_num && `Int. ${order.int_num}`, order.colonia, order.city, order.zip]
-                .filter(Boolean)
-                .join(", ");
-              const customerName = [order.client_first_name, order.client_last_name].filter(Boolean).join(" ");
-              const whatsappDigits = String(order.client_phone || "").replace(/\D/g, "");
-              return (
-                <article key={order.id} className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="text-ate-sm font-bold text-ate-text-primary">{order.order_number}</span>
-                    <span className="rounded-ate-pill px-2 py-0.5 text-ate-2xs font-semibold bg-ate-text-link/10 text-ate-text-link">
-                      {order.status === "accepted" ? "Por recoger" : "En reparto"}
-                    </span>
-                  </div>
+            {group.orders.map((order) => (
+              <DriverOrderCard key={order.id} order={order}>
+                {order.status === "accepted" && (
+                  <button
+                    type="button"
+                    onClick={() => unfulfill(order)}
+                    disabled={busy}
+                    className="w-full ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-red text-ate-xs font-semibold disabled:opacity-50"
+                  >
+                    Lo siento, el producto no estaba disponible
+                  </button>
+                )}
 
-                  <div className="mt-3 pt-3 border-t border-ate-border">
-                    <span className="block text-ate-2xs uppercase tracking-wide text-ate-text-hint">
-                      Entregar en
-                    </span>
-                    <span className="flex items-start gap-1.5 text-ate-sm font-semibold text-ate-text-primary mt-0.5">
-                      <MapPin size={14} className="mt-0.5 shrink-0" /> {address || "Sin dirección"}
-                    </span>
-                    {order.notes && (
-                      <span className="block text-ate-2xs text-ate-text-hint mt-1">Notas: {order.notes}</span>
-                    )}
-                    {order.latitude && order.longitude && (
-                      <a
-                        href={`https://www.google.com/maps/dir/?api=1&destination=${order.latitude},${order.longitude}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="mt-1 inline-flex items-center gap-1.5 text-ate-xs font-semibold text-ate-text-link no-underline"
-                      >
-                        <Route size={13} /> Ir al domicilio
-                      </a>
-                    )}
-                    {customerName && (
-                      <span className="block text-ate-xs text-ate-text-primary mt-2">Cliente: {customerName}</span>
-                    )}
-                    {whatsappDigits && (
-                      <div className="flex items-center gap-3 mt-1">
-                        <a
-                          href={`tel:${whatsappDigits}`}
-                          className="inline-flex items-center gap-1.5 text-ate-xs font-semibold text-ate-text-link no-underline"
-                        >
-                          <Phone size={13} /> {order.client_phone}
-                        </a>
-                        <a
-                          href={`https://wa.me/52${whatsappDigits}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 text-ate-xs font-semibold text-ate-green no-underline"
-                        >
-                          <MessageCircle size={13} /> WhatsApp
-                        </a>
-                      </div>
-                    )}
-                  </div>
+                {order.status === "at_store" && (
+                  <button
+                    type="button"
+                    onClick={() => onTheWay(order)}
+                    disabled={busy}
+                    className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold disabled:opacity-50"
+                  >
+                    Estoy en camino a tu domicilio
+                  </button>
+                )}
 
-                  <ul className="list-none p-0 m-0 mt-3 space-y-1">
-                    {(order.items || []).map((item, index) => (
-                      <li key={`${item.product_id}-${index}`} className="flex justify-between gap-3 text-ate-xs">
-                        <span className="text-ate-text-primary">
-                          {item.quantity} {item.unit_key === "pieces" ? "pz" : item.unit_key} · {item.name}
-                          {item.variant_label && (
-                            <span className="block text-ate-2xs text-ate-text-hint">{item.variant_label}</span>
-                          )}
-                          {item.note && (
-                            <span className="block text-ate-2xs text-ate-text-hint">Nota: {item.note}</span>
-                          )}
-                        </span>
-                        <span className="text-ate-text-secondary shrink-0">{formatPrice(item.subtotal)}</span>
-                      </li>
-                    ))}
-                  </ul>
+                {order.status === "on_the_way" && (
+                  <button
+                    type="button"
+                    onClick={() => arrived(order)}
+                    disabled={busy}
+                    className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold disabled:opacity-50"
+                  >
+                    Estoy afuera de tu domicilio
+                  </button>
+                )}
 
-                  <div className="flex items-center justify-between mt-3 pt-3 border-t border-ate-border">
-                    <span className="text-ate-sm font-bold text-ate-text-primary">
-                      Cobrar {formatPrice(order.total)}
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-ate-2xs text-ate-text-hint">
-                      <Wallet size={13} /> Ganancia {formatPrice(order.earnings ?? order.delivery_fee)}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between mt-1 text-ate-2xs text-ate-text-hint">
-                    <span>Envío {formatPrice(order.delivery_fee)}</span>
-                    <span>
-                      Comisión {formatPrice(order.earnings_breakdown?.commission ?? 0)}
-                    </span>
-                  </div>
-
-                  <div className="mt-4 space-y-2">
-                    {order.status === "accepted" && (
+                {order.status === "arrived" && (
+                  <>
+                    <div className="flex gap-2">
+                      <input
+                        value={code}
+                        onChange={(e) => setCode(e.target.value)}
+                        inputMode="numeric"
+                        maxLength={6}
+                        placeholder="Código del cliente"
+                        aria-label="Código de entrega"
+                        className="h-12 flex-1 rounded-ate-lg border border-ate-border bg-ate-bg-input px-3 text-ate-sm tracking-[0.2em] text-ate-text-primary focus:border-ate-border-strong focus:outline-none"
+                      />
                       <button
                         type="button"
-                        onClick={() => unfulfill(order)}
+                        onClick={() => complete(order)}
                         disabled={busy}
-                        className="w-full ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-red text-ate-xs font-semibold disabled:opacity-50"
+                        className="inline-flex ue-touch-target items-center gap-1.5 rounded-ate-lg bg-ate-green px-4 text-ate-sm font-bold text-white disabled:opacity-50"
                       >
-                        Lo siento, el producto no estaba disponible
+                        <PackageCheck size={16} /> Entregar
                       </button>
-                    )}
-
-                    {order.status === "at_store" && (
-                      <button
-                        type="button"
-                        onClick={() => onTheWay(order)}
-                        disabled={busy}
-                        className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold disabled:opacity-50"
-                      >
-                        Estoy en camino a tu domicilio
-                      </button>
-                    )}
-
-                    {order.status === "on_the_way" && (
-                      <button
-                        type="button"
-                        onClick={() => arrived(order)}
-                        disabled={busy}
-                        className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold disabled:opacity-50"
-                      >
-                        Estoy afuera de tu domicilio
-                      </button>
-                    )}
-
-                    {order.status === "arrived" && (
-                      <>
-                        <div className="flex gap-2">
-                          <input
-                            value={code}
-                            onChange={(e) => setCode(e.target.value)}
-                            inputMode="numeric"
-                            maxLength={6}
-                            placeholder="Código del cliente"
-                            aria-label="Código de entrega"
-                            className="flex-1 h-12 px-3 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-sm text-ate-text-primary tracking-[0.2em] focus:outline-none focus:border-ate-border-strong"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => complete(order)}
-                            disabled={busy}
-                            className="ue-touch-target px-4 rounded-ate-lg bg-ate-green text-white text-ate-sm font-bold inline-flex items-center gap-1.5 disabled:opacity-50"
-                          >
-                            <PackageCheck size={16} /> Entregar
-                          </button>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setReporting(order)}
-                          disabled={busy}
-                          className="w-full ue-touch-target rounded-ate-lg border border-ate-red/40 bg-ate-bg-card text-ate-red text-ate-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
-                        >
-                          <AlertTriangle size={14} /> Reportar pedido fraudulento
-                        </button>
-                      </>
-                    )}
-
+                    </div>
                     <button
                       type="button"
-                      onClick={() => setRejecting(order)}
+                      onClick={() => setReporting(order)}
                       disabled={busy}
-                      className="w-full ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-red text-ate-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                      className="inline-flex w-full ue-touch-target items-center justify-center gap-1.5 rounded-ate-lg border border-ate-red/40 bg-ate-bg-card text-ate-xs font-semibold text-ate-red disabled:opacity-50"
                     >
-                      <XCircle size={14} /> Rechazar
+                      <AlertTriangle size={14} /> Reportar pedido fraudulento
                     </button>
-                  </div>
-                </article>
-              );
-            })}
+                  </>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setRejecting(order)}
+                  disabled={busy}
+                  className="inline-flex w-full ue-touch-target items-center justify-center gap-1.5 rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-xs font-semibold text-ate-red disabled:opacity-50"
+                >
+                  <XCircle size={14} /> Rechazar
+                </button>
+              </DriverOrderCard>
+            ))}
           </section>
         );
       })}
@@ -359,6 +252,8 @@ const ActivePage = () => {
           refresh();
         }}
       />
+
+      <DeliveryEarningsModal order={completed} onClose={() => setCompleted(null)} />
     </div>
   );
 };

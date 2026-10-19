@@ -31,19 +31,21 @@ export async function earningsBreakdown(db, order) {
 }
 
 export async function toSummary(db, order, driver, reputation) {
+  const storeLat = toNum(order.business_address?.latitude);
+  const storeLng = toNum(order.business_address?.longitude);
   const customerLat = toNum(order.latitude);
   const customerLng = toNum(order.longitude);
+  const driverLat = toNum(driver?.base_latitude);
+  const driverLng = toNum(driver?.base_longitude);
+
   const distanceToStore =
-    customerLat === null || customerLng === null
+    driverLat === null || driverLng === null || storeLat === null || storeLng === null
       ? null
-      : distanceFromBase(
-          {
-            base_latitude: order.latitude,
-            base_longitude: order.longitude,
-          },
-          order
-        );
-  const distanceFromDriverToStore = distanceFromBase(driver, order);
+      : haversine(driverLat, driverLng, storeLat, storeLng);
+  const distanceToCustomer =
+    storeLat === null || storeLng === null || customerLat === null || customerLng === null
+      ? null
+      : haversine(storeLat, storeLng, customerLat, customerLng);
   const earnings = await earningsBreakdown(db, order);
 
   return {
@@ -66,7 +68,7 @@ export async function toSummary(db, order, driver, reputation) {
     client_reputation: reputation
       ? { level: reputation.level, stars: reputation.level }
       : null,
-    distance_to_store_km: distanceFromDriverToStore === null ? null : round2(distanceFromDriverToStore),
-    distance_to_customer_km: distanceToStore === null ? null : round2(distanceToStore),
+    distance_to_store_km: distanceToStore === null ? null : round2(distanceToStore),
+    distance_to_customer_km: distanceToCustomer === null ? null : round2(distanceToCustomer),
   };
 }

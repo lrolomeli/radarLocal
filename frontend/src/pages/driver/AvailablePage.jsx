@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Store, Inbox, Check, Navigation, Star, Route, Wallet, Ban, Layers } from "lucide-react";
 import { driverService } from "../../services/driverService.js";
@@ -13,6 +13,7 @@ const formatDateTime = (value) => {
 };
 
 const AvailablePage = () => {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { push } = useToast();
   const [accepting, setAccepting] = useState(null);
@@ -25,11 +26,13 @@ const AvailablePage = () => {
   const { data: activeOrders } = useQuery({
     queryKey: ["driver", "active"],
     queryFn: () => driverService.active(),
+    refetchInterval: 15000,
   });
 
   const { data: orders, isLoading } = useQuery({
     queryKey: ["driver", "available"],
     queryFn: () => driverService.available(),
+    refetchInterval: 15000,
   });
 
   useOrderEvents({
@@ -50,8 +53,9 @@ const AvailablePage = () => {
     try {
       await driverService.accept(order.id);
       push(`Tomaste el pedido ${order.order_number}`, "success");
-      queryClient.invalidateQueries({ queryKey: ["driver"] });
+      await queryClient.invalidateQueries({ queryKey: ["driver"] });
       queryClient.invalidateQueries({ queryKey: ["orders"] });
+      navigate(`/repartidor/activo?order=${order.id}`);
     } catch (err) {
       push(err.message, "error", 6000);
       queryClient.invalidateQueries({ queryKey: ["driver", "available"] });

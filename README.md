@@ -48,7 +48,7 @@ En `/super/ajustes` se define la **comisión global** (default 10%, configurable
 línea **«Servicio»** = `ceil(subtotal × comisión/100)` al final de la cuenta; el cliente paga
 `base + servicio + envío`.
 
-El **envío** depende solo de la distancia: `ceil(distancia_m / delivery_block_meters) × delivery_block_price`. El tamaño del bloque (metros) y su precio (pesos) son **configurables** por el super admin en `/super/ajustes` (default 100 m y $4); no dependen de la cantidad ni del tipo de producto. En
+El **envío** depende solo de la distancia en línea recta (Haversine): `ceil(distancia_m / delivery_block_meters) × delivery_block_price`. El tamaño del bloque (metros) y su precio (pesos) son **configurables** por el super admin en `/super/ajustes` (default 100 m y $4); no dependen de la cantidad ni del tipo de producto. En
 `/super/ajustes` se ajusta el **máximo de artículos por pedido** (default 10), editable vía
 `PUT /api/_super/settings` (`order_max_items`) y expuesto al cliente en `GET /api/config`.
 
@@ -149,7 +149,7 @@ docker compose exec backend node scripts/make-super-admin.js 3312345678
 - PostgreSQL 16 (una sola base, todo en `public`)
 - JWT (teléfono + contraseña), OTP por SMS (Twilio Verify)
 - TOTP (`otplib` + `qrcode`) para acciones sensibles del super admin
-- SSE para eventos de órdenes en vivo (bus en proceso)
+- SSE para eventos de órdenes en vivo (bus local por worker + relé IPC entre workers del cluster)
 - Nodemailer (email) + Twilio WhatsApp + Telegram (alertas al operador)
 - Google Maps (geocoding, mapas)
 - IA de catálogo con Google Gemini (opcional: `GEMINI_API_KEY`)
