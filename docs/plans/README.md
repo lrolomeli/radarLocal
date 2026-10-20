@@ -64,6 +64,7 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/lista-productos-negocio.md` | Implementado — lista enumerada de productos disponibles con botón copiar para compartir (commit `c026329`) |
 | `done/product-groupings-and-variants.md` | Implementado — agrupadores y variantes/opciones de producto (commit `6b75dea`) |
 | `done/drag-drop-product-image.md` | Implementado — arrastrar imagen al formulario de producto (HTML5 nativo) (commit `1e40f05`) |
+| `done/super-orders-summary.md` | Implementado — listado resumido de pedidos del super admin con búsqueda, filtros, paginación y detalle (commit `57d5c45`) |
 | `pending/estructura-socio.md` | Pendiente — estructura de sociedad con un socio comercial (fases earn-in, figuras legales y KPIs) |
 | `done/business-delivery-time.md` | Implementado — tiempo de entrega estimado por negocio (texto libre, visible al cliente) (commit `e7e2061`) |
 | `done/twilio-verify-message-status.md` | Implementado — webhook de Event Streams para el estado de entrega de SMS de Twilio Verify (commit `3795a17`) |
