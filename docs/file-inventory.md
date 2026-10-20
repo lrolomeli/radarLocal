@@ -127,7 +127,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `index.js` | Router `/api/_super`; monta businesses, units, catalog, orders, users y settings, protegidos en cada submódulo. |
 | `businesses.js` | CRUD de negocios (slug, horario, radio, `reputation_exempt`), miembros y subida de logo/banner; requiere super admin. |
 | `catalog.js` | CRUD del catálogo global de plantillas y listado de sus categorías. |
-| `orders.js` | Lista y consulta pedidos globales (filtro `active=1` y estados), con contactos completos de cliente/repartidor para super admin; ejecuta `accept`, `delivered` y `unfulfilled`. |
+| `orders.js` | Lista paginada de pedidos globales con búsqueda (`q`), filtros `active`/`status`/`business_id`/`driver_id`/`from`/`to`, `limit`/`offset` y envelope `{ orders, total, limit, offset, has_more }`; el detalle (`/:id`) devuelve contactos completos. Ejecuta `accept`, `delivered` y `unfulfilled`. |
 | `units.js` | CRUD de unidades de venta, con reset de presets y validación de key/step. |
 | `users.js` | TOTP (setup/verify/disable), listado y consulta de usuarios, `promote`, asignar/quitar negocio, `make-driver` y `driver-level` (nivel de reputación). |
 | `settings.js` | `GET/PUT /settings`: lee y actualiza settings globales (comisión, envío por bloques `delivery_block_meters`/`delivery_block_price`, límites de reputación, ajustes de repartidor/oficina y cada cuántas entregas se otorga el cupón de lealtad). La comisión de servicio se calcula al vuelo; no hay recálculo ni columna derivada. |
@@ -149,7 +149,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `categoryRepository.js` | CRUD de categorías por negocio, `ensure` por nombre y desasignación de productos al borrar. |
 | `driverRepository.js` | Alta/actualización de repartidores, disponibilidad, zona base, listado notificable (con email, nivel y bloqueo) e historial. |
 | `fraudReportRepository.js` | CRUD de `fraud_reports` (tareas de devolución/historial): crear, listar por repartidor, pendientes expiradas y transiciones `complete`/`fail`. |
-| `orderRepository.js` | CRUD de pedidos y `order_products`, folio `AYT-*`, `delivery_code`, actualización de estado (incluye `at_store`/`on_the_way`/`arrived`), totales, snapshot de `reputation_amount` (y `pricing_mode` histórico) y `sumActiveReputation` (saldo pendiente del cliente para el límite de reputación). |
+| `orderRepository.js` | CRUD de pedidos y `order_products`, folio `AYT-*`, `delivery_code`, actualización de estado (incluye `at_store`/`on_the_way`/`arrived`), totales, snapshot de `reputation_amount` (y `pricing_mode` histórico), `sumActiveReputation` (saldo pendiente del cliente para el límite de reputación) y `findForSuper`/`countForSuper` (listado ligero sin productos con búsqueda, filtros y paginación). |
 | `phoneVerificationRepository.js` | Persistencia de códigos/tokens de verificación telefónica y conteo reciente por número. |
 | `productRepository.js` | CRUD de productos por negocio, bulk delete/disponibilidad, opciones (`product_option_types`/`values`), `attachGroupingIds` (agrupadores del producto) y set de `catalog_id` importados. |
 | `groupingRepository.js` | CRUD de agrupadores por negocio y asignación/reemplazo de sus productos vía `grouping_products` (many-to-many). |
@@ -173,7 +173,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `notificationService.js` | Envía y registra notificaciones por email (SMTP), WhatsApp (Twilio) y Telegram: pedidos, solicitudes de repartidor, pedidos disponibles y pedido estancado (`driver_order_expired`). Los correos de suspensión/devolución viven en `suspensionNotifications.js`. |
 | `superAlerts.js` | Alertas inmediatas al grupo del operador por Telegram (mensaje corto + enlace): pedido nuevo, cancelación del cliente, no surtido, solicitud de repartidor, fraude, sin repartidor en zona, liberado por inactividad, devolución fallida, cliente suspendido y pendiente sin aceptar. |
 | `orderAlerts.js` | `alertUnacceptedOrders`: avisa al grupo cuando un pedido pendiente supera `ORDER_PENDING_ALERT_MINUTES` sin repartidor; idempotente por `orders.alerted_pending_at`. |
-| `orderEvents.js` | Serializa pedidos y publica eventos SSE a super, negocio, cliente y repartidores. |
+| `orderEvents.js` | Serializa pedidos (detalle y resumen) y publica eventos SSE a super, negocio, cliente y repartidores. |
 | `discountService.js` | Resuelve el descuento del pedido a partir de un cupón: los de bienvenida condonan envío + comisión y los de envío/lealtad solo el envío; valida el crédito y devuelve `discount_kind`/`discount_amount`. |
 | `couponService.js` | Cupones: canje manual por código (`redeem`, bloqueado para los cupones de sistema), mis créditos (`listMine`), disponibilidad por negocio, otorgamiento automático (`grantWelcome` al registrarse y `grantLoyalty` cada N entregas), sincronización del crédito al pedido y restauración al cancelar/no surtir. |
 | `orderAccess.js` | Acceso a pedidos y stock: `loadOrderForUser` (proyección por rol), `applyStock` (descuento/reposición) e `isBusinessAdmin`. |
@@ -234,6 +234,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/coupons.sql` | Cupones de envío gratis: tablas `coupons` y `coupon_redemptions` y `orders.coupon_redemption_id`. |
 | `migrations/welcome-loyalty-coupons.sql` | Cupones automáticos: `coupons.covers_service`/`system_kind`, cupones `AYT-BIENVENIDA` (envío+servicio) y `AYT-LEALTAD` (envío cada N), backfill de la promo anterior, quita el `UNIQUE (coupon_id, user_id)` y retira la promo (`users.first_order_promo_available`, setting y toggle). |
 | `migrations/order-pending-alert.sql` | Agrega `orders.alerted_pending_at` (marca de la última alerta de pedido pendiente sin aceptar por Telegram). |
+| `migrations/orders-created-index.sql` | Índice `orders(created_at DESC, id DESC)` para el listado paginado del super admin. |
 | `migrations/welcome-coupon-backfill.sql` | Otorga el cupón de bienvenida a usuarios existentes sin canje previo (cuentas creadas antes del otorgamiento automático); idempotente. |
 
 ### `backend/scripts/`
@@ -366,7 +367,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `BusinessesPage.jsx` | Lista global de negocios con alta, acceso al catálogo/página, publicar/despublicar (`active`), badge "Pausado" (`orders_paused`), eliminación y autorización de exención del límite de reputación (`reputation_exempt`). |
 | `BusinessForm.jsx` | Alta de negocio (nombre, slug, descripción, categoría); al crear redirige al panel de administrador (`/admin/:id/marca`) para completar el resto. |
 | `CatalogPage.jsx` | CRUD del catálogo global de plantillas de productos con búsqueda, categoría y toggle activo. |
-| `OrdersPage.jsx` | Lista global de pedidos con vista Activas por defecto, sin filtro de zona, contactos completos de cliente/repartidor y acciones aceptar, entregar y no surtido. |
+| `OrdersPage.jsx` | Lista global de pedidos con vista Activas por defecto, sin filtro de zona: filas resumidas tipo tabla, búsqueda server-side, filtros de negocio/fechas y paginación “Cargar más”. |
+| `OrderDetailPage.jsx` | Detalle de pedido del super admin (`/super/ordenes/:id`): `SuperOrderCard` completo y acciones aceptar, entregar y no surtido. |
 | `SuperLayout.jsx` | Layout del super admin con navegación por pestañas y `Outlet`. |
 | `TotpPage.jsx` | Configura/deshabilita TOTP mostrando QR, clave manual y verificación de código. |
 | `UnitsPage.jsx` | Gestión de unidades globales de venta: crear, editar step/visibilidad, eliminar y restablecer. |

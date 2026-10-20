@@ -25,7 +25,7 @@ describe("appLinks", () => {
 
   it("construye el enlace del pedido para super admin", () => {
     expect(links.superOrdersLink(order)).toBe(
-      "https://delivery.aytencargo.com/super/ordenes?order=42"
+      "https://delivery.aytencargo.com/super/ordenes/42"
     );
   });
 

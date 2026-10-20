@@ -41,6 +41,22 @@ const ORDER_SELECT = `
 
 const ORDER_GROUP = "GROUP BY o.id, b.id, d.uid, dr.user_id, ucust.uid, a.id";
 
+const SUPER_FROM = `
+  FROM orders o
+  LEFT JOIN businesses b ON b.id = o.business_id
+  LEFT JOIN users ucust ON ucust.uid = o.user_id
+  LEFT JOIN users d ON d.uid = o.driver_id
+`;
+
+const SUPER_SUMMARY_SELECT = `
+  SELECT o.id, o.order_number, o.status, o.created_at, o.items_count, o.total, o.payment_method,
+         b.id AS business_id, b.name AS business_name, b.slug AS business_slug,
+         ucust.first_name AS client_first_name, ucust.last_name AS client_last_name,
+         ucust.phone AS client_phone, ucust.email AS client_email,
+         d.first_name AS driver_first_name, d.last_name AS driver_last_name
+  ${SUPER_FROM}
+`;
+
 async function createOrder(q, data) {
   const { rows } = await q(
      `INSERT INTO orders
@@ -155,6 +171,70 @@ async function findAll(db, { status, statuses, businessId } = {}) {
   return rows;
 }
 
+function superFilters({ status, statuses, businessId, driverId, q, from, to } = {}) {
+  const clauses = [];
+  const values = [];
+  let i = 1;
+  if (Array.isArray(statuses) && statuses.length) {
+    clauses.push(`o.status = ANY($${i++}::text[])`);
+    values.push(statuses);
+  } else if (status) {
+    clauses.push(`o.status = $${i++}`);
+    values.push(status);
+  }
+  if (businessId) {
+    clauses.push(`o.business_id = $${i++}`);
+    values.push(businessId);
+  }
+  if (driverId) {
+    clauses.push(`o.driver_id = $${i++}`);
+    values.push(driverId);
+  }
+  if (from) {
+    clauses.push(`o.created_at >= $${i++}::date`);
+    values.push(from);
+  }
+  if (to) {
+    clauses.push(`o.created_at < ($${i++}::date + interval '1 day')`);
+    values.push(to);
+  }
+  if (q) {
+    clauses.push(`(
+      o.order_number ILIKE $${i}
+      OR (COALESCE(ucust.first_name, '') || ' ' || COALESCE(ucust.last_name, '')) ILIKE $${i}
+      OR COALESCE(ucust.phone, '') ILIKE $${i}
+      OR COALESCE(ucust.email, '') ILIKE $${i}
+      OR COALESCE(b.name, '') ILIKE $${i}
+      OR (COALESCE(d.first_name, '') || ' ' || COALESCE(d.last_name, '')) ILIKE $${i}
+    )`);
+    values.push(`%${q}%`);
+    i += 1;
+  }
+  return { where: clauses.length ? `WHERE ${clauses.join(" AND ")}` : "", values };
+}
+
+async function findForSuper(db, filters = {}) {
+  const { where, values } = superFilters(filters);
+  const limit = Math.min(Math.max(Number(filters.limit) || 20, 1), 100);
+  const offset = Math.max(Number(filters.offset) || 0, 0);
+  const { rows } = await db(
+    `${SUPER_SUMMARY_SELECT} ${where}
+     ORDER BY o.created_at DESC, o.id DESC
+     LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+    [...values, limit, offset]
+  );
+  return rows;
+}
+
+async function countForSuper(db, filters = {}) {
+  const { where, values } = superFilters(filters);
+  const { rows } = await db(
+    `SELECT COUNT(*)::int AS total ${SUPER_FROM} ${where}`,
+    values
+  );
+  return Number(rows[0]?.total) || 0;
+}
+
 const STATUS_FIELDS = {
   status: "status",
   driver_id: "driver_id",
@@ -236,6 +316,8 @@ export {
   sumActiveReputation,
   countDeliveredByUser,
   findAll,
+  findForSuper,
+  countForSuper,
   updateStatus,
   updateTotals,
 };
@@ -248,6 +330,8 @@ export default {
   sumActiveReputation,
   countDeliveredByUser,
   findAll,
+  findForSuper,
+  countForSuper,
   updateStatus,
   updateTotals,
 };

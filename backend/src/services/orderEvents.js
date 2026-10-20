@@ -55,6 +55,28 @@ function serializeOrder(
   return data;
 }
 
+function serializeOrderSummary(order) {
+  if (!order) return null;
+  return {
+    id: order.id,
+    order_number: order.order_number,
+    status: order.status,
+    created_at: order.created_at,
+    items_count: Number(order.items_count) || 0,
+    total: Number(order.total),
+    payment_method: order.payment_method,
+    business_id: order.business_id,
+    business_name: order.business_name,
+    business_slug: order.business_slug,
+    client_first_name: order.client_first_name,
+    client_last_name: order.client_last_name,
+    client_phone: order.client_phone,
+    client_email: order.client_email,
+    driver_first_name: order.driver_first_name,
+    driver_last_name: order.driver_last_name,
+  };
+}
+
 const channelsFor = (order) => ["super", `business:${order.business_id}`, `user:${order.user_id}`];
 
 const emitOrder = (order, event) =>
@@ -82,5 +104,12 @@ function driverOrderSummary(order) {
   };
 }
 
-export { serializeOrder, emitOrder, broadcastDrivers, driverOrderSummary, channelsFor };
-export default { serializeOrder, emitOrder, broadcastDrivers, driverOrderSummary };
+export {
+  serializeOrder,
+  serializeOrderSummary,
+  emitOrder,
+  broadcastDrivers,
+  driverOrderSummary,
+  channelsFor,
+};
+export default { serializeOrder, serializeOrderSummary, emitOrder, broadcastDrivers, driverOrderSummary };

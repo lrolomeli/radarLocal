@@ -70,24 +70,26 @@ describe("super admin: órdenes activas", () => {
 
     const res = await http.get("/api/_super/orders?active=1").set(bearer(superAdmin.token));
     expect(res.status).toBe(200);
-    expect(res.body).toHaveLength(2);
+    expect(res.body.total).toBe(2);
+    expect(res.body.orders).toHaveLength(2);
+    expect(res.body.has_more).toBe(false);
 
-    const ids = res.body.map((order) => order.id);
+    const ids = res.body.orders.map((order) => order.id);
     expect(ids).toContain(near.id);
     expect(ids).toContain(far.id);
 
-    const acceptedOrder = res.body.find((order) => order.id === near.id);
+    const acceptedOrder = res.body.orders.find((order) => order.id === near.id);
     expect(acceptedOrder.client_email).toBe(customer.email);
     expect(acceptedOrder.client_phone).toBe("3344440001");
-    expect(acceptedOrder.driver_email).toBe(driver.email);
-    expect(acceptedOrder.driver_phone).toBe("3344440002");
-    expect(acceptedOrder.driver_reputation_level).toBe(0);
+    expect(acceptedOrder.business_name).toBe(business.name);
+    expect(acceptedOrder.driver_first_name).toBe("Repa");
 
     const pendingOnly = await http
       .get("/api/_super/orders?status=pending")
       .set(bearer(superAdmin.token));
-    expect(pendingOnly.body).toHaveLength(1);
-    expect(pendingOnly.body[0].id).toBe(far.id);
+    expect(pendingOnly.body.total).toBe(1);
+    expect(pendingOnly.body.orders).toHaveLength(1);
+    expect(pendingOnly.body.orders[0].id).toBe(far.id);
   });
 
   it("excluye entregadas y canceladas de la vista activa", async () => {
@@ -98,12 +100,102 @@ describe("super admin: órdenes activas", () => {
     const active = await http
       .get("/api/_super/orders?active=1")
       .set(bearer(superAdmin.token));
-    expect(active.body).toHaveLength(0);
+    expect(active.body.orders).toHaveLength(0);
 
     const delivered = await http
       .get("/api/_super/orders?status=delivered")
       .set(bearer(superAdmin.token));
-    expect(delivered.body).toHaveLength(1);
-    expect(delivered.body[0].id).toBe(order.id);
+    expect(delivered.body.orders).toHaveLength(1);
+    expect(delivered.body.orders[0].id).toBe(order.id);
+  });
+});
+
+describe("super admin: búsqueda, filtros y paginación", () => {
+  it("busca por número, teléfono, negocio y repartidor", async () => {
+    const order = await createOrder(address);
+    await http.post(`/api/driver/orders/${order.id}/accept`).set(bearer(driver.token));
+
+    const byNumber = await http
+      .get(`/api/_super/orders?q=${encodeURIComponent(order.order_number)}`)
+      .set(bearer(superAdmin.token));
+    expect(byNumber.body.orders.map((o) => o.id)).toEqual([order.id]);
+
+    const byPhone = await http
+      .get("/api/_super/orders?q=3344440001")
+      .set(bearer(superAdmin.token));
+    expect(byPhone.body.orders.map((o) => o.id)).toEqual([order.id]);
+
+    const byBusiness = await http
+      .get(`/api/_super/orders?q=${encodeURIComponent(business.name)}`)
+      .set(bearer(superAdmin.token));
+    expect(byBusiness.body.orders.map((o) => o.id)).toEqual([order.id]);
+
+    const byDriver = await http
+      .get("/api/_super/orders?q=Repa")
+      .set(bearer(superAdmin.token));
+    expect(byDriver.body.orders.map((o) => o.id)).toEqual([order.id]);
+
+    const noMatch = await http
+      .get("/api/_super/orders?q=inexistente")
+      .set(bearer(superAdmin.token));
+    expect(noMatch.body.orders).toHaveLength(0);
+  });
+
+  it("filtra por negocio y rango de fechas", async () => {
+    const otherBusiness = await createBusiness(pool, { name: "Otra Tienda", maxKm: 50 });
+    const otherProduct = await createProduct(pool, otherBusiness.id, { price: 7 });
+
+    const first = await createOrder(address);
+    const second = await http
+      .post("/api/orders", {
+        business_id: otherBusiness.id,
+        address_id: address.id,
+        items: [{ product_id: otherProduct.id, quantity: 1 }],
+        current_latitude: address.latitude,
+        current_longitude: address.longitude,
+      })
+      .set(bearer(customer.token));
+    expect(second.status).toBe(201);
+
+    const byBusiness = await http
+      .get(`/api/_super/orders?business_id=${otherBusiness.id}`)
+      .set(bearer(superAdmin.token));
+    expect(byBusiness.body.orders.map((o) => o.id)).toEqual([second.body.id]);
+
+    const today = new Date().toISOString().slice(0, 10);
+    const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+    const inRange = await http
+      .get(`/api/_super/orders?from=${today}&to=${today}`)
+      .set(bearer(superAdmin.token));
+    expect(inRange.body.orders.map((o) => o.id).sort()).toEqual([first.id, second.body.id].sort());
+
+    const outOfRange = await http
+      .get(`/api/_super/orders?from=${tomorrow}`)
+      .set(bearer(superAdmin.token));
+    expect(outOfRange.body.orders).toHaveLength(0);
+  });
+
+  it("pagina con total y has_more", async () => {
+    await createOrder(address);
+    await createOrder(address);
+    await createOrder(address);
+
+    const firstPage = await http
+      .get("/api/_super/orders?limit=2&offset=0")
+      .set(bearer(superAdmin.token));
+    expect(firstPage.body.total).toBe(3);
+    expect(firstPage.body.orders).toHaveLength(2);
+    expect(firstPage.body.has_more).toBe(true);
+
+    const secondPage = await http
+      .get("/api/_super/orders?limit=2&offset=2")
+      .set(bearer(superAdmin.token));
+    expect(secondPage.body.total).toBe(3);
+    expect(secondPage.body.orders).toHaveLength(1);
+    expect(secondPage.body.has_more).toBe(false);
+
+    const ids = [...firstPage.body.orders, ...secondPage.body.orders].map((o) => o.id);
+    expect(new Set(ids).size).toBe(3);
   });
 });

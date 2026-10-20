@@ -2,9 +2,20 @@ import express from "express";
 import { authenticate, requireSuperAdmin } from "../../middleware/auth.js";
 import { asyncHandler } from "../../src/utils/asyncHandler.js";
 import orderService from "../../src/services/orderService.js";
+import { serializeOrderSummary } from "../../src/services/orderEvents.js";
 import orderRepo from "../../src/repositories/orderRepository.js";
 
 const ACTIVE_STATUSES = ["pending", "accepted", "at_store", "on_the_way", "arrived"];
+
+const parsePositiveInt = (value) => {
+  const n = parseInt(value, 10);
+  return Number.isInteger(n) && n > 0 ? n : undefined;
+};
+
+const parseDate = (value) => {
+  const text = String(value || "").trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(text) ? text : undefined;
+};
 
 export default () => {
   const router = express.Router();
@@ -21,18 +32,27 @@ export default () => {
         : rawStatus
           ? rawStatus.split(",").map((value) => value.trim()).filter(Boolean)
           : undefined;
-    const rows = await orderRepo.findAll(req.db, {
+    const filters = {
       statuses,
-      businessId: req.query.business_id ? parseInt(req.query.business_id, 10) : undefined,
+      businessId: parsePositiveInt(req.query.business_id),
+      driverId: req.query.driver_id ? String(req.query.driver_id).trim() : undefined,
+      q: String(req.query.q || "").trim() || undefined,
+      from: parseDate(req.query.from),
+      to: parseDate(req.query.to),
+    };
+    const limit = Math.min(Math.max(parsePositiveInt(req.query.limit) || 20, 1), 100);
+    const offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
+    const [rows, total] = await Promise.all([
+      orderRepo.findForSuper(req.db, { ...filters, limit, offset }),
+      orderRepo.countForSuper(req.db, filters),
+    ]);
+    res.json({
+      orders: rows.map(serializeOrderSummary),
+      total,
+      limit,
+      offset,
+      has_more: offset + rows.length < total,
     });
-    res.json(
-      rows.map((order) =>
-        orderService.serializeOrder(order, {
-          includeContacts: true,
-          forceDriverPhone: true,
-        })
-      )
-    );
   }));
 
   router.get("/orders/:id", asyncHandler(async (req, res) => {

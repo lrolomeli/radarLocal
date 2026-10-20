@@ -8,7 +8,7 @@ const customerOrderLink = (order) => `${appUrl()}/mis-ordenes/${order.id}`;
 const adminOrdersLink = (order) =>
   `${appUrl()}/admin/${order.business_id}/ordenes?order=${order.id}`;
 
-const superOrdersLink = (order) => `${appUrl()}/super/ordenes?order=${order.id}`;
+const superOrdersLink = (order) => `${appUrl()}/super/ordenes/${order.id}`;
 
 const staffOrderLink = (order, role) =>
   role === "business" ? adminOrdersLink(order) : superOrdersLink(order);

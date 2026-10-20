@@ -12,9 +12,15 @@ export const orderService = {
     if (params.active) qs.set("active", "1");
     if (params.status) qs.set("status", params.status);
     if (params.business_id) qs.set("business_id", params.business_id);
+    if (params.q) qs.set("q", params.q);
+    if (params.from) qs.set("from", params.from);
+    if (params.to) qs.set("to", params.to);
+    if (params.limit) qs.set("limit", params.limit);
+    if (params.offset) qs.set("offset", params.offset);
     const query = qs.toString();
     return apiClient.get(`/_super/orders${query ? `?${query}` : ""}`);
   },
+  superGet: (id) => apiClient.get(`/_super/orders/${id}`),
   accept: (id) => apiClient.post(`/_super/orders/${id}/accept`),
   deliver: (id) => apiClient.post(`/_super/orders/${id}/delivered`),
   unfulfill: (id, reason) => apiClient.post(`/_super/orders/${id}/unfulfilled`, { reason }),
