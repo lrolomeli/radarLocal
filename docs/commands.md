@@ -121,7 +121,7 @@ Después del primer arranque, crea el super admin dentro del contenedor:
 docker compose exec backend node scripts/make-super-admin.js 3312345678
 ```
 
-> **Nginx:** sirve dos dominios desde el mismo build (`deploy/nginx/ecomdelivery.conf`): `aytencargo.com` + `www.aytencargo.com` (landing) y `delivery.aytencargo.com` (app). El SPA decide qué sitio renderizar según el hostname.
+> **Nginx:** sirve el mismo build en `aytencargo.com` + `www.aytencargo.com`. `delivery.aytencargo.com` responde 301 a `https://aytencargo.com` conservando ruta y query (`deploy/nginx/ecomdelivery.conf`).
 
 ## Base de datos
 

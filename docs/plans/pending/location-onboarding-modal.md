@@ -22,7 +22,7 @@ Se implementó un **modal intermedio** que pregunta cómo ubicarse, con tres opc
 | D4 | Persistencia | Se guarda en `localStorage` (`ecd_location`) con `source`: `"gps" \| "map" \| "default"`. Retrocompatible con el formato `{lat,lng}` actual |
 | D5 | Ubicación por defecto | Hardcode en `config.js` (`DEFAULT_LOCATION`), Estadio Jalisco |
 | D6 | Validación de rango | Mapa y default validan `in_range` igual que GPS (backend autoritativo) |
-| D7 | Landing de marca | Neutral: no muestra el modal (`isBrandHost()`) |
+| D7 | Home + landing | Solo abre el modal con el botón explícito “Ver negocios cerca de mí”; nunca automático |
 | D8 | Cancelar | Permite navegar sin ubicación. Cancelar **no** muestra toast/error; solo los fallos reales de método/verificación muestran error |
 
 ## 3. Cambios

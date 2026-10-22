@@ -36,7 +36,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `ecomdelivery.conf` | Server blocks para `aytencargo.com` (landing), `delivery.aytencargo.com` (app) y fallback por IP; incluye el snippet común. |
+| `ecomdelivery.conf` | Server blocks para `aytencargo.com` (home + app), redirect 301 de `delivery.aytencargo.com` y fallback por IP; incluye el snippet común. |
 | `locations.conf` | Locations compartidas: `/api/` con SSE sin buffering, `/images/` desde el volumen `uploads` con fallback al build, `/healthz` y fallback SPA. |
 
 ### `.github/workflows/`
@@ -287,17 +287,17 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `images/fillogo.svg` | Logo de la marca (usado en header, auth, landing, drawer y favicon). |
+| `images/fillogo.svg` | Logo de la marca (usado en header, auth, home, drawer y favicon). |
 | `images/catalogs/` | Imágenes WebP del catálogo sembrado (abarrotes, frutas-verduras), servidas como estáticos. |
 
 ### `frontend/src/`
 
 | Archivo | Función |
 |---|---|
-| `App.jsx` | Define todas las rutas de la app; separa la vista de marca (`BrandHomePage`) del flujo delivery. |
-| `config.js` | Expone variables de entorno (API, nombres, Maps) y helpers `isBrandHost`/`deliveryLink`. |
+| `App.jsx` | Define todas las rutas en un solo árbol; `/` es el home + landing y el resto es la app. |
+| `config.js` | Expone variables de entorno (API, nombres, Maps) y `HAS_GOOGLE_MAPS`. |
 | `index.css` | Importa Tailwind y define tokens de tema `ate-*`, estilos base y animaciones globales. |
-| `main.jsx` | Monta React con providers de QueryClient, Router, Toast, Auth y Cart, y renderiza `App`. |
+| `main.jsx` | Monta React con providers de QueryClient, Router, Toast, Auth, Cart, MobileMenu y Location, y renderiza `App`. |
 
 ### `frontend/src/pages/`
 
@@ -306,16 +306,16 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `AccountPage.jsx` | Panel "Mi cuenta": datos del usuario, tarjeta de reputación (nivel, barra de progreso con puntos y límite de compra, y barra roja con la consecuencia si hay reportes negativos), reenvío de verificación, direcciones, solicitud para ser repartidor y logout. |
 | `AddressesPage.jsx` | Lista y gestiona direcciones del cliente (activar, editar, eliminar) con `AddressWizard` y confirmación. |
 | `BusinessPage.jsx` | Escaparate público de un negocio por slug: catálogo por categorías con vista grid (default) o lista y toggle persistido (`ecd_catalog_view`), chip de horario junto al estado con detalle semanal expandible, agregar al carrito, barra de carrito, aviso "Pronto estaremos de vuelta" y add-to-cart bloqueado si la tienda está pausada (`orders_paused`), badge "Sin límite de reputación" si está exento, y aviso clickeable cuando falta cuenta o domicilio con pin que abre `AddressWizard`. |
-| `CartPage.jsx` | Carrito: lista ítems con cantidad/nota, muestra solo el **subtotal** (precio base de productos) y dirige a checkout o login. El desglose de servicio y envío se muestra hasta el checkout. Bloquea si el saldo pendiente (`["orders","mine"]`) más el subtotal de productos base supera el límite; no bloquea en negocios exentos (`reputation_exempt`). Al continuar sin domicilio con pin muestra `AddressRequiredModal` y permite registrar la dirección sin salir del carrito. |
-| `CheckoutPage.jsx` | Checkout: selección de dirección, cotización de envío, forma de pago y creación del pedido. No pide GPS ni verifica proximidad; si falta domicilio con pin muestra `AddressRequiredModal` para registrarlo antes de confirmar. |
+| `CartPage.jsx` | Carrito: lista ítems con cantidad/nota, muestra solo el **subtotal** (precio base de productos) y dirige a checkout o auth. Bloquea si el saldo pendiente (`["orders","mine"]`) más el subtotal de productos base supera el límite; no bloquea en negocios exentos (`reputation_exempt`). Sin domicilio con pin muestra `AddressRequiredModal`, que permite usar GPS o escribir la dirección sin salir del carrito. |
+| `CheckoutPage.jsx` | Checkout: selección de dirección, cotización de envío, forma de pago y creación del pedido. No pide GPS ni verifica proximidad; si falta domicilio con pin muestra `AddressRequiredModal` con GPS rápido o captura manual. |
 | `DirectoryPage.jsx` | Directorio público en `/negocios`: buscador de negocios, ubicación y lista de `BusinessCard`. |
-| `HomePage.jsx` | Inicio del delivery: buscador de productos, carrusel de negocios (banner + nombre, ordenado por distancia), pedidos en curso del cliente (seguimiento en 3 pasos), grid de negocios y pilas de productos. |
+| `HomePage.jsx` | Home + landing: hero de marca o saludo, buscador, ubicación explícita, previsualización del mapa con logos, carrusel “Cerca de ti”, pedidos en curso, pilas de productos y secciones de marca para invitados. |
 | `LegalPage.jsx` | Página pública de documentos legales (`/terminos`, `/aviso-de-privacidad`): renderiza las secciones de `content/legal/` con tokens `ate-*`. |
 | `LoginPage.jsx` | Formulario de inicio de sesión por teléfono/correo y contraseña con toggle para mostrarla/ocultarla, y aviso de email verificado. |
 | `MapPage.jsx` | Mapa de negocios con filtro "en mi rango", selección de pin y acceso al negocio. |
 | `MyOrdersPage.jsx` | Lista los pedidos del cliente con tabs `En curso` / `Finalizados` (entregados, no surtidos y cancelados), estado, repartidor en curso, modificación y cancelación, escuchando SSE y con refresco de respaldo. |
 | `OrderDetailPage.jsx` | Detalle de un pedido (`/mis-ordenes/:id`): `OrderCard` con checkpoint (`showProgress`), datos completos, repartidor y acciones de modificar/cancelar si está pendiente. |
-| `RegisterPage.jsx` | Registro por pasos: teléfono, código SMS, datos personales y correo/contraseña con toggle de visibilidad; aviso de aceptación de Términos y Aviso de Privacidad con links. |
+| `RegisterPage.jsx` | Registro en una sola pantalla: teléfono, código SMS, nombre, apellidos, correo y contraseña con toggle de visibilidad; aviso de Términos y Aviso de Privacidad. Conserva el flujo por pasos detrás de `SINGLE_SCREEN` para reactivarlo después. |
 | `VerifyEmailPage.jsx` | Verifica el email mediante el token de la URL y muestra éxito/error con acceso a login. |
 | `CouponsPage.jsx` | Página `/cupones`: canjea códigos de cupón y lista los créditos (bienvenida, lealtad y manuales) agrupados por código con conteo, estado, negocio y expiración. |
 
@@ -324,12 +324,6 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `MyBusinessesPage.jsx` | Lista con buscador los negocios que administra el usuario; cada uno enlaza a su panel (`/admin/:id/productos`). |
-
-### `frontend/src/pages/brand/`
-
-| Archivo | Función |
-|---|---|
-| `BrandHomePage.jsx` | Landing de marca: compone el carrusel de negocios (primera sección, arriba del hero), hero, cómo funciona, pilares, promesa, directorio buscable, CTA y footer; enlaza al delivery. El botón del header es "Regístrate" → registro. |
 
 ### `frontend/src/pages/admin/`
 
@@ -390,14 +384,14 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `PrivateRoute.jsx` | Guardia de ruta que exige sesión y redirige a login preservando el origen. |
 | `RoleRoute.jsx` | Guardia de ruta por rol (`superadmin`, `admin`, `driver`) que redirige si no está permitido. |
 | `ui.jsx` | Primitivas de UI compartidas: `AuthShell`, `Field`, `PasswordField` (toggle de visibilidad), `inputClass` y botones primario/secundario. |
-| `address/AddressRequiredModal.jsx` | Modal que avisa que falta domicilio con pin y ofrece abrir `AddressWizard` para continuar. |
-| `address/AddressWizard.jsx` | Modal de tres pasos para crear/editar dirección: ubicación (GPS o manual), domicilio con Places/CP/colonia y pin obligatorio en el mapa. Sin coordenadas por defecto. |
-| `brand/BrandHero.jsx` | Hero de la landing: fondo de página, eyebrow "El delivery tapatío", fila de proceso (tienda → paquete → bici → casa), titular serif, CTAs, chips, aviso de que no opera los negocios y tira de logos reales (3+) en contenedores circulares. |
+| `address/AddressRequiredModal.jsx` | Modal que avisa que falta domicilio con pin y ofrece usar GPS (“Usar mi ubicación actual”) o abrir `AddressWizard` para captura manual. |
+| `address/AddressWizard.jsx` | Modal de tres pasos para crear/editar dirección: ubicación (GPS, Places o manual), domicilio con CP/colonia y pin. Acepta coordenadas iniciales para abrir en el paso 2 y guardar en 2 toques. |
 | `brand/BrandPillars.jsx` | Cards "Por qué Aytencargo": todos los comercios, precio justo, reparto digno y cercanía. |
 | `brand/BrandPromise.jsx` | Banda con la promesa de marca. |
-| `brand/BrandDirectory.jsx` | Directorio buscable de negocios (logo en contenedor circular + estado) con enlace a "ver todos" en el delivery. |
-| `brand/BrandCta.jsx` | CTA final en card claro hacia el delivery. |
-| `brand/BrandFooter.jsx` | Footer de la landing: logo, nombre y origen. |
+| `brand/BrandFooter.jsx` | Footer del home: logo, nombre y origen. |
+| `home/HomeHero.jsx` | Hero del home: copy de marca para invitados o saludo para logueados, chips y botón “Ver negocios cerca de mí” / “Cambiar ubicación”. |
+| `home/NearbyBusinesses.jsx` | Previsualización del mapa con pines de logos, tarjeta del negocio seleccionado y carrusel horizontal “Cerca de ti” con estado/distancia; fallback a grid de logos. |
+| `home/BrandSteps.jsx` | Bloque “¿Cómo funciona?” en 3 pasos para invitados. |
 | `cart/CartItemRow.jsx` | Fila de ítem del carrito: imagen, precio, `QuantityEditor`, nota y eliminar. |
 | `cart/OrderConfirmationModal.jsx` | Modal post-pedido con número, resumen y accesos a "mis pedidos" o seguir comprando. |
 | `cart/ReputationLimitModal.jsx` | Modal de límite de reputación: estrellas del nivel (0–5), nivel, mensaje para subir de nivel y límite actual. |
@@ -409,7 +403,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `layout/AppDrawer.jsx` | Drawer lateral derecho con navegación esencial por rol, sesión y soporte. |
 | `layout/ClientLayout.jsx` | Shell de las vistas cliente (`AppHeader` + `Outlet`) con metadata de header por ruta. |
 | `layout/HeaderAction.jsx` | Portal al slot del header para que una página aporte sus acciones. |
-| `layout/Logo.jsx` | Logo de marca (`fillogo.svg` en color de tema, sin caja) reutilizado en header, auth, landing y drawer. |
+| `layout/Logo.jsx` | Logo de marca (`fillogo.svg` en color de tema, sin caja) reutilizado en header, auth, home y drawer. |
 | `location/GeoPermissionHelp.jsx` | Bloque de ayuda con los pasos de Ajustes para activar la ubicación, según la plataforma detectada (`ios`/`android`/`other`). |
 | `location/LocationPromptModal.jsx` | Bottom-sheet con 3 opciones de ubicación (GPS, punto en el mapa o Estadio Jalisco por defecto) y paso de mapa con pin central; muestra `GeoPermissionHelp` si el permiso está bloqueado (`code 1`). |
 | `orders/ModifyOrderModal.jsx` | Modal para modificar un pedido pendiente: cantidades, notas y dirección, recalculando total. |
@@ -427,10 +421,9 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `products/GroupingProductsModal.jsx` | Selector modal de productos existentes para asignar/quitar de un agrupador. |
 | `products/QuickEditModal.jsx` | Edición rápida de precio y disponibilidad de un producto. |
 | `storefront/BusinessCard.jsx` | Tarjeta de negocio para el directorio: banner, logo, estado abierto/cerrado y distancia. |
-| `storefront/BusinessCarousel.jsx` | Carrusel horizontal de negocios (banner + nombre) usado por la landing y la home; cada tarjeta enlaza al negocio y muestra placeholder si no hay banner. |
 | `storefront/BusinessHours.jsx` | Horario del negocio en modo lectura, dos exports: chip de hoy (solo hora + chevron) que va junto al tag de estado; y `BusinessHoursWeek`, card full-width con la semana (Lunes → Domingo, marca el día actual). Se oculta sin horario configurado. |
-| `storefront/BusinessLogoGrid.jsx` | Grid 2×7 de logos de negocios (máx. 13) en contenedores circulares (avatar con fondo y borde) con celda final "Ver más" circular → `/negocios`. |
-| `storefront/BusinessMap.jsx` | Mapa Google con pines de negocios y ubicación del usuario; fallback si falta API key. |
+| `storefront/BusinessLogoGrid.jsx` | Grid de logos de negocios en contenedores circulares con celda final "Ver más" → `/negocios`; se usa como fallback del mapa sin API key. |
+| `storefront/BusinessMap.jsx` | Mapa Google con pines de negocios (logo sobre badge circular si `logoPins`), ubicación del usuario, selección, `fitPins` y modo `preview` con gesto cooperativo; fallback si falta API key. |
 | `storefront/ProductRow.jsx` | Fila de producto de la vista lista: imagen, precio y un botón de icono (`ShoppingCartPlus`) esquinado abajo a la derecha que abre el `ProductSheet`; deshabilitado si está agotado o la tienda está pausada (`paused`). |
 | `storefront/ProductCard.jsx` | Card de producto de la vista grid (2 columnas): imagen `aspect-square` protagonista, destacado, overlay "Agotado" y botón de carrito junto al precio que abre el `ProductSheet`; deshabilitado si está agotado o la tienda está pausada (`paused`). |
 | `storefront/ProductSheet.jsx` | Bottom-sheet de producto: selector de opciones/variantes, cantidad, nota y agregar al carrito con `variant_label`. |
@@ -506,6 +499,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `addressFields.js` | Campos de dirección de cliente (`ADDRESS_FIELDS`, incluye número interior y notas) y variante para negocios (`BUSINESS_ADDRESS_FIELDS`). |
+| `authRedirect.js` | `readFrom(location, fallback)` para conservar el origen seguro (`state.from` o `?next=`) entre login, registro y guards. |
 | `businessCategories.js` | Lista fija de categorías (giro) de negocio (`BUSINESS_CATEGORIES`) y helper `categoryLabel`. |
 | `days.js` | Constantes de días, zonas horarias y estado vacío de horarios (`EMPTY_HOURS`). |
 | `distance.js` | Cálculo de distancia entre coordenadas con fórmula de Haversine. |

@@ -1,8 +1,8 @@
 # ecomdelivery — Plataforma de delivery multi-negocio
 
 Aytencargo: clientes, administradores de negocio, repartidores y super admin.
-Dos sitios con un mismo build: `aytencargo.com` (landing de marca) y
-`delivery.aytencargo.com` (app de delivery).
+Un solo sitio en `aytencargo.com`: home y landing fusionados con la app de
+delivery. `delivery.aytencargo.com` redirige al dominio principal.
 
 ## Quick start (desarrollo)
 
@@ -93,13 +93,12 @@ Servicios:
 | `backend` | API Express (cluster) | escribe uploads en el volumen `uploads` |
 | `frontend` | build de Vite + nginx | único puerto publicado (`HTTP_PORT`, default 80) y conecta a `proxy-net` (red externa del proxy inverso compartido, `infra-proxy`) |
 
-Nginx sirve **dos dominios** desde el mismo build (`deploy/nginx/ecomdelivery.conf`):
-`aytencargo.com` + `www.aytencargo.com` (landing) y `delivery.aytencargo.com` (app).
-El SPA decide qué sitio renderizar según el hostname
-(`VITE_BRAND_HOSTS`, `VITE_DELIVERY_URL`); en localhost siempre entra la app.
-También hay un `server` por defecto para healthchecks por IP.
+Nginx sirve el mismo build en `aytencargo.com` + `www.aytencargo.com`.
+`delivery.aytencargo.com` responde **301** a `https://aytencargo.com` conservando
+la ruta y el query string (`deploy/nginx/ecomdelivery.conf`). También hay un
+`server` por defecto para healthchecks por IP.
 
-Cada server block:
+Cada server block principal (`aytencargo.com` y el fallback por IP):
 
 - `/api/` → proxy al backend (con `proxy_buffering off` y timeouts largos para **SSE**).
 - `/images/` → volumen `uploads` (logos y fotos de productos) con fallback a las
@@ -114,8 +113,8 @@ se hace en el proxy inverso de la infraestructura.
 Cuando se usa el reverse proxy compartido (`infra-proxy`, Caddy en la red externa
 `proxy-net`), el frontend se alcanza como `ecd-frontend:80` y **no debe publicar**
 el puerto 80 del host (Caddy lo ocupa): define `HTTP_PORT` a un puerto libre
-(ej. `8080`). Caddy conserva el `Host` original, así el SPA sigue decidiendo
-landing vs app por hostname.
+(ej. `8080`). Caddy conserva el `Host` original; nginx redirige
+`delivery.aytencargo.com` al dominio principal.
 
 Después del primer arranque, crea el super admin dentro del contenedor:
 

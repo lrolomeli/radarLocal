@@ -4,7 +4,7 @@
 
 ## 1. Contexto
 
-En producción (`delivery.aytencargo.com`, HTTPS) la opción **"Usar mi ubicación"** del modal de ubicación (`LocationPromptModal`) falla en Safari iPhone: muestra "No pudimos obtener tu ubicación. Elige un punto en el mapa o usa la ubicación por defecto."
+En producción (`aytencargo.com`, HTTPS) la opción **"Usar mi ubicación"** del modal de ubicación (`LocationPromptModal`) falla en Safari iPhone: muestra "No pudimos obtener tu ubicación. Elige un punto en el mapa o usa la ubicación por defecto."
 
 El error viene del callback de error de `navigator.geolocation.getCurrentPosition` en `LocationContext.request()`. Hoy **todos** los fallos se colapsan en `status: "denied"` y un mensaje genérico, así que no se puede distinguir la causa:
 

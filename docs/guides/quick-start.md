@@ -35,13 +35,13 @@ Edita al menos `DB_PASSWORD` y `JWT_SECRET` (el backend aborta si faltan o conti
 | Repartidores | `DRIVER_WHATSAPP_LINK`, `DRIVER_WHATSAPP_PHONE` |
 | Email | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, `MAIL_REPLY_TO` (proveedor recomendado: Brevo `smtp-relay.brevo.com:587`; `MAIL_FROM` es el remitente visible, no el login SMTP) |
 | Mapas / IA | `GOOGLE_MAPS_API_KEY`, `VITE_GOOGLE_MAPS_API_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL` |
-| Frontend / marca | `VITE_API_BASE_URL`, `VITE_APP_NAME`, `VITE_BRAND_NAME`, `VITE_BRAND_HOSTS`, `VITE_DELIVERY_URL` |
+| Frontend / marca | `VITE_API_BASE_URL`, `VITE_APP_NAME`, `VITE_BRAND_NAME` |
 | Soporte | `VITE_SUPPORT_WHATSAPP` (WhatsApp del menú lateral; vacío = oculto) |
 | Assets | `UPLOADS_DIR`, `ASSETS_DIR` |
 | Super admin | `SUPER_ADMIN_FIRST_NAME`, `SUPER_ADMIN_LAST_NAME`, `SUPER_ADMIN_PHONE`, `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD` |
 | Misc | `LOAD_TEST_KEY`, `APP_URL` |
 
-> **Mapas:** el registro de domicilio usa Google Places Autocomplete (New) para sugerir calle/número. Habilita **Places API (New)** en el proyecto de Google Cloud asociado a `VITE_GOOGLE_MAPS_API_KEY`; si no está habilitada, la captura manual y el geocoding siguen funcionando.
+> **Mapas:** el home, el mapa y el registro de domicilio usan Google Maps/Places. Habilita **Maps JavaScript API** y **Places API (New)** en el proyecto de Google Cloud asociado a `VITE_GOOGLE_MAPS_API_KEY` y autoriza `aytencargo.com`, `www.aytencargo.com` y `localhost` en las restricciones HTTP referrer. Sin key o con la key restringida, el home muestra el fallback de logos y la captura manual sigue funcionando.
 
 ## 3. Instalar dependencias
 
@@ -95,7 +95,7 @@ Entra a `/super` y configura el **TOTP** en `/super/seguridad` (sin TOTP no se p
 | http://localhost:5000 | API (backend) |
 | http://localhost:5000/health | Health check del worker |
 
-En `localhost` siempre se renderiza la app de delivery (no la landing de marca).
+En `localhost` se renderiza el mismo home + landing que en `aytencargo.com`.
 
 ## 7. Tests y linter
 
@@ -133,7 +133,7 @@ Luego inicia sesión y configura el TOTP en `/super/seguridad`. Para promover a 
 
 - **`JWT_SECRET is not set or still has a placeholder value`**: define `JWT_SECRET`/`DB_PASSWORD` en `.env`.
 - **`undefined` de `process.env` en el contenedor**: la variable no está mapeada en `docker-compose.yml` (servicio `backend` → `environment:`).
-- **Landing en vez de app**: el hostname coincide con `VITE_BRAND_HOSTS`. En local usa `localhost` o pasa `?app=1`.
+- **Home/landing**: `aytencargo.com` y `delivery.aytencargo.com` comparten el mismo build; el segundo redirige 301 al primero. En localhost siempre entra el home.
 - **`Configura VITE_GOOGLE_MAPS_API_KEY` (o cualquier `VITE_*` sin efecto)**: las variables del frontend viven en el `.env` **raíz** (`vite.config.js` usa `envDir: ".."`); reinicia el dev server (`./scripts/dev.sh restart`) después de editarlas. En producción se pasan como build args del `frontend/Dockerfile`.
 
 ## Siguientes pasos

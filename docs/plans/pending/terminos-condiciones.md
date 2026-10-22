@@ -22,7 +22,7 @@ valide la aceptación.
 | D2 | Aviso de privacidad | Documento separado (LFPDPPP) |
 | D3 | Captura de la aceptación | Solo mensaje + links (sin checkbox), se envía `terms_accepted: true` |
 | D4 | Evidencia en BD | No se persiste; solo se valida en el registro |
-| D5 | Ubicación de los links | Solo app de delivery (registro); la landing de marca no cambia |
+| D5 | Ubicación de los links | En el registro y en el home + landing unificado |
 | D6 | Apertura de los documentos | Nueva pestaña (`target="_blank"`) para no perder el wizard |
 | D7 | Pagos | Hoy solo efectivo y transferencia; pago en línea futuro |
 | D8 | Titular legal | AYTENCARGO (persona moral, Guadalajara, Jalisco) — aún sin constituir; placeholders marcados |
