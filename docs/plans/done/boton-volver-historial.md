@@ -1,6 +1,6 @@
 # Plan: botón volver basado en historial
 
-> **Estado:** En implementación — código completo, `lint` y `build` pasan; pendiente commit y verificación manual.
+> **Estado:** Implementado — commit `d30fe95`.
 
 ## 1. Contexto
 
