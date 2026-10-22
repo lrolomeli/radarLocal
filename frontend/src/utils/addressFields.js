@@ -13,6 +13,19 @@ export const BUSINESS_ADDRESS_FIELDS = ADDRESS_FIELDS.filter(
   (f) => !["label", "int_num", "notes"].includes(f.key)
 );
 
+export const WIZARD_ADDRESS_FIELDS = [
+  "street",
+  "ext_num",
+  "zip",
+  "colonia",
+  "city",
+  "int_num",
+  "label",
+  "notes",
+]
+  .map((key) => ADDRESS_FIELDS.find((field) => field.key === key))
+  .filter(Boolean);
+
 export const formatAddress = (a) =>
   [a.street, a.ext_num, a.int_num && `Int. ${a.int_num}`, a.colonia, a.city, a.zip]
     .filter(Boolean)

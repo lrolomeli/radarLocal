@@ -1,127 +1,195 @@
-import { useState, useRef, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import { APIProvider, useMapsLibrary } from "@vis.gl/react-google-maps";
 import { Search } from "lucide-react";
-import { addressService } from "../services/addressService.js";
+import { GOOGLE_MAPS_API_KEY, JALISCO_BOUNDS } from "../config.js";
 
 const DEBOUNCE_MS = 300;
 
-const AddressSearch = ({ onSelect }) => {
-  const [expanded, setExpanded] = useState(false);
-  const [query, setQuery] = useState("");
+const hasMapsKey = Boolean(
+  GOOGLE_MAPS_API_KEY && !GOOGLE_MAPS_API_KEY.startsWith("CHANGE_ME")
+);
+
+const parseComponents = (components = []) => {
+  const get = (type) =>
+    components.find((c) => (c.types || []).includes(type))?.longText ||
+    components.find((c) => (c.types || []).includes(type))?.long_name ||
+    "";
+  return {
+    street: get("route"),
+    ext_num: get("street_number"),
+    zip: get("postal_code"),
+    colonia: get("sublocality_level_1") || get("neighborhood"),
+    city: get("locality") || get("administrative_area_level_2"),
+  };
+};
+
+const AddressSearchInput = ({ value, onInputChange, onSelect, placeholder, disabled }) => {
+  const places = useMapsLibrary("places");
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
+  const [error, setError] = useState("");
   const timerRef = useRef(null);
+  const requestRef = useRef(0);
+  const tokenRef = useRef(null);
   const wrapperRef = useRef(null);
 
   useEffect(() => {
-    const handleClick = (e) => {
-      if (wrapperRef.current && !wrapperRef.current.contains(e.target)) setOpen(false);
+    const handleClick = (event) => {
+      if (wrapperRef.current && !wrapperRef.current.contains(event.target)) setOpen(false);
     };
     document.addEventListener("mousedown", handleClick);
     return () => document.removeEventListener("mousedown", handleClick);
   }, []);
 
-  const search = async (q) => {
-    if (!q.trim() || q.trim().length < 3) {
+  useEffect(() => {
+    return () => clearTimeout(timerRef.current);
+  }, []);
+
+  const search = async (query) => {
+    if (!places || query.trim().length < 3) {
       setResults([]);
       return;
     }
+    const requestId = ++requestRef.current;
     setLoading(true);
+    setError("");
     try {
-      const data = await addressService.geocode(q, 5);
-      setResults(data?.results || []);
+      if (!tokenRef.current) tokenRef.current = new places.AutocompleteSessionToken();
+      const { suggestions } = await places.AutocompleteSuggestion.fetchAutocompleteSuggestions({
+        input: query,
+        includedRegionCodes: ["mx"],
+        locationRestriction: JALISCO_BOUNDS,
+        language: "es-MX",
+        sessionToken: tokenRef.current,
+      });
+      if (requestId !== requestRef.current) return;
+      setResults((suggestions || []).map((s) => s.placePrediction).filter(Boolean));
       setOpen(true);
     } catch {
+      if (requestId !== requestRef.current) return;
       setResults([]);
+      setError("No se pudieron cargar las sugerencias. Puedes escribir tu dirección manualmente.");
+    } finally {
+      if (requestId === requestRef.current) setLoading(false);
     }
-    setLoading(false);
   };
 
-  const handleChange = (value) => {
-    setQuery(value);
+  const handleChange = (next) => {
+    onInputChange?.(next);
     clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => search(value), DEBOUNCE_MS);
+    timerRef.current = setTimeout(() => search(next), DEBOUNCE_MS);
   };
 
-  const handleSelect = (item) => {
-    const a = item.address || {};
-    onSelect({
-      street: a.street || "",
-      ext_num: a.ext_num || "",
-      zip: a.zip || a.postcode || "",
-      colonia: a.colonia || a.district || "",
-      city: a.city || a.place || "",
-      latitude: parseFloat(item.lat),
-      longitude: parseFloat(item.lon),
-    });
-    setQuery(item.display_name || "");
+  const handleSelect = async (prediction) => {
     setOpen(false);
+    setLoading(true);
+    try {
+      const place = prediction.toPlace();
+      await place.fetchFields({
+        fields: ["addressComponents", "location", "formattedAddress", "displayName"],
+      });
+      const parsed = parseComponents(place.addressComponents);
+      const latitude = place.location?.lat?.() ?? place.location?.lat;
+      const longitude = place.location?.lng?.() ?? place.location?.lng;
+      onSelect?.({
+        ...parsed,
+        street: parsed.street || place.displayName || prediction.text?.text || "",
+        latitude: Number.isFinite(latitude) ? latitude : undefined,
+        longitude: Number.isFinite(longitude) ? longitude : undefined,
+      });
+      tokenRef.current = null;
+    } catch {
+      setError("No se pudo obtener el detalle de la dirección. Complétala manualmente.");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  if (!expanded) {
-    return (
-      <button
-        type="button"
-        onClick={() => setExpanded(true)}
-        className="w-full flex items-center gap-2 py-3 px-3.5 rounded-ate-md border-[1.5px] border-ate-border bg-ate-bg-input text-ate-sm font-semibold text-ate-text-secondary cursor-pointer select-none hover:border-ate-border-strong transition-colors"
-      >
-        <Search size={16} strokeWidth={2} />
-        Buscar dirección
-      </button>
-    );
-  }
+  const handleKeyDown = (event) => {
+    if (event.key === "Escape") setOpen(false);
+  };
 
   return (
     <div ref={wrapperRef} className="relative">
-      <label className="font-semibold mb-1 block text-ate-xs text-ate-text-secondary">Buscar dirección</label>
       <div className="relative">
+        <Search
+          size={15}
+          className="absolute left-3 top-1/2 -translate-y-1/2 text-ate-text-hint pointer-events-none"
+          aria-hidden="true"
+        />
         <input
           type="text"
-          value={query}
+          value={value || ""}
           onChange={(e) => handleChange(e.target.value)}
           onFocus={() => results.length > 0 && setOpen(true)}
-          placeholder="Ej. Av. Revolución 123, Guadalajara"
-          className="w-full py-3 px-3.5 pr-10 rounded-ate-md border-[1.5px] border-ate-border text-ate-sm box-border outline-none bg-ate-bg-input text-ate-text-primary placeholder:text-ate-text-hint focus:border-ate-border-strong transition-colors"
-          autoFocus
+          onKeyDown={handleKeyDown}
+          disabled={disabled}
+          placeholder={placeholder || "Ej. Av. Revolución 123"}
+          className="w-full py-3 pl-9 pr-10 rounded-ate-md border-[1.5px] border-ate-border text-ate-sm box-border outline-none bg-ate-bg-input text-ate-text-primary placeholder:text-ate-text-hint focus:border-ate-border-strong transition-colors disabled:opacity-60"
+          autoComplete="off"
+          aria-label="Buscar calle y número"
+          aria-autocomplete="list"
         />
-        <button
-          type="button"
-          aria-label="Cerrar búsqueda"
-          onClick={() => {
-            setExpanded(false);
-            setQuery("");
-            setResults([]);
-            setOpen(false);
-          }}
-          className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center bg-ate-bg-badge text-ate-text-secondary text-xs cursor-pointer select-none hover:bg-ate-border transition-colors border-none"
-        >
-          &#x2715;
-        </button>
         {loading && (
-          <span className="absolute right-10 top-1/2 -translate-y-1/2 text-ate-text-hint text-ate-sm">
+          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-ate-text-hint text-ate-sm">
             ...
           </span>
         )}
       </div>
-      <p className="text-ate-xs text-ate-text-hint m-0 mt-1.5">
-        Si no se encuentra tu dirección puedes agregarla manualmente
-      </p>
+      {error && <p className="text-ate-2xs text-ate-text-hint m-0 mt-1">{error}</p>}
       {open && results.length > 0 && (
         <ul className="absolute z-50 mt-1 w-full bg-ate-bg-card border border-ate-border rounded-ate-md max-h-60 overflow-y-auto shadow-lg list-none p-0 m-0">
-          {results.map((item) => (
-            <li key={item.display_name}>
+          {results.map((prediction) => (
+            <li key={prediction.placeId}>
               <button
                 type="button"
-                onClick={() => handleSelect(item)}
+                onClick={() => handleSelect(prediction)}
                 className="w-full text-left px-3.5 py-2.5 text-ate-sm text-ate-text-primary border-none bg-transparent cursor-pointer hover:bg-ate-bg-badge transition-colors"
               >
-                {item.display_name}
+                {prediction.text?.text || prediction.text || ""}
               </button>
             </li>
           ))}
         </ul>
       )}
     </div>
+  );
+};
+
+const AddressSearch = ({ value, onInputChange, onSelect, placeholder, disabled }) => {
+  if (!hasMapsKey) {
+    return (
+      <div className="relative">
+        <Search
+          size={15}
+          className="absolute left-3 top-1/2 -translate-y-1/2 text-ate-text-hint pointer-events-none"
+          aria-hidden="true"
+        />
+        <input
+          type="text"
+          value={value || ""}
+          onChange={(e) => onInputChange?.(e.target.value)}
+          disabled={disabled}
+          placeholder={placeholder || "Ej. Av. Revolución 123"}
+          className="w-full py-3 pl-9 pr-3 rounded-ate-md border-[1.5px] border-ate-border text-ate-sm box-border outline-none bg-ate-bg-input text-ate-text-primary placeholder:text-ate-text-hint focus:border-ate-border-strong transition-colors disabled:opacity-60"
+          autoComplete="off"
+          aria-label="Calle y número"
+        />
+      </div>
+    );
+  }
+
+  return (
+    <APIProvider apiKey={GOOGLE_MAPS_API_KEY} libraries={["places"]}>
+      <AddressSearchInput
+        value={value}
+        onInputChange={onInputChange}
+        onSelect={onSelect}
+        placeholder={placeholder}
+        disabled={disabled}
+      />
+    </APIProvider>
   );
 };
 

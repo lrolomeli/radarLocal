@@ -50,8 +50,6 @@ const orderPayload = () => ({
   business_id: business.id,
   address_id: address.id,
   items: [{ product_id: product.id, quantity: 1 }],
-  current_latitude: address.latitude,
-  current_longitude: address.longitude,
 });
 
 const db = (text, params) => pool.query(text, params);

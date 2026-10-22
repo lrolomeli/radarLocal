@@ -51,8 +51,6 @@ const newOrder = async (quantity = 2) => {
       business_id: business.id,
       address_id: address.id,
       items: [{ product_id: product.id, quantity }],
-      current_latitude: address.latitude,
-      current_longitude: address.longitude,
     })
     .set(bearer(customer.token));
   return res.body;
@@ -202,8 +200,6 @@ describe("reporte de fraude y devoluciones", () => {
         business_id: business.id,
         address_id: address.id,
         items: [{ product_id: product.id, quantity: 1 }],
-        current_latitude: address.latitude,
-        current_longitude: address.longitude,
       })
       .set(bearer(customer.token));
     expect(blocked.status).toBe(403);

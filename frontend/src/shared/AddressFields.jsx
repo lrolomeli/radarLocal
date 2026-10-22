@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import TextField from "../ui/TextField.jsx";
 import { ADDRESS_FIELDS } from "../utils/addressFields.js";
 
@@ -10,9 +11,21 @@ const AddressFields = ({
   onSelectColonia,
   fields = ADDRESS_FIELDS,
   compact = false,
+  renderStreet,
 }) => {
   const variant = compact ? "sm" : "md";
-  const autoFilled = (key) => colonias.length > 0 && (key === "city" || key === "colonia");
+  const lastZipRef = useRef("");
+
+  useEffect(() => {
+    const zip = values.zip || "";
+    if (!onLookupZip || !/^\d{5}$/.test(zip)) {
+      if (zip.length < 5) lastZipRef.current = "";
+      return;
+    }
+    if (lastZipRef.current === zip) return;
+    lastZipRef.current = zip;
+    onLookupZip(zip);
+  }, [values.zip, onLookupZip]);
 
   return (
     <div className="flex flex-col gap-2.5">
@@ -25,7 +38,9 @@ const AddressFields = ({
             )}
           </label>
 
-          {f.key === "zip" && onLookupZip ? (
+          {f.key === "street" && renderStreet ? (
+            renderStreet
+          ) : f.key === "zip" && onLookupZip ? (
             <div className="flex gap-2">
               <div className="flex-1 w-0">
                 <TextField
@@ -54,8 +69,6 @@ const AddressFields = ({
               maxLength={f.maxLength}
               multiline={f.multiline}
               rows={f.rows}
-              readOnly={autoFilled(f.key)}
-              className={autoFilled(f.key) ? "border-ate-border-strong bg-ate-bg-input cursor-default" : ""}
               value={values[f.key] || ""}
               onChange={(e) => onChange(f.key, e.target.value)}
             />

@@ -3,17 +3,15 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MapPin, Wallet, AlertTriangle, ArrowLeft, ChevronRight, Ticket, Clock } from "lucide-react";
 import { useCart } from "../contexts/CartContext.jsx";
-import { useLocation } from "../contexts/LocationContext.jsx";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { useAddresses } from "../hooks/useAddressGate.js";
 import { orderService } from "../services/orderService.js";
 import { formatPrice } from "../utils/units.js";
 import { formatAddress } from "../utils/addressFields.js";
-import { haversine } from "../utils/distance.js";
-import { ORDER_LOCATION_REQUIRED_MESSAGE } from "../utils/messages.js";
 import HeaderAction from "../components/layout/HeaderAction.jsx";
 import AddressWizard from "../components/address/AddressWizard.jsx";
 import AddressPickerModal from "../components/address/AddressPickerModal.jsx";
+import AddressRequiredModal from "../components/address/AddressRequiredModal.jsx";
 import OrderConfirmationModal from "../components/cart/OrderConfirmationModal.jsx";
 
 const CheckoutPage = () => {
@@ -21,17 +19,15 @@ const CheckoutPage = () => {
   const { push } = useToast();
   const queryClient = useQueryClient();
   const { business, items, subtotal, clear } = useCart();
-  const { getCurrentPosition } = useLocation();
   const { data: addresses, isLoading: loadingAddresses } = useAddresses();
 
   const [addressId, setAddressId] = useState(null);
   const [showPicker, setShowPicker] = useState(false);
   const [showWizard, setShowWizard] = useState(false);
+  const [wizardAddress, setWizardAddress] = useState(null);
+  const [showAddressRequired, setShowAddressRequired] = useState(false);
   const [confirmed, setConfirmed] = useState(null);
   const [showConfirm, setShowConfirm] = useState(false);
-  const [verifying, setVerifying] = useState(false);
-  const [mismatch, setMismatch] = useState(null);
-  const [currentCoords, setCurrentCoords] = useState(null);
   const [selected, setSelected] = useState("none");
 
   const discount =
@@ -76,7 +72,7 @@ const CheckoutPage = () => {
   });
 
   const mutation = useMutation({
-    mutationFn: () => orderService.create({ ...quotePayload, ...currentCoords }),
+    mutationFn: () => orderService.create(quotePayload),
     onSuccess: (order) => {
       setConfirmed(order);
       clear();
@@ -92,40 +88,20 @@ const CheckoutPage = () => {
 
   const selectedAddress = addresses?.find((a) => a.id === addressId) || null;
   const total = quote?.total ?? subtotal;
-  const radius = quote?.proximity_radius_m ?? 100;
   const availableCoupons = quote?.available_coupons || [];
   const discountAmount = Number(quote?.discount_amount) || 0;
   const hasDiscountOptions = availableCoupons.length > 0;
+  const missingAddress = Boolean(
+    !selectedAddress || !selectedAddress.latitude || !selectedAddress.longitude
+  );
   const optionClass =
     "flex items-center gap-2.5 rounded-ate-md border border-ate-border bg-ate-bg-input p-2.5 cursor-pointer";
 
-  const handleVerify = async () => {
-    if (!selectedAddress?.latitude || !selectedAddress?.longitude) return;
-    setMismatch(null);
-    setVerifying(true);
-    const loc = await getCurrentPosition();
-    setVerifying(false);
-    if (!loc) {
-      push(ORDER_LOCATION_REQUIRED_MESSAGE, "error", 7000);
+  const handleConfirm = () => {
+    if (missingAddress) {
+      setShowAddressRequired(true);
       return;
     }
-    const distanceM =
-      haversine(
-        loc.lat,
-        loc.lng,
-        Number(selectedAddress.latitude),
-        Number(selectedAddress.longitude)
-      ) * 1000;
-    const tolerance = Math.min(Math.max(Number(loc.accuracy) || 0, 0), radius);
-    if (distanceM - tolerance > radius) {
-      setMismatch({ distanceM });
-      return;
-    }
-    setCurrentCoords({
-      current_latitude: loc.lat,
-      current_longitude: loc.lng,
-      current_accuracy: Number(loc.accuracy) || 0,
-    });
     setShowConfirm(true);
   };
 
@@ -305,7 +281,7 @@ const CheckoutPage = () => {
           )}
         </section>
 
-        {quoteError && (
+        {quoteError && !missingAddress && (
           <div className="flex items-start gap-2 rounded-ate-lg bg-ate-red/10 border border-ate-red/30 p-3 mt-4">
             <AlertTriangle size={16} className="text-ate-red shrink-0 mt-0.5" />
             <p className="text-ate-xs text-ate-red m-0">{error?.message}</p>
@@ -316,22 +292,11 @@ const CheckoutPage = () => {
       <div className="fixed bottom-0 inset-x-0 z-40 bg-ate-bg-page/95 backdrop-blur border-t border-ate-border px-4 pt-4 ue-safe-bottom [--ue-safe-bottom-base:1rem] max-w-[480px] mx-auto">
         <button
           type="button"
-          onClick={handleVerify}
-          disabled={
-            mutation.isPending ||
-            quoting ||
-            quoteError ||
-            verifying ||
-            !addressId ||
-            !selectedAddress?.latitude
-          }
+          onClick={handleConfirm}
+          disabled={mutation.isPending || quoting || (quoteError && !missingAddress)}
           className="w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold disabled:opacity-50"
         >
-          {verifying
-            ? "Verificando ubicación…"
-            : mutation.isPending
-            ? "Creando pedido…"
-            : `Confirmar pedido · ${formatPrice(total)}`}
+          {mutation.isPending ? "Creando pedido…" : `Confirmar pedido · ${formatPrice(total)}`}
         </button>
       </div>
 
@@ -348,11 +313,8 @@ const CheckoutPage = () => {
             <h2 className="text-ate-base font-bold text-ate-text-primary m-0 mt-3">
               ¿Procedemos con tu pedido?
             </h2>
-            <p className="text-ate-sm text-ate-text-secondary mt-2 mb-2">
+            <p className="text-ate-sm text-ate-text-secondary mt-2 mb-5">
               Cuando un repartidor acepte tu pedido, ya no podrás hacerle cambios ni cancelar.
-            </p>
-            <p className="text-ate-2xs text-ate-green m-0 mb-5">
-              Ubicación verificada en tu dirección de entrega.
             </p>
             <div className="w-full flex gap-2">
               <button
@@ -377,61 +339,29 @@ const CheckoutPage = () => {
         </div>
       )}
 
-      {mismatch && (
-        <div className="fixed inset-0 z-[700] flex items-end justify-center">
-          <div
-            className="absolute inset-0 bg-black/50"
-            onClick={() => setMismatch(null)}
-            aria-hidden="true"
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="No estás en tu dirección de entrega"
-            className="relative w-full max-w-[480px] bg-ate-bg-card rounded-t-ate-lg p-6 pb-8 flex flex-col items-center text-center animate-fade-slide-up"
-          >
-            <AlertTriangle size={28} className="text-ate-red" />
-            <h2 className="text-ate-base font-bold text-ate-text-primary m-0 mt-3">
-              No estás en tu dirección de entrega
-            </h2>
-            <p className="text-ate-sm text-ate-text-secondary mt-2 mb-5">
-              Estás a {Math.round(mismatch.distanceM)} m de{" "}
-              {selectedAddress?.label || "tu dirección"}. Acércate a menos de {radius} m o elige otra
-              dirección para confirmar.
-            </p>
-            <div className="w-full flex flex-col gap-2">
-              <button
-                type="button"
-                onClick={handleVerify}
-                disabled={verifying}
-                className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold disabled:opacity-50"
-              >
-                {verifying ? "Verificando…" : "Reintentar"}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMismatch(null);
-                  setShowPicker(true);
-                }}
-                className="w-full ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-text-primary text-ate-sm font-semibold"
-              >
-                Cambiar dirección
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <AddressRequiredModal
+        open={showAddressRequired}
+        onClose={() => setShowAddressRequired(false)}
+        onAddAddress={() => {
+          setShowAddressRequired(false);
+          setWizardAddress(
+            selectedAddress && (!selectedAddress.latitude || !selectedAddress.longitude)
+              ? selectedAddress
+              : null
+          );
+          setShowWizard(true);
+        }}
+      />
 
       {showWizard && (
         <AddressWizard
           open={showWizard}
-          address={null}
+          address={wizardAddress}
           onClose={() => setShowWizard(false)}
           onSaved={(saved) => {
             queryClient.invalidateQueries({ queryKey: ["addresses"] });
             setShowWizard(false);
-            setCurrentCoords(null);
+            setWizardAddress(null);
             setAddressId(saved?.id ?? null);
           }}
         />
@@ -443,11 +373,11 @@ const CheckoutPage = () => {
         selectedId={addressId}
         onSelect={(id) => {
           setAddressId(id);
-          setCurrentCoords(null);
           setShowPicker(false);
         }}
         onAddNew={() => {
           setShowPicker(false);
+          setWizardAddress(null);
           setShowWizard(true);
         }}
         onClose={() => setShowPicker(false)}

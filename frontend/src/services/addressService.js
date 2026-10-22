@@ -1,10 +1,11 @@
 import { apiClient } from "./apiClient.js";
-import { geocodeAddress } from "../utils/geocoding.js";
+import { geocodeAddress, reverseGeocodeAddress } from "../utils/geocoding.js";
 import { lookupCp } from "../utils/postalCode.js";
 
 export const addressService = {
   lookupCp: (cp) => lookupCp(cp),
   geocode: (query, limit = 1) => geocodeAddress(query, limit),
+  reverseGeocode: (lat, lng) => reverseGeocodeAddress(lat, lng),
   list: () => apiClient.get("/profile/addresses"),
   get: (id) => apiClient.get(`/profile/addresses/${id}`),
   create: (data) => apiClient.post("/profile/addresses", data),

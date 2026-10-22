@@ -53,10 +53,11 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/commission-rate-10.md` | Implementado — comisión default 10% (env var) y `public_price` calculado al vuelo (commit `674f9b4`) |
 | `done/driver-panel-batching-and-timeout.md` | Implementado — multi-orden por negocio, timeout de pedidos estancados y oficina de Aytencargo (commit `d51e06e`) |
 | `done/pedidos-vivo-y-panel-repartidor.md` | Implementado — SSE multi-worker, distancias, super admin y claridad de la orden del repartidor (commit `fc06aa2`) |
-| `pending/location-onboarding-modal.md` | En implementación — modal de ubicación (onboarding + gate de carrito) |
+| `pending/location-onboarding-modal.md` | Parcialmente descartado — modal de ubicación solo para acciones explícitas; sin onboarding automático |
 | `pending/ios-safari-geolocation-fix.md` | En implementación — diagnóstico y ayuda de permisos de geolocalización (Fases 1-2 hechas; falta verificación manual) |
 | `pending/terminos-condiciones.md` | En implementación — Términos y Condiciones, Aviso de Privacidad y aceptación en el registro |
-| `pending/order-location-verification.md` | En implementación — verificación de ubicación (≤100 m) al crear el pedido |
+| `pending/address-location-first.md` | En implementación — código completo; pendiente verificación manual con Places API |
+| `pending/order-address-required.md` | En implementación — código y pruebas completas; pendiente verificación manual en navegador |
 | `pending/logout-clear-session.md` | En implementación — limpieza de pedidos cacheados, carrito y ubicación al cerrar sesión |
 | `pending/reputation-limit-cumulative.md` | En implementación — límite de reputación sobre el saldo pendiente acumulado |
 | `pending/business-reputation-exempt.md` | En implementación — negocios exentos del límite autorizados por super admin |
@@ -79,6 +80,7 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/admin-pausar-tienda.md` | Implementado — pausar tienda (admin, `orders_paused`) y despublicar negocio (super admin, `active`) (commit `ffce1d0`) |
 | `done/limite-compra-base-sin-per-product.md` | Implementado — límite sobre productos base y eliminación del modo `per_product` (commit `6c7c51b`) |
 | `deprecated/first-order-promo.md` | Descartado — promo de primera compra (reemplazada por `welcome-loyalty-coupons.md`) |
+| `deprecated/order-location-verification.md` | Descartado — verificación de proximidad al pedir (reemplazada por `pending/order-address-required.md`) |
 | `done/coupons.md` | Implementado — cupones de envío gratis: creación por super admin, canje en `/cupones` y aplicación en el checkout (commit `e21bfba`) |
 | `done/business-carousel-and-circular-logos.md` | Implementado — carrusel de negocios, logos circulares y botón "Regístrate" (commit `cf7de89`) |
 | `done/welcome-loyalty-coupons.md` | Implementado — cupones automáticos de bienvenida (envío+servicio) y lealtad (envío gratis cada N) (commit `9ac2970`) |

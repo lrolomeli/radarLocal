@@ -38,8 +38,6 @@ const createOrder = async (orderAddress) => {
       business_id: business.id,
       address_id: orderAddress.id,
       items: [{ product_id: product.id, quantity: 1 }],
-      current_latitude: orderAddress.latitude,
-      current_longitude: orderAddress.longitude,
     })
     .set(bearer(customer.token));
   return res.body;
@@ -151,8 +149,6 @@ describe("super admin: búsqueda, filtros y paginación", () => {
         business_id: otherBusiness.id,
         address_id: address.id,
         items: [{ product_id: otherProduct.id, quantity: 1 }],
-        current_latitude: address.latitude,
-        current_longitude: address.longitude,
       })
       .set(bearer(customer.token));
     expect(second.status).toBe(201);

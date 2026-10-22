@@ -178,7 +178,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `couponService.js` | Cupones: canje manual por código (`redeem`, bloqueado para los cupones de sistema), mis créditos (`listMine`), disponibilidad por negocio, otorgamiento automático (`grantWelcome` al registrarse y `grantLoyalty` cada N entregas), sincronización del crédito al pedido y restauración al cancelar/no surtir. |
 | `orderAccess.js` | Acceso a pedidos y stock: `loadOrderForUser` (proyección por rol), `applyStock` (descuento/reposición) e `isBusinessAdmin`. |
 | `orderReputation.js` | Regla del límite de reputación del cliente: `ACTIVE_ORDER_STATUSES`, `getReputation` (points/level/limit/outstanding/available) y `assertWithinReputationLimit` (saldo acumulado + subtotal). |
-| `orderService.js` | Cotiza (tarifa/distancia/horario/pausa) y crea, modifica, cancela, acepta, entrega o declara pedidos; valida, descuenta y repone stock; rechaza negocios con `orders_paused`; al crear exige que el cliente esté a ≤100 m de la dirección de entrega (`location_mismatch`). Agrega la línea de servicio redondeada al subtotal y guarda `reputation_amount` = subtotal de productos base (sin servicio ni envío). Bloquea el pedido si el saldo pendiente acumulado (pedidos activos sin pagar + nueva base de reputación) supera el límite; crea/modifica bajo lock del usuario y rechaza cuentas suspendidas (`suspended`). |
+| `orderService.js` | Cotiza (tarifa/distancia/horario/pausa) y crea, modifica, cancela, acepta, entrega o declara pedidos; valida, descuenta y repone stock; rechaza negocios con `orders_paused`; al crear exige una dirección registrada con pin (`address_without_location`), sin verificación GPS de proximidad. Agrega la línea de servicio redondeada al subtotal y guarda `reputation_amount` = subtotal de productos base (sin servicio ni envío). Bloquea el pedido si el saldo pendiente acumulado (pedidos activos sin pagar + nueva base de reputación) supera el límite; crea/modifica bajo lock del usuario y rechaza cuentas suspendidas (`suspended`). |
 | `fraudReportService.js` | Reporte de fraude y devoluciones: `reportFraud` (evidencia + pedido a `unfulfilled` sin reponer stock), `completeReturn` (código de oficina → sanción definitiva al cliente + pago/punto al repartidor), `expireStaleReturns` (timeout → fallo y penalización al repartidor) y `recomputeCustomerSuspension`. |
 | `suspension.js` | Evalúa si una cuenta está suspendida (`isSuspended`) y bloquea bajo lock al operar pedidos (`lockAndAssertNotSuspended`); centraliza la regla de suspensión temporal/permanente. |
 | `suspensionNotifications.js` | Correos de suspensión al cliente (`notifyCustomerSuspended`) y de devolución no entregada al repartidor (`notifyDriverReturnFailed`); ambos también avisan al grupo por Telegram. |
@@ -305,9 +305,9 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `AccountPage.jsx` | Panel "Mi cuenta": datos del usuario, tarjeta de reputación (nivel, barra de progreso con puntos y límite de compra, y barra roja con la consecuencia si hay reportes negativos), reenvío de verificación, direcciones, solicitud para ser repartidor y logout. |
 | `AddressesPage.jsx` | Lista y gestiona direcciones del cliente (activar, editar, eliminar) con `AddressWizard` y confirmación. |
-| `BusinessPage.jsx` | Escaparate público de un negocio por slug: catálogo por categorías con vista grid (default) o lista y toggle persistido (`ecd_catalog_view`), chip de horario junto al estado con detalle semanal expandible, agregar al carrito, barra de carrito, aviso "Pronto estaremos de vuelta" y add-to-cart bloqueado si la tienda está pausada (`orders_paused`), y badge "Sin límite de reputación" si está exento. |
-| `CartPage.jsx` | Carrito: lista ítems con cantidad/nota, muestra solo el **subtotal** (precio base de productos) y dirige a checkout o login. El desglose de servicio y envío se muestra hasta el checkout. Bloquea si el saldo pendiente (`["orders","mine"]`) más el subtotal de productos base supera el límite; no bloquea en negocios exentos (`reputation_exempt`). |
-| `CheckoutPage.jsx` | Checkout: selección de dirección, cotización de envío, forma de pago y creación del pedido; verifica con GPS que el cliente esté a ≤100 m de la dirección antes de confirmar. |
+| `BusinessPage.jsx` | Escaparate público de un negocio por slug: catálogo por categorías con vista grid (default) o lista y toggle persistido (`ecd_catalog_view`), chip de horario junto al estado con detalle semanal expandible, agregar al carrito, barra de carrito, aviso "Pronto estaremos de vuelta" y add-to-cart bloqueado si la tienda está pausada (`orders_paused`), badge "Sin límite de reputación" si está exento, y aviso clickeable cuando falta cuenta o domicilio con pin que abre `AddressWizard`. |
+| `CartPage.jsx` | Carrito: lista ítems con cantidad/nota, muestra solo el **subtotal** (precio base de productos) y dirige a checkout o login. El desglose de servicio y envío se muestra hasta el checkout. Bloquea si el saldo pendiente (`["orders","mine"]`) más el subtotal de productos base supera el límite; no bloquea en negocios exentos (`reputation_exempt`). Al continuar sin domicilio con pin muestra `AddressRequiredModal` y permite registrar la dirección sin salir del carrito. |
+| `CheckoutPage.jsx` | Checkout: selección de dirección, cotización de envío, forma de pago y creación del pedido. No pide GPS ni verifica proximidad; si falta domicilio con pin muestra `AddressRequiredModal` para registrarlo antes de confirmar. |
 | `DirectoryPage.jsx` | Directorio público en `/negocios`: buscador de negocios, ubicación y lista de `BusinessCard`. |
 | `HomePage.jsx` | Inicio del delivery: buscador de productos, carrusel de negocios (banner + nombre, ordenado por distancia), pedidos en curso del cliente (seguimiento en 3 pasos), grid de negocios y pilas de productos. |
 | `LegalPage.jsx` | Página pública de documentos legales (`/terminos`, `/aviso-de-privacidad`): renderiza las secciones de `content/legal/` con tokens `ate-*`. |
@@ -390,7 +390,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `PrivateRoute.jsx` | Guardia de ruta que exige sesión y redirige a login preservando el origen. |
 | `RoleRoute.jsx` | Guardia de ruta por rol (`superadmin`, `admin`, `driver`) que redirige si no está permitido. |
 | `ui.jsx` | Primitivas de UI compartidas: `AuthShell`, `Field`, `PasswordField` (toggle de visibilidad), `inputClass` y botones primario/secundario. |
-| `address/AddressWizard.jsx` | Modal de dos pasos para crear/editar dirección: búsqueda, campos CP/colonia y ubicación en mapa. |
+| `address/AddressRequiredModal.jsx` | Modal que avisa que falta domicilio con pin y ofrece abrir `AddressWizard` para continuar. |
+| `address/AddressWizard.jsx` | Modal de tres pasos para crear/editar dirección: ubicación (GPS o manual), domicilio con Places/CP/colonia y pin obligatorio en el mapa. Sin coordenadas por defecto. |
 | `brand/BrandHero.jsx` | Hero de la landing: fondo de página, eyebrow "El delivery tapatío", fila de proceso (tienda → paquete → bici → casa), titular serif, CTAs, chips, aviso de que no opera los negocios y tira de logos reales (3+) en contenedores circulares. |
 | `brand/BrandPillars.jsx` | Cards "Por qué Aytencargo": todos los comercios, precio justo, reparto digno y cercanía. |
 | `brand/BrandPromise.jsx` | Banda con la promesa de marca. |
@@ -410,7 +411,6 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `layout/HeaderAction.jsx` | Portal al slot del header para que una página aporte sus acciones. |
 | `layout/Logo.jsx` | Logo de marca (`fillogo.svg` en color de tema, sin caja) reutilizado en header, auth, landing y drawer. |
 | `location/GeoPermissionHelp.jsx` | Bloque de ayuda con los pasos de Ajustes para activar la ubicación, según la plataforma detectada (`ios`/`android`/`other`). |
-| `location/LocationOnboardingGate.jsx` | Abre el modal de ubicación una sola vez al cargar el delivery si no hay ubicación efectiva (sin sesión o sin dirección activa con coordenadas). |
 | `location/LocationPromptModal.jsx` | Bottom-sheet con 3 opciones de ubicación (GPS, punto en el mapa o Estadio Jalisco por defecto) y paso de mapa con pin central; muestra `GeoPermissionHelp` si el permiso está bloqueado (`code 1`). |
 | `orders/ModifyOrderModal.jsx` | Modal para modificar un pedido pendiente: cantidades, notas y dirección, recalculando total. |
 | `orders/OrderCard.jsx` | Tarjeta reutilizable de pedido: número, estado, ítems, totales y extras configurables (`showBusiness`, `showDriver`, `showAddress`, `showDeliveryCode`, `showProgress`). Con `showDriver` muestra nombre + teléfono del repartidor (llamar/WhatsApp) mientras está en curso. |
@@ -488,8 +488,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `AddressFields.jsx` | Campos de dirección reutilizables con búsqueda de CP, selector de colonia y variantes. |
-| `AddressSearch.jsx` | Buscador de direcciones con geocodificación debounced y autocompletado de campos. |
-| `MapSection.jsx` | Mapa con pin central, geocodificación de la dirección y botones (geolocalización, buscar dirección); prop `readOnly` para modo ilustrativo. |
+| `AddressSearch.jsx` | Autocompletado de calle/número con Google Places (New) restringido a Jalisco y parseo a campos de dirección. |
+| `MapSection.jsx` | Mapa con pin central, geocodificación de la dirección y botones (geolocalización, buscar dirección); props `onPinChange`, `geocodeSetsValues` y `readOnly`. |
 
 ### `frontend/src/ui/`
 
@@ -512,7 +512,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `geocoding.js` | Geocodificación con Google Maps API y extracción de componentes de dirección. |
 | `geoHelp.js` | Detección de plataforma (`detectGeoPlatform`) y pasos de Ajustes para activar la ubicación (`geoPermissionHelp`) por `ios`/`android`/`other`. |
 | `hours.js` | Horarios en modo lectura: `WEEK_DAYS` (Lunes→Domingo), `todayDayKey(timezone)` (día actual con `Intl`), `daySchedule(hours, dayKey)` y `scheduleLabel(schedule)` (rango o "Cerrado"). |
-| `messages.js` | Mensajes compartidos de UI (`OUT_OF_RANGE_MESSAGE`, `BUSINESS_WITHOUT_LOCATION_MESSAGE`, `ORDER_LOCATION_REQUIRED_MESSAGE`, `BUSINESS_PAUSED_MESSAGE`). |
+| `messages.js` | Mensajes compartidos de UI (`OUT_OF_RANGE_MESSAGE`, `BUSINESS_WITHOUT_LOCATION_MESSAGE`, `ADDRESS_REQUIRED_NOTICE`, `ADDRESS_REQUIRED_GUEST_NOTICE`, `BUSINESS_PAUSED_MESSAGE`). |
 | `orders.js` | Estados de pedido activos (`ACTIVE_ORDER_STATUSES`) y helper `isActiveOrder`, compartidos por home y carrito. |
 | `pricing.js` | `computeServiceCommission` (techo a entero sobre el subtotal), usado por el carrito, e `isOrderServiceMode` (render histórico de pedidos). |
 | `postalCode.js` | Consulta de códigos postales en API externa y normalización de colonias/municipio. |

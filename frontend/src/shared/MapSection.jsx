@@ -61,7 +61,9 @@ const MapSection = ({
   compact,
   onError,
   onGeocoded,
+  onPinChange,
   geoProcessing,
+  geocodeSetsValues = true,
   readOnly = false,
 }) => {
   const [internalMapCenter, setInternalMapCenter] = useState(
@@ -71,6 +73,7 @@ const MapSection = ({
   const [searching, setSearching] = useState(false);
   const prevGeoLoading = useRef(false);
   const userInteractedRef = useRef(false);
+  const lastPinRef = useRef(null);
 
   useEffect(() => {
     if (prevGeoLoading.current && !geoLoading) setGeoActive(true);
@@ -93,6 +96,10 @@ const MapSection = ({
   const handleDragEnd = (lat, lng) => {
     handleCenterChanged(lat, lng);
     setGeoActive(false);
+    const prev = lastPinRef.current;
+    if (prev && Math.abs(prev.lat - lat) < 0.000001 && Math.abs(prev.lng - lng) < 0.000001) return;
+    lastPinRef.current = { lat, lng };
+    if (onPinChange) onPinChange(lat, lng);
   };
 
   const geocode = async (silent = false) => {
@@ -128,8 +135,10 @@ const MapSection = ({
     if (result) {
       const lat = parseFloat(result.lat);
       const lng = parseFloat(result.lon);
-      if (onChange) onChange("latitude", lat);
-      if (onChange) onChange("longitude", lng);
+      if (geocodeSetsValues && onChange) {
+        onChange("latitude", lat);
+        onChange("longitude", lng);
+      }
       if (onMapCenterChange) onMapCenterChange([lat, lng]);
       if (onGeocoded) onGeocoded("found");
     } else if (error === "not_found") {

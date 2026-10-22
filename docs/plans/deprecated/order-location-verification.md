@@ -1,6 +1,6 @@
 # Plan: verificación de ubicación al crear el pedido
 
-> **Estado:** En implementación.
+> **Estado:** Descartado — la verificación de proximidad se eliminó por decisión de producto. Ahora solo se exige domicilio registrado + pin en el mapa. Ver `pending/order-address-required.md`.
 
 ## 1. Contexto
 

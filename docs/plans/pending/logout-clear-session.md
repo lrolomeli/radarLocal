@@ -20,7 +20,7 @@ Además, un login posterior con otra cuenta en la misma pestaña podía mostrar 
 | D3 | Propagación a contexts hijos | Evento `ecd:session-reset` en `window`; `CartContext` y `LocationContext` resetean su estado |
 | D4 | Cache de React Query | `queryClient.clear()` en el reset |
 | D5 | Auto-logout por 401 | Usa el mismo `clearSession()` (limpieza total) |
-| D6 | Ubicación | Se limpia `ecd_location`; el onboarding de ubicación se vuelve a pedir en la siguiente carga |
+| D6 | Ubicación | Se limpia `ecd_location`; ya no hay onboarding automático, la ubicación se vuelve a pedir solo desde `/negocios` o `/mapa` |
 | D7 | Backend | Sin cambios: JWT stateless, no hay endpoint de logout |
 
 ## 3. Cambios

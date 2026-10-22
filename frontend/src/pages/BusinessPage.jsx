@@ -1,13 +1,17 @@
 import { useMemo, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
-import { Store, MapPin, AlertTriangle, ShoppingCart, LayoutGrid, List, Shapes, Clock } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Store, MapPin, AlertTriangle, ShoppingCart, LayoutGrid, List, Shapes, Clock, ChevronRight } from "lucide-react";
 import { useToast } from "../contexts/ToastContext.jsx";
+import { useAuth } from "../contexts/AuthContext.jsx";
 import { useCart } from "../contexts/CartContext.jsx";
 import { useEffectiveLocation } from "../hooks/useEffectiveLocation.js";
+import { useAddresses } from "../hooks/useAddressGate.js";
 import { storefrontService } from "../services/storefrontService.js";
 import { formatPrice } from "../utils/units.js";
 import {
+  ADDRESS_REQUIRED_GUEST_NOTICE,
+  ADDRESS_REQUIRED_NOTICE,
   BUSINESS_CLOSED_CAN_ADD_MESSAGE,
   BUSINESS_PAUSED_MESSAGE,
   MAX_ITEMS_MESSAGE,
@@ -19,19 +23,24 @@ import GroupingPicker from "../components/storefront/GroupingPicker.jsx";
 import ProductSheet from "../components/storefront/ProductSheet.jsx";
 import BusinessHours, { BusinessHoursWeek } from "../components/storefront/BusinessHours.jsx";
 import BusinessLogo from "../ui/BusinessLogo.jsx";
+import AddressWizard from "../components/address/AddressWizard.jsx";
 
 const VIEW_KEY = "ecd_catalog_view";
 
 const BusinessPage = () => {
   const { slug } = useParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { push } = useToast();
+  const { isLoggedIn } = useAuth();
   const cart = useCart();
   const { location } = useEffectiveLocation();
+  const { data: addresses, isLoading: loadingAddresses } = useAddresses({ enabled: isLoggedIn });
   const [activeCategory, setActiveCategory] = useState("");
   const [pickerGrouping, setPickerGrouping] = useState(null);
   const [sheetProduct, setSheetProduct] = useState(null);
   const [hoursOpen, setHoursOpen] = useState(false);
+  const [addressWizardOpen, setAddressWizardOpen] = useState(false);
   const [viewMode, setViewMode] = useState(() =>
     localStorage.getItem(VIEW_KEY) === "list" ? "list" : "grid"
   );
@@ -45,6 +54,18 @@ const BusinessPage = () => {
     queryKey: ["storefront", "business", slug, location?.lat, location?.lng],
     queryFn: () => storefrontService.business(slug, location || {}),
   });
+
+  const hasOrderAddress = (addresses || []).some((a) => a.latitude && a.longitude);
+  const needsAddress = !isLoggedIn || (!loadingAddresses && !hasOrderAddress);
+  const addressToComplete = (addresses || []).find((a) => !a.latitude || !a.longitude) || null;
+
+  const openAddressRegistration = () => {
+    if (!isLoggedIn) {
+      navigate("/auth/login", { state: { from: `/${slug}` } });
+      return;
+    }
+    setAddressWizardOpen(true);
+  };
 
 
   const grouped = useMemo(() => {
@@ -261,6 +282,25 @@ const BusinessPage = () => {
           )
         )}
 
+        {needsAddress && (
+          <button
+            type="button"
+            onClick={openAddressRegistration}
+            className="w-full text-left flex items-start gap-2.5 rounded-ate-lg bg-ate-bg-badge border border-ate-border p-3 mt-4"
+          >
+            <MapPin size={16} className="text-ate-text-primary shrink-0 mt-0.5" />
+            <span className="flex-1 min-w-0">
+              <span className="block text-ate-xs font-semibold text-ate-text-primary">
+                {isLoggedIn ? "Agrega tu domicilio y ubicación" : "Inicia sesión para pedir"}
+              </span>
+              <span className="block text-ate-2xs text-ate-text-secondary mt-0.5">
+                {isLoggedIn ? ADDRESS_REQUIRED_NOTICE : ADDRESS_REQUIRED_GUEST_NOTICE}
+              </span>
+            </span>
+            <ChevronRight size={16} className="text-ate-text-hint shrink-0 mt-0.5" />
+          </button>
+        )}
+
         <div className="flex items-center gap-2 mt-4">
           <div className="flex-1 min-w-0 flex gap-1.5 overflow-x-auto pb-1 -ml-4 pl-4 pr-2">
             {grouped.length > 1 && (
@@ -435,6 +475,18 @@ const BusinessPage = () => {
           maxItems={cart.maxItems ?? null}
           onClose={() => setSheetProduct(null)}
           onConfirm={handleSheetConfirm}
+        />
+      )}
+
+      {addressWizardOpen && (
+        <AddressWizard
+          open={addressWizardOpen}
+          address={addressToComplete}
+          onClose={() => setAddressWizardOpen(false)}
+          onSaved={() => {
+            queryClient.invalidateQueries({ queryKey: ["addresses"] });
+            setAddressWizardOpen(false);
+          }}
         />
       )}
     </div>

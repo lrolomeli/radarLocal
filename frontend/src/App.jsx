@@ -6,7 +6,6 @@ import RoleRoute from "./components/RoleRoute.jsx";
 import GuestRoute from "./components/GuestRoute.jsx";
 import ClientLayout from "./components/layout/ClientLayout.jsx";
 import AppDrawer from "./components/layout/AppDrawer.jsx";
-import LocationOnboardingGate from "./components/location/LocationOnboardingGate.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
 import LegalPage from "./pages/LegalPage.jsx";
@@ -65,7 +64,6 @@ function DeliveryApp() {
   return (
     <Suspense fallback={<PageFallback />}>
       <AppDrawer />
-      <LocationOnboardingGate />
       <Routes>
         <Route path="/auth/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
         <Route path="/auth/register" element={<GuestRoute><RegisterPage /></GuestRoute>} />

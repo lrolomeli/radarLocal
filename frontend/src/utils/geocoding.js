@@ -1,4 +1,4 @@
-import { GOOGLE_MAPS_API_KEY } from '../config.js';
+import { GOOGLE_MAPS_API_KEY, JALISCO_NAME } from '../config.js';
 
 function extractAddressComponents(components) {
   const result = {};
@@ -15,13 +15,13 @@ function extractAddressComponents(components) {
   };
 }
 
-export async function geocodeAddress(query, limit = 1) {
+const assertKey = () => {
   if (!GOOGLE_MAPS_API_KEY || GOOGLE_MAPS_API_KEY.startsWith('CHANGE_ME')) {
     throw Object.assign(new Error('GOOGLE_MAPS_API_KEY no configurado'), { status: 500 });
   }
-  const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(query)}&components=country:MX&key=${GOOGLE_MAPS_API_KEY}`;
-  const res = await fetch(url);
-  const json = await res.json();
+};
+
+const assertGeocodeStatus = (json) => {
   if (json.status === 'ZERO_RESULTS' || !json.results?.length) {
     throw Object.assign(new Error('NO_RESULT'), { status: 404 });
   }
@@ -31,6 +31,16 @@ export async function geocodeAddress(query, limit = 1) {
   if (json.status === 'REQUEST_DENIED' || json.status === 'INVALID_REQUEST') {
     throw Object.assign(new Error(json.error_message || 'Error al consultar el geocoder'), { status: 502 });
   }
+};
+
+const jaliscoComponents = `country:MX|administrative_area:${JALISCO_NAME}`;
+
+export async function geocodeAddress(query, limit = 1) {
+  assertKey();
+  const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(query)}&components=${encodeURIComponent(jaliscoComponents)}&language=es&key=${GOOGLE_MAPS_API_KEY}`;
+  const res = await fetch(url);
+  const json = await res.json();
+  assertGeocodeStatus(json);
   const results = json.results.slice(0, limit).map((result) => ({
     lat: result.geometry?.location?.lat,
     lon: result.geometry?.location?.lng,
@@ -46,3 +56,20 @@ export async function geocodeAddress(query, limit = 1) {
     results,
   };
 }
+
+export async function reverseGeocodeAddress(latitude, longitude) {
+  assertKey();
+  const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${encodeURIComponent(`${latitude},${longitude}`)}&components=${encodeURIComponent(jaliscoComponents)}&language=es&key=${GOOGLE_MAPS_API_KEY}`;
+  const res = await fetch(url);
+  const json = await res.json();
+  assertGeocodeStatus(json);
+  const result = json.results[0];
+  return {
+    latitude: result.geometry?.location?.lat,
+    longitude: result.geometry?.location?.lng,
+    display_name: result.formatted_address || '',
+    address: extractAddressComponents(result.address_components || []),
+  };
+}
+
+export { extractAddressComponents };

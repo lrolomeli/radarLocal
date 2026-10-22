@@ -41,6 +41,8 @@ Edita al menos `DB_PASSWORD` y `JWT_SECRET` (el backend aborta si faltan o conti
 | Super admin | `SUPER_ADMIN_FIRST_NAME`, `SUPER_ADMIN_LAST_NAME`, `SUPER_ADMIN_PHONE`, `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD` |
 | Misc | `LOAD_TEST_KEY`, `APP_URL` |
 
+> **Mapas:** el registro de domicilio usa Google Places Autocomplete (New) para sugerir calle/número. Habilita **Places API (New)** en el proyecto de Google Cloud asociado a `VITE_GOOGLE_MAPS_API_KEY`; si no está habilitada, la captura manual y el geocoding siguen funcionando.
+
 ## 3. Instalar dependencias
 
 ```bash

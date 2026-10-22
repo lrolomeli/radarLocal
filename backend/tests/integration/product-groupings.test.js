@@ -216,8 +216,6 @@ describe("variantes de producto", () => {
             variant_label: "Tamaño: Grande · Color: Azul",
           },
         ],
-        current_latitude: address.latitude,
-        current_longitude: address.longitude,
       })
       .set(bearer(customer.token));
     expect(res.status).toBe(201);

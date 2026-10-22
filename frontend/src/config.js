@@ -7,6 +7,9 @@ export const SUPPORT_WHATSAPP = import.meta.env.VITE_SUPPORT_WHATSAPP || "";
 
 export const DEFAULT_LOCATION = { lat: 20.705, lng: -103.3281, label: "Estadio Jalisco" };
 
+export const JALISCO_NAME = "Jalisco";
+export const JALISCO_BOUNDS = { north: 22.75, south: 18.4, east: -101.5, west: -105.7 };
+
 export const supportLink = () => {
   const digits = SUPPORT_WHATSAPP.replace(/\D/g, "");
   if (!digits) return null;

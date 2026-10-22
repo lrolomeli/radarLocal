@@ -1,18 +1,23 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { Link, useNavigate } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ShoppingBag, ArrowRight, Trash2, Clock } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { useCart } from "../contexts/CartContext.jsx";
+import { useAddresses } from "../hooks/useAddressGate.js";
 import { orderService } from "../services/orderService.js";
 import { formatPrice } from "../utils/units.js";
 import { ACTIVE_ORDER_STATUSES } from "../utils/orders.js";
 import HeaderAction from "../components/layout/HeaderAction.jsx";
 import CartItemRow from "../components/cart/CartItemRow.jsx";
 import ReputationLimitModal from "../components/cart/ReputationLimitModal.jsx";
+import AddressWizard from "../components/address/AddressWizard.jsx";
+import AddressRequiredModal from "../components/address/AddressRequiredModal.jsx";
 import BusinessLogo from "../ui/BusinessLogo.jsx";
 
 const CartPage = () => {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { isLoggedIn, reputation } = useAuth();
   const {
     business,
@@ -25,7 +30,24 @@ const CartPage = () => {
     removeItem,
     clear,
   } = useCart();
+  const { data: addresses, isLoading: loadingAddresses } = useAddresses({ enabled: isLoggedIn });
   const [showLimit, setShowLimit] = useState(false);
+  const [showAddressRequired, setShowAddressRequired] = useState(false);
+  const [showWizard, setShowWizard] = useState(false);
+
+  const missingPinAddress = (addresses || []).find((a) => !a.latitude || !a.longitude) || null;
+  const hasOrderAddress = Boolean(
+    (addresses || []).some((a) => a.latitude && a.longitude)
+  );
+
+  const goCheckout = () => {
+    if (loadingAddresses) return;
+    if (!hasOrderAddress) {
+      setShowAddressRequired(true);
+      return;
+    }
+    navigate("/carrito/checkout");
+  };
 
   const { data: orders } = useQuery({
     queryKey: ["orders", "mine"],
@@ -181,12 +203,14 @@ const CartPage = () => {
               Límite alcanzado
             </button>
           ) : (
-            <Link
-              to="/carrito/checkout"
-              className="block w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold text-center leading-[3rem] no-underline"
+            <button
+              type="button"
+              onClick={goCheckout}
+              disabled={loadingAddresses}
+              className="block w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold text-center leading-[3rem] disabled:opacity-60"
             >
               Continuar · {formatPrice(subtotal)}
-            </Link>
+            </button>
           )
         ) : (
           <Link
@@ -204,6 +228,28 @@ const CartPage = () => {
         onClose={() => setShowLimit(false)}
         reputation={reputation}
       />
+
+      <AddressRequiredModal
+        open={showAddressRequired}
+        onClose={() => setShowAddressRequired(false)}
+        onAddAddress={() => {
+          setShowAddressRequired(false);
+          setShowWizard(true);
+        }}
+      />
+
+      {showWizard && (
+        <AddressWizard
+          open={showWizard}
+          address={missingPinAddress}
+          onClose={() => setShowWizard(false)}
+          onSaved={() => {
+            queryClient.invalidateQueries({ queryKey: ["addresses"] });
+            setShowWizard(false);
+            navigate("/carrito/checkout");
+          }}
+        />
+      )}
     </div>
   );
 };
