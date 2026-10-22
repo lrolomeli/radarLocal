@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import {
   APIProvider,
   APILoadingStatus,
@@ -13,6 +13,8 @@ const DEFAULT_CENTER = { lat: 20.6597, lng: -103.3496 };
 
 const CIRCLE_PATH = 0;
 
+const logoIconCache = new Map();
+
 const absoluteLogoUrl = (logo) => {
   if (!logo) return null;
   try {
@@ -22,13 +24,55 @@ const absoluteLogoUrl = (logo) => {
   }
 };
 
-const logoMarkerIcon = (pin, selected) => {
-  if (!window.google?.maps) return null;
-  const url = absoluteLogoUrl(pin.logo);
-  if (!url) return null;
-  const size = selected ? 40 : 32;
+const LOGO_ICON_SIZE = 96;
+
+const circularLogoIcon = (url) => {
+  if (!url) return Promise.resolve(null);
+  const cached = logoIconCache.get(url);
+  if (cached) return cached;
+
+  const promise = new Promise((resolve, reject) => {
+    const image = new window.Image();
+    image.crossOrigin = "anonymous";
+    image.onload = () => resolve(image);
+    image.onerror = reject;
+    image.src = url;
+  })
+    .then((image) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = LOGO_ICON_SIZE;
+      canvas.height = LOGO_ICON_SIZE;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+
+      const radius = LOGO_ICON_SIZE / 2;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(radius, radius, radius, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+      ctx.fillStyle = "#fffcf8";
+      ctx.fillRect(0, 0, LOGO_ICON_SIZE, LOGO_ICON_SIZE);
+
+      const scale = Math.min(LOGO_ICON_SIZE / image.width, LOGO_ICON_SIZE / image.height);
+      const width = image.width * scale;
+      const height = image.height * scale;
+      ctx.drawImage(image, (LOGO_ICON_SIZE - width) / 2, (LOGO_ICON_SIZE - height) / 2, width, height);
+      ctx.restore();
+
+      return canvas.toDataURL("image/png");
+    })
+    .catch(() => null);
+
+  logoIconCache.set(url, promise);
+  return promise;
+};
+
+const logoMarkerIcon = (selected, circularUrl) => {
+  if (!window.google?.maps || !circularUrl) return null;
+  const size = selected ? 40 : 34;
   return {
-    url,
+    url: circularUrl,
     scaledSize: new window.google.maps.Size(size, size),
     anchor: new window.google.maps.Point(size / 2, size / 2),
   };
@@ -92,6 +136,34 @@ const MapContent = ({
   fitPins,
 }) => {
   const status = useApiLoadingStatus();
+  const logoKey = logoPins
+    ? [...new Set(pins.map((pin) => absoluteLogoUrl(pin.logo)).filter(Boolean))].join("|")
+    : "";
+  const [logoIcons, setLogoIcons] = useState({});
+
+  useEffect(() => {
+    if (!logoKey) return undefined;
+    let active = true;
+    const urls = logoKey.split("|");
+    Promise.all(urls.map((url) => circularLogoIcon(url))).then((icons) => {
+      if (!active) return;
+      setLogoIcons((current) => {
+        const next = { ...current };
+        let changed = false;
+        urls.forEach((url, index) => {
+          const icon = icons[index];
+          if (icon && next[url] !== icon) {
+            next[url] = icon;
+            changed = true;
+          }
+        });
+        return changed ? next : current;
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, [logoKey]);
 
   if (status === APILoadingStatus.FAILED || status === APILoadingStatus.AUTH_FAILURE) {
     return (
@@ -155,7 +227,8 @@ const MapContent = ({
       )}
       {orderedPins.map((pin) => {
         const selected = selectedId === pin.id;
-        const logoIcon = logoPins ? logoMarkerIcon(pin, selected) : null;
+        const circularUrl = logoPins ? logoIcons[absoluteLogoUrl(pin.logo)] : null;
+        const logoIcon = logoPins ? logoMarkerIcon(selected, circularUrl) : null;
         return (
           <Fragment key={pin.id}>
             <Marker

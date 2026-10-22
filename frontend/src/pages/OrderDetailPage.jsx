@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, XCircle } from "lucide-react";
 import { orderService } from "../services/orderService.js";
 import { useToast } from "../contexts/ToastContext.jsx";
+import { useBack } from "../hooks/useBack.js";
 import { useOrderEvents } from "../hooks/useOrderEvents.js";
 import OrderCard from "../components/orders/OrderCard.jsx";
 import ModifyOrderModal from "../components/orders/ModifyOrderModal.jsx";
@@ -12,6 +13,7 @@ const OrderDetailPage = () => {
   const { id } = useParams();
   const queryClient = useQueryClient();
   const { push } = useToast();
+  const goBack = useBack();
   const [modifying, setModifying] = useState(false);
 
   const {
@@ -54,12 +56,13 @@ const OrderDetailPage = () => {
           <p className="text-ate-sm text-ate-text-secondary m-0">
             {error?.message || "No encontramos este pedido."}
           </p>
-          <Link
-            to="/mis-ordenes"
-            className="inline-block mt-4 rounded-ate-lg bg-ate-black text-white text-ate-sm font-semibold px-4 ue-touch-target leading-[3rem] no-underline"
+          <button
+            type="button"
+            onClick={goBack}
+            className="mt-4 rounded-ate-lg bg-ate-black text-white text-ate-sm font-semibold px-4 ue-touch-target"
           >
-            Volver a mis pedidos
-          </Link>
+            Volver
+          </button>
         </div>
       </div>
     );

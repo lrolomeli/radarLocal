@@ -7,6 +7,7 @@ import { useAuth } from "../contexts/AuthContext.jsx";
 import { useCart } from "../contexts/CartContext.jsx";
 import { useEffectiveLocation } from "../hooks/useEffectiveLocation.js";
 import { useAddresses } from "../hooks/useAddressGate.js";
+import { useBack } from "../hooks/useBack.js";
 import { storefrontService } from "../services/storefrontService.js";
 import { formatPrice } from "../utils/units.js";
 import {
@@ -30,6 +31,7 @@ const VIEW_KEY = "ecd_catalog_view";
 const BusinessPage = () => {
   const { slug } = useParams();
   const navigate = useNavigate();
+  const goBack = useBack();
   const queryClient = useQueryClient();
   const { push } = useToast();
   const { isLoggedIn } = useAuth();
@@ -173,10 +175,10 @@ const BusinessPage = () => {
           </p>
           <button
             type="button"
-            onClick={() => navigate("/")}
+            onClick={goBack}
             className="mt-4 rounded-ate-lg bg-ate-black text-white text-ate-sm font-semibold px-4 ue-touch-target"
           >
-            Volver al inicio
+            Volver
           </button>
         </div>
       </div>

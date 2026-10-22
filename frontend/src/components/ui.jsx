@@ -1,29 +1,38 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { ChevronLeft, Eye, EyeOff } from "lucide-react";
 import { APP_NAME } from "../config.js";
+import { useBack } from "../hooks/useBack.js";
 import Logo from "./layout/Logo.jsx";
 
-export const AuthShell = ({ children, title, subtitle, backTo }) => (
-  <main className="min-h-screen bg-ate-bg-page flex flex-col px-5 pt-6 pb-10 animate-fade-slide-up">
-    <header className="flex items-center gap-3 mb-6">
-      {backTo && (
-        <Link to={backTo} aria-label="Regresar" className="ue-touch-target grid place-items-center rounded-full bg-ate-bg-card border border-ate-border text-ate-text-primary">
-          <ChevronLeft size={22} />
-        </Link>
-      )}
-      <div className="flex items-center gap-2 text-ate-black">
-        <Logo size="lg" />
-        <span className="font-bold tracking-tight text-[17px]">{APP_NAME}</span>
+export const AuthShell = ({ children, title, subtitle, showBack }) => {
+  const goBack = useBack();
+
+  return (
+    <main className="min-h-screen bg-ate-bg-page flex flex-col px-5 pt-6 pb-10 animate-fade-slide-up">
+      <header className="flex items-center gap-3 mb-6">
+        {showBack && (
+          <button
+            type="button"
+            onClick={goBack}
+            aria-label="Regresar"
+            className="ue-touch-target grid place-items-center rounded-full bg-ate-bg-card border border-ate-border text-ate-text-primary"
+          >
+            <ChevronLeft size={22} />
+          </button>
+        )}
+        <div className="flex items-center gap-2 text-ate-black">
+          <Logo size="lg" />
+          <span className="font-bold tracking-tight text-[17px]">{APP_NAME}</span>
+        </div>
+      </header>
+      <div className="mb-6">
+        <h1 className="text-ate-2xl font-bold text-ate-text-primary leading-tight">{title}</h1>
+        {subtitle && <p className="text-ate-sm text-ate-text-secondary mt-1.5">{subtitle}</p>}
       </div>
-    </header>
-    <div className="mb-6">
-      <h1 className="text-ate-2xl font-bold text-ate-text-primary leading-tight">{title}</h1>
-      {subtitle && <p className="text-ate-sm text-ate-text-secondary mt-1.5">{subtitle}</p>}
-    </div>
-    {children}
-  </main>
-);
+      {children}
+    </main>
+  );
+};
 
 export const Field = ({ label, error, children }) => (
   <label className="block mb-4">

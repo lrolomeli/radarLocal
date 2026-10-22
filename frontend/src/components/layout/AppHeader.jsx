@@ -1,30 +1,23 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { ChevronLeft, Menu } from "lucide-react";
 import { APP_NAME } from "../../config.js";
+import { useBack } from "../../hooks/useBack.js";
 import Logo from "./Logo.jsx";
 
-const AppHeader = ({ backTo, title, onOpenMenu }) => {
-  const navigate = useNavigate();
+const AppHeader = ({ showBack, title, onOpenMenu }) => {
+  const goBack = useBack();
 
   return (
     <header className="sticky top-0 z-30 flex items-center gap-3 px-4 h-14 bg-ate-bg-page/95 backdrop-blur border-b border-ate-border">
-      {backTo === "back" ? (
+      {showBack ? (
         <button
           type="button"
-          onClick={() => navigate(-1)}
+          onClick={goBack}
           aria-label="Regresar"
           className="grid place-items-center w-9 h-9 shrink-0 rounded-full bg-ate-bg-card border border-ate-border text-ate-text-primary"
         >
           <ChevronLeft size={20} />
         </button>
-      ) : backTo ? (
-        <Link
-          to={backTo}
-          aria-label="Regresar"
-          className="grid place-items-center w-9 h-9 shrink-0 rounded-full bg-ate-bg-card border border-ate-border text-ate-text-primary"
-        >
-          <ChevronLeft size={20} />
-        </Link>
       ) : (
         <Link to="/" className="flex items-center gap-2 no-underline text-ate-black">
           <Logo size="md" />
@@ -32,7 +25,7 @@ const AppHeader = ({ backTo, title, onOpenMenu }) => {
         </Link>
       )}
 
-      {backTo && title ? (
+      {showBack && title ? (
         <span className="flex-1 min-w-0 text-ate-base font-bold text-ate-text-primary truncate">
           {title}
         </span>

@@ -77,6 +77,7 @@ Definidas en `index.css`: `.animate-fade-slide-up`, `.animate-skeleton-pulse` (s
 ## Navegación
 
 - Las vistas cliente viven bajo `components/layout/ClientLayout.jsx` (`AppHeader` + `Outlet`). Las páginas NO renderizan su propio header ni botones de atrás: el atrás y el título se resuelven por ruta en `ClientLayout`.
+- Todos los botones de volver (header, paneles, auth y enlaces inline "Volver") usan `useBack` (`hooks/useBack.js`): regresan a la página anterior del historial y, si no hay historial previo (link directo, recarga o pestaña nueva), navegan a `/`.
 - El header tiene logo o botón atrás a la izquierda, las acciones de la página a la derecha (vía `HeaderAction`, que hace portal al slot) y el botón **hamburguesa** que abre `AppDrawer`.
 - `AppDrawer` se desliza **desde la derecha**; cierra con backdrop, `Esc` y al navegar, y bloquea el scroll. Contiene la navegación esencial por rol (Navegación, Cuenta, Paneles, Sesión, Soporte).
 - En el drawer, "Cuenta" es Mis pedidos, Cupones (`/cupones`) y Mi cuenta (Mis direcciones se llega desde Mi cuenta), y el ítem de negocios es genérico `Mis negocios (N)` → `/cuenta/negocios` (nunca enlaza a un negocio puntual ni a `/admin`).

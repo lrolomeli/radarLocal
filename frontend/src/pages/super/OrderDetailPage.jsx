@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronLeft, PackageCheck, PackageX } from "lucide-react";
 import { orderService } from "../../services/orderService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
+import { useBack } from "../../hooks/useBack.js";
 import { useOrderEvents } from "../../hooks/useOrderEvents.js";
 import SuperOrderCard from "../../components/orders/SuperOrderCard.jsx";
 import UnfulfilledModal from "../../components/orders/UnfulfilledModal.jsx";
@@ -12,6 +13,7 @@ const SuperOrderDetailPage = () => {
   const { id } = useParams();
   const queryClient = useQueryClient();
   const { push } = useToast();
+  const goBack = useBack();
   const [unfulfilling, setUnfulfilling] = useState(false);
 
   const { data: order, isLoading, isError, error } = useQuery({
@@ -48,12 +50,13 @@ const SuperOrderDetailPage = () => {
           <p className="text-ate-sm text-ate-text-secondary m-0">
             {error?.message || "No encontramos este pedido."}
           </p>
-          <Link
-            to="/super/ordenes"
-            className="inline-block mt-4 rounded-ate-lg bg-ate-black text-white text-ate-sm font-semibold px-4 ue-touch-target leading-[3rem] no-underline"
+          <button
+            type="button"
+            onClick={goBack}
+            className="mt-4 rounded-ate-lg bg-ate-black text-white text-ate-sm font-semibold px-4 ue-touch-target"
           >
-            Volver a órdenes
-          </Link>
+            Volver
+          </button>
         </div>
       </div>
     );
@@ -99,12 +102,13 @@ const SuperOrderDetailPage = () => {
 
   return (
     <div className="pb-10">
-      <Link
-        to="/super/ordenes"
-        className="inline-flex items-center gap-1 mb-3 text-ate-xs font-semibold text-ate-text-secondary no-underline"
+      <button
+        type="button"
+        onClick={goBack}
+        className="inline-flex items-center gap-1 mb-3 text-ate-xs font-semibold text-ate-text-secondary bg-transparent border-none cursor-pointer p-0"
       >
-        <ChevronLeft size={15} /> Volver a órdenes
-      </Link>
+        <ChevronLeft size={15} /> Volver
+      </button>
 
       <SuperOrderCard order={order}>{actions}</SuperOrderCard>
 

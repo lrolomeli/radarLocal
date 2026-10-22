@@ -384,7 +384,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `PrivateRoute.jsx` | Guardia de ruta que exige sesión y redirige a login preservando el origen. |
 | `RoleRoute.jsx` | Guardia de ruta por rol (`superadmin`, `admin`, `driver`) que redirige si no está permitido. |
-| `ui.jsx` | Primitivas de UI compartidas: `AuthShell`, `Field`, `PasswordField` (toggle de visibilidad), `inputClass` y botones primario/secundario. |
+| `ui.jsx` | Primitivas de UI compartidas: `AuthShell` (con volver por historial), `Field`, `PasswordField` (toggle de visibilidad), `inputClass` y botones primario/secundario. |
 | `address/AddressRequiredModal.jsx` | Modal que avisa que falta domicilio con pin y ofrece usar GPS (“Usar mi ubicación actual”) o abrir `AddressWizard` para captura manual. |
 | `address/AddressWizard.jsx` | Modal de tres pasos para crear/editar dirección: ubicación (GPS, Places o manual), domicilio con CP/colonia y pin. Acepta coordenadas iniciales para abrir en el paso 2 y guardar en 2 toques. |
 | `brand/BrandPillars.jsx` | Cards "Por qué Aytencargo": todos los comercios, precio justo, reparto digno y cercanía. |
@@ -400,9 +400,9 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `driver/DriverOrderCard.jsx` | Card de la entrega activa del repartidor: `DriverBusinessCard` para el comercio, domicilio del cliente con botón Mapa, productos con imagen y cantidad, subtotal en tienda, total a cobrar grande y ganancia por entregar. |
 | `driver/DeliveryEarningsModal.jsx` | Modal posterior a la entrega con la ganancia obtenida y el desglose envío + comisión. |
 | `hours/HoursEditor.jsx` | Editor de horarios: zona horaria, rangos apertura/cierre y asignación de horario por día. |
-| `layout/AppHeader.jsx` | Header global: atrás/logo, título, slot de acciones y botón hamburguesa. |
+| `layout/AppHeader.jsx` | Header global: atrás por historial/logo, título, slot de acciones y botón hamburguesa. |
 | `layout/AppDrawer.jsx` | Drawer lateral derecho con navegación esencial por rol, sesión y soporte. |
-| `layout/ClientLayout.jsx` | Shell de las vistas cliente (`AppHeader` + `Outlet`) con metadata de header por ruta. |
+| `layout/ClientLayout.jsx` | Shell de las vistas cliente (`AppHeader` + `Outlet`) con metadata de header por ruta (título y si muestra atrás). |
 | `layout/HeaderAction.jsx` | Portal al slot del header para que una página aporte sus acciones. |
 | `layout/Logo.jsx` | Logo de marca (`fillogo.svg` en color de tema, sin caja) reutilizado en header, auth, home y drawer. |
 | `location/GeoPermissionHelp.jsx` | Bloque de ayuda con los pasos de Ajustes para activar la ubicación, según la plataforma detectada (`ios`/`android`/`other`). |
@@ -448,6 +448,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `useAddressGate.js` | Consulta direcciones y expone `requireAddress`/gate para exigir dirección activa antes de una acción. |
+| `useBack.js` | Acción de volver compartida: regresa a la página anterior del historial (`navigate(-1)`) o a `/` si no hay historial previo dentro de la app. |
 | `useEffectiveLocation.js` | Ubicación efectiva del cliente: dirección activa de la cuenta (con coordenadas) > `localStorage`; expone `isLoading` de auth/direcciones. |
 | `useOrderEvents.js` | Conexión SSE a `/events` que invalida queries de pedidos y dispara callbacks por evento. |
 | `useHighlightOrder.js` | Lee `?order=` y hace scroll + resaltado temporal de la tarjeta del pedido en las listas de admin/super. |

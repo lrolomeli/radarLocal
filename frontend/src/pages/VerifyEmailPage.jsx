@@ -25,7 +25,7 @@ const VerifyEmailPage = () => {
   }, [token]);
 
   return (
-    <AuthShell title="Verificación de cuenta" backTo="/">
+    <AuthShell title="Verificación de cuenta" showBack>
       {state === "loading" && (
         <p className="text-ate-text-hint animate-skeleton-pulse">Verificando tu cuenta…</p>
       )}

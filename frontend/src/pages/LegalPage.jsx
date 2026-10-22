@@ -8,7 +8,7 @@ const LegalPage = ({ document }) => {
   const doc = DOCUMENTS[document] || terms;
 
   return (
-    <AuthShell title={doc.title} subtitle={doc.subtitle} backTo="/">
+    <AuthShell title={doc.title} subtitle={doc.subtitle} showBack>
       <p className="text-ate-xs text-ate-text-hint mb-4">
         Última actualización: {doc.lastUpdated} · Versión {doc.version}
       </p>

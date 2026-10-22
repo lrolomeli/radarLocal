@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { NavLink, Navigate, Outlet, useNavigate, useParams } from "react-router-dom";
+import { NavLink, Navigate, Outlet, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Store, ChevronDown, ChevronLeft, ShoppingBag, ListOrdered, ArrowUpDown, Palette, Wand2, Inbox, Menu, Clock, MapPin, Link2, Truck } from "lucide-react";
 import { adminService } from "../../services/adminService.js";
+import { useBack } from "../../hooks/useBack.js";
 import { useMobileMenu } from "../../contexts/MobileMenuContext.jsx";
 import BusinessLogo from "../../ui/BusinessLogo.jsx";
 
@@ -29,11 +30,10 @@ const AdminSkeleton = () => (
 
 const AdminLayout = () => {
   const { businessId } = useParams();
-  const navigate = useNavigate();
   const { openMenu } = useMobileMenu();
   const [switcherOpen, setSwitcherOpen] = useState(false);
 
-  const goBack = () => navigate("/cuenta/negocios");
+  const goBack = useBack();
 
   const { data: businesses, isLoading, isFetching, isError, error } = useQuery({
     queryKey: ["admin", "businesses"],

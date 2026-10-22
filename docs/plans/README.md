@@ -88,4 +88,5 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/delivery-flat-rate-and-order-limit.md` | Implementado — envío fijo por bloques de 100 m, cargos por producto/kg fijos y límite de artículos por pedido configurable (commit `9ac2970`) |
 | `done/delivery-block-config.md` | Implementado — envío por bloques configurable (tamaño del bloque y precio) desde `/super/ajustes` (commit `670b72c`) |
 | `done/telegram-alerts.md` | Implementado — alertas inmediatas al operador por Telegram (canal, 10 eventos y scheduler de pendientes) (commit `3124495`) |
-| `done/orden-productos-negocio.md` | Implementado — orden manual global de productos con botones subir/bajar en el panel del negocio |
+| `done/orden-productos-negocio.md` | Implementado — orden manual global de productos con botones subir/bajar en el panel del negocio (commit `b4ff0bc`) |
+| `pending/boton-volver-historial.md` | En implementación — todos los botones de volver regresan a la página anterior del historial, con fallback a `/`; lint/build OK |

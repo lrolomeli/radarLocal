@@ -38,7 +38,7 @@ const LoginPage = () => {
   };
 
   return (
-    <AuthShell title="Bienvenido de vuelta" subtitle="Inicia sesión con tu teléfono o correo" backTo="/">
+    <AuthShell title="Bienvenido de vuelta" subtitle="Inicia sesión con tu teléfono o correo" showBack>
       {verified && (
         <div className="mb-4 rounded-ate-lg bg-ate-amber-bg border border-ate-amber/30 px-4 py-3 text-ate-sm text-ate-amber">
           Email verificado. Ya puedes iniciar sesión.

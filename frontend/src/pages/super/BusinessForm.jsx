@@ -5,6 +5,7 @@ import { ChevronLeft } from "lucide-react";
 import { businessService } from "../../services/businessService.js";
 import { useAuth } from "../../contexts/AuthContext.jsx";
 import { useToast } from "../../contexts/ToastContext.jsx";
+import { useBack } from "../../hooks/useBack.js";
 import { BUSINESS_CATEGORIES } from "../../utils/businessCategories.js";
 
 const inputClass =
@@ -23,6 +24,7 @@ const EMPTY = { name: "", slug: "", description: "", category: "", delivery_time
 
 const BusinessForm = () => {
   const navigate = useNavigate();
+  const goBack = useBack();
   const queryClient = useQueryClient();
   const { refreshUser } = useAuth();
   const { push } = useToast();
@@ -63,10 +65,10 @@ const BusinessForm = () => {
     <form onSubmit={save} className="pb-24">
       <button
         type="button"
-        onClick={() => navigate("/super/negocios")}
+        onClick={goBack}
         className="inline-flex items-center gap-1 text-ate-xs font-semibold text-ate-text-link bg-transparent border-none cursor-pointer p-0 mb-4"
       >
-        <ChevronLeft size={16} /> Negocios
+        <ChevronLeft size={16} /> Volver
       </button>
 
       <h2 className="text-ate-lg font-bold text-ate-text-primary mb-1">Nuevo negocio</h2>

@@ -3,41 +3,42 @@ import AppHeader from "./AppHeader.jsx";
 import { useMobileMenu } from "../../contexts/MobileMenuContext.jsx";
 
 const resolveHeader = (pathname) => {
+  if (pathname === "/") {
+    return { showBack: false, title: null };
+  }
   if (pathname.startsWith("/mis-ordenes/")) {
-    return { backTo: "/mis-ordenes", title: "Detalle del pedido" };
+    return { showBack: true, title: "Detalle del pedido" };
   }
   switch (pathname) {
-    case "/":
-      return { backTo: null, title: null };
     case "/mapa":
-      return { backTo: "/", title: "Mapa" };
+      return { showBack: true, title: "Mapa" };
     case "/negocios":
-      return { backTo: "/", title: "Negocios" };
+      return { showBack: true, title: "Negocios" };
     case "/carrito":
-      return { backTo: "/", title: "Carrito" };
+      return { showBack: true, title: "Carrito" };
     case "/carrito/checkout":
-      return { backTo: "/carrito", title: "Checkout" };
+      return { showBack: true, title: "Checkout" };
     case "/mis-ordenes":
-      return { backTo: "/", title: "Mis pedidos" };
+      return { showBack: true, title: "Mis pedidos" };
     case "/cuenta":
-      return { backTo: "/", title: "Mi cuenta" };
+      return { showBack: true, title: "Mi cuenta" };
     case "/cuenta/direcciones":
-      return { backTo: "/cuenta", title: "Mis direcciones" };
+      return { showBack: true, title: "Mis direcciones" };
     case "/cuenta/negocios":
-      return { backTo: "/", title: "Mis negocios" };
+      return { showBack: true, title: "Mis negocios" };
     default:
-      return { backTo: "back", title: null };
+      return { showBack: true, title: null };
   }
 };
 
 const ClientLayout = () => {
   const { pathname } = useLocation();
   const { openMenu } = useMobileMenu();
-  const { backTo, title } = resolveHeader(pathname);
+  const { showBack, title } = resolveHeader(pathname);
 
   return (
     <div className="min-h-screen bg-ate-bg-page">
-      <AppHeader backTo={backTo} title={title} onOpenMenu={openMenu} />
+      <AppHeader showBack={showBack} title={title} onOpenMenu={openMenu} />
       <Outlet />
     </div>
   );

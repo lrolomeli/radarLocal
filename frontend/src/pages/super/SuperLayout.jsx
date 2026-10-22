@@ -1,5 +1,6 @@
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet } from "react-router-dom";
 import { ChevronLeft, Store, Ruler, Boxes, ShieldCheck, Inbox, Users, Lock, Menu, Settings, Ticket } from "lucide-react";
+import { useBack } from "../../hooks/useBack.js";
 import { useMobileMenu } from "../../contexts/MobileMenuContext.jsx";
 
 const TABS = [
@@ -14,15 +15,15 @@ const TABS = [
 ];
 
 const SuperLayout = () => {
-  const navigate = useNavigate();
   const { openMenu } = useMobileMenu();
+  const goBack = useBack();
   return (
     <div className="min-h-screen bg-ate-bg-page pb-24">
       <header className="sticky top-0 z-20 bg-ate-bg-page/95 backdrop-blur border-b border-ate-border px-5 py-4">
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => navigate("/")}
+            onClick={goBack}
             aria-label="Regresar"
             className="ue-touch-target grid place-items-center rounded-full bg-ate-bg-card border border-ate-border text-ate-text-primary"
           >

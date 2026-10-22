@@ -462,7 +462,7 @@ const RegisterPage = () => {
     <AuthShell
       title="Crea tu cuenta"
       subtitle="Únete a Aytencargo"
-      backTo={SINGLE_SCREEN || step === 0 ? "/" : undefined}
+      showBack={SINGLE_SCREEN || step === 0}
     >
       {SINGLE_SCREEN ? renderSingleScreen() : renderStepFlow()}
     </AuthShell>

@@ -1,7 +1,8 @@
-import { NavLink, Navigate, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Navigate, Outlet } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Truck, Inbox, Route, History, Navigation, Menu, Star, PackageOpen } from "lucide-react";
 import DriverHeader from "./DriverHeader.jsx";
+import { useBack } from "../../hooks/useBack.js";
 import { useMobileMenu } from "../../contexts/MobileMenuContext.jsx";
 import { driverService } from "../../services/driverService.js";
 
@@ -15,8 +16,8 @@ const TABS = [
 ];
 
 const DriverLayout = () => {
-  const navigate = useNavigate();
   const { openMenu } = useMobileMenu();
+  const goBack = useBack();
   const { data: activeOrders } = useQuery({
     queryKey: ["driver", "active"],
     queryFn: () => driverService.active(),
@@ -29,7 +30,7 @@ const DriverLayout = () => {
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => navigate("/cuenta")}
+            onClick={goBack}
             aria-label="Regresar"
             className="grid place-items-center w-9 h-9 rounded-full bg-ate-bg-card border border-ate-border text-ate-text-primary"
           >
