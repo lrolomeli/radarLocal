@@ -1,5 +1,7 @@
 # Plan: eliminar usuarios desde el panel super admin
 
+> **Estado:** Implementado — commit `af8a429` (repo `ecomdelivery`).
+
 ## 1. Contexto
 
 El panel `/super/usuarios` permite asignar negocios, convertir en repartidor y ajustar
@@ -59,9 +61,9 @@ acciones sensibles (TOTP).
 
 ## 6. Criterios de aceptación
 
-- [ ] El botón **Eliminar** no aparece para super admins.
-- [ ] La eliminación pide confirmación destructiva y TOTP.
-- [ ] El usuario desaparece del listado y no puede iniciar sesión.
-- [ ] Se borran sus pedidos como cliente/repartidor y datos dependientes.
-- [ ] Super admins y la propia cuenta quedan protegidos.
-- [ ] Lint backend/frontend y tests de integración pasan.
+- [x] El botón **Eliminar** no aparece para super admins.
+- [x] La eliminación pide confirmación destructiva y TOTP.
+- [x] El usuario desaparece del listado y no puede iniciar sesión.
+- [x] Se borran sus pedidos como cliente/repartidor y datos dependientes.
+- [x] Super admins y la propia cuenta quedan protegidos.
+- [x] Lint frontend limpio y tests de integración pasan; backend conserva un warning preexistente en `orderService.js` (`max-lines`).
