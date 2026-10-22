@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import {
   APIProvider,
   APILoadingStatus,
-  Map,
+  Map as GoogleMap,
   Marker,
   useApiLoadingStatus,
   useMap,
@@ -195,7 +195,7 @@ const MapContent = ({
   });
 
   return (
-    <Map
+    <GoogleMap
       mapId=""
       defaultCenter={initialCenter}
       defaultZoom={13}
@@ -252,7 +252,7 @@ const MapContent = ({
           </Fragment>
         );
       })}
-    </Map>
+    </GoogleMap>
   );
 };
 
