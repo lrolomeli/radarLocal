@@ -21,7 +21,15 @@ const EMPTY = {
 
 const STEPS = ["Ubicación", "Domicilio", "Mapa"];
 
-const AddressWizard = ({ open, address, onClose, onSaved }) => {
+const AddressWizard = ({
+  open,
+  address,
+  onClose,
+  onSaved,
+  initialCoords = null,
+  initialError = "",
+  initialLocationErrorCode = null,
+}) => {
   const [form, setForm] = useState(EMPTY);
   const [step, setStep] = useState(1);
   const [colonias, setColonias] = useState([]);
@@ -49,28 +57,52 @@ const AddressWizard = ({ open, address, onClose, onSaved }) => {
 
   useEffect(() => {
     if (!open) return;
+    reverseRequestRef.current += 1;
+    clearTimeout(reverseTimerRef.current);
+    setReverseLoading(false);
+
+    const seeded =
+      initialCoords &&
+      Number.isFinite(Number(initialCoords.latitude)) &&
+      Number.isFinite(Number(initialCoords.longitude))
+        ? {
+            latitude: Number(initialCoords.latitude),
+            longitude: Number(initialCoords.longitude),
+          }
+        : null;
+
     if (address) {
-      setForm({ ...EMPTY, ...address });
+      const base = { ...EMPTY, ...address };
+      if (seeded) {
+        base.latitude = seeded.latitude;
+        base.longitude = seeded.longitude;
+      }
+      setForm(base);
       setMapCenter(
-        address.latitude && address.longitude
-          ? [Number(address.latitude), Number(address.longitude)]
-          : null
+        seeded
+          ? [seeded.latitude, seeded.longitude]
+          : address.latitude && address.longitude
+            ? [Number(address.latitude), Number(address.longitude)]
+            : null
       );
       setStep(2);
+      if (seeded) reverseGeocode(seeded.latitude, seeded.longitude);
+    } else if (seeded) {
+      setForm({ ...EMPTY, latitude: seeded.latitude, longitude: seeded.longitude });
+      setMapCenter([seeded.latitude, seeded.longitude]);
+      setStep(2);
+      reverseGeocode(seeded.latitude, seeded.longitude);
     } else {
       setForm(EMPTY);
       setMapCenter(null);
       setStep(1);
     }
     setColonias([]);
-    setError("");
-    setLocationErrorCode(null);
+    setError(initialError || "");
+    setLocationErrorCode(initialLocationErrorCode ?? null);
     setSaving(false);
-    setReverseLoading(false);
     setGeoProcessing(false);
-    reverseRequestRef.current += 1;
-    clearTimeout(reverseTimerRef.current);
-  }, [open, address]);
+  }, [open, address, initialCoords, initialError, initialLocationErrorCode]);
 
   useEffect(() => {
     return () => clearTimeout(reverseTimerRef.current);
@@ -213,6 +245,10 @@ const AddressWizard = ({ open, address, onClose, onSaved }) => {
   };
 
   const handleSave = async () => {
+    if (!form.street?.trim() || !form.ext_num?.trim()) {
+      setError("Completa la calle y el número exterior.");
+      return;
+    }
     if (!hasPin) {
       setError("Coloca el pin en el mapa para guardar tu domicilio.");
       return;
@@ -380,17 +416,40 @@ const AddressWizard = ({ open, address, onClose, onSaved }) => {
               {error && <p className="text-ate-sm text-ate-red m-0">{error}</p>}
             </div>
             <div className="shrink-0 p-5 flex flex-col gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setError("");
-                  setStep(3);
-                }}
-                disabled={!canContinueAddress}
-                className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold disabled:opacity-50 disabled:cursor-default"
-              >
-                Continuar al mapa →
-              </button>
+              {hasPin && canContinueAddress ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleSave}
+                    disabled={saving}
+                    className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold disabled:opacity-50"
+                  >
+                    {saving ? "Guardando…" : "Guardar dirección"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError("");
+                      setStep(3);
+                    }}
+                    className="w-full ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-text-primary text-ate-sm font-semibold"
+                  >
+                    Ajustar el pin en el mapa
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError("");
+                    setStep(3);
+                  }}
+                  disabled={!canContinueAddress}
+                  className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold disabled:opacity-50 disabled:cursor-default"
+                >
+                  Continuar al mapa →
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setStep(1)}

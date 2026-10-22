@@ -1,22 +1,25 @@
 import { useState } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext.jsx";
+import { useCart } from "../contexts/CartContext.jsx";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { apiClient } from "../services/apiClient.js";
+import { readFrom } from "../utils/authRedirect.js";
 import { AuthShell, Field, PasswordField, inputClass, primaryBtn } from "../components/ui.jsx";
 
 const LoginPage = () => {
   const { login } = useAuth();
+  const { items } = useCart();
   const { push } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
+  const from = readFrom(location, items.length ? "/carrito" : "/");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const verified = new URLSearchParams(location.search).get("verified") === "1";
-  const from = location.state?.from || "/";
 
   const onSubmit = async (e) => {
     e.preventDefault();
@@ -69,7 +72,7 @@ const LoginPage = () => {
       </form>
       <p className="text-center text-ate-sm text-ate-text-secondary mt-6">
         ¿No tienes cuenta?{" "}
-        <Link to="/auth/register" className="text-ate-text-link font-semibold">
+        <Link to="/auth/register" state={{ from }} className="text-ate-text-link font-semibold">
           Regístrate
         </Link>
       </p>

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MapPin, Wallet, AlertTriangle, ArrowLeft, ChevronRight, Ticket, Clock } from "lucide-react";
 import { useCart } from "../contexts/CartContext.jsx";
 import { useToast } from "../contexts/ToastContext.jsx";
+import { useLocation as useGeoLocation } from "../contexts/LocationContext.jsx";
 import { useAddresses } from "../hooks/useAddressGate.js";
 import { orderService } from "../services/orderService.js";
 import { formatPrice } from "../utils/units.js";
@@ -20,11 +21,16 @@ const CheckoutPage = () => {
   const queryClient = useQueryClient();
   const { business, items, subtotal, clear } = useCart();
   const { data: addresses, isLoading: loadingAddresses } = useAddresses();
+  const { getCurrentPosition, getLastError } = useGeoLocation();
 
   const [addressId, setAddressId] = useState(null);
   const [showPicker, setShowPicker] = useState(false);
   const [showWizard, setShowWizard] = useState(false);
   const [wizardAddress, setWizardAddress] = useState(null);
+  const [locating, setLocating] = useState(false);
+  const [wizardSeed, setWizardSeed] = useState(null);
+  const [wizardError, setWizardError] = useState("");
+  const [wizardErrorCode, setWizardErrorCode] = useState(null);
   const [showAddressRequired, setShowAddressRequired] = useState(false);
   const [confirmed, setConfirmed] = useState(null);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -96,6 +102,46 @@ const CheckoutPage = () => {
   );
   const optionClass =
     "flex items-center gap-2.5 rounded-ate-md border border-ate-border bg-ate-bg-input p-2.5 cursor-pointer";
+
+  const openAddressWizard = () => {
+    setWizardSeed(null);
+    setWizardError("");
+    setWizardErrorCode(null);
+    setWizardAddress(
+      selectedAddress && (!selectedAddress.latitude || !selectedAddress.longitude)
+        ? selectedAddress
+        : null
+    );
+    setShowAddressRequired(false);
+    setShowWizard(true);
+  };
+
+  const handleUseLocation = async () => {
+    setLocating(true);
+    const coords = await getCurrentPosition();
+    setLocating(false);
+    setShowAddressRequired(false);
+    setWizardAddress(
+      selectedAddress && (!selectedAddress.latitude || !selectedAddress.longitude)
+        ? selectedAddress
+        : null
+    );
+    if (!coords) {
+      const lastError = getLastError?.();
+      setWizardSeed(null);
+      setWizardError(
+        lastError?.code === 1
+          ? "Tu ubicación está bloqueada en este dispositivo. Escribe tu dirección manualmente."
+          : "No pudimos obtener tu ubicación. Escribe tu dirección manualmente."
+      );
+      setWizardErrorCode(lastError?.code ?? null);
+    } else {
+      setWizardSeed({ latitude: coords.lat, longitude: coords.lng });
+      setWizardError("");
+      setWizardErrorCode(null);
+    }
+    setShowWizard(true);
+  };
 
   const handleConfirm = () => {
     if (missingAddress) {
@@ -342,26 +388,26 @@ const CheckoutPage = () => {
       <AddressRequiredModal
         open={showAddressRequired}
         onClose={() => setShowAddressRequired(false)}
-        onAddAddress={() => {
-          setShowAddressRequired(false);
-          setWizardAddress(
-            selectedAddress && (!selectedAddress.latitude || !selectedAddress.longitude)
-              ? selectedAddress
-              : null
-          );
-          setShowWizard(true);
-        }}
+        onAddAddress={openAddressWizard}
+        onUseLocation={handleUseLocation}
+        locating={locating}
       />
 
       {showWizard && (
         <AddressWizard
           open={showWizard}
           address={wizardAddress}
+          initialCoords={wizardSeed}
+          initialError={wizardError}
+          initialLocationErrorCode={wizardErrorCode}
           onClose={() => setShowWizard(false)}
           onSaved={(saved) => {
             queryClient.invalidateQueries({ queryKey: ["addresses"] });
             setShowWizard(false);
             setWizardAddress(null);
+            setWizardSeed(null);
+            setWizardError("");
+            setWizardErrorCode(null);
             setAddressId(saved?.id ?? null);
           }}
         />
@@ -377,8 +423,7 @@ const CheckoutPage = () => {
         }}
         onAddNew={() => {
           setShowPicker(false);
-          setWizardAddress(null);
-          setShowWizard(true);
+          openAddressWizard();
         }}
         onClose={() => setShowPicker(false)}
       />

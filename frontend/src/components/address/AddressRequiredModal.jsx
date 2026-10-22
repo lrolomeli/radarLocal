@@ -1,6 +1,12 @@
-import { MapPin, X } from "lucide-react";
+import { Crosshair, MapPin, X } from "lucide-react";
 
-const AddressRequiredModal = ({ open, onClose, onAddAddress }) => {
+const AddressRequiredModal = ({
+  open,
+  onClose,
+  onAddAddress,
+  onUseLocation,
+  locating = false,
+}) => {
   if (!open) return null;
 
   return (
@@ -27,14 +33,25 @@ const AddressRequiredModal = ({ open, onClose, onAddAddress }) => {
           Falta tu domicilio y ubicación
         </h2>
         <p className="text-ate-sm text-ate-text-secondary mt-2 mb-5">
-          Para continuar con tu pedido necesitas registrar tu domicilio y colocar el pin en el mapa.
+          Para continuar con tu pedido necesitas registrar tu domicilio y colocar el pin en el
+          mapa.
         </p>
         <button
           type="button"
-          onClick={onAddAddress}
-          className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold"
+          onClick={onUseLocation}
+          disabled={locating}
+          className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold inline-flex items-center justify-center gap-2 disabled:opacity-60"
         >
-          Agregar domicilio y ubicación
+          <Crosshair size={17} />
+          {locating ? "Ubicando…" : "Usar mi ubicación actual"}
+        </button>
+        <button
+          type="button"
+          onClick={onAddAddress}
+          disabled={locating}
+          className="w-full mt-2 ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-text-primary text-ate-sm font-semibold disabled:opacity-60"
+        >
+          Escribir mi dirección
         </button>
         <button
           type="button"

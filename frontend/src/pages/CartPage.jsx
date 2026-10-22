@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ShoppingBag, ArrowRight, Trash2, Clock } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { useCart } from "../contexts/CartContext.jsx";
+import { useLocation as useGeoLocation } from "../contexts/LocationContext.jsx";
 import { useAddresses } from "../hooks/useAddressGate.js";
 import { orderService } from "../services/orderService.js";
 import { formatPrice } from "../utils/units.js";
@@ -31,9 +32,14 @@ const CartPage = () => {
     clear,
   } = useCart();
   const { data: addresses, isLoading: loadingAddresses } = useAddresses({ enabled: isLoggedIn });
+  const { getCurrentPosition, getLastError } = useGeoLocation();
   const [showLimit, setShowLimit] = useState(false);
   const [showAddressRequired, setShowAddressRequired] = useState(false);
   const [showWizard, setShowWizard] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [wizardSeed, setWizardSeed] = useState(null);
+  const [wizardError, setWizardError] = useState("");
+  const [wizardErrorCode, setWizardErrorCode] = useState(null);
 
   const missingPinAddress = (addresses || []).find((a) => !a.latitude || !a.longitude) || null;
   const hasOrderAddress = Boolean(
@@ -47,6 +53,36 @@ const CartPage = () => {
       return;
     }
     navigate("/carrito/checkout");
+  };
+
+  const openAddressWizard = () => {
+    setWizardSeed(null);
+    setWizardError("");
+    setWizardErrorCode(null);
+    setShowAddressRequired(false);
+    setShowWizard(true);
+  };
+
+  const handleUseLocation = async () => {
+    setLocating(true);
+    const coords = await getCurrentPosition();
+    setLocating(false);
+    setShowAddressRequired(false);
+    if (!coords) {
+      const lastError = getLastError?.();
+      setWizardSeed(null);
+      setWizardError(
+        lastError?.code === 1
+          ? "Tu ubicación está bloqueada en este dispositivo. Escribe tu dirección manualmente."
+          : "No pudimos obtener tu ubicación. Escribe tu dirección manualmente."
+      );
+      setWizardErrorCode(lastError?.code ?? null);
+    } else {
+      setWizardSeed({ latitude: coords.lat, longitude: coords.lng });
+      setWizardError("");
+      setWizardErrorCode(null);
+    }
+    setShowWizard(true);
   };
 
   const { data: orders } = useQuery({
@@ -213,13 +249,22 @@ const CartPage = () => {
             </button>
           )
         ) : (
-          <Link
-            to="/auth/login"
-            state={{ from: "/carrito" }}
-            className="block w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold text-center leading-[3rem] no-underline"
-          >
-            Inicia sesión para continuar
-          </Link>
+          <div className="space-y-2">
+            <Link
+              to="/auth/login"
+              state={{ from: "/carrito" }}
+              className="block w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold text-center leading-[3rem] no-underline"
+            >
+              Inicia sesión para continuar
+            </Link>
+            <Link
+              to="/auth/register"
+              state={{ from: "/carrito" }}
+              className="block text-center text-ate-xs font-semibold text-ate-text-link no-underline"
+            >
+              ¿Primera vez? Crea tu cuenta
+            </Link>
+          </div>
         )}
       </div>
 
@@ -232,20 +277,25 @@ const CartPage = () => {
       <AddressRequiredModal
         open={showAddressRequired}
         onClose={() => setShowAddressRequired(false)}
-        onAddAddress={() => {
-          setShowAddressRequired(false);
-          setShowWizard(true);
-        }}
+        onAddAddress={openAddressWizard}
+        onUseLocation={handleUseLocation}
+        locating={locating}
       />
 
       {showWizard && (
         <AddressWizard
           open={showWizard}
           address={missingPinAddress}
+          initialCoords={wizardSeed}
+          initialError={wizardError}
+          initialLocationErrorCode={wizardErrorCode}
           onClose={() => setShowWizard(false)}
           onSaved={() => {
             queryClient.invalidateQueries({ queryKey: ["addresses"] });
             setShowWizard(false);
+            setWizardSeed(null);
+            setWizardError("");
+            setWizardErrorCode(null);
             navigate("/carrito/checkout");
           }}
         />
