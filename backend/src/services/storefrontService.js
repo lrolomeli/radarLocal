@@ -154,7 +154,7 @@ async function listProductStacks(db, { businesses = 6, perBusiness = 5, lat, lng
      LEFT JOIN unit_definitions u ON u.key = p.unit_key
      WHERE p.business_id = ANY($1) AND p.available = true
        AND (p.stock IS NULL OR p.stock > 0)
-     ORDER BY p.business_id, p.is_featured DESC, p.name`,
+     ORDER BY p.business_id, p.display_order, p.id`,
     [ids]
   );
   const withOptions = await productRepo.attachGroupingIds(
@@ -211,7 +211,7 @@ async function searchProducts(db, { search, lat, lng, inRange, limit } = {}) {
        AND (p.stock IS NULL OR p.stock > 0)
        AND b.active = true
        AND (p.name ILIKE $1 OR p.description ILIKE $1)
-     ORDER BY p.is_featured DESC, p.name
+     ORDER BY p.display_order, p.id
      LIMIT $2`,
     [`%${term}%`, max]
   );
@@ -279,7 +279,7 @@ async function getStorefront(db, slug, { lat, lng } = {}) {
      LEFT JOIN unit_definitions u ON u.key = p.unit_key
      WHERE p.business_id = $1 AND p.available = true
        AND (p.stock IS NULL OR p.stock > 0)
-     ORDER BY p.is_featured DESC, p.name`,
+     ORDER BY p.display_order, p.id`,
     [business.id]
   );
   const withOptions = await productRepo.attachGroupingIds(

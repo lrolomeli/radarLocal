@@ -11,6 +11,7 @@ const PRODUCT_FIELDS = [
   "is_featured",
   "catalog_id",
   "stock",
+  "display_order",
 ];
 
 const JSONB_FIELDS = new Set(["images"]);
@@ -39,7 +40,7 @@ async function findAll(db, businessId, { search, categoryId, availableOnly, feat
      FROM products p
      LEFT JOIN categories c ON c.id = p.category_id
      WHERE ${clauses.join(" AND ")}
-     ORDER BY p.is_featured DESC, p.name`,
+     ORDER BY p.display_order, p.id`,
     values
   );
   return attachOptions(db, rows);
@@ -153,12 +154,21 @@ async function findById(db, id, businessId) {
 }
 
 async function create(db, businessId, data) {
+  let displayOrder = data.display_order;
+  if (displayOrder === undefined) {
+    const { rows } = await db(
+      "SELECT COALESCE(MAX(display_order), -1) + 1 AS next FROM products WHERE business_id = $1",
+      [businessId]
+    );
+    displayOrder = rows[0].next;
+  }
+  const payload = { ...data, display_order: displayOrder };
   const fields = ["business_id"];
   const values = [businessId];
   for (const key of PRODUCT_FIELDS) {
-    if (data[key] !== undefined) {
+    if (payload[key] !== undefined) {
       fields.push(key);
-      values.push(serialize(key, data[key]));
+      values.push(serialize(key, payload[key]));
     }
   }
   const placeholders = fields.map((_, idx) => `$${idx + 1}`).join(", ");
@@ -187,6 +197,32 @@ async function update(db, id, businessId, fields) {
     values
   );
   return rows[0] || null;
+}
+
+async function reorder(db, businessId, ids) {
+  const { rows } = await db(
+    "SELECT id FROM products WHERE business_id = $1 ORDER BY display_order, id",
+    [businessId]
+  );
+  const valid = new Set(rows.map((row) => row.id));
+  const seen = new Set();
+  const ordered = [];
+  for (const raw of ids) {
+    const id = Number(raw);
+    if (!Number.isInteger(id) || !valid.has(id) || seen.has(id)) return { error: "invalid_ids" };
+    seen.add(id);
+    ordered.push(id);
+  }
+  for (const row of rows) {
+    if (!seen.has(row.id)) ordered.push(row.id);
+  }
+  for (let index = 0; index < ordered.length; index++) {
+    await db(
+      "UPDATE products SET display_order = $1 WHERE id = $2 AND business_id = $3",
+      [index, ordered[index], businessId]
+    );
+  }
+  return { count: ordered.length };
 }
 
 async function remove(db, id, businessId) {
@@ -245,6 +281,7 @@ export {
   findById,
   create,
   update,
+  reorder,
   remove,
   bulkSetAvailability,
   bulkDelete,
@@ -261,6 +298,7 @@ export default {
   findById,
   create,
   update,
+  reorder,
   remove,
   bulkSetAvailability,
   bulkDelete,

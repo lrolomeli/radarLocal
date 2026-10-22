@@ -62,7 +62,7 @@ async function findProductsInGrouping(db, groupingId) {
     `SELECT p.* FROM products p
      JOIN grouping_products gp ON gp.product_id = p.id
      WHERE gp.grouping_id = $1
-     ORDER BY p.name`,
+     ORDER BY p.display_order, p.id`,
     [groupingId]
   );
   return rows;

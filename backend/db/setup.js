@@ -41,6 +41,7 @@ const MIGRATIONS = [
   { name: "order-pending-alert", file: "migrations/order-pending-alert.sql" },
   { name: "welcome-coupon-backfill", file: "migrations/welcome-coupon-backfill.sql" },
   { name: "orders-created-index", file: "migrations/orders-created-index.sql" },
+  { name: "product-display-order", file: "migrations/product-display-order.sql" },
 ];
 
 const runSetup = async (pool) => {

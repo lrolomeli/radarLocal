@@ -86,12 +86,12 @@ export async function createBusiness(
 export async function createProduct(
   pool,
   businessId,
-  { name = "Manzana", price = 5, unit = "pieces", stock = null } = {}
+  { name = "Manzana", price = 5, unit = "pieces", stock = null, featured = false } = {}
 ) {
   const { rows } = await pool.query(
-    `INSERT INTO products (business_id, name, price, unit_key, available, stock)
-     VALUES ($1, $2, $3, $4, true, $5) RETURNING *`,
-    [businessId, name, price, unit, stock]
+    `INSERT INTO products (business_id, name, price, unit_key, available, stock, is_featured)
+     VALUES ($1, $2, $3, $4, true, $5, $6) RETURNING *`,
+    [businessId, name, price, unit, stock, featured]
   );
   return rows[0];
 }

@@ -138,10 +138,12 @@ CREATE TABLE IF NOT EXISTS products (
   is_featured BOOLEAN DEFAULT false,
   catalog_id INTEGER,
   stock NUMERIC(10,3),
+  display_order INTEGER NOT NULL DEFAULT 0,
   created_at TIMESTAMP DEFAULT now()
 );
 
 CREATE INDEX IF NOT EXISTS idx_products_business ON products(business_id);
+CREATE INDEX IF NOT EXISTS idx_products_business_order ON products(business_id, display_order, id);
 CREATE INDEX IF NOT EXISTS idx_products_catalog ON products(catalog_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_products_business_sku ON products(business_id, sku) WHERE sku IS NOT NULL;
 

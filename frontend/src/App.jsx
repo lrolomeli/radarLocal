@@ -30,6 +30,7 @@ import CheckoutPage from "./pages/CheckoutPage.jsx";
 import AdminLayout from "./pages/admin/AdminLayout.jsx";
 import ProductsPage from "./pages/admin/ProductsPage.jsx";
 import ProductListPage from "./pages/admin/ProductListPage.jsx";
+import ProductOrderPage from "./pages/admin/ProductOrderPage.jsx";
 import ImportPage from "./pages/admin/ImportPage.jsx";
 import BrandPage from "./pages/admin/BrandPage.jsx";
 import SchedulePage from "./pages/admin/SchedulePage.jsx";
@@ -174,6 +175,7 @@ function DeliveryApp() {
           <Route path=":businessId/ordenes" element={<AdminOrdersPage />} />
           <Route path=":businessId/productos" element={<ProductsPage />} />
           <Route path=":businessId/lista" element={<ProductListPage />} />
+          <Route path=":businessId/orden" element={<ProductOrderPage />} />
           <Route path=":businessId/importar" element={<ImportPage />} />
           <Route path=":businessId/marca" element={<BrandPage />} />
           <Route path=":businessId/horarios" element={<SchedulePage />} />

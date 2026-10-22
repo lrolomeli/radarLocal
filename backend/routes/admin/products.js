@@ -132,6 +132,19 @@ export default () => {
   );
 
   router.put(
+    "/businesses/:id/products/order",
+    asyncHandler(async (req, res) => {
+      const ids = Array.isArray(req.body.ids) ? req.body.ids : null;
+      if (!ids || !ids.length) {
+        return res.status(400).json({ error: "No se enviaron productos" });
+      }
+      const result = await req.tx((query) => productRepo.reorder(query, req.businessId, ids));
+      if (result.error) return res.status(400).json({ error: "Productos inválidos" });
+      res.json(result);
+    })
+  );
+
+  router.put(
     "/businesses/:id/products/:productId",
     imageUpload.single("image"),
     asyncHandler(async (req, res) => {
