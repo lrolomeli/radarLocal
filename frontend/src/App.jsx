@@ -1,5 +1,4 @@
 import { lazy, Suspense } from "react";
-import { isBrandHost } from "./config.js";
 import { Routes, Route, Navigate } from "react-router-dom";
 import PrivateRoute from "./components/PrivateRoute.jsx";
 import RoleRoute from "./components/RoleRoute.jsx";
@@ -52,7 +51,6 @@ import SettingsPage from "./pages/super/SettingsPage.jsx";
 import SuperCouponsPage from "./pages/super/CouponsPage.jsx";
 
 const MapPage = lazy(() => import("./pages/MapPage.jsx"));
-const BrandHomePage = lazy(() => import("./pages/brand/BrandHomePage.jsx"));
 
 const PageFallback = () => (
   <div className="min-h-screen grid place-items-center bg-ate-bg-page text-ate-text-hint text-ate-sm">
@@ -209,15 +207,5 @@ function DeliveryApp() {
 }
 
 export default function App() {
-  if (isBrandHost()) {
-    return (
-      <Suspense fallback={<PageFallback />}>
-        <Routes>
-          <Route path="/" element={<BrandHomePage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </Suspense>
-    );
-  }
   return <DeliveryApp />;
 }

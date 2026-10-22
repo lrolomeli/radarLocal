@@ -10,22 +10,18 @@ COPY frontend/ ./
 ARG VITE_API_BASE_URL=/api
 ARG VITE_APP_NAME="Aytencargo"
 ARG VITE_BRAND_NAME="Aytencargo"
-ARG VITE_BRAND_HOSTS="aytencargo.com,www.aytencargo.com"
-ARG VITE_DELIVERY_URL="https://delivery.aytencargo.com"
 ARG VITE_GOOGLE_MAPS_API_KEY=""
 ARG VITE_SUPPORT_WHATSAPP=""
 
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL \
     VITE_APP_NAME=$VITE_APP_NAME \
     VITE_BRAND_NAME=$VITE_BRAND_NAME \
-    VITE_BRAND_HOSTS=$VITE_BRAND_HOSTS \
-    VITE_DELIVERY_URL=$VITE_DELIVERY_URL \
     VITE_GOOGLE_MAPS_API_KEY=$VITE_GOOGLE_MAPS_API_KEY \
     VITE_SUPPORT_WHATSAPP=$VITE_SUPPORT_WHATSAPP
 
 RUN npm run build
 
-# ─── Nginx: 2 dominios + proxy a la API ──────────────────────────────────────
+# ─── Nginx: home + app, redirect del dominio legado y proxy a la API ─────────
 FROM nginx:1.27-alpine AS serve
 
 RUN mkdir -p /etc/nginx/snippets /var/www/uploads

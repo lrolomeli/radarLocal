@@ -51,7 +51,7 @@ const UrlPage = () => {
             placeholder="mi-negocio"
           />
           <span className="block text-ate-2xs text-ate-text-hint mt-1">
-            delivery.aytencargo.com/{slug || "slug"}
+            aytencargo.com/{slug || "slug"}
           </span>
         </label>
         {error && <p className="text-ate-sm text-ate-red mt-3 mb-0">{error}</p>}

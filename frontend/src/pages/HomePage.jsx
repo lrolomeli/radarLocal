@@ -1,27 +1,51 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext.jsx";
+import { useLocation as useGeoLocation } from "../contexts/LocationContext.jsx";
 import { useAddProductToCart } from "../hooks/useAddProductToCart.js";
 import { useEffectiveLocation } from "../hooks/useEffectiveLocation.js";
 import { useOrderEvents } from "../hooks/useOrderEvents.js";
 import { storefrontService } from "../services/storefrontService.js";
 import { orderService } from "../services/orderService.js";
 import { ACTIVE_ORDER_STATUSES } from "../utils/orders.js";
-import BusinessLogoGrid from "../components/storefront/BusinessLogoGrid.jsx";
-import BusinessCarousel from "../components/storefront/BusinessCarousel.jsx";
+import HomeHero from "../components/home/HomeHero.jsx";
+import NearbyBusinesses from "../components/home/NearbyBusinesses.jsx";
+import BrandSteps from "../components/home/BrandSteps.jsx";
+import BrandPillars from "../components/brand/BrandPillars.jsx";
+import BrandPromise from "../components/brand/BrandPromise.jsx";
+import BrandFooter from "../components/brand/BrandFooter.jsx";
 import ProductStack from "../components/storefront/ProductStack.jsx";
 import ProductSearchModal from "../components/storefront/ProductSearchModal.jsx";
 import OrderTrackingCard from "../components/orders/OrderTrackingCard.jsx";
+import GeoPermissionHelp from "../components/location/GeoPermissionHelp.jsx";
 
 const HomePage = () => {
-  const { location } = useEffectiveLocation();
-  const { isLoggedIn } = useAuth();
+  const { status, prompt } = useGeoLocation();
+  const { location: effectiveLocation } = useEffectiveLocation();
+  const { isLoggedIn, user } = useAuth();
   const { addToCart } = useAddProductToCart();
   const [searchOpen, setSearchOpen] = useState(false);
+  const [selectedBusiness, setSelectedBusiness] = useState(null);
+  const [locationOverride, setLocationOverride] = useState(null);
+
+  const location = locationOverride || effectiveLocation;
+  const hasLocation = Boolean(location);
+
+  const handleLocate = async () => {
+    const next = await prompt();
+    if (next) setLocationOverride(next);
+  };
 
   useOrderEvents({ enabled: isLoggedIn });
+
+  useEffect(() => {
+    setSelectedBusiness(null);
+  }, [location?.lat, location?.lng]);
+
+  useEffect(() => {
+    setLocationOverride(null);
+  }, [isLoggedIn]);
 
   const { data: orders } = useQuery({
     queryKey: ["orders", "mine"],
@@ -32,31 +56,33 @@ const HomePage = () => {
 
   const activeOrders = (orders || []).filter((order) => ACTIVE_ORDER_STATUSES.includes(order.status));
 
-  const { data: businesses, isLoading } = useQuery({
-    queryKey: ["storefront", "directory", location?.lat, location?.lng],
-    queryFn: () => storefrontService.directory({ lat: location?.lat, lng: location?.lng, inRange: true }),
+  const { data: businesses, isLoading: loadingBusinesses } = useQuery({
+    queryKey: ["storefront", "home", location?.lat, location?.lng],
+    queryFn: () =>
+      storefrontService.directory({ lat: location?.lat, lng: location?.lng }),
   });
 
   const { data: stacks } = useQuery({
     queryKey: ["storefront", "product-stacks", location?.lat, location?.lng],
-    queryFn: () => storefrontService.productStacks({ lat: location?.lat, lng: location?.lng, inRange: true }),
-  });
-
-  const { data: nearBusinesses, isLoading: isNearLoading } = useQuery({
-    queryKey: ["storefront", "directory-near", location?.lat, location?.lng],
-    queryFn: () => storefrontService.directory({ lat: location?.lat, lng: location?.lng }),
+    queryFn: () =>
+      storefrontService.productStacks({
+        lat: location?.lat,
+        lng: location?.lng,
+        inRange: hasLocation,
+      }),
   });
 
   return (
     <div className="min-h-screen bg-ate-bg-page pb-10">
-      <main className="px-4 animate-fade-slide-up">
-        <section className="pt-3 pb-4">
-          <h1 className="text-ate-2xl font-bold text-ate-text-primary leading-tight m-0">
-            Encuentra lo que buscas.
-          </h1>
-          <p className="text-ate-sm text-ate-text-secondary mt-1.5 mb-3">
-            Tiendas, frutas, abarrotes y más cerca de tu casa.
-          </p>
+      <main className="animate-fade-slide-up">
+        <HomeHero
+          isLoggedIn={isLoggedIn}
+          firstName={user?.first_name}
+          hasLocation={hasLocation}
+          onLocate={handleLocate}
+        />
+
+        <section className="px-4 pb-4">
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
@@ -66,27 +92,22 @@ const HomePage = () => {
           </button>
         </section>
 
-        {(isNearLoading || nearBusinesses?.length > 0) && (
-          <section className="mb-6">
-            <BusinessCarousel
-              businesses={nearBusinesses || []}
-              isLoading={isNearLoading}
-              pad={4}
-              renderLink={(business, content) => (
-                <Link
-                  to={`/${business.slug}`}
-                  aria-label={business.name}
-                  className="block no-underline"
-                >
-                  {content}
-                </Link>
-              )}
-            />
-          </section>
+        {status === "denied" && !hasLocation && (
+          <div className="px-4 pb-4">
+            <GeoPermissionHelp />
+          </div>
         )}
 
+        <NearbyBusinesses
+          businesses={businesses || []}
+          isLoading={loadingBusinesses}
+          location={location}
+          selected={selectedBusiness}
+          onSelect={setSelectedBusiness}
+        />
+
         {isLoggedIn && activeOrders.length > 0 && (
-          <section className="mb-6">
+          <section className="px-4 mb-6">
             <h2 className="text-ate-sm font-bold text-ate-text-primary m-0 mb-3">
               Tus pedidos en curso
             </h2>
@@ -96,34 +117,24 @@ const HomePage = () => {
           </section>
         )}
 
-        <section className="mb-6">
-          <h2 className="text-ate-sm font-bold text-ate-text-primary m-0 mb-3">Negocios</h2>
-          {isLoading ? (
-            <div className="grid grid-cols-4 gap-x-3 gap-y-3">
-              {Array.from({ length: 8 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="aspect-square rounded-ate-full bg-ate-bg-card border border-ate-border animate-skeleton-pulse"
-                />
-              ))}
-            </div>
-          ) : (
-            <BusinessLogoGrid businesses={businesses || []} />
-          )}
-        </section>
-
         {stacks?.length > 0 && (
-          <section>
-            <h2 className="text-ate-sm font-bold text-ate-text-primary m-0 mb-3">Productos</h2>
+          <section className="px-4">
+            <h2 className="text-ate-lg font-bold text-ate-text-primary m-0 mb-3">Productos</h2>
             {stacks.map((stack) => (
-              <ProductStack
-                key={stack.business.id}
-                stack={stack}
-                onAdd={addToCart}
-              />
+              <ProductStack key={stack.business.id} stack={stack} onAdd={addToCart} />
             ))}
           </section>
         )}
+
+        {!isLoggedIn && (
+          <>
+            <BrandSteps />
+            <BrandPillars />
+            <BrandPromise />
+          </>
+        )}
+
+        <BrandFooter />
       </main>
 
       <ProductSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />

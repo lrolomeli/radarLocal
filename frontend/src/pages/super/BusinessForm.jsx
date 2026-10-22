@@ -101,7 +101,7 @@ const BusinessForm = () => {
             placeholder="fruteria-don-pedro"
           />
           <span className="block text-ate-2xs text-ate-text-hint mt-1">
-            delivery.aytencargo.com/{form.slug || "slug"}
+            aytencargo.com/{form.slug || "slug"}
           </span>
         </label>
 

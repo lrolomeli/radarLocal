@@ -17,7 +17,7 @@ const terms = {
     {
       title: "2. Definiciones",
       list: [
-        "Plataforma: la aplicación web y móvil de Aytencargo, disponible en delivery.aytencargo.com y dominios relacionados.",
+        "Plataforma: la aplicación web y móvil de Aytencargo, disponible en aytencargo.com y dominios relacionados.",
         "Usuario: cualquier persona que accede o usa la Plataforma.",
         "Cliente: usuario que realiza pedidos de productos a través de la Plataforma.",
         "Negocio: comercio registrado que ofrece productos en la Plataforma.",
