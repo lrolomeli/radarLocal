@@ -1,6 +1,6 @@
 # Plan: orden manual de productos del negocio
 
-> **Estado:** Implementado.
+> **Estado:** Implementado — commit `b4ff0bc`.
 
 ## 1. Contexto
 
