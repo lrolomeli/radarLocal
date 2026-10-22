@@ -11,6 +11,7 @@ import {
   UserMinus,
   MessageCircle,
   Star,
+  Trash2,
   X,
 } from "lucide-react";
 import { superUserService, totpService } from "../../services/superUserService.js";
@@ -18,6 +19,7 @@ import { businessService } from "../../services/businessService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { useOrderEvents } from "../../hooks/useOrderEvents.js";
 import TotpPromptModal from "../../components/super/TotpPromptModal.jsx";
+import ConfirmDialog from "../../ui/ConfirmDialog.jsx";
 
 const UsersPage = () => {
   const queryClient = useQueryClient();
@@ -26,6 +28,7 @@ const UsersPage = () => {
   const [search, setSearch] = useState(() => searchParams.get("q") || "");
   const [businessPick, setBusinessPick] = useState({});
   const [totpAction, setTotpAction] = useState(null);
+  const [toDelete, setToDelete] = useState(null);
   const [view, setView] = useState(() => (searchParams.get("view") === "requests" ? "requests" : "all"));
 
   const { data: totp } = useQuery({ queryKey: ["totp", "status"], queryFn: () => totpService.status() });
@@ -54,7 +57,8 @@ const UsersPage = () => {
     [businesses]
   );
 
-  const run = (title, description, action) => setTotpAction({ title, description, action });
+  const run = (title, description, action, successMessage = "Cambio aplicado") =>
+    setTotpAction({ title, description, action, successMessage });
 
   const requests = (users || []).filter((user) => user.driver_requested && !user.driver);
   const shownUsers = view === "requests" ? requests : users || [];
@@ -198,7 +202,32 @@ const UsersPage = () => {
       }
     }
 
+    if (!user.is_super_admin) {
+      items.push(
+        <button
+          key="delete"
+          type="button"
+          onClick={() => setToDelete(user)}
+          className="px-3 h-9 rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-2xs font-semibold text-ate-red inline-flex items-center gap-1"
+        >
+          <Trash2 size={12} /> Eliminar
+        </button>
+      );
+    }
+
     return items;
+  };
+
+  const handleDelete = () => {
+    const user = toDelete;
+    if (!user) return;
+    setToDelete(null);
+    run(
+      "Eliminar usuario",
+      `${user.first_name} ${user.last_name} y todos sus pedidos, cupones, direcciones y reportes se borrarán definitivamente.`,
+      (totp) => superUserService.remove(user.uid, { totp }),
+      "Usuario eliminado"
+    );
   };
 
   return (
@@ -351,6 +380,16 @@ const UsersPage = () => {
         </div>
       )}
 
+      <ConfirmDialog
+        open={Boolean(toDelete)}
+        title="Eliminar usuario"
+        message={`¿Eliminar a ${toDelete?.first_name} ${toDelete?.last_name}? Se borrarán su cuenta, sus pedidos como cliente o repartidor, cupones, direcciones y reportes de fraude. Esta acción no se puede deshacer.`}
+        confirmLabel="Eliminar"
+        destructive
+        onConfirm={handleDelete}
+        onCancel={() => setToDelete(null)}
+      />
+
       {totpAction && (
         <TotpPromptModal
           title={totpAction.title}
@@ -358,7 +397,7 @@ const UsersPage = () => {
           onClose={() => setTotpAction(null)}
           onConfirm={async (code) => {
             await totpAction.action(code);
-            push("Cambio aplicado", "success");
+            push(totpAction.successMessage, "success");
             refresh();
           }}
         />

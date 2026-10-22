@@ -3,6 +3,8 @@ import { authenticator } from "otplib";
 import {
   api,
   bearer,
+  createAddress,
+  createBusiness,
   makeSuperAdmin,
   registerUser,
   resetData,
@@ -112,5 +114,128 @@ describe("super admin: hacer repartidor", () => {
       .set(bearer(admin.token));
     expect(res.status).toBe(403);
     expect(res.body.code).toBe("totp_invalid");
+  });
+});
+
+describe("super admin: eliminar usuario", () => {
+  const deleteUser = (uid, body = {}) =>
+    http
+      .post(`/api/_super/users/${uid}/delete`, {
+        totp: authenticator.generate(TOTP_SECRET),
+        ...body,
+      })
+      .set(bearer(admin.token));
+
+  it("borra la cuenta y todas sus dependencias", async () => {
+    await makeDriver({ active: true });
+    const business = await createBusiness(pool);
+    await createAddress(pool, target.uid);
+    await pool.query(
+      "INSERT INTO business_members (user_id, business_id, role) VALUES ($1, $2, 'admin')",
+      [target.uid, business.id]
+    );
+    const coupon = await pool.query("SELECT id FROM coupons WHERE code = 'AYT-BIENVENIDA'");
+    await pool.query(
+      "INSERT INTO coupon_redemptions (coupon_id, user_id) VALUES ($1, $2)",
+      [coupon.rows[0].id, target.uid]
+    );
+
+    const res = await deleteUser(target.uid);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ deleted: true, uid: target.uid });
+
+    const counts = await Promise.all([
+      pool.query("SELECT 1 FROM users WHERE uid = $1", [target.uid]),
+      pool.query("SELECT 1 FROM drivers WHERE user_id = $1", [target.uid]),
+      pool.query("SELECT 1 FROM addresses WHERE user_id = $1", [target.uid]),
+      pool.query("SELECT 1 FROM business_members WHERE user_id = $1", [target.uid]),
+      pool.query("SELECT 1 FROM coupon_redemptions WHERE user_id = $1", [target.uid]),
+    ]);
+    counts.forEach(({ rows }) => expect(rows).toHaveLength(0));
+  });
+
+  it("borra pedidos como cliente y como repartidor, con productos y fraude", async () => {
+    const customerOrder = await pool.query(
+      `INSERT INTO orders (order_number, user_id, status)
+       VALUES ('DEL-CUSTOMER', $1, 'delivered') RETURNING id`,
+      [target.uid]
+    );
+    const driverOrder = await pool.query(
+      `INSERT INTO orders (order_number, user_id, driver_id, status)
+       VALUES ('DEL-DRIVER', $1, $2, 'delivered') RETURNING id`,
+      [admin.uid, target.uid]
+    );
+    const untouched = await pool.query(
+      `INSERT INTO orders (order_number, user_id, status)
+       VALUES ('DEL-OTHER', $1, 'delivered') RETURNING id`,
+      [admin.uid]
+    );
+    await pool.query(
+      `INSERT INTO order_products (order_id, name, quantity, price, subtotal)
+       VALUES ($1, 'Producto', 1, 10, 10)`,
+      [customerOrder.rows[0].id]
+    );
+    await pool.query(
+      `INSERT INTO fraud_reports (order_id, driver_id, customer_id, reason)
+       VALUES ($1, $2, $3, 'Prueba')`,
+      [driverOrder.rows[0].id, target.uid, admin.uid]
+    );
+
+    const res = await deleteUser(target.uid);
+
+    expect(res.status).toBe(200);
+    const { rows: orders } = await pool.query(
+      "SELECT id FROM orders WHERE user_id = $1 OR driver_id = $1",
+      [target.uid]
+    );
+    expect(orders).toHaveLength(0);
+    const { rows: products } = await pool.query(
+      "SELECT 1 FROM order_products WHERE order_id = $1",
+      [customerOrder.rows[0].id]
+    );
+    expect(products).toHaveLength(0);
+    const { rows: reports } = await pool.query("SELECT 1 FROM fraud_reports");
+    expect(reports).toHaveLength(0);
+    const { rows: remaining } = await pool.query("SELECT 1 FROM orders WHERE id = $1", [
+      untouched.rows[0].id,
+    ]);
+    expect(remaining).toHaveLength(1);
+  });
+
+  it("exige TOTP válido", async () => {
+    const res = await deleteUser(target.uid, { totp: "000000" });
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe("totp_invalid");
+
+    const missing = await http
+      .post(`/api/_super/users/${target.uid}/delete`)
+      .set(bearer(admin.token));
+    expect(missing.status).toBe(403);
+    expect(missing.body.code).toBe("totp_invalid");
+  });
+
+  it("protege a los super admins", async () => {
+    const self = await deleteUser(admin.uid);
+    expect(self.status).toBe(403);
+    expect(self.body.code).toBe("cannot_delete_self");
+
+    const other = await registerUser(app, { phone: "3355550009", first: "Otro" });
+    await makeSuperAdmin(pool, other.uid);
+    const res = await deleteUser(other.uid);
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe("cannot_delete_super_admin");
+  });
+
+  it("rechaza usuarios que no son super admin y usuarios inexistentes", async () => {
+    const forbidden = await http
+      .post(`/api/_super/users/${admin.uid}/delete`, {
+        totp: authenticator.generate(TOTP_SECRET),
+      })
+      .set(bearer(target.token));
+    expect(forbidden.status).toBe(403);
+
+    const res = await deleteUser("uid-inexistente");
+    expect(res.status).toBe(404);
   });
 });

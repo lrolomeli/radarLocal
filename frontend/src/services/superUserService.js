@@ -15,6 +15,7 @@ export const superUserService = {
     apiClient.post(`/_super/users/${uid}/driver-level`, { level, totp }),
   dismissDriverRequest: (uid) =>
     apiClient.post(`/_super/users/${uid}/driver-request`, { action: "dismiss" }),
+  remove: (uid, { totp }) => apiClient.post(`/_super/users/${uid}/delete`, { totp }),
 };
 
 export const totpService = {

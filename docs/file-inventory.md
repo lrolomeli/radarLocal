@@ -129,7 +129,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `catalog.js` | CRUD del catálogo global de plantillas y listado de sus categorías. |
 | `orders.js` | Lista paginada de pedidos globales con búsqueda (`q`), filtros `active`/`status`/`business_id`/`driver_id`/`from`/`to`, `limit`/`offset` y envelope `{ orders, total, limit, offset, has_more }`; el detalle (`/:id`) devuelve contactos completos. Ejecuta `accept`, `delivered` y `unfulfilled`. |
 | `units.js` | CRUD de unidades de venta, con reset de presets y validación de key/step. |
-| `users.js` | TOTP (setup/verify/disable), listado y consulta de usuarios, `promote`, asignar/quitar negocio, `make-driver` y `driver-level` (nivel de reputación). |
+| `users.js` | TOTP (setup/verify/disable), listado y consulta de usuarios, `promote`, asignar/quitar negocio, `make-driver`, `driver-level` (nivel de reputación) y eliminación definitiva. |
 | `settings.js` | `GET/PUT /settings`: lee y actualiza settings globales (comisión, envío por bloques `delivery_block_meters`/`delivery_block_price`, límites de reputación, ajustes de repartidor/oficina y cada cuántas entregas se otorga el cupón de lealtad). La comisión de servicio se calcula al vuelo; no hay recálculo ni columna derivada. |
 | `coupons.js` | CRUD del super admin para `/_super/coupons` (código manual, descripción, negocio opcional, expiración y activo) con conteo de canjes; los cupones de sistema (bienvenida/lealtad) son de solo lectura (solo activar/desactivar). |
 
@@ -185,7 +185,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `productService.js` | Valida y mapea productos (incluido `stock` y opciones); importa desde catálogo/CSV y exporta CSV y lotes. |
 | `groupingService.js` | CRUD de agrupadores por negocio con imagen y reemplazo de productos. |
 | `storefrontService.js` | Directorio público, pines de mapa, destacados, stacks de productos (home), búsqueda de productos y storefront por slug con distancia/horario; expone los precios base y `reputation_exempt`, `orders_paused` (que pliega `is_open` a cerrado) y `hours` (horario normalizado) del negocio. |
-| `superUserService.js` | Gestión de usuarios por super admin: TOTP, roles, asignación a negocios, alta de repartidor (sin zona) y descarte de solicitudes. |
+| `superUserService.js` | Gestión de usuarios por super admin: TOTP, roles, asignación a negocios, alta de repartidor (sin zona), descarte de solicitudes y eliminación definitiva (protegida para super admins). |
 | `totpService.js` | Genera secretos/URI otpauth/QR y verifica códigos TOTP de 6 dígitos. |
 
 ### `backend/src/utils/` y `backend/src/errors/`
@@ -374,7 +374,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `UnitsPage.jsx` | Gestión de unidades globales de venta: crear, editar step/visibilidad, eliminar y restablecer. |
 | `SettingsPage.jsx` | Ajustes globales: comisión de servicio (los productos se muestran a precio base y se agrega la línea «Servicio» al final), cupón de lealtad (cada cuántas entregas se otorga), límites de reputación (límite inicial del nivel 0 y tope máximo de compra), envío por bloques (tamaño del bloque en metros y precio por bloque, más el máximo de artículos por pedido), tope de entregas activas, timeout de pedidos estancados y oficina de Aytencargo (con pin en el mapa). |
 | `CouponsPage.jsx` | CRUD de cupones de envío gratis (código manual, descripción, negocio opcional, expiración y activo) con conteo de canjes. |
-| `UsersPage.jsx` | Usuarios y roles (asignar negocio, activar repartidor, editar nivel de reputación) con TOTP; filtro "Solicitudes" para revisar/descartar solicitudes de repartidor. |
+| `UsersPage.jsx` | Usuarios y roles (asignar negocio, activar repartidor, editar nivel de reputación, eliminar usuario) con TOTP; filtro "Solicitudes" para revisar/descartar solicitudes de repartidor. |
 
 ### `frontend/src/content/legal/`
 
@@ -476,7 +476,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `groupingService.js` | API admin de agrupadores por negocio (CRUD, imagen y asignación de productos). |
 | `session.js` | Reset de sesión: `resetSession()` borra carrito/ubicación de localStorage y emite `ecd:session-reset` para que los contexts reinicien su estado. |
 | `storefrontService.js` | API pública del storefront: config, directorio, destacados, stacks de productos, búsqueda de productos, pines de mapa y negocio por slug. |
-| `superUserService.js` | API super de usuarios/roles y TOTP, y descarte de solicitudes de repartidor. |
+| `superUserService.js` | API super de usuarios/roles y TOTP, descarte de solicitudes de repartidor y eliminación definitiva de usuarios. |
 | `superSettingsService.js` | API super de settings globales (`/_super/settings`): leer y actualizar la comisión. |
 | `couponService.js` | API cliente de cupones: mis créditos (`/coupons/mine`) y canje (`/coupons/redeem`). |
 | `superCouponService.js` | API super de cupones (`/_super/coupons`): listar, crear, actualizar y eliminar. |

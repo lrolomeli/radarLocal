@@ -83,5 +83,15 @@ export default () => {
     res.json(await superUserService.dismissDriverRequest(req.db, req.params.uid));
   }));
 
+  router.post("/users/:uid/delete", asyncHandler(async (req, res) => {
+    res.json(
+      await req.tx((q) =>
+        superUserService.deleteUser(q, req.user.uid, req.params.uid, {
+          totp: req.body.totp,
+        })
+      )
+    );
+  }));
+
   return router;
 };

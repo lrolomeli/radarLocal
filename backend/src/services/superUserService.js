@@ -209,6 +209,31 @@ async function dismissDriverRequest(db, uid) {
   return getUser(db, uid);
 }
 
+async function deleteUser(db, actorUid, uid, { totp } = {}) {
+  await requireTotp(db, actorUid, totp);
+
+  if (uid === actorUid) {
+    throw new ForbiddenError("No puedes eliminar tu propia cuenta", "cannot_delete_self");
+  }
+
+  const { rows } = await db(
+    "SELECT uid, is_super_admin FROM users WHERE uid = $1 FOR UPDATE",
+    [uid]
+  );
+  if (!rows.length) throw new NotFoundError("Usuario no encontrado");
+  if (rows[0].is_super_admin) {
+    throw new ForbiddenError(
+      "No se puede eliminar a otro super admin",
+      "cannot_delete_super_admin"
+    );
+  }
+
+  await db("DELETE FROM orders WHERE user_id = $1 OR driver_id = $1", [uid]);
+  await db("DELETE FROM users WHERE uid = $1", [uid]);
+
+  return { deleted: true, uid };
+}
+
 export {
   requireTotp,
   totpStatus,
@@ -223,6 +248,7 @@ export {
   makeDriver,
   setDriverLevel,
   dismissDriverRequest,
+  deleteUser,
 };
 export default {
   requireTotp,
@@ -238,4 +264,5 @@ export default {
   makeDriver,
   setDriverLevel,
   dismissDriverRequest,
+  deleteUser,
 };

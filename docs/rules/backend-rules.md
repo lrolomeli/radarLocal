@@ -47,7 +47,7 @@ Reglas específicas del backend (Express + PostgreSQL, ES modules). No aplican a
 - **Login**: teléfono + contraseña → bcrypt → JWT (`JWT_SECRET`) → `Authorization: Bearer <token>`. Frontend lo guarda en localStorage.
 - **Usuario global**: `public.users` (un solo rol global `is_super_admin`). Los roles por negocio viven en `public.business_members`; los repartidores en `public.drivers` (`active`).
 - **Middleware** (`middleware/auth.js`): `authenticate`, `requireSuperAdmin`, `requireBusinessAdmin`, `requireBusinessAccess` (super admin **o** admin del negocio), `requireDriver`, `requireNotSuspended`.
-- **Acciones sensibles del super admin exigen TOTP** (promover admin, asignar negocio, convertir en repartidor, activar/desactivar): el body debe incluir `totp`; si falla → 403.
+- **Acciones sensibles del super admin exigen TOTP** (promover admin, asignar negocio, convertir en repartidor, activar/desactivar, eliminar usuario): el body debe incluir `totp`; si falla → 403. **Eliminar usuario** es definitivo: borra la cuenta, sus pedidos como cliente o repartidor, cupones, direcciones y reportes de fraude; no permite eliminar super admins ni la propia cuenta.
 - **Teléfono del repartidor:** solo se expone al cliente en `GET /orders/mine` y `GET /orders/:id` mientras el pedido está en curso (`accepted`, `at_store`, `on_the_way`, `arrived`). `serializeOrder` (`orderEvents.js`) borra `driver_phone` salvo que se pida con `includeDriverPhone` y el status sea activo. El super admin puede verlo en `GET /_super/orders` con `forceDriverPhone`, junto con emails de cliente/repartidor (`includeContacts`); el SSE y los demás roles no reciben emails.
 
 ## Repartidores
