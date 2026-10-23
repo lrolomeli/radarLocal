@@ -1,5 +1,6 @@
 import { Crosshair, MapPin } from "lucide-react";
 import { BRAND_NAME } from "../../config.js";
+import BrandImage from "../brand/BrandImage.jsx";
 
 const CHIPS = ["Sin cuenta para explorar", "Precio justo", "Reparto digno"];
 
@@ -34,6 +35,8 @@ const HomeHero = ({ isLoggedIn, firstName, hasLocation, onLocate }) => (
         </ul>
       </>
     )}
+
+    {!isLoggedIn && <BrandImage className="mt-4" />}
 
     <button
       type="button"

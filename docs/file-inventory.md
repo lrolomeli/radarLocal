@@ -391,10 +391,11 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `ui.jsx` | Primitivas de UI compartidas: `AuthShell` (con volver por historial), `Field`, `PasswordField` (toggle de visibilidad), `inputClass` y botones primario/secundario. |
 | `address/AddressRequiredModal.jsx` | Modal que avisa que falta domicilio con pin y ofrece usar GPS (“Usar mi ubicación actual”) o abrir `AddressWizard` para captura manual. |
 | `address/AddressWizard.jsx` | Modal de tres pasos para crear/editar dirección: ubicación (GPS, Places o manual), domicilio con CP/colonia y pin. Acepta coordenadas iniciales para abrir en el paso 2 y guardar en 2 toques. |
+| `brand/BrandImage.jsx` | Imagen del repartidor en bicicleta (`/images/aytencargo.jpg`) para invitados, en card `rounded-ate-lg` con borde. |
 | `brand/BrandPillars.jsx` | Cards "Por qué Aytencargo": todos los comercios, precio justo, reparto digno y cercanía. |
 | `brand/BrandPromise.jsx` | Banda con la promesa de marca. |
 | `brand/BrandFooter.jsx` | Footer del home: logo, nombre y origen. |
-| `home/HomeHero.jsx` | Hero del home: copy de marca para invitados o saludo para logueados, chips y botón “Ver negocios cerca de mí” / “Cambiar ubicación”. |
+| `home/HomeHero.jsx` | Hero del home: copy de marca para invitados o saludo para logueados, chips, imagen de marca para invitados justo encima del botón y botón “Ver negocios cerca de mí” / “Cambiar ubicación”. |
 | `home/NearbyBusinesses.jsx` | Previsualización del mapa con pines de logos, tarjeta del negocio seleccionado y carrusel horizontal “Cerca de ti” con estado/distancia; fallback a grid de logos. |
 | `home/BrandSteps.jsx` | Bloque “¿Cómo funciona?” en 3 pasos para invitados. |
 | `cart/CartItemRow.jsx` | Fila de ítem del carrito: imagen, precio, `QuantityEditor`, nota y eliminar. |
