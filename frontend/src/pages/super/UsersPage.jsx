@@ -137,27 +137,27 @@ const UsersPage = () => {
           ))}
         </div>
       ) : shownUsers.length ? (
-        <ul className="list-none p-0 m-0 space-y-2">
+        <ul className="list-none p-0 m-0 space-y-1.5">
           {shownUsers.map((user) => (
             <li key={user.uid}>
               <button
                 type="button"
                 onClick={() => setSelectedUser(user)}
-                className="w-full text-left rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 flex items-center gap-3"
+                className="w-full text-left rounded-ate-lg bg-ate-bg-card border border-ate-border px-3 py-2.5 flex items-center gap-2.5"
               >
-                <span className="grid place-items-center w-10 h-10 shrink-0 rounded-full bg-ate-bg-badge text-ate-sm font-bold text-ate-text-secondary">
+                <span className="grid place-items-center w-8 h-8 shrink-0 rounded-full bg-ate-bg-badge text-ate-2xs font-bold text-ate-text-secondary">
                   {(user.first_name || "?").charAt(0).toUpperCase()}
                 </span>
                 <span className="flex-1 min-w-0">
-                  <span className="block text-ate-sm font-semibold text-ate-text-primary truncate">
+                  <span className="block text-ate-xs font-semibold text-ate-text-primary truncate">
                     {user.first_name} {user.last_name}
                   </span>
                   <span className="block text-ate-2xs text-ate-text-hint truncate">
                     {user.phone} · {user.email}
                   </span>
-                  <UserRoleChips user={user} className="mt-1.5" />
+                  <UserRoleChips user={user} summary className="mt-1" />
                 </span>
-                <ChevronRight size={18} className="shrink-0 text-ate-text-hint" />
+                <ChevronRight size={16} className="shrink-0 text-ate-text-hint" />
               </button>
             </li>
           ))}

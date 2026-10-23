@@ -9,7 +9,7 @@ export const isUserSuspended = (user) =>
 
 const chipClass = "inline-flex items-center gap-1 rounded-ate-pill px-2 py-0.5 text-ate-2xs font-semibold";
 
-const UserRoleChips = ({ user, className = "" }) => {
+const UserRoleChips = ({ user, className = "", summary = false }) => {
   if (!user) return null;
 
   const hasAdminRole = user.is_super_admin || user.businesses?.length > 0;
@@ -22,49 +22,59 @@ const UserRoleChips = ({ user, className = "" }) => {
         <ShieldCheck size={11} /> Super admin
       </span>
     );
-  }
+  } else {
+    if (summary) {
+      if (user.businesses?.length > 0) {
+        chips.push(
+          <span key="admin" className={`${chipClass} bg-ate-bg-badge text-ate-text-secondary`}>
+            <Store size={11} /> Admin
+          </span>
+        );
+      }
+    } else {
+      (user.businesses || []).forEach((business) => {
+        chips.push(
+          <span key={`business-${business.id}`} className={`${chipClass} bg-ate-bg-badge text-ate-text-secondary`}>
+            <Store size={11} /> Admin de {business.name}
+          </span>
+        );
+      });
+    }
 
-  (user.businesses || []).forEach((business) => {
-    chips.push(
-      <span key={`business-${business.id}`} className={`${chipClass} bg-ate-bg-badge text-ate-text-secondary`}>
-        <Store size={11} /> Admin de {business.name}
-      </span>
-    );
-  });
+    if (hasDriverRole) {
+      chips.push(
+        <span
+          key="driver"
+          className={`${chipClass} ${
+            user.driver.active ? "bg-ate-green/10 text-ate-green" : "bg-ate-bg-badge text-ate-text-hint"
+          }`}
+        >
+          <Truck size={11} /> Repartidor {user.driver.active ? "activo" : "inactivo"}
+        </span>
+      );
+    }
 
-  if (hasDriverRole) {
-    chips.push(
-      <span
-        key="driver"
-        className={`${chipClass} ${
-          user.driver.active ? "bg-ate-green/10 text-ate-green" : "bg-ate-bg-badge text-ate-text-hint"
-        }`}
-      >
-        <Truck size={11} /> Repartidor {user.driver.active ? "activo" : "inactivo"}
-      </span>
-    );
-  }
+    if (user.driver_requested && !hasDriverRole) {
+      chips.push(
+        <span key="requested" className={`${chipClass} bg-ate-amber-bg text-ate-amber`}>
+          <Truck size={11} /> Solicita ser repartidor
+        </span>
+      );
+    }
 
-  if (user.driver_requested && !hasDriverRole) {
-    chips.push(
-      <span key="requested" className={`${chipClass} bg-ate-amber-bg text-ate-amber`}>
-        <Truck size={11} /> Solicita ser repartidor
-      </span>
-    );
+    if (!summary && !hasAdminRole && !hasDriverRole) {
+      chips.push(
+        <span key="customer" className={`${chipClass} bg-ate-bg-badge text-ate-text-secondary`}>
+          <UserRound size={11} /> Cliente
+        </span>
+      );
+    }
   }
 
   if (isUserSuspended(user)) {
     chips.push(
       <span key="suspended" className={`${chipClass} bg-ate-red/10 text-ate-red`}>
         <ShieldAlert size={11} /> Suspendido
-      </span>
-    );
-  }
-
-  if (!hasAdminRole && !hasDriverRole) {
-    chips.push(
-      <span key="customer" className={`${chipClass} bg-ate-bg-badge text-ate-text-secondary`}>
-        <UserRound size={11} /> Cliente
       </span>
     );
   }
