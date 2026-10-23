@@ -438,13 +438,6 @@ const BusinessPage = () => {
               )}
             </section>
           ))}
-          {!data.products.length && (
-            <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-8 text-center">
-              <p className="text-ate-sm text-ate-text-secondary m-0">
-                Este negocio todavía no publicó productos.
-              </p>
-            </div>
-          )}
         </div>
 
         <CatalogRequestNotice businessName={business.name} />

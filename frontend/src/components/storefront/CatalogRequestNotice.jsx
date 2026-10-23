@@ -7,11 +7,24 @@ const CatalogRequestNotice = ({ businessName }) => {
   return (
     <section className="mt-5 rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 text-center">
       <h2 className="text-ate-sm font-bold text-ate-text-primary m-0">
-        ¿No encuentras un producto?
+        ¿Qué vas a llevar?
       </h2>
       <p className="text-ate-xs text-ate-text-secondary mt-1 mb-0">
-        Puedes solicitar cualquier producto del negocio. Estamos trabajando para actualizar el
-        catálogo de cada tienda.
+        Puedes solicitar cualquier producto del negocio. Pronto agregaremos más productos al
+        catálogo. Si ya sabes qué pedir,{" "}
+        {whatsapp ? (
+          <a
+            href={whatsapp}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-ate-text-primary font-semibold underline"
+          >
+            envíanos un WhatsApp
+          </a>
+        ) : (
+          "envíanos un WhatsApp"
+        )}{" "}
+        y te atendemos.
       </p>
       {whatsapp && (
         <a
