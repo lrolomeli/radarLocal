@@ -69,7 +69,7 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/super-orders-summary.md` | Implementado — listado resumido de pedidos del super admin con búsqueda, filtros, paginación y detalle (commit `57d5c45`) |
 | `done/super-delete-users.md` | Implementado — eliminación definitiva de usuarios por el super admin con TOTP y protección de super admins (commit `af8a429`) |
 | `pending/estructura-socio.md` | Pendiente — estructura de sociedad con un socio comercial (fases earn-in, figuras legales y KPIs) |
-| `pending/negocios-autoservicio.md` | En implementación — alta de negocio por cualquier usuario, solicitud inactiva y activación por super admin |
+| `done/negocios-autoservicio.md` | Implementado — alta de negocio por cualquier usuario, solicitud inactiva y activación por super admin (commit `b6dbe06`) |
 | `done/business-delivery-time.md` | Implementado — tiempo de entrega estimado por negocio (texto libre, visible al cliente) (commit `e7e2061`) |
 | `done/twilio-verify-message-status.md` | Implementado — webhook de Event Streams para el estado de entrega de SMS de Twilio Verify (commit `3795a17`) |
 | `done/grouping-products-m2m.md` | Implementado — agrupadores many-to-many y selector de productos (commit `e440228`) |

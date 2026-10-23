@@ -1,6 +1,6 @@
 # Plan: autoservicio de negocios con activación por super admin
 
-> **Estado:** En implementación.
+> **Estado:** Implementado — commit `b6dbe06`.
 
 ## 1. Contexto
 
