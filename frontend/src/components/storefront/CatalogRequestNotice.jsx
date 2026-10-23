@@ -26,6 +26,9 @@ const CatalogRequestNotice = ({ businessName }) => {
         )}{" "}
         y te atendemos.
       </p>
+      <p className="text-ate-2xs text-ate-text-hint mt-2 mb-0">
+        Al confirmar tu pedido se agrega el costo del servicio al total.
+      </p>
       {whatsapp && (
         <a
           href={whatsapp}
