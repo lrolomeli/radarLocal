@@ -1,8 +1,8 @@
 # Plan: modal de ubicación (onboarding y gate de carrito)
 
-> **Estado:** Parcialmente descartado — el onboarding automático se eliminó por decisión de producto. `LocationPromptModal` se conserva solo para acciones explícitas desde `/negocios` y `/mapa`.
+> **Estado:** Parcialmente descartado — el onboarding automático al abrir la app se eliminó por decisión de producto. `LocationPromptModal` se conserva para acciones explícitas desde el home y `/negocios`, y se abre automáticamente al entrar a `/mapa` si no hay ubicación efectiva.
 >
-> **Nota:** la parte de "gate de carrito" (pedir ubicación al agregar) fue reemplazada por `pending/catalogo-card-carrito-horario.md`: la ubicación ya no se pide al agregar, solo al confirmar el pedido. El onboarding automático también se eliminó; el modal y sus alternativas se conservan para acciones explícitas en `/negocios` y `/mapa`.
+> **Nota:** la parte de "gate de carrito" (pedir ubicación al agregar) fue reemplazada por `pending/catalogo-card-carrito-horario.md`: la ubicación ya no se pide al agregar, solo al confirmar el pedido. El onboarding automático al abrir la app también se eliminó; el modal y sus alternativas se conservan para acciones explícitas en el home y `/negocios`, y para la entrada automática a `/mapa` sin ubicación.
 
 ## 1. Contexto
 
@@ -10,13 +10,13 @@ En iPhone/Safari, al agregar un producto al carrito se llama a `navigator.geoloc
 
 Además, hoy la ubicación solo se pide al agregar (`useRangeGate`) o desde `/negocios` y `/mapa`. No hay una forma de que el usuario elija su ubicación con alternativas cuando la geolocalización no está disponible, y el browsing no siempre usa la ubicación de la cuenta.
 
-Se implementó un **modal intermedio** que pregunta cómo ubicarse, con tres opciones: usar la ubicación (GPS), elegir un punto en el mapa o usar la ubicación por defecto (Estadio Jalisco). El comportamiento vigente es que el modal **solo** se abre con acciones explícitas desde `/negocios` y `/mapa`; ya no aparece automáticamente al abrir el delivery ni al agregar al carrito.
+Se implementó un **modal intermedio** que pregunta cómo ubicarse, con tres opciones: usar la ubicación (GPS), elegir un punto en el mapa o usar la ubicación por defecto (Estadio Jalisco). El comportamiento vigente es que el modal se abre con acciones explícitas desde el home y `/negocios`, y automáticamente al entrar a `/mapa` sin ubicación efectiva; ya no aparece automáticamente al abrir el delivery ni al agregar al carrito.
 
 ## 2. Decisiones
 
 | # | Punto | Elección |
 |---|---|---|
-| D1 | Cuándo aparece | Solo con acción explícita del usuario desde `/negocios` o `/mapa`. Ya no se abre automáticamente al entrar al delivery. |
+| D1 | Cuándo aparece | Con acción explícita desde el home o `/negocios`; en `/mapa` se abre automáticamente al entrar si no hay ubicación efectiva. Ya no se abre al entrar al delivery ni al agregar al carrito. |
 | D2 | Opciones del modal | 1) Usar mi ubicación (GPS) · 2) Elegir punto en el mapa · 3) Usar ubicación por defecto (Estadio Jalisco) |
 | D3 | Precedencia de ubicación | Dirección activa de la cuenta (si tiene lat/lng) > `localStorage` `ecd_location` > ninguna |
 | D4 | Persistencia | Se guarda en `localStorage` (`ecd_location`) con `source`: `"gps" \| "map" \| "default"`. Retrocompatible con el formato `{lat,lng}` actual |
@@ -38,7 +38,8 @@ Se implementó un **modal intermedio** que pregunta cómo ubicarse, con tres opc
 
 ## 4. Criterios de aceptación
 
-- [x] iPhone Safari: "Usar mi ubicación" desde `/negocios` o `/mapa` lanza el prompt nativo desde un tap directo. El modal ya no aparece automáticamente al abrir.
+- [x] iPhone Safari: "Usar mi ubicación" desde `/negocios` o el modal de `/mapa` lanza el prompt nativo desde un tap directo. El modal ya no aparece automáticamente al abrir la app, salvo en `/mapa` sin ubicación.
+- [x] `/mapa` abre el modal automáticamente si no hay ubicación efectiva y no muestra botones manuales de ubicación.
 - [x] Mapa y default guardan en `localStorage` y validan rango igual que GPS; fuera de rango bloquea con el mensaje actual.
 - [x] Con sesión y dirección activa con coordenadas, no aparece el modal y el browsing usa esas coordenadas.
 - [x] Cancelar deja navegar sin ubicación; al agregar al carrito vuelve a pedirla.

@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Crosshair, MapPin, ArrowRight } from "lucide-react";
+import { MapPin, ArrowRight } from "lucide-react";
 import { useLocation } from "../contexts/LocationContext.jsx";
 import { useEffectiveLocation } from "../hooks/useEffectiveLocation.js";
 import { storefrontService } from "../services/storefrontService.js";
@@ -12,9 +12,16 @@ import GeoPermissionHelp from "../components/location/GeoPermissionHelp.jsx";
 
 const MapPage = () => {
   const { status, prompt } = useLocation();
-  const { location } = useEffectiveLocation();
+  const { location, isLoading: locationLoading } = useEffectiveLocation();
   const [inRangeOnly, setInRangeOnly] = useState(false);
   const [selected, setSelected] = useState(null);
+  const autoPrompted = useRef(false);
+
+  useEffect(() => {
+    if (locationLoading || location || autoPrompted.current) return;
+    autoPrompted.current = true;
+    prompt();
+  }, [locationLoading, location, prompt]);
 
   const { data: pins, isLoading } = useQuery({
     queryKey: ["storefront", "map", location?.lat, location?.lng, inRangeOnly],
@@ -29,7 +36,7 @@ const MapPage = () => {
   return (
     <div className="min-h-screen bg-ate-bg-page flex flex-col">
       <HeaderAction>
-        {location ? (
+        {location && (
           <button
             type="button"
             onClick={() => setInRangeOnly((v) => !v)}
@@ -40,15 +47,6 @@ const MapPage = () => {
             }`}
           >
             En mi rango
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={prompt}
-            disabled={status === "requesting"}
-            className="ue-touch-target rounded-ate-lg bg-ate-bg-card border border-ate-border text-ate-xs font-semibold text-ate-text-primary px-3 grid place-items-center disabled:opacity-60"
-          >
-            {status === "requesting" ? "Ubicando…" : "Usar mi ubicación"}
           </button>
         )}
       </HeaderAction>
@@ -75,6 +73,7 @@ const MapPage = () => {
             selectedId={selected?.id}
             onSelect={setSelected}
             height={430}
+            logoPins
           />
         </div>
       </div>
@@ -110,16 +109,8 @@ const MapPage = () => {
             <p className="text-ate-2xs text-ate-text-hint m-0">
               {location
                 ? "Toca un pin para ver el negocio. Usa “En mi rango” para filtrar los que entregan en tu zona."
-                : "Activa tu ubicación para saber cuáles entregan en tu zona."}            </p>
-            {!location && (
-              <button
-                type="button"
-                onClick={prompt}
-                className="mt-3 inline-flex items-center gap-1.5 rounded-ate-lg bg-ate-black text-white text-ate-xs font-semibold px-3 py-2"
-              >
-                <Crosshair size={14} /> Activar ubicación
-              </button>
-            )}
+                : "Sin ubicación se muestran todos los comercios."}
+            </p>
           </div>
         )}
 
