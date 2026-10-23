@@ -132,8 +132,9 @@ Definidas en `index.css`: `.animate-fade-slide-up`, `.animate-skeleton-pulse` (s
 
 ## Home + landing
 
-- Vive en `pages/HomePage.jsx` y fusiona el home de la app con el contenido de marca. Se apoya en `components/home/` (`HomeHero`, `NearbyBusinesses`, `BrandSteps`) y en `components/brand/` (`BrandImage`, `BrandPillars`, `BrandPromise`, `BrandFooter`).
+- Vive en `pages/HomePage.jsx` y fusiona el home de la app con el contenido de marca. Se apoya en `components/home/` (`HomeHero`, `NearbyBusinesses`, `BrandSteps`, `BusinessCTA`) y en `components/brand/` (`BrandImage`, `BrandPillars`, `BrandPromise`, `BrandFooter`).
 - Orden: hero (marca para invitados o saludo para logueados; para invitados incluye `BrandImage` justo encima del botón de ubicación), buscador, mapa, carrusel “Cerca de ti”, pedidos en curso, productos y textos de marca.
+- `BusinessCTA` (solo invitados, antes del footer) invita a los dueños de negocios: “¿Tienes un negocio? Publícate y vende sin costo en {BRAND_NAME}.” El CTA “Crea tu cuenta y comienza tu solicitud” va a `/auth/register` con `from=/cuenta/negocios/nuevo` para que tras registrarse caiga en la creación del negocio; incluye enlace secundario “Inicia sesión”. Card `bg-ate-ink` con texto blanco y botón `bg-ate-white text-ate-ink`.
 - `BrandImage` muestra `/images/aytencargo.jpg` a ancho completo en card `rounded-ate-lg` con borde `ate-border`, solo para invitados, dentro del hero y justo antes del botón “Ver negocios cerca de mí”. No lleva padding propio para no duplicar el del hero. El `alt` incluye el nombre de la marca y describe al repartidor en bicicleta.
 - La ubicación **solo** se pide con el botón “Ver negocios cerca de mí” (abre `LocationPromptModal`). Nunca se solicita automáticamente. Si hay dirección activa o `ecd_location`, se usa sin preguntar; el botón cambia a “Cambiar ubicación”.
 - El mapa es una previsualización compacta (`BusinessMap` con `logoPins` y `preview`), con pines circulares de logos, punto del usuario y tarjeta del negocio seleccionado. Sin API key se muestra un grid de logos.

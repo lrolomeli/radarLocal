@@ -12,6 +12,7 @@ import { ACTIVE_ORDER_STATUSES } from "../utils/orders.js";
 import HomeHero from "../components/home/HomeHero.jsx";
 import NearbyBusinesses from "../components/home/NearbyBusinesses.jsx";
 import BrandSteps from "../components/home/BrandSteps.jsx";
+import BusinessCTA from "../components/home/BusinessCTA.jsx";
 import BrandPillars from "../components/brand/BrandPillars.jsx";
 import BrandPromise from "../components/brand/BrandPromise.jsx";
 import BrandFooter from "../components/brand/BrandFooter.jsx";
@@ -131,6 +132,7 @@ const HomePage = () => {
             <BrandSteps />
             <BrandPillars />
             <BrandPromise />
+            <BusinessCTA />
           </>
         )}
 
