@@ -94,3 +94,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/super-admin-user-actions-modal.md` | Implementado — lista simple de usuarios y modal de acciones con suspensión manual (commit `e47c560`) |
 | `done/negocios-formulario-unificado.md` | Implementado — formulario y lógica de alta compartidos entre super admin y autoservicio (commit `9390633`) |
 | `done/catalogo-solicitud-whatsapp.md` | Implementado — aviso debajo del catálogo para pedir productos por WhatsApp, con contacto desde `VITE_SUPPORT_WHATSAPP` (commit `e8b45c9`) |
+| `done/imagen-landing.md` | Implementado — imagen del repartidor en el landing para invitados, servida desde `/images/aytencargo.jpg` (commit `6ad82ed`) |
