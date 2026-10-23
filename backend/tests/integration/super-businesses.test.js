@@ -101,3 +101,53 @@ describe("super: despublicar negocio", () => {
     expect((await http.get(`/api/businesses/${business.slug}`)).status).toBe(200);
   });
 });
+
+describe("super: alta de negocio", () => {
+  const payload = (overrides = {}) => ({
+    name: "Negocio del super",
+    slug: `super-${Math.random().toString(36).slice(2, 10)}`,
+    category: "abarrotes",
+    description: "Creado por super admin",
+    address: {
+      street: "Av. Juárez",
+      ext_num: "10",
+      colonia: "Centro",
+      city: "Guadalajara",
+      zip: "44100",
+      latitude: 20.67,
+      longitude: -103.35,
+    },
+    hours: { enabled: false, schedules: [], dayScheduleIds: {} },
+    timezone: "America/Mexico_City",
+    delivery_max_distance_km: 3,
+    delivery_time_estimate: "20-30 min",
+    ...overrides,
+  });
+
+  it("crea el negocio publicado, sin membresía y visible en el directorio", async () => {
+    const res = await http
+      .post("/api/_super/businesses", payload())
+      .set(bearer(superAdmin.token));
+
+    expect(res.status).toBe(201);
+    expect(res.body.active).toBe(true);
+    expect(res.body.publication_pending).toBe(false);
+
+    const detail = await http
+      .get(`/api/_super/businesses/${res.body.id}`)
+      .set(bearer(superAdmin.token));
+    expect(detail.body.members).toHaveLength(0);
+
+    const storefront = await http.get(`/api/businesses/${res.body.slug}`);
+    expect(storefront.status).toBe(200);
+  });
+
+  it("acepta el alta sin categoría ni ubicación", async () => {
+    const res = await http
+      .post("/api/_super/businesses", payload({ category: "", address: {} }))
+      .set(bearer(superAdmin.token));
+
+    expect(res.status).toBe(201);
+    expect(res.body.active).toBe(true);
+  });
+});

@@ -2,7 +2,6 @@ import express from "express";
 import multer from "multer";
 import { authenticate, requireSuperAdmin } from "../../middleware/auth.js";
 import { asyncHandler } from "../../src/utils/asyncHandler.js";
-import { validate } from "../../helpers/validate.js";
 import { saveImageFile, MAX_UPLOAD_BYTES, imageFileFilter } from "../../helpers/images.js";
 import { normalizeHours, isWithinHours } from "../../src/services/hoursService.js";
 import businessRepo from "../../src/repositories/businessRepository.js";
@@ -13,19 +12,14 @@ import {
   cleanCategory,
   cleanDeliveryTime,
   validateBusinessPayload,
+  validateNewBusiness,
+  buildBusinessCreateData,
 } from "../../helpers/business.js";
 
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: MAX_UPLOAD_BYTES },
   fileFilter: imageFileFilter,
-});
-
-const createRules = validate({
-  slug: { required: true, maxLength: 50 },
-  name: { required: true, maxLength: 150 },
-  description: { maxLength: 1000 },
-  timezone: { maxLength: 60 },
 });
 
 export default () => {
@@ -51,35 +45,23 @@ export default () => {
     res.json({ ...withStatus(business), members });
   }));
 
-  router.post("/businesses", createRules, asyncHandler(async (req, res) => {
-    const { slug, name } = req.body;
-    const cleanSlug = String(slug).toLowerCase().trim();
-    if (!SLUG_RE.test(cleanSlug)) {
-      return res.status(400).json({ error: "El slug solo puede tener minúsculas, números y guiones" });
-    }
-    if (RESERVED_SLUGS.has(cleanSlug)) {
-      return res.status(400).json({ error: "Este slug no está disponible" });
-    }
+  router.post("/businesses", asyncHandler(async (req, res) => {
+    const invalid = validateNewBusiness(req.body);
+    if (invalid) return res.status(400).json({ error: invalid });
+
+    const cleanSlug = String(req.body.slug).toLowerCase().trim();
     if (await businessRepo.slugExists(req.db, cleanSlug)) {
       return res.status(409).json({ error: "Este slug ya está en uso" });
     }
-    const invalid = validateBusinessPayload(req.body);
-    if (invalid) return res.status(400).json({ error: invalid });
 
-    const business = await businessRepo.create(req.db, {
-      slug: cleanSlug,
-      name,
-      description: req.body.description || "",
-      category: cleanCategory(req.body.category),
-      address: req.body.address || {},
-      hours: normalizeHours(req.body.hours),
-      timezone: req.body.timezone || "America/Mexico_City",
-      delivery_max_distance_km: parseFloat(req.body.delivery_max_distance_km ?? 0.5),
-      delivery_time_estimate: cleanDeliveryTime(req.body.delivery_time_estimate),
-      active: req.body.active !== false,
-      reputation_exempt: req.body.reputation_exempt === true,
-      published_at: req.body.active === false ? null : new Date(),
-    });
+    const business = await businessRepo.create(
+      req.db,
+      buildBusinessCreateData(req.body, {
+        active: req.body.active !== false,
+        reputation_exempt: req.body.reputation_exempt === true,
+        published_at: req.body.active === false ? null : new Date(),
+      })
+    );
     res.status(201).json(withStatus(business));
   }));
 

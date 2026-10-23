@@ -1,3 +1,5 @@
+import { normalizeHours } from "../src/services/hoursService.js";
+
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,49}$/;
 
 const RESERVED_SLUGS = new Set([
@@ -48,6 +50,32 @@ const validateBusinessPayload = (body) => {
   return null;
 };
 
+const validateNewBusiness = (body) => {
+  const name = String(body.name || "").trim();
+  if (!name) return "El nombre es requerido";
+  if (name.length > 150) return "El nombre es muy largo";
+  const slug = String(body.slug || "").toLowerCase().trim();
+  if (!SLUG_RE.test(slug)) return "El slug solo puede tener minúsculas, números y guiones";
+  if (RESERVED_SLUGS.has(slug)) return "Este slug no está disponible";
+  if (String(body.description || "").length > 1000) {
+    return "La descripción no puede exceder 1000 caracteres";
+  }
+  return validateBusinessPayload(body);
+};
+
+const buildBusinessCreateData = (body, overrides = {}) => ({
+  slug: String(body.slug).toLowerCase().trim(),
+  name: String(body.name).trim(),
+  description: body.description || "",
+  category: cleanCategory(body.category),
+  address: body.address || {},
+  hours: normalizeHours(body.hours),
+  timezone: body.timezone || "America/Mexico_City",
+  delivery_max_distance_km: parseFloat(body.delivery_max_distance_km ?? 0.5),
+  delivery_time_estimate: cleanDeliveryTime(body.delivery_time_estimate),
+  ...overrides,
+});
+
 export {
   SLUG_RE,
   RESERVED_SLUGS,
@@ -55,6 +83,8 @@ export {
   cleanDeliveryTime,
   DELIVERY_TIME_ESTIMATE_MAX,
   validateBusinessPayload,
+  validateNewBusiness,
+  buildBusinessCreateData,
 };
 export default {
   SLUG_RE,
@@ -63,4 +93,6 @@ export default {
   cleanDeliveryTime,
   DELIVERY_TIME_ESTIMATE_MAX,
   validateBusinessPayload,
+  validateNewBusiness,
+  buildBusinessCreateData,
 };

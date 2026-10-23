@@ -53,7 +53,8 @@ Reglas específicas del backend (Express + PostgreSQL, ES modules). No aplican a
 ## Negocios de autoservicio
 
 - **Alta por el usuario:** `POST /api/businesses` (autenticado y no suspendido) crea el negocio con `active = false`, lo asigna como `admin` en `business_members` y marca `publication_requested_at`. La solicitud es el propio negocio inactivo; no hay tabla aparte.
-- **Mínimos:** nombre, slug, categoría y ubicación con calle, número exterior y pin (`latitude`/`longitude`). El resto de campos (logo, banner, descripción, horario, rango y tiempo de entrega) es opcional.
+- **Alta por el super admin:** `POST /api/_super/businesses` usa la misma validación y mapeo que el autoservicio, pero crea el negocio publicado (`active = true`) y sin membresía.
+- **Mínimos:** nombre y slug. Categoría, ubicación, descripción, logo, banner, horario, rango y tiempo de entrega son opcionales.
 - **Una solicitud pendiente por cuenta:** índice único parcial `businesses(created_by) WHERE active = false AND publication_requested_at IS NOT NULL`. Un segundo intento devuelve `409 business_request_pending`.
 - **Panel del admin:** `GET /api/admin/businesses?mine=1` devuelve las membresías incluyendo negocios inactivos. `getUserRoles` también los incluye para que el usuario pueda entrar a `/admin/:id` y ver “Mis negocios”.
 - **Activación:** solo el super admin publica/despublica con `PUT /api/_super/businesses/:id`. Al publicar se limpia `publication_requested_at` y se guarda `published_at`; al despublicar también se limpia la solicitud.
