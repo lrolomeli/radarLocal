@@ -4,7 +4,7 @@
 >
 > **Actualizado:** el formulario compartido evolucionó a un alta de dos pasos que
 > solo recaba nombre, slug, categoría, domicilio y ubicación con pin. Ver
-> `docs/plans/pending/negocios-alta-dos-pasos.md`.
+> `docs/plans/done/negocios-alta-dos-pasos.md`.
 
 ## 1. Contexto
 

@@ -1,6 +1,6 @@
 # Plan: alta de negocios en dos pasos
 
-> **Estado:** Implementado — pendiente de commit.
+> **Estado:** Implementado — commit `fc9da3b`.
 
 ## 1. Contexto
 
