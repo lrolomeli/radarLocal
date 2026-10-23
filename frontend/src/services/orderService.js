@@ -32,4 +32,6 @@ export const orderService = {
   },
   businessUnfulfill: (businessId, id, reason) =>
     apiClient.post(`/admin/businesses/${businessId}/orders/${id}/unfulfilled`, { reason }),
+  businessAdvanceStatus: (businessId, id, status) =>
+    apiClient.post(`/admin/businesses/${businessId}/orders/${id}/status`, { status }),
 };

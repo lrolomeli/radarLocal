@@ -1,4 +1,4 @@
-const FALLBACK_COMMISSION_RATE = 10;
+const FALLBACK_COMMISSION_RATE = 15;
 
 const parseRate = (value, fallback) => {
   const parsed = Number(value);

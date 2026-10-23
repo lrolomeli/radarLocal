@@ -10,6 +10,13 @@ const BUSINESS_FIELDS = [
   "timezone",
   "delivery_max_distance_km",
   "delivery_time_estimate",
+  "direct_sales_enabled",
+  "direct_delivery_mode",
+  "direct_delivery_fixed_fee",
+  "direct_delivery_block_meters",
+  "direct_delivery_block_price",
+  "direct_delivery_max_distance_km",
+  "direct_delivery_time_estimate",
   "active",
   "orders_paused",
   "reputation_exempt",
@@ -137,6 +144,9 @@ async function listForUser(db, uid) {
   const { rows } = await db(
     `SELECT b.id, b.slug, b.name, b.description, b.category, b.logo, b.banner, b.address, b.hours,
             b.timezone, b.delivery_max_distance_km, b.delivery_time_estimate, b.active, b.orders_paused,
+            b.direct_sales_enabled, b.direct_delivery_mode, b.direct_delivery_fixed_fee,
+            b.direct_delivery_block_meters, b.direct_delivery_block_price,
+            b.direct_delivery_max_distance_km, b.direct_delivery_time_estimate,
             b.publication_requested_at, b.published_at, b.created_by, m.role
      FROM businesses b
      JOIN business_members m ON m.business_id = b.id

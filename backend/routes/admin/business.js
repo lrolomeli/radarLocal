@@ -11,6 +11,7 @@ import {
   RESERVED_SLUGS,
   cleanCategory,
   cleanDeliveryTime,
+  parseDirectSalesFields,
   validateBusinessPayload,
 } from "../../helpers/business.js";
 
@@ -71,6 +72,8 @@ export default () => {
       if (req.body.delivery_time_estimate !== undefined) {
         fields.delivery_time_estimate = cleanDeliveryTime(req.body.delivery_time_estimate);
       }
+
+      Object.assign(fields, parseDirectSalesFields(req.body).fields);
 
       const business = await businessRepo.update(req.db, existing.id, fields);
       res.json({

@@ -3,6 +3,7 @@ import { DEFAULT_COMMISSION_RATE } from "../../helpers/pricing.js";
 const DEFAULTS = {
   driver_notify_radius_km: 0.5,
   commission_rate: DEFAULT_COMMISSION_RATE,
+  store_commission_rate: 5,
   delivery_block_meters: 100,
   delivery_block_price: 4,
   order_max_items: 10,
@@ -49,6 +50,11 @@ async function getDeliveryBlockPrice(db) {
 async function getCommissionRate(db) {
   const rate = await getNumber(db, "commission_rate", DEFAULTS.commission_rate);
   return Number.isNaN(rate) || rate < 0 ? DEFAULTS.commission_rate : rate;
+}
+
+async function getStoreCommissionRate(db) {
+  const rate = await getNumber(db, "store_commission_rate", DEFAULTS.store_commission_rate);
+  return Number.isNaN(rate) || rate < 0 ? DEFAULTS.store_commission_rate : rate;
 }
 
 async function getLoyaltyCouponOrders(db) {
@@ -130,6 +136,7 @@ export {
   getDeliveryBlockMeters,
   getDeliveryBlockPrice,
   getCommissionRate,
+  getStoreCommissionRate,
   getLoyaltyCouponOrders,
   getReputationConfig,
   getDriverConfig,
@@ -145,6 +152,7 @@ export default {
   getDeliveryBlockMeters,
   getDeliveryBlockPrice,
   getCommissionRate,
+  getStoreCommissionRate,
   getLoyaltyCouponOrders,
   getReputationConfig,
   getDriverConfig,

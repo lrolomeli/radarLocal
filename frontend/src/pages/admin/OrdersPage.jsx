@@ -24,6 +24,7 @@ const AdminOrdersPage = () => {
   const [searchParams] = useSearchParams();
   const [status, setStatus] = useState("");
   const [unfulfilling, setUnfulfilling] = useState(null);
+  const [advancing, setAdvancing] = useState(null);
 
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: ["orders", "admin", business.id] });
@@ -36,10 +37,24 @@ const AdminOrdersPage = () => {
   useOrderEvents();
   useHighlightOrder(searchParams.get("order"), { ready: Boolean(orders) });
 
+  const advance = async (order, nextStatus) => {
+    setAdvancing(`${order.id}:${nextStatus}`);
+    try {
+      await orderService.businessAdvanceStatus(business.id, order.id, nextStatus);
+      push("Pedido actualizado", "success");
+      refresh();
+    } catch (err) {
+      push(err.message, "error");
+    } finally {
+      setAdvancing(null);
+    }
+  };
+
   return (
     <div className="pb-10">
       <p className="text-ate-xs text-ate-text-hint mt-0 mb-3">
-        Solo lectura. Los pedidos los gestionan el super admin y los repartidores.
+        Los pedidos de Aytencargo los gestionan el super admin y los repartidores. Los pedidos de
+        venta directa los gestionas tú.
       </p>
 
       <div className="flex gap-1.5 overflow-x-auto pb-3 -mb-1">
@@ -70,6 +85,37 @@ const AdminOrdersPage = () => {
           {orders.map((order) => (
             <li key={order.id} id={`order-${order.id}`} className="rounded-ate-lg">
               <OrderCard order={order} showAddress>
+                {order.fulfillment_channel === "store" && order.status === "pending" && (
+                  <button
+                    type="button"
+                    onClick={() => advance(order, "accepted")}
+                    disabled={advancing === `${order.id}:accepted`}
+                    className="flex-1 ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                  >
+                    Aceptar
+                  </button>
+                )}
+                {order.fulfillment_channel === "store" && order.status === "accepted" && (
+                  <button
+                    type="button"
+                    onClick={() => advance(order, "on_the_way")}
+                    disabled={advancing === `${order.id}:on_the_way`}
+                    className="flex-1 ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                  >
+                    En camino
+                  </button>
+                )}
+                {order.fulfillment_channel === "store" &&
+                  ["accepted", "on_the_way"].includes(order.status) && (
+                    <button
+                      type="button"
+                      onClick={() => advance(order, "delivered")}
+                      disabled={advancing === `${order.id}:delivered`}
+                      className="flex-1 ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-text-primary text-ate-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                    >
+                      Entregado
+                    </button>
+                  )}
                 {["pending", "accepted"].includes(order.status) && (
                   <button
                     type="button"

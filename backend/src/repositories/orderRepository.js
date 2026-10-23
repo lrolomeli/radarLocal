@@ -50,6 +50,7 @@ const SUPER_FROM = `
 
 const SUPER_SUMMARY_SELECT = `
   SELECT o.id, o.order_number, o.status, o.created_at, o.items_count, o.total, o.payment_method,
+         o.fulfillment_channel,
          b.id AS business_id, b.name AS business_name, b.slug AS business_slug,
          ucust.first_name AS client_first_name, ucust.last_name AS client_last_name,
          ucust.phone AS client_phone, ucust.email AS client_email,
@@ -61,12 +62,13 @@ async function createOrder(q, data) {
   const { rows } = await q(
      `INSERT INTO orders
        (order_number, user_id, business_id, status, address_id, items_count,
-        subtotal, delivery_fee, total, commission_amount, reputation_amount, pricing_mode,
+        subtotal, delivery_fee, total, commission_amount, commission_rate,
+        fulfillment_channel, reputation_amount, pricing_mode,
         discount_amount, discount_kind, coupon_redemption_id,
         payment_method, delivery_code)
      VALUES
        ('AYT-' || lpad(nextval('order_number_seq')::text, 6, '0'), $1, $2, 'pending', $3, $4, $5, $6, $7, $8, $9, $10,
-        $11, $12, $13, $14, lpad((floor(random() * 1000000))::int::text, 6, '0'))
+        $11, $12, $13, $14, $15, $16, lpad((floor(random() * 1000000))::int::text, 6, '0'))
      RETURNING *`,
     [
       data.user_id,
@@ -77,6 +79,8 @@ async function createOrder(q, data) {
       data.delivery_fee,
       data.total,
       data.commission_amount || 0,
+      data.commission_rate ?? null,
+      data.fulfillment_channel || "aytencargo",
       data.reputation_amount ?? data.subtotal ?? 0,
       data.pricing_mode || "order_service",
       data.discount_amount || 0,
@@ -151,7 +155,7 @@ async function countDeliveredByUser(q, userId) {
   return Number(rows[0]?.total) || 0;
 }
 
-async function findAll(db, { status, statuses, businessId } = {}) {
+async function findAll(db, { status, statuses, businessId, fulfillmentChannel } = {}) {
   const clauses = [];
   const values = [];
   let i = 1;
@@ -165,6 +169,10 @@ async function findAll(db, { status, statuses, businessId } = {}) {
   if (businessId) {
     clauses.push(`o.business_id = $${i++}`);
     values.push(businessId);
+  }
+  if (fulfillmentChannel) {
+    clauses.push(`o.fulfillment_channel = $${i++}`);
+    values.push(fulfillmentChannel);
   }
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
   const { rows } = await db(`${ORDER_SELECT} ${where} ${ORDER_GROUP} ORDER BY o.created_at DESC`, values);
@@ -268,7 +276,7 @@ async function updateStatus(q, id, fields) {
 async function updateTotals(
   q,
   id,
-  { items_count, subtotal, delivery_fee, total, commission_amount, reputation_amount, pricing_mode, address_id, discount_amount, discount_kind, coupon_redemption_id }
+  { items_count, subtotal, delivery_fee, total, commission_amount, commission_rate, reputation_amount, pricing_mode, address_id, discount_amount, discount_kind, coupon_redemption_id }
 ) {
   const setClauses = [
     "items_count = $1",
@@ -281,6 +289,7 @@ async function updateTotals(
     "discount_amount = $8",
     "discount_kind = $9",
     "coupon_redemption_id = $10",
+    "commission_rate = $11",
     "updated_at = now()",
   ];
   const values = [
@@ -294,6 +303,7 @@ async function updateTotals(
     discount_amount || 0,
     discount_kind || null,
     coupon_redemption_id || null,
+    commission_rate ?? null,
   ];
   if (address_id !== undefined) {
     setClauses.push(`address_id = $${values.length + 1}`);

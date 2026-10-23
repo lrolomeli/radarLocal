@@ -63,7 +63,17 @@ const SuperOrderDetailPage = () => {
   }
 
   const actions = [];
-  if (order.status === "pending") {
+  if (order.fulfillment_channel === "store") {
+    actions.push(
+      <span
+        key="store"
+        className="flex-1 rounded-ate-lg border border-ate-border bg-ate-bg-badge px-3 py-2 text-ate-2xs text-ate-text-secondary"
+      >
+        Pedido de venta directa: la entrega la gestiona la tienda.
+      </span>
+    );
+  }
+  if (order.status === "pending" && order.fulfillment_channel !== "store") {
     actions.push(
       <button
         key="accept"
@@ -75,7 +85,7 @@ const SuperOrderDetailPage = () => {
       </button>
     );
   }
-  if (order.status === "accepted") {
+  if (order.status === "accepted" && order.fulfillment_channel !== "store") {
     actions.push(
       <button
         key="deliver"

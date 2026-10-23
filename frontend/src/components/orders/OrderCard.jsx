@@ -125,6 +125,12 @@ const OrderCard = ({
 
       <dl className="m-0 mt-3 pt-3 border-t border-ate-border space-y-1 text-ate-xs">
         <div className="flex justify-between">
+          <dt className="text-ate-text-secondary">Entrega</dt>
+          <dd className="text-ate-text-primary m-0">
+            {order.fulfillment_channel === "store" ? "Tienda" : "Aytencargo"}
+          </dd>
+        </div>
+        <div className="flex justify-between">
           <dt className="text-ate-text-secondary">Productos</dt>
           <dd className="text-ate-text-primary m-0">{formatPrice(order.subtotal)}</dd>
         </div>

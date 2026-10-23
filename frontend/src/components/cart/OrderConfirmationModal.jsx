@@ -21,7 +21,10 @@ const OrderConfirmationModal = ({ order }) => {
         </span>
         <h2 className="text-ate-lg font-bold text-ate-text-primary m-0">¡Listo!</h2>
         <p className="text-ate-sm text-ate-text-secondary mt-1.5 mb-4">
-          Revisa <button type="button" onClick={() => navigate("/mis-ordenes", { replace: true })} className="text-ate-text-link font-semibold bg-transparent border-none cursor-pointer p-0">Tus pedidos</button> para ver el estado y el código de entrega para el repartidor.
+          Revisa <button type="button" onClick={() => navigate("/mis-ordenes", { replace: true })} className="text-ate-text-link font-semibold bg-transparent border-none cursor-pointer p-0">Tus pedidos</button> para ver el estado
+          {order.fulfillment_channel === "store"
+            ? ". La tienda gestiona la entrega."
+            : " y el código de entrega para el repartidor."}
         </p>
 
         <div className="w-full rounded-ate-lg bg-ate-bg-badge border border-ate-border p-4 mb-5">
@@ -31,7 +34,7 @@ const OrderConfirmationModal = ({ order }) => {
           <span className="block text-ate-xl font-bold text-ate-text-primary tracking-tight">
             {order.order_number}
           </span>
-          {order.delivery_code && (
+          {order.delivery_code && order.fulfillment_channel !== "store" && (
             <>
               <span className="block text-ate-2xs uppercase tracking-wide text-ate-text-hint mt-3">
                 Código de entrega
@@ -62,6 +65,12 @@ const OrderConfirmationModal = ({ order }) => {
               <dd className="text-ate-text-primary m-0">{formatPrice(order.commission_amount)}</dd>
             </div>
           )}
+          <div className="flex justify-between">
+            <dt className="text-ate-text-secondary">Entrega</dt>
+            <dd className="text-ate-text-primary m-0">
+              {order.fulfillment_channel === "store" ? "Tienda" : "Aytencargo"}
+            </dd>
+          </div>
           <div className="flex justify-between">
             <dt className="text-ate-text-secondary">Envío</dt>
             <dd className="text-ate-text-primary m-0">{formatPrice(order.delivery_fee)}</dd>

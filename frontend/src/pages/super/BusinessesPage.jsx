@@ -139,6 +139,11 @@ const BusinessesPage = () => {
                       Sin límite
                     </span>
                   )}
+                  {b.direct_sales_enabled && (
+                    <span className="text-ate-2xs font-semibold rounded-ate-pill px-2 py-0.5 border text-ate-text-link border-ate-text-link/40">
+                      Venta directa
+                    </span>
+                  )}
                 </div>
                 <p className="text-ate-xs text-ate-text-hint m-0 mt-0.5">
                   /{b.slug} · {b.products_count} productos · radio {b.delivery_max_distance_km} km

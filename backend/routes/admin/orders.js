@@ -1,6 +1,7 @@
 import express from "express";
 import { asyncHandler } from "../../src/utils/asyncHandler.js";
 import orderService from "../../src/services/orderService.js";
+import { advanceStoreOrder } from "../../src/services/storeFulfillmentService.js";
 import orderRepo from "../../src/repositories/orderRepository.js";
 
 export default () => {
@@ -14,6 +15,19 @@ export default () => {
         businessId: req.businessId,
       });
       res.json(rows.map(orderService.serializeOrder));
+    })
+  );
+
+  router.post(
+    "/businesses/:id/orders/:orderId/status",
+    asyncHandler(async (req, res) => {
+      const order = await advanceStoreOrder(
+        req.db,
+        req.user,
+        req.params.orderId,
+        req.body.status
+      );
+      res.json(order);
     })
   );
 

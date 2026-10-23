@@ -51,6 +51,17 @@ describe("super: comisión y precios públicos", () => {
     expect(get.body.commission_rate).toBe(5);
   });
 
+  it("actualiza la comisión de venta directa", async () => {
+    const res = await http
+      .put("/api/_super/settings", { store_commission_rate: 5 })
+      .set(bearer(superAdmin.token));
+    expect(res.status).toBe(200);
+    expect(res.body.store_commission_rate).toBe(5);
+
+    const get = await http.get("/api/_super/settings").set(bearer(superAdmin.token));
+    expect(get.body.store_commission_rate).toBe(5);
+  });
+
   it("rechaza comisiones inválidas", async () => {
     const bad = await http
       .put("/api/_super/settings", { commission_rate: 150 })

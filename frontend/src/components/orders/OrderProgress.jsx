@@ -11,8 +11,16 @@ const TRACKING = {
   delivered: { done: 5, note: "¡Tu pedido fue entregado!" },
 };
 
+const STORE_TRACKING = {
+  pending: { done: 1, note: "Esperando que la tienda acepte tu pedido." },
+  accepted: { done: 2, note: "La tienda aceptó tu pedido y lo está preparando." },
+  on_the_way: { done: 4, note: "La tienda va camino a tu domicilio." },
+  delivered: { done: 5, note: "¡Tu pedido fue entregado por la tienda!" },
+};
+
 const OrderProgress = ({ order, className = "" }) => {
-  const tracking = TRACKING[order.status];
+  const tracking =
+    order.fulfillment_channel === "store" ? STORE_TRACKING[order.status] : TRACKING[order.status];
   if (!tracking) return null;
   const { done, note } = tracking;
 

@@ -131,6 +131,7 @@ async function expireStalledOrders(db) {
 }
 
 async function notifyDriversInZone(db, order) {
+  if ((order.fulfillment_channel || "aytencargo") !== "aytencargo") return 0;
   const orderLat = toNum(order.latitude);
   const orderLng = toNum(order.longitude);
   if (orderLat === null || orderLng === null) return 0;
@@ -174,7 +175,7 @@ async function listAvailable(db, uid) {
   const maxEarnings = maxEarningsForLevel(level);
   const higherDrivers = await higherLevelDrivers(db, uid, level, driverConfig);
 
-  const pending = await orderRepo.findAll(db, { status: "pending" });
+  const pending = await orderRepo.findAll(db, { status: "pending", fulfillmentChannel: "aytencargo" });
   const candidates = pending
     .filter((order) => !order.driver_id)
     .map((order) => ({ order, distance: distanceFromBase(driver, order) }))
@@ -240,6 +241,7 @@ async function acceptOrder(db, tx, user, orderId) {
 
   const order = await orderRepo.findById(db, id);
   if (!order) throw new NotFoundError("Pedido no encontrado");
+  if ((order.fulfillment_channel || "aytencargo") !== "aytencargo") throw new ForbiddenError("Este pedido lo entrega directamente la tienda", "order_not_deliverable_by_driver");
   if (order.status !== "pending" || order.driver_id) {
     throw new ConflictError("Otro repartidor ya tomó este pedido", "order_already_taken");
   }

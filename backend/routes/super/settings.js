@@ -30,6 +30,7 @@ export default () => {
   router.get("/settings", asyncHandler(async (req, res) => {
     const all = await settingsRepo.getAll(req.db);
     const commissionRate = await settingsRepo.getCommissionRate(req.db);
+    const storeCommissionRate = await settingsRepo.getStoreCommissionRate(req.db);
     const driverConfig = await settingsRepo.getDriverConfig(req.db);
     const stallTimeout = await settingsRepo.getStallTimeoutMinutes(req.db);
     const office = await settingsRepo.getOfficeConfig(req.db);
@@ -40,6 +41,7 @@ export default () => {
     res.json({
       ...all,
       commission_rate: commissionRate,
+      store_commission_rate: storeCommissionRate,
       loyalty_coupon_orders: await settingsRepo.getLoyaltyCouponOrders(req.db),
       driver_max_active_orders: driverConfig.maxActiveOrders,
       driver_stall_timeout_minutes: stallTimeout,
@@ -65,6 +67,17 @@ export default () => {
         throw new ValidationError("La comisión debe estar entre 0 y 100", "invalid_commission_rate");
       }
       updates.commission_rate = rate;
+    }
+
+    if (body.store_commission_rate !== undefined) {
+      const rate = parseFloat(body.store_commission_rate);
+      if (Number.isNaN(rate) || rate < 0 || rate > 100) {
+        throw new ValidationError(
+          "La comisión de venta directa debe estar entre 0 y 100",
+          "invalid_store_commission_rate"
+        );
+      }
+      updates.store_commission_rate = rate;
     }
 
     if (body.loyalty_coupon_orders !== undefined) {

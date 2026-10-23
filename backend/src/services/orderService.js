@@ -1,5 +1,4 @@
 import { haversine } from "../../helpers/distance.js";
-import { computeDeliveryFee } from "../../helpers/delivery.js";
 import { computeServiceCommission } from "../../helpers/pricing.js";
 import { reputationLevel } from "../../helpers/reputation.js";
 import { isWithinHours } from "./hoursService.js";
@@ -11,6 +10,7 @@ import driverService from "./driverService.js";
 import couponService from "./couponService.js";
 import { resolveDiscount } from "./discountService.js";
 import { isBusinessAdmin, loadOrderForUser, applyStock } from "./orderAccess.js";
+import { isStoreChannel, resolveFulfillmentChannel, maxDistanceForChannel, resolveChannelPricing } from "./storeFulfillmentService.js";
 import { lockAndAssertNotSuspended } from "./suspension.js";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors/AppError.js";
 import businessRepo from "../repositories/businessRepository.js";
@@ -19,8 +19,7 @@ import settingsRepo from "../repositories/settingsRepository.js";
 import orderRepo from "../repositories/orderRepository.js";
 import userRepo from "../repositories/userRepository.js";
 
-const OUT_OF_RANGE_MESSAGE =
-  "Tu ubicación supera la distancia de reparto del negocio";
+const OUT_OF_RANGE_MESSAGE = "Tu ubicación supera la distancia de reparto del negocio";
 
 const toNum = (value) => {
   if (value === null || value === undefined || value === "") return null;
@@ -28,13 +27,8 @@ const toNum = (value) => {
   return Number.isNaN(n) ? null : n;
 };
 
-const safeNotify = async (promise) => {
-  try {
-    await promise;
-  } catch (err) {
-    console.error(`[notify] ${err.message}`);
-  }
-};
+const safeNotify = (promise) =>
+  promise.catch((err) => console.error(`[notify] ${err.message}`));
 
 async function validateAndPrice(db, user, payload, { excludeOrderId = null, existingOrder = null } = {}) {
   const businessId = parseInt(payload.business_id, 10);
@@ -49,6 +43,14 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null, exis
     throw new ForbiddenError(
       "El negocio no está aceptando pedidos por ahora. Pronto estaremos de vuelta.",
       "orders_paused"
+    );
+  }
+
+  const fulfillmentChannel = resolveFulfillmentChannel(payload.fulfillment_channel, existingOrder);
+  if (!existingOrder && isStoreChannel(fulfillmentChannel) && business.direct_sales_enabled !== true) {
+    throw new ForbiddenError(
+      "Este negocio no tiene habilitada la venta directa",
+      "direct_sales_disabled"
     );
   }
 
@@ -82,8 +84,8 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null, exis
   }
 
   const distanceKm = haversine(addressLat, addressLng, businessLat, businessLng);
-  const maxDistance = Number(business.delivery_max_distance_km);
-  if (distanceKm > maxDistance) {
+  const maxDistance = maxDistanceForChannel(business, fulfillmentChannel);
+  if (Number.isFinite(maxDistance) && distanceKm > maxDistance) {
     throw new ForbiddenError(OUT_OF_RANGE_MESSAGE, "delivery_out_of_range");
   }
 
@@ -97,7 +99,6 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null, exis
     [businessId, ids]
   );
   const byId = new Map(products.map((p) => [p.id, p]));
-  const commissionRate = await settingsRepo.getCommissionRate(db);
 
   const priced = [];
   let subtotal = 0;
@@ -149,13 +150,13 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null, exis
       "too_many_items"
     );
   }
+  const { commissionRate, deliveryFee } = await resolveChannelPricing(
+    db,
+    business,
+    fulfillmentChannel,
+    distanceKm
+  );
   const commissionAmount = computeServiceCommission(subtotal, commissionRate);
-  const [blockMeters, blockPrice] = await Promise.all([
-    settingsRepo.getDeliveryBlockMeters(db),
-    settingsRepo.getDeliveryBlockPrice(db),
-  ]);
-  const deliveryFee =
-    Math.round(computeDeliveryFee(distanceKm, { blockMeters, blockPrice }) * 100) / 100;
 
   const discount = await resolveDiscount(db, user, {
     businessId,
@@ -182,6 +183,8 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null, exis
     deliveryFee,
     total,
     commissionAmount,
+    commissionRate,
+    fulfillmentChannel,
     discountKind: discount.discountKind,
     discountAmount: discount.discountAmount,
     couponRedemptionId: discount.couponRedemptionId,
@@ -206,6 +209,8 @@ async function quote(db, user, payload) {
     items_count: result.itemsCount,
     subtotal: result.subtotal,
     commission_amount: result.commissionAmount,
+    commission_rate: result.commissionRate,
+    fulfillment_channel: result.fulfillmentChannel,
     delivery_fee: result.deliveryFee,
     discount_kind: result.discountKind,
     discount_amount: result.discountAmount,
@@ -243,6 +248,8 @@ async function create(db, tx, user, payload) {
       delivery_fee: priced.deliveryFee,
       total: priced.total,
       commission_amount: priced.commissionAmount,
+      commission_rate: priced.commissionRate,
+      fulfillment_channel: priced.fulfillmentChannel,
       discount_amount: priced.discountAmount,
       discount_kind: priced.discountKind,
       coupon_redemption_id: priced.couponRedemptionId,
@@ -256,7 +263,9 @@ async function create(db, tx, user, payload) {
 
   const full = await orderRepo.findById(db, created.id);
   emitOrder(full, "order_created");
-  await driverService.notifyDriversInZone(db, full);
+  if ((full.fulfillment_channel || "aytencargo") === "aytencargo") {
+    await driverService.notifyDriversInZone(db, full);
+  }
   await safeNotify(notificationService.notifyOrderCreated(db, full));
   await safeNotify(superAlerts.notifyOrderCreated(db, full));
 
@@ -356,6 +365,7 @@ async function update(db, tx, user, orderId, payload) {
       delivery_fee: priced.deliveryFee,
       total: priced.total,
       commission_amount: priced.commissionAmount,
+      commission_rate: priced.commissionRate,
       discount_amount: priced.discountAmount,
       discount_kind: priced.discountKind,
       coupon_redemption_id: priced.couponRedemptionId,
@@ -373,6 +383,12 @@ async function update(db, tx, user, orderId, payload) {
 
 async function accept(db, user, orderId) {
   const { order } = await loadOrderForUser(db, user, orderId);
+  if ((order.fulfillment_channel || "aytencargo") !== "aytencargo") {
+    throw new ForbiddenError(
+      "Este pedido lo entrega directamente la tienda",
+      "order_not_deliverable_by_driver"
+    );
+  }
   if (order.status !== "pending" || order.driver_id) {
     throw new ConflictError("Otro repartidor ya tomó este pedido", "order_already_taken");
   }

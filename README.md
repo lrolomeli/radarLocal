@@ -43,12 +43,18 @@ npm run make:superadmin -- user@mail.com --revoke   # quitar el flag
 Luego entra a `/super` (Órdenes, Usuarios, Negocios, Unidades, Catálogo, Ajustes) y configura
 su **TOTP** en `/super/seguridad` — sin TOTP no se pueden cambiar roles.
 
-En `/super/ajustes` se define la **comisión global** (default 10%, configurable con la env var
-`DEFAULT_COMMISSION_RATE`). Los productos se muestran siempre a **precio base** y se agrega una sola
-línea **«Servicio»** = `ceil(subtotal × comisión/100)` al final de la cuenta; el cliente paga
-`base + servicio + envío`.
+En `/super/ajustes` se definen dos comisiones globales: **Aytencargo** (default 15%, configurable
+con la env var `DEFAULT_COMMISSION_RATE`) y **venta directa** (default 5%). Los productos se muestran
+siempre a **precio base** y se agrega una sola línea **«Servicio»** =
+`ceil(subtotal × comisión/100)` al final de la cuenta; el cliente paga `base + servicio + envío`.
 
-El **envío** depende solo de la distancia en línea recta (Haversine): `ceil(distancia_m / delivery_block_meters) × delivery_block_price`. El tamaño del bloque (metros) y su precio (pesos) son **configurables** por el super admin en `/super/ajustes` (default 100 m y $4); no dependen de la cantidad ni del tipo de producto. En
+Un negocio puede habilitar la **venta directa** desde `/admin/:id/envios`. Cuando lo hace, el
+cliente elige en el checkout entre **entrega Aytencargo** (comisión y envío globales, repartidor de
+la plataforma) o **entrega directa de la tienda** (comisión de venta directa, envío fijado por el
+negocio en monto fijo o por bloques y logística gestionada por la tienda). Los pedidos de tienda no
+entran al pool de repartidores y los cierra el admin del negocio.
+
+El **envío de Aytencargo** depende solo de la distancia en línea recta (Haversine): `ceil(distancia_m / delivery_block_meters) × delivery_block_price`. El tamaño del bloque (metros) y su precio (pesos) son **configurables** por el super admin en `/super/ajustes` (default 100 m y $4); no dependen de la cantidad ni del tipo de producto. En
 `/super/ajustes` se ajusta el **máximo de artículos por pedido** (default 10), editable vía
 `PUT /api/_super/settings` (`order_max_items`) y expuesto al cliente en `GET /api/config`.
 

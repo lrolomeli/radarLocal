@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { MapPin, Wallet, AlertTriangle, ArrowLeft, ChevronRight, Ticket, Clock } from "lucide-react";
+import { MapPin, Wallet, AlertTriangle, ArrowLeft, ChevronRight, Ticket, Clock, Truck, Store } from "lucide-react";
 import { useCart } from "../contexts/CartContext.jsx";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { useLocation as useGeoLocation } from "../contexts/LocationContext.jsx";
@@ -35,6 +35,7 @@ const CheckoutPage = () => {
   const [confirmed, setConfirmed] = useState(null);
   const [showConfirm, setShowConfirm] = useState(false);
   const [selected, setSelected] = useState("none");
+  const [channel, setChannel] = useState("aytencargo");
 
   const discount =
     selected === "none" ? { kind: "none" } : { kind: "coupon", redemption_id: selected };
@@ -49,6 +50,7 @@ const CheckoutPage = () => {
     ? {
         business_id: business.id,
         address_id: addressId || undefined,
+        fulfillment_channel: channel,
         discount,
         items: items.map((i) => ({
           product_id: i.product_id,
@@ -70,6 +72,7 @@ const CheckoutPage = () => {
       business?.id,
       addressId,
       selected,
+      channel,
       items.map((i) => `${i.line_id}:${i.quantity}`).join(","),
     ],
     queryFn: () => orderService.quote(quotePayload),
@@ -221,6 +224,50 @@ const CheckoutPage = () => {
           )}
         </section>
 
+        {business.direct_sales_enabled && (
+          <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mb-4">
+            <h2 className="text-ate-sm font-bold text-ate-text-primary m-0 mb-2">
+              ¿Cómo quieres recibir tu pedido?
+            </h2>
+            <div className="space-y-2">
+              <label className={optionClass}>
+                <input
+                  type="radio"
+                  name="fulfillment_channel"
+                  checked={channel === "aytencargo"}
+                  onChange={() => setChannel("aytencargo")}
+                />
+                <Truck size={16} className="text-ate-text-secondary shrink-0" />
+                <span className="flex-1 min-w-0">
+                  <span className="block text-ate-xs font-semibold text-ate-text-primary">
+                    Entrega Aytencargo
+                  </span>
+                  <span className="block text-ate-2xs text-ate-text-hint">
+                    Un repartidor de Aytencargo lleva tu pedido.
+                  </span>
+                </span>
+              </label>
+              <label className={optionClass}>
+                <input
+                  type="radio"
+                  name="fulfillment_channel"
+                  checked={channel === "store"}
+                  onChange={() => setChannel("store")}
+                />
+                <Store size={16} className="text-ate-text-secondary shrink-0" />
+                <span className="flex-1 min-w-0">
+                  <span className="block text-ate-xs font-semibold text-ate-text-primary">
+                    Entrega directa de la tienda
+                  </span>
+                  <span className="block text-ate-2xs text-ate-text-hint">
+                    La tienda gestiona la entrega. El envío lo pone el negocio.
+                  </span>
+                </span>
+              </label>
+            </div>
+          </section>
+        )}
+
         <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mb-4">
           <h2 className="text-ate-sm font-bold text-ate-text-primary m-0 mb-2">Forma de pago</h2>
           <div className="flex items-center gap-3">
@@ -232,7 +279,9 @@ const CheckoutPage = () => {
                 Efectivo al recibir
               </span>
               <span className="block text-ate-2xs text-ate-text-hint">
-                Paga al repartidor cuando llegue tu pedido.
+                {channel === "store"
+                  ? "Paga a la tienda cuando llegue tu pedido."
+                  : "Paga al repartidor cuando llegue tu pedido."}
               </span>
             </span>
           </div>
@@ -294,7 +343,7 @@ const CheckoutPage = () => {
             </div>
             <div className="flex justify-between">
               <dt className="text-ate-text-secondary">
-                Envío{" "}
+                Envío {channel === "store" ? "(tienda)" : "(Aytencargo)"}{" "}
                 {quote?.items_count ? (
                   <span className="text-ate-text-hint">({quote.items_count} artículos)</span>
                 ) : null}
@@ -319,10 +368,13 @@ const CheckoutPage = () => {
           <p className="text-ate-2xs text-ate-text-hint mt-2 mb-0">
             Pedido para <strong>{business.name}</strong>.
           </p>
-          {business.delivery_time_estimate && (
+          {((channel === "store" && business.direct_delivery_time_estimate) ||
+            business.delivery_time_estimate) && (
             <p className="flex items-center gap-1.5 text-ate-2xs text-ate-text-secondary mt-1.5 mb-0">
               <Clock size={12} className="shrink-0" /> Tiempo de entrega:{" "}
-              {business.delivery_time_estimate}
+              {channel === "store" && business.direct_delivery_time_estimate
+                ? business.direct_delivery_time_estimate
+                : business.delivery_time_estimate}
             </p>
           )}
         </section>

@@ -13,6 +13,11 @@ function serializeOrder(
     delivery_fee: Number(order.delivery_fee),
     total: Number(order.total),
     commission_amount: Number(order.commission_amount) || 0,
+    commission_rate:
+      order.commission_rate === null || order.commission_rate === undefined
+        ? null
+        : Number(order.commission_rate),
+    fulfillment_channel: order.fulfillment_channel || "aytencargo",
     discount_amount: Number(order.discount_amount) || 0,
     discount_kind: order.discount_kind || null,
     coupon_redemption_id: order.coupon_redemption_id || null,
@@ -65,6 +70,7 @@ function serializeOrderSummary(order) {
     items_count: Number(order.items_count) || 0,
     total: Number(order.total),
     payment_method: order.payment_method,
+    fulfillment_channel: order.fulfillment_channel || "aytencargo",
     business_id: order.business_id,
     business_name: order.business_name,
     business_slug: order.business_slug,

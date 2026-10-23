@@ -14,6 +14,79 @@ const cleanCategory = (value) => {
 };
 
 const DELIVERY_TIME_ESTIMATE_MAX = 120;
+const DIRECT_DELIVERY_MODES = new Set(["fixed", "blocks"]);
+
+const parseDirectNumber = (value, { min, max, integer = false }) => {
+  if (value === null || value === undefined || value === "") return null;
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed < min || parsed > max) return null;
+  if (integer && !Number.isInteger(parsed)) return null;
+  return parsed;
+};
+
+const parseDirectSalesFields = (body) => {
+  const fields = {};
+
+  if (body.direct_sales_enabled !== undefined) {
+    fields.direct_sales_enabled = body.direct_sales_enabled === true || body.direct_sales_enabled === "true";
+  }
+
+  if (body.direct_delivery_mode !== undefined) {
+    const mode = String(body.direct_delivery_mode || "").trim();
+    if (!DIRECT_DELIVERY_MODES.has(mode)) {
+      return { error: "El modo de envío de la tienda debe ser fijo o por bloques" };
+    }
+    fields.direct_delivery_mode = mode;
+  }
+
+  const amounts = [
+    ["direct_delivery_fixed_fee", "La tarifa fija de envío de la tienda debe estar entre 0 y 10000"],
+    ["direct_delivery_block_price", "El precio del bloque de la tienda debe estar entre 0 y 10000"],
+  ];
+  for (const [key, message] of amounts) {
+    if (body[key] === undefined) continue;
+    const parsed = parseDirectNumber(body[key], { min: 0, max: 10000 });
+    if (parsed === null) return { error: message };
+    fields[key] = parsed;
+  }
+
+  if (body.direct_delivery_block_meters !== undefined) {
+    const parsed = parseDirectNumber(body.direct_delivery_block_meters, {
+      min: 1,
+      max: 10000,
+      integer: true,
+    });
+    if (parsed === null) {
+      return { error: "El tamaño del bloque de la tienda debe ser un entero entre 1 y 10000" };
+    }
+    fields.direct_delivery_block_meters = parsed;
+  }
+
+  if (body.direct_delivery_max_distance_km !== undefined) {
+    if (body.direct_delivery_max_distance_km === null || body.direct_delivery_max_distance_km === "") {
+      fields.direct_delivery_max_distance_km = null;
+    } else {
+      const parsed = parseDirectNumber(body.direct_delivery_max_distance_km, { min: 0, max: 999 });
+      if (parsed === null) {
+        return { error: "El rango de entrega de la tienda debe ser un número entre 0 y 999 km" };
+      }
+      fields.direct_delivery_max_distance_km = parsed;
+    }
+  }
+
+  if (body.direct_delivery_time_estimate !== undefined) {
+    if (body.direct_delivery_time_estimate !== null && typeof body.direct_delivery_time_estimate !== "string") {
+      return { error: "Tiempo de entrega de la tienda inválido" };
+    }
+    const text = String(body.direct_delivery_time_estimate ?? "").trim();
+    if (text.length > DELIVERY_TIME_ESTIMATE_MAX) {
+      return { error: `El tiempo de entrega de la tienda no puede exceder ${DELIVERY_TIME_ESTIMATE_MAX} caracteres` };
+    }
+    fields.direct_delivery_time_estimate = text || null;
+  }
+
+  return { fields };
+};
 
 const cleanDeliveryTime = (value) => {
   const text = String(value ?? "").trim();
@@ -47,6 +120,8 @@ const validateBusinessPayload = (body) => {
   ) {
     return `El tiempo de entrega no puede exceder ${DELIVERY_TIME_ESTIMATE_MAX} caracteres`;
   }
+  const direct = parseDirectSalesFields(body);
+  if (direct.error) return direct.error;
   return null;
 };
 
@@ -91,6 +166,7 @@ const buildBusinessCreateData = (body, overrides = {}) => ({
   timezone: body.timezone || "America/Mexico_City",
   delivery_max_distance_km: parseFloat(body.delivery_max_distance_km ?? 0.5),
   delivery_time_estimate: cleanDeliveryTime(body.delivery_time_estimate),
+  ...parseDirectSalesFields(body).fields,
   ...overrides,
 });
 
@@ -100,6 +176,8 @@ export {
   cleanCategory,
   cleanDeliveryTime,
   DELIVERY_TIME_ESTIMATE_MAX,
+  DIRECT_DELIVERY_MODES,
+  parseDirectSalesFields,
   validateBusinessPayload,
   validateNewBusiness,
   buildBusinessCreateData,
@@ -110,6 +188,8 @@ export default {
   cleanCategory,
   cleanDeliveryTime,
   DELIVERY_TIME_ESTIMATE_MAX,
+  DIRECT_DELIVERY_MODES,
+  parseDirectSalesFields,
   validateBusinessPayload,
   validateNewBusiness,
   buildBusinessCreateData,

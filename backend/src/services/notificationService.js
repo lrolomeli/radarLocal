@@ -1,5 +1,6 @@
 import { emailTransporter, mailFrom, mailReplyTo } from "../../helpers/notifications.js";
 import { sendTelegram } from "../../helpers/telegram.js";
+import { itemsSummary, money, orderText } from "../../helpers/orderText.js";
 import {
   customerOrderLink,
   staffOrderLink,
@@ -12,13 +13,6 @@ const SEND_TIMEOUT_MS = 8000;
 const LINK_COLOR = "#16A34A";
 
 const appName = () => process.env.APP_NAME || "Aytencargo";
-
-const money = (value) =>
-  new Intl.NumberFormat("es-MX", {
-    style: "currency",
-    currency: "MXN",
-    minimumFractionDigits: 2,
-  }).format(Number(value) || 0);
 
 const withTimeout = (promise, label) =>
   Promise.race([
@@ -187,24 +181,6 @@ async function resolveRecipients(db, order) {
   };
 }
 
-const itemsSummary = (order) =>
-  (order.items || [])
-    .map((item) => `• ${item.quantity} x ${item.name} — ${money(item.subtotal)}`)
-    .join("\n");
-
-const orderText = (order, businessName) =>
-  [
-    `Pedido ${order.order_number}`,
-    businessName,
-    "",
-    itemsSummary(order) || "• (sin productos)",
-    "",
-    `Productos: ${money(order.subtotal)}`,
-    `Envío: ${money(order.delivery_fee)}`,
-    `Total: ${money(order.total)}`,
-    "Pago: efectivo al recibir",
-  ].join("\n");
-
 async function notifyOrderCreated(db, order) {
   const { customer, staff, businessName } = await resolveRecipients(db, order);
   const entries = [];
@@ -222,6 +198,7 @@ async function notifyOrderCreated(db, order) {
     });
   }
 
+  const isStoreOrder = (order.fulfillment_channel || "aytencargo") === "store";
   for (const person of staff) {
     const link = staffOrderLink(order, person.role);
     if (person.role === "business") {
@@ -230,7 +207,9 @@ async function notifyOrderCreated(db, order) {
         recipient: person.email,
         role: person.role,
         subject: `Nuevo pedido ${order.order_number} en ${businessName}`,
-        body: `Hola ${person.first_name || ""}.\n\nEntró un nuevo pedido en ${businessName}.\n\n${orderText(order, businessName)}`,
+        body: isStoreOrder
+          ? `Hola ${person.first_name || ""}.\n\nEntró un pedido de venta directa en ${businessName}. La entrega la gestiona la tienda.\n\n${orderText(order, businessName)}`
+          : `Hola ${person.first_name || ""}.\n\nEntró un nuevo pedido en ${businessName}.\n\n${orderText(order, businessName)}`,
         link,
         linkLabel: "Ver pedido",
       });
@@ -249,9 +228,16 @@ async function notifyOrderCreated(db, order) {
 
 const STATUS_MESSAGES = {
   accepted: {
+    subject: "Tu pedido fue aceptado",
+    customer: (order, businessName) =>
+      (order.fulfillment_channel || "aytencargo") === "store"
+        ? `Tu pedido ${order.order_number} de ${businessName} fue aceptado y la tienda lo está preparando. Total a pagar: ${money(order.total)}.`
+        : `Tu pedido ${order.order_number} de ${businessName} fue aceptado y va en camino. Total a pagar: ${money(order.total)}.`,
+  },
+  on_the_way: {
     subject: "Tu pedido va en camino",
     customer: (order, businessName) =>
-      `Tu pedido ${order.order_number} de ${businessName} fue aceptado y va en camino. Total a pagar: ${money(order.total)}.`,
+      `Tu pedido ${order.order_number} de ${businessName} va en camino. Total a pagar: ${money(order.total)}.`,
   },
   delivered: {
     subject: "Tu pedido fue entregado",

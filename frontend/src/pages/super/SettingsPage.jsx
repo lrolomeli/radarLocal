@@ -9,6 +9,7 @@ const SettingsPage = () => {
   const queryClient = useQueryClient();
   const { push } = useToast();
   const [rate, setRate] = useState("");
+  const [storeRate, setStoreRate] = useState("5");
   const [maxActive, setMaxActive] = useState("3");
   const [stallTimeout, setStallTimeout] = useState("30");
   const [orderMaxItems, setOrderMaxItems] = useState("10");
@@ -27,6 +28,9 @@ const SettingsPage = () => {
   useEffect(() => {
     if (settings?.commission_rate !== undefined) {
       setRate(String(settings.commission_rate));
+    }
+    if (settings?.store_commission_rate !== undefined) {
+      setStoreRate(String(settings.store_commission_rate));
     }
     if (settings?.driver_max_active_orders !== undefined) {
       setMaxActive(String(settings.driver_max_active_orders));
@@ -65,6 +69,10 @@ const SettingsPage = () => {
     const parsedRate = parseFloat(rate);
     if (Number.isNaN(parsedRate) || parsedRate < 0 || parsedRate > 100) {
       return push("La comisión debe estar entre 0 y 100", "error");
+    }
+    const parsedStoreRate = parseFloat(storeRate);
+    if (Number.isNaN(parsedStoreRate) || parsedStoreRate < 0 || parsedStoreRate > 100) {
+      return push("La comisión de venta directa debe estar entre 0 y 100", "error");
     }
     const parsedMax = parseInt(maxActive, 10);
     if (!Number.isInteger(parsedMax) || parsedMax < 1 || parsedMax > 50) {
@@ -106,6 +114,7 @@ const SettingsPage = () => {
     try {
       await superSettingsService.update({
         commission_rate: parsedRate,
+        store_commission_rate: parsedStoreRate,
         order_max_items: parsedMaxItems,
         delivery_block_meters: parsedBlockMeters,
         delivery_block_price: parsedBlockPrice,
@@ -148,23 +157,41 @@ const SettingsPage = () => {
         </div>
         <p className="text-ate-xs text-ate-text-secondary mt-0 mb-3">
           Los productos se muestran a <strong>precio base</strong> y se agrega una línea «Servicio» =
-          ceil(subtotal × comisión / 100) al final de la cuenta.
+          ceil(subtotal × comisión / 100) al final de la cuenta. La comisión de venta directa aplica
+          cuando el cliente elige que la tienda le entregue el pedido.
         </p>
-        <label className="block">
-          <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
-            Porcentaje (%)
-          </span>
-          <input
-            type="number"
-            min="0"
-            max="100"
-            step="0.5"
-            inputMode="decimal"
-            value={rate}
-            onChange={(e) => setRate(e.target.value)}
-            className="w-32 px-3 py-2 rounded-ate-sm border border-ate-border bg-ate-bg-badge text-ate-sm text-ate-text-primary outline-none focus:border-ate-border-strong"
-          />
-        </label>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="block">
+            <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
+              Comisión Aytencargo (%)
+            </span>
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="0.5"
+              inputMode="decimal"
+              value={rate}
+              onChange={(e) => setRate(e.target.value)}
+              className="w-full px-3 py-2 rounded-ate-sm border border-ate-border bg-ate-bg-badge text-ate-sm text-ate-text-primary outline-none focus:border-ate-border-strong"
+            />
+          </label>
+          <label className="block">
+            <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
+              Comisión venta directa (%)
+            </span>
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="0.5"
+              inputMode="decimal"
+              value={storeRate}
+              onChange={(e) => setStoreRate(e.target.value)}
+              className="w-full px-3 py-2 rounded-ate-sm border border-ate-border bg-ate-bg-badge text-ate-sm text-ate-text-primary outline-none focus:border-ate-border-strong"
+            />
+          </label>
+        </div>
       </section>
 
       <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">

@@ -318,6 +318,17 @@ async function getStorefront(db, slug, { lat, lng } = {}) {
       delivery_max_distance_km: Number(business.delivery_max_distance_km),
       delivery_time_estimate: business.delivery_time_estimate || null,
       reputation_exempt: business.reputation_exempt === true,
+      direct_sales_enabled: business.direct_sales_enabled === true,
+      direct_delivery_mode: business.direct_delivery_mode || "fixed",
+      direct_delivery_fixed_fee: Number(business.direct_delivery_fixed_fee) || 0,
+      direct_delivery_block_meters: Number(business.direct_delivery_block_meters) || 100,
+      direct_delivery_block_price: Number(business.direct_delivery_block_price) || 0,
+      direct_delivery_max_distance_km:
+        business.direct_delivery_max_distance_km === null ||
+        business.direct_delivery_max_distance_km === undefined
+          ? Number(business.delivery_max_distance_km)
+          : Number(business.direct_delivery_max_distance_km),
+      direct_delivery_time_estimate: business.direct_delivery_time_estimate || null,
       ...decorate(business, origin),
     },
     categories,
