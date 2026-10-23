@@ -57,6 +57,24 @@ const validateNewBusiness = (body) => {
   const slug = String(body.slug || "").toLowerCase().trim();
   if (!SLUG_RE.test(slug)) return "El slug solo puede tener minúsculas, números y guiones";
   if (RESERVED_SLUGS.has(slug)) return "Este slug no está disponible";
+  if (!cleanCategory(body.category)) return "La categoría es requerida";
+  const address = body.address;
+  if (!address || typeof address !== "object") return "El domicilio es requerido";
+  if (!["street", "ext_num", "colonia", "city", "zip"].every((key) => String(address[key] || "").trim())) {
+    return "Completa el domicilio del negocio";
+  }
+  if (
+    address.latitude === null ||
+    address.latitude === undefined ||
+    address.latitude === "" ||
+    address.longitude === null ||
+    address.longitude === undefined ||
+    address.longitude === "" ||
+    !Number.isFinite(Number(address.latitude)) ||
+    !Number.isFinite(Number(address.longitude))
+  ) {
+    return "Selecciona la ubicación del negocio en el mapa";
+  }
   if (String(body.description || "").length > 1000) {
     return "La descripción no puede exceder 1000 caracteres";
   }

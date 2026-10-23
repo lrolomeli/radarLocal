@@ -327,7 +327,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `MyBusinessesPage.jsx` | Panel de negocios para todo usuario logueado: lista con buscador, estado (`Publicado`/`En revisión`/`Borrador`), CTA para crear negocio y cancelación de solicitudes propias. |
-| `NewBusinessPage.jsx` | Wrapper de autoservicio sobre `BusinessCreateForm`: aviso de solicitud pendiente, alta inactiva, subida de imágenes y aviso al super admin. |
+| `NewBusinessPage.jsx` | Wrapper de autoservicio sobre `BusinessCreateForm`: aviso de solicitud pendiente, alta inactiva y aviso al super admin. |
 
 ### `frontend/src/pages/admin/`
 
@@ -364,7 +364,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `BusinessesPage.jsx` | Lista global de negocios con alta, acceso al catálogo/página, filtro `Solicitudes`, publicar/despublicar (`active`), badge "Pausado" (`orders_paused`), eliminación y autorización de exención del límite de reputación (`reputation_exempt`). |
-| `BusinessForm.jsx` | Wrapper de alta del super admin sobre `BusinessCreateForm`; crea el negocio publicado, sin membresía, y regresa a `/super/negocios`. |
+| `BusinessForm.jsx` | Wrapper de alta del super admin sobre `BusinessCreateForm`; crea el negocio publicado en dos pasos, sin membresía, y regresa a `/super/negocios`. |
 | `CatalogPage.jsx` | CRUD del catálogo global de plantillas de productos con búsqueda, categoría y toggle activo. |
 | `OrdersPage.jsx` | Lista global de pedidos con vista Activas por defecto, sin filtro de zona: filas resumidas tipo tabla, búsqueda server-side, filtros de negocio/fechas y paginación “Cargar más”. |
 | `OrderDetailPage.jsx` | Detalle de pedido del super admin (`/super/ordenes/:id`): `SuperOrderCard` completo y acciones aceptar, entregar y no surtido. |
@@ -490,7 +490,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `AddressFields.jsx` | Campos de dirección reutilizables con búsqueda de CP, selector de colonia y variantes. |
 | `AddressSearch.jsx` | Autocompletado de calle/número con Google Places (New) restringido a Jalisco y parseo a campos de dirección. |
-| `BusinessCreateForm.jsx` | Formulario completo de alta compartido por super admin y autoservicio: datos, marca, ubicación con mapa, horario y envíos; valida nombre y slug. |
+| `BusinessCreateForm.jsx` | Formulario de alta en dos pasos compartido por super admin y autoservicio: paso 1 nombre, slug y categoría; paso 2 domicilio completo y pin en el mapa. Solo envía `{ name, slug, category, address }`; marca, horario, envíos y descripción se configuran después. |
 | `MapSection.jsx` | Mapa con pin central, geocodificación de la dirección y botones (geolocalización, buscar dirección); props `onPinChange`, `geocodeSetsValues` y `readOnly`. |
 
 ### `frontend/src/ui/`

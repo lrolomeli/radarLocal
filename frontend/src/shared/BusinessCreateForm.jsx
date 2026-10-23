@@ -1,15 +1,10 @@
-import { lazy, Suspense, useRef, useState } from "react";
-import { ImagePlus } from "lucide-react";
+import { lazy, Suspense, useState } from "react";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { addressService } from "../services/addressService.js";
 import AddressFields from "./AddressFields.jsx";
 import AddressSearch from "./AddressSearch.jsx";
-import HoursEditor from "../components/hours/HoursEditor.jsx";
-import BusinessLogo from "../ui/BusinessLogo.jsx";
-import Toggle from "../ui/Toggle.jsx";
 import { BUSINESS_ADDRESS_FIELDS } from "../utils/addressFields.js";
 import { BUSINESS_CATEGORIES } from "../utils/businessCategories.js";
-import { EMPTY_HOURS } from "../utils/days.js";
 import { slugify } from "../utils/slug.js";
 
 const MapSection = lazy(() => import("./MapSection.jsx"));
@@ -21,9 +16,6 @@ const initialForm = {
   name: "",
   slug: "",
   category: "",
-  description: "",
-  delivery_max_distance_km: "0.5",
-  delivery_time_estimate: "",
 };
 
 const initialAddress = {
@@ -42,21 +34,14 @@ const BusinessCreateForm = ({
   onSubmit,
 }) => {
   const { push } = useToast();
-  const bannerRef = useRef(null);
-  const logoRef = useRef(null);
 
   const [form, setForm] = useState(initialForm);
   const [address, setAddress] = useState(initialAddress);
-  const [hours, setHours] = useState({ ...EMPTY_HOURS });
-  const [timezone, setTimezone] = useState("America/Mexico_City");
   const [colonias, setColonias] = useState([]);
   const [cpLoading, setCpLoading] = useState(false);
   const [mapCenter, setMapCenter] = useState(null);
   const [geoLoading, setGeoLoading] = useState(false);
-  const [logoFile, setLogoFile] = useState(null);
-  const [bannerFile, setBannerFile] = useState(null);
-  const [logoPreview, setLogoPreview] = useState("");
-  const [bannerPreview, setBannerPreview] = useState("");
+  const [step, setStep] = useState(1);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -72,18 +57,6 @@ const BusinessCreateForm = ({
           ? slugify(value)
           : current.slug,
     }));
-  };
-
-  const pickImage = (type, file) => {
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    if (type === "logo") {
-      setLogoFile(file);
-      setLogoPreview(url);
-    } else {
-      setBannerFile(file);
-      setBannerPreview(url);
-    }
   };
 
   const handleSearchSelect = (fields) => {
@@ -135,17 +108,48 @@ const BusinessCreateForm = ({
     );
   };
 
-  const validate = () => {
+  const validateStepOne = () => {
     if (!form.name.trim()) return "El nombre del negocio es requerido";
     if (!/^[a-z0-9][a-z0-9-]{1,49}$/.test(form.slug)) {
       return "La URL solo puede tener minúsculas, números y guiones";
     }
+    if (!form.category) return "La categoría es requerida";
     return null;
+  };
+
+  const validateStepTwo = () => {
+    if (!String(address.street || "").trim()) return "La calle es requerida";
+    if (!String(address.ext_num || "").trim()) return "El número exterior es requerido";
+    if (!String(address.colonia || "").trim()) return "La colonia es requerida";
+    if (!String(address.city || "").trim()) return "La ciudad es requerida";
+    if (!String(address.zip || "").trim()) return "El código postal es requerido";
+    if (
+      address.latitude === null ||
+      address.latitude === "" ||
+      address.longitude === null ||
+      address.longitude === "" ||
+      !Number.isFinite(Number(address.latitude)) ||
+      !Number.isFinite(Number(address.longitude))
+    ) {
+      return "Selecciona la ubicación del negocio en el mapa";
+    }
+    return null;
+  };
+
+  const goNext = (event) => {
+    event.preventDefault();
+    const invalid = validateStepOne();
+    if (invalid) {
+      setError(invalid);
+      return;
+    }
+    setError("");
+    setStep(2);
   };
 
   const save = async (event) => {
     event.preventDefault();
-    const invalid = validate();
+    const invalid = validateStepOne() || validateStepTwo();
     if (invalid) {
       setError(invalid);
       return;
@@ -154,20 +158,12 @@ const BusinessCreateForm = ({
     setError("");
     setSaving(true);
     try {
-      await onSubmit(
-        {
-          name: form.name.trim(),
-          slug: form.slug,
-          category: form.category,
-          description: form.description,
-          address,
-          hours,
-          timezone,
-          delivery_max_distance_km: form.delivery_max_distance_km,
-          delivery_time_estimate: form.delivery_time_estimate,
-        },
-        { logo: logoFile, banner: bannerFile }
-      );
+      await onSubmit({
+        name: form.name.trim(),
+        slug: form.slug,
+        category: form.category,
+        address,
+      });
     } catch (err) {
       setError(err.message);
       setSaving(false);
@@ -175,208 +171,137 @@ const BusinessCreateForm = ({
   };
 
   return (
-    <form onSubmit={save} className="space-y-4">
-      <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 flex flex-col gap-4">
-        <h3 className="text-ate-md font-semibold text-ate-text-primary m-0">Datos del negocio</h3>
-
-        <label className="block">
-          <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">Nombre *</span>
-          <input
-            className={inputClass}
-            value={form.name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Ej. Frutería Don Pedro"
-          />
-        </label>
-
-        <label className="block">
-          <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">URL *</span>
-          <input
-            className={inputClass}
-            value={form.slug}
-            onChange={(e) => setField("slug", slugify(e.target.value))}
-            placeholder="fruteria-don-pedro"
-          />
-          <span className="block text-ate-2xs text-ate-text-hint mt-1">
-            aytencargo.com/{form.slug || "slug"}
+    <form onSubmit={step === 1 ? goNext : save} noValidate className="space-y-4">
+      <div>
+        <div className="flex items-center justify-between gap-3 mb-1.5">
+          <span className="text-ate-2xs font-semibold text-ate-text-primary">Paso {step} de 2</span>
+          <span className="text-ate-2xs text-ate-text-hint">
+            {step === 1 ? "Datos del negocio" : "Domicilio y ubicación"}
           </span>
-        </label>
-
-        <label className="block">
-          <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">Categoría</span>
-          <select
-            className={inputClass}
-            value={form.category}
-            onChange={(e) => setField("category", e.target.value)}
-          >
-            <option value="">Sin categoría</option>
-            {BUSINESS_CATEGORIES.map((category) => (
-              <option key={category.key} value={category.key}>
-                {category.label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="block">
-          <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">Descripción</span>
-          <textarea
-            className="w-full px-4 py-3 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-sm text-ate-text-primary focus:outline-none focus:border-ate-border-strong resize-y"
-            rows={3}
-            maxLength={1000}
-            value={form.description}
-            onChange={(e) => setField("description", e.target.value)}
-            placeholder="Cuéntale a tus clientes qué ofreces…"
-          />
-        </label>
-      </section>
-
-      <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
-        <h3 className="text-ate-md font-semibold text-ate-text-primary m-0 mb-3">Marca</h3>
-
-        <button
-          type="button"
-          onClick={() => bannerRef.current?.click()}
-          className="relative block w-full h-32 rounded-ate-lg overflow-hidden border border-dashed border-ate-border bg-ate-bg-badge"
-          aria-label="Subir banner"
-        >
-          {bannerPreview ? (
-            <img src={bannerPreview} alt="" className="w-full h-full object-cover" />
-          ) : (
-            <span className="grid place-items-center h-full text-ate-text-hint">
-              <ImagePlus size={22} />
-            </span>
-          )}
-        </button>
-        <input
-          ref={bannerRef}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={(e) => pickImage("banner", e.target.files?.[0])}
-        />
-        <p className="text-ate-2xs text-ate-text-hint mt-1.5 mb-4">Banner del negocio (opcional)</p>
-
-        <div className="flex items-center gap-4">
-          <button
-            type="button"
-            onClick={() => logoRef.current?.click()}
-            className="grid place-items-center w-20 h-20 shrink-0 rounded-full overflow-hidden border border-dashed border-ate-border"
-            aria-label="Subir logo"
-          >
-            <BusinessLogo
-              logo={logoPreview}
-              className="w-full h-full"
-              iconSize={20}
-              iconClassName="text-ate-text-hint"
-            />
-          </button>
-          <input
-            ref={logoRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => pickImage("logo", e.target.files?.[0])}
-          />
-          <div>
-            <span className="block text-ate-sm font-semibold text-ate-text-primary">Logo</span>
-            <span className="block text-ate-2xs text-ate-text-hint">Opcional; se optimiza al subirlo.</span>
-          </div>
         </div>
-      </section>
-
-      <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 flex flex-col gap-3">
-        <h3 className="text-ate-md font-semibold text-ate-text-primary m-0">Ubicación</h3>
-        <AddressSearch onSelect={handleSearchSelect} />
-        <AddressFields
-          values={address}
-          onChange={setAddressField}
-          colonias={colonias}
-          cpLoading={cpLoading}
-          onLookupZip={lookupZipCode}
-          onSelectColonia={(name) => setAddressField("colonia", name)}
-          fields={BUSINESS_ADDRESS_FIELDS}
-          compact
-        />
-        <Suspense
-          fallback={
-            <div className="h-[220px] rounded-ate-lg bg-ate-bg-card border border-ate-border animate-pulse" />
-          }
+        <div
+          className="flex gap-1.5"
+          role="progressbar"
+          aria-valuemin={1}
+          aria-valuemax={2}
+          aria-valuenow={step}
+          aria-label="Progreso del alta"
         >
-          <MapSection
+          <span className={`h-1.5 flex-1 rounded-full ${step >= 1 ? "bg-ate-black" : "bg-ate-border"}`} />
+          <span className={`h-1.5 flex-1 rounded-full ${step >= 2 ? "bg-ate-black" : "bg-ate-border"}`} />
+        </div>
+      </div>
+
+      {step === 1 && (
+        <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 flex flex-col gap-4">
+          <h3 className="text-ate-md font-semibold text-ate-text-primary m-0">Datos del negocio</h3>
+
+          <label className="block">
+            <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">Nombre *</span>
+            <input
+              className={inputClass}
+              value={form.name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Ej. Frutería Don Pedro"
+            />
+          </label>
+
+          <label className="block">
+            <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">URL *</span>
+            <input
+              className={inputClass}
+              value={form.slug}
+              onChange={(e) => setField("slug", slugify(e.target.value))}
+              placeholder="fruteria-don-pedro"
+            />
+            <span className="block text-ate-2xs text-ate-text-hint mt-1">
+              aytencargo.com/{form.slug || "slug"}
+            </span>
+          </label>
+
+          <label className="block">
+            <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">Categoría *</span>
+            <select
+              className={inputClass}
+              value={form.category}
+              onChange={(e) => setField("category", e.target.value)}
+            >
+              <option value="" disabled>
+                Selecciona una categoría
+              </option>
+              {BUSINESS_CATEGORIES.map((category) => (
+                <option key={category.key} value={category.key}>
+                  {category.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </section>
+      )}
+
+      {step === 2 && (
+        <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 flex flex-col gap-3">
+          <h3 className="text-ate-md font-semibold text-ate-text-primary m-0">Domicilio y ubicación</h3>
+          <AddressSearch onSelect={handleSearchSelect} />
+          <AddressFields
             values={address}
             onChange={setAddressField}
-            mapCenter={mapCenter}
-            onMapCenterChange={setMapCenter}
-            onUseGeoLocation={useGeoLocation}
-            geoLoading={geoLoading}
-            onError={(message) => push(message, "error")}
+            colonias={colonias}
+            cpLoading={cpLoading}
+            onLookupZip={lookupZipCode}
+            onSelectColonia={(name) => setAddressField("colonia", name)}
+            fields={BUSINESS_ADDRESS_FIELDS}
             compact
           />
-        </Suspense>
-      </section>
-
-      <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
-        <div className="flex items-center justify-between gap-3 mb-2">
-          <div>
-            <h3 className="text-ate-md font-semibold text-ate-text-primary m-0">Horario</h3>
-            <p className="text-ate-xs text-ate-text-hint m-0 mt-0.5">Día sin horario = cerrado</p>
-          </div>
-          <Toggle
-            active={Boolean(hours.enabled)}
-            onToggle={(value) => setHours((current) => ({ ...current, enabled: value }))}
-            label="Horario habilitado"
-          />
-        </div>
-        {hours.enabled && (
-          <HoursEditor
-            hoursState={hours}
-            onHoursChange={setHours}
-            timezone={timezone}
-            onTimezoneChange={setTimezone}
-          />
-        )}
-      </section>
-
-      <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 flex flex-col gap-4">
-        <h3 className="text-ate-md font-semibold text-ate-text-primary m-0">Envíos</h3>
-        <label className="block">
-          <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
-            Rango de entrega (km)
-          </span>
-          <input
-            className={inputClass}
-            type="number"
-            min="0"
-            step="0.1"
-            value={form.delivery_max_distance_km}
-            onChange={(e) => setField("delivery_max_distance_km", e.target.value)}
-          />
-        </label>
-        <label className="block">
-          <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
-            Tiempo de entrega estimado
-          </span>
-          <input
-            className={inputClass}
-            type="text"
-            maxLength={120}
-            value={form.delivery_time_estimate}
-            onChange={(e) => setField("delivery_time_estimate", e.target.value)}
-            placeholder="Ej. 30-45 min"
-          />
-        </label>
-      </section>
+          <Suspense
+            fallback={
+              <div className="h-[220px] rounded-ate-lg bg-ate-bg-card border border-ate-border animate-pulse" />
+            }
+          >
+            <MapSection
+              values={address}
+              onChange={setAddressField}
+              mapCenter={mapCenter}
+              onMapCenterChange={setMapCenter}
+              onUseGeoLocation={useGeoLocation}
+              geoLoading={geoLoading}
+              onError={(message) => push(message, "error")}
+              compact
+            />
+          </Suspense>
+        </section>
+      )}
 
       {error && <p className="text-ate-sm text-ate-red m-0">{error}</p>}
 
-      <button
-        type="submit"
-        disabled={saving}
-        className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold disabled:opacity-50"
-      >
-        {saving ? savingLabel : submitLabel}
-      </button>
+      {step === 1 ? (
+        <button
+          type="submit"
+          className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold"
+        >
+          Continuar
+        </button>
+      ) : (
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setError("");
+              setStep(1);
+            }}
+            className="ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-sm font-bold text-ate-text-secondary px-4"
+          >
+            Atrás
+          </button>
+          <button
+            type="submit"
+            disabled={saving}
+            className="flex-1 ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold disabled:opacity-50"
+          >
+            {saving ? savingLabel : submitLabel}
+          </button>
+        </div>
+      )}
     </form>
   );
 };

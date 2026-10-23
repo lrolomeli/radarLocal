@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Store } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext.jsx";
 import { useToast } from "../../contexts/ToastContext.jsx";
-import { businessService, uploadBusinessImages } from "../../services/businessService.js";
+import { businessService } from "../../services/businessService.js";
 import BusinessCreateForm from "../../shared/BusinessCreateForm.jsx";
 
 const pendingLabel = (business) =>
@@ -17,19 +17,12 @@ const NewBusinessPage = () => {
 
   const pending = businessRoles.some(pendingLabel);
 
-  const create = async (payload, files) => {
-    const business = await businessService.createMine(payload);
-    const warnings = await uploadBusinessImages(business.id, files);
+  const create = async (payload) => {
+    await businessService.createMine(payload);
     queryClient.invalidateQueries({ queryKey: ["admin", "businesses"] });
     queryClient.invalidateQueries({ queryKey: ["super", "businesses"] });
     await refreshUser();
-    push(
-      warnings.length
-        ? "Solicitud enviada. Algunas imágenes no se pudieron subir; puedes intentarlo desde el panel."
-        : "Solicitud enviada. Revisaremos tu negocio para publicarlo.",
-      warnings.length ? "info" : "success",
-      8000
-    );
+    push("Solicitud enviada. Revisaremos tu negocio para publicarlo.", "success", 8000);
     navigate("/cuenta/negocios");
   };
 
@@ -60,7 +53,7 @@ const NewBusinessPage = () => {
     <main className="px-4 pt-4 pb-10 animate-fade-slide-up">
       <h2 className="text-ate-xl font-bold text-ate-text-primary m-0">Nuevo negocio</h2>
       <p className="text-ate-xs text-ate-text-hint mt-1 mb-4">
-        Completa los datos. Con nombre y URL ya puedes enviar la solicitud; el negocio quedará en
+        En dos pasos registra el nombre, la URL, la categoría y la ubicación. El negocio quedará en
         revisión hasta que Aytencargo lo publique.
       </p>
 

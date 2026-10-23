@@ -76,7 +76,7 @@ describe("alta de negocio por autoservicio", () => {
     expect(mine.body.map((item) => item.id)).toContain(res.body.id);
   });
 
-  it("exige autenticación y nombre/slug, pero no categoría ni ubicación", async () => {
+  it("exige autenticación, nombre, slug, categoría, domicilio y ubicación", async () => {
     const anonymous = await http.post("/api/businesses", payload());
     expect(anonymous.status).toBe(401);
 
@@ -86,9 +86,27 @@ describe("alta de negocio por autoservicio", () => {
     const badSlug = await createBusiness({ slug: "slug inválido!" });
     expect(badSlug.status).toBe(400);
 
-    const minimal = await createBusiness({ category: "", address: {} });
-    expect(minimal.status).toBe(201);
-    expect(minimal.body.category).toBeNull();
+    const noCategory = await createBusiness({ category: "" });
+    expect(noCategory.status).toBe(400);
+
+    const noAddress = await createBusiness({ address: {} });
+    expect(noAddress.status).toBe(400);
+
+    const incompleteAddress = await createBusiness({
+      address: { street: "Av. Hidalgo", ext_num: "100" },
+    });
+    expect(incompleteAddress.status).toBe(400);
+
+    const noPin = await createBusiness({
+      address: {
+        street: "Av. Hidalgo",
+        ext_num: "100",
+        colonia: "Centro",
+        city: "Guadalajara",
+        zip: "44100",
+      },
+    });
+    expect(noPin.status).toBe(400);
   });
 
   it("no publica el negocio hasta que el super admin lo activa", async () => {

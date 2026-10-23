@@ -1,6 +1,10 @@
 # Plan: unificar el alta de negocios
 
 > **Estado:** Implementado — commit `9390633`.
+>
+> **Actualizado:** el formulario compartido evolucionó a un alta de dos pasos que
+> solo recaba nombre, slug, categoría, domicilio y ubicación con pin. Ver
+> `docs/plans/pending/negocios-alta-dos-pasos.md`.
 
 ## 1. Contexto
 

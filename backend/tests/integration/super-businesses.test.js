@@ -142,12 +142,28 @@ describe("super: alta de negocio", () => {
     expect(storefront.status).toBe(200);
   });
 
-  it("acepta el alta sin categoría ni ubicación", async () => {
-    const res = await http
-      .post("/api/_super/businesses", payload({ category: "", address: {} }))
+  it("rechaza el alta sin categoría, domicilio o ubicación", async () => {
+    const noCategory = await http
+      .post("/api/_super/businesses", payload({ category: "" }))
       .set(bearer(superAdmin.token));
+    expect(noCategory.status).toBe(400);
 
-    expect(res.status).toBe(201);
-    expect(res.body.active).toBe(true);
+    const noAddress = await http
+      .post("/api/_super/businesses", payload({ address: {} }))
+      .set(bearer(superAdmin.token));
+    expect(noAddress.status).toBe(400);
+
+    const noPin = await http
+      .post("/api/_super/businesses", payload({
+        address: {
+          street: "Av. Juárez",
+          ext_num: "10",
+          colonia: "Centro",
+          city: "Guadalajara",
+          zip: "44100",
+        },
+      }))
+      .set(bearer(superAdmin.token));
+    expect(noPin.status).toBe(400);
   });
 });
