@@ -11,6 +11,7 @@ tmp/
 # Imágenes subidas en runtime (conservar logo de marca y catálogo sembrado)
 frontend/public/images/*
 !frontend/public/images/fillogo.svg
+!frontend/public/images/aytencargo.jpg
 !frontend/public/images/catalogs/
 
 # opencode

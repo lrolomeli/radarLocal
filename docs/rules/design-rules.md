@@ -132,8 +132,9 @@ Definidas en `index.css`: `.animate-fade-slide-up`, `.animate-skeleton-pulse` (s
 
 ## Home + landing
 
-- Vive en `pages/HomePage.jsx` y fusiona el home de la app con el contenido de marca. Se apoya en `components/home/` (`HomeHero`, `NearbyBusinesses`, `BrandSteps`) y en `components/brand/` (`BrandPillars`, `BrandPromise`, `BrandFooter`).
-- Orden: hero (marca para invitados o saludo para logueados, con el botón de ubicación), buscador, mapa, carrusel “Cerca de ti”, pedidos en curso, productos y textos de marca.
+- Vive en `pages/HomePage.jsx` y fusiona el home de la app con el contenido de marca. Se apoya en `components/home/` (`HomeHero`, `NearbyBusinesses`, `BrandSteps`) y en `components/brand/` (`BrandImage`, `BrandPillars`, `BrandPromise`, `BrandFooter`).
+- Orden: hero (marca para invitados o saludo para logueados, con el botón de ubicación), buscador, imagen de marca para invitados (`BrandImage`), mapa, carrusel “Cerca de ti”, pedidos en curso, productos y textos de marca.
+- `BrandImage` muestra `/images/aytencargo.jpg` a ancho completo en card `rounded-ate-lg` con borde `ate-border`, solo para invitados. El `alt` incluye el nombre de la marca y describe al repartidor en bicicleta.
 - La ubicación **solo** se pide con el botón “Ver negocios cerca de mí” (abre `LocationPromptModal`). Nunca se solicita automáticamente. Si hay dirección activa o `ecd_location`, se usa sin preguntar; el botón cambia a “Cambiar ubicación”.
 - El mapa es una previsualización compacta (`BusinessMap` con `logoPins` y `preview`), con pines circulares de logos, punto del usuario y tarjeta del negocio seleccionado. Sin API key se muestra un grid de logos.
 - El carrusel “Cerca de ti” ordena abiertos primero y luego por distancia; cada tarjeta enlaza al negocio.

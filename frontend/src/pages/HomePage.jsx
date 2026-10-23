@@ -12,6 +12,7 @@ import { ACTIVE_ORDER_STATUSES } from "../utils/orders.js";
 import HomeHero from "../components/home/HomeHero.jsx";
 import NearbyBusinesses from "../components/home/NearbyBusinesses.jsx";
 import BrandSteps from "../components/home/BrandSteps.jsx";
+import BrandImage from "../components/brand/BrandImage.jsx";
 import BrandPillars from "../components/brand/BrandPillars.jsx";
 import BrandPromise from "../components/brand/BrandPromise.jsx";
 import BrandFooter from "../components/brand/BrandFooter.jsx";
@@ -97,6 +98,8 @@ const HomePage = () => {
             <GeoPermissionHelp />
           </div>
         )}
+
+        {!isLoggedIn && <BrandImage />}
 
         <NearbyBusinesses
           businesses={businesses || []}
