@@ -92,4 +92,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/orden-productos-negocio.md` | Implementado — orden manual global de productos con botones subir/bajar en el panel del negocio (commit `b4ff0bc`) |
 | `done/boton-volver-historial.md` | Implementado — todos los botones de volver regresan a la página anterior del historial, con fallback a `/` (commit `d30fe95`) |
 | `done/super-admin-user-actions-modal.md` | Implementado — lista simple de usuarios y modal de acciones con suspensión manual (commit `e47c560`) |
-| `pending/negocios-formulario-unificado.md` | Implementado — formulario y lógica de alta compartidos entre super admin y autoservicio; pendiente commit |
+| `done/negocios-formulario-unificado.md` | Implementado — formulario y lógica de alta compartidos entre super admin y autoservicio (commit `9390633`) |

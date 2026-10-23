@@ -1,6 +1,6 @@
 # Plan: unificar el alta de negocios
 
-> **Estado:** Implementado — pendiente de commit.
+> **Estado:** Implementado — commit `9390633`.
 
 ## 1. Contexto
 
