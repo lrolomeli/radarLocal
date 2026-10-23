@@ -266,11 +266,14 @@ const BusinessMap = ({
   logoPins = false,
   preview = false,
   fitPins = false,
+  fullBleed = false,
 }) => {
   if (!HAS_GOOGLE_MAPS) {
     return (
       <div
-        className="grid place-items-center rounded-ate-lg border border-dashed border-ate-border bg-ate-bg-badge px-6 text-center"
+        className={`grid place-items-center bg-ate-bg-badge px-6 text-center ${
+          fullBleed ? "" : "rounded-ate-lg border border-dashed border-ate-border"
+        }`}
         style={{ height }}
       >
         <p className="text-ate-xs text-ate-text-hint m-0">
@@ -281,7 +284,10 @@ const BusinessMap = ({
   }
 
   return (
-    <div className="rounded-ate-lg overflow-hidden border border-ate-border" style={{ height, isolation: "isolate" }}>
+    <div
+      className={fullBleed ? "overflow-hidden" : "rounded-ate-lg overflow-hidden border border-ate-border"}
+      style={{ height, isolation: "isolate" }}
+    >
       <APIProvider apiKey={GOOGLE_MAPS_API_KEY} libraries={["maps"]}>
         <MapContent
           pins={pins}

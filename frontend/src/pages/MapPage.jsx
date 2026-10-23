@@ -34,7 +34,7 @@ const MapPage = () => {
   });
 
   return (
-    <div className="min-h-screen bg-ate-bg-page flex flex-col">
+    <div className="flex flex-col h-[calc(100dvh-3.5rem)] bg-ate-bg-page">
       <HeaderAction>
         {location && (
           <button
@@ -51,38 +51,36 @@ const MapPage = () => {
         )}
       </HeaderAction>
 
-      <div className="px-4 pt-2">
-        {!location && status === "denied" && (
-          <>
-            <p className="text-ate-2xs text-ate-text-hint mt-0 mb-2">
-              No pudimos obtener tu ubicación. El filtro «en mi rango» necesita tu permiso.
-            </p>
-            <GeoPermissionHelp className="mb-2" />
-          </>
-        )}
-        <div className="relative">
-          {isLoading && (
-            <div className="absolute inset-0 z-10 grid place-items-center rounded-ate-lg bg-ate-bg-page/60">
-              <span className="text-ate-xs text-ate-text-hint">Cargando comercios…</span>
-            </div>
-          )}
-          <BusinessMap
-            pins={pins || []}
-            userLocation={location}
-            center={location}
-            selectedId={selected?.id}
-            onSelect={setSelected}
-            height={430}
-            logoPins
-          />
+      {!location && status === "denied" && (
+        <div className="shrink-0 px-4 pt-2">
+          <p className="text-ate-2xs text-ate-text-hint mt-0 mb-2">
+            No pudimos obtener tu ubicación. El filtro «en mi rango» necesita tu permiso.
+          </p>
+          <GeoPermissionHelp className="mb-2" />
         </div>
-      </div>
+      )}
 
-      <div className="flex-1 px-4 pt-4 pb-8">
-        {selected ? (
+      <div className="relative flex-1 min-h-0">
+        {isLoading && (
+          <div className="absolute inset-0 z-10 grid place-items-center bg-ate-bg-page/60">
+            <span className="text-ate-xs text-ate-text-hint">Cargando comercios…</span>
+          </div>
+        )}
+        <BusinessMap
+          pins={pins || []}
+          userLocation={location}
+          center={location}
+          selectedId={selected?.id}
+          onSelect={setSelected}
+          height="100%"
+          logoPins
+          fullBleed
+        />
+
+        {selected && (
           <Link
             to={`/${selected.slug}`}
-            className="flex items-center gap-3 rounded-ate-lg bg-ate-bg-card border border-ate-border p-3 no-underline"
+            className="absolute inset-x-4 bottom-24 z-20 flex items-center gap-3 rounded-ate-lg bg-ate-bg-card border border-ate-border p-3 no-underline"
           >
             <BusinessLogo
               logo={selected.logo}
@@ -101,21 +99,10 @@ const MapPage = () => {
             </span>
             <ArrowRight size={16} className="text-ate-text-hint" />
           </Link>
-        ) : (
-          <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
-            <h2 className="text-ate-sm font-bold text-ate-text-primary m-0 mb-1">
-              {pins?.length ?? 0} comercios en el mapa
-            </h2>
-            <p className="text-ate-2xs text-ate-text-hint m-0">
-              {location
-                ? "Toca un pin para ver el negocio. Usa “En mi rango” para filtrar los que entregan en tu zona."
-                : "Sin ubicación se muestran todos los comercios."}
-            </p>
-          </div>
         )}
 
         {pins?.length === 0 && !isLoading && (
-          <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-6 text-center mt-3">
+          <div className="absolute inset-x-4 bottom-24 z-20 rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 text-center">
             <MapPin size={22} className="mx-auto mb-2 text-ate-text-hint" />
             <p className="text-ate-sm text-ate-text-secondary m-0">
               {inRangeOnly ? "No hay comercios en tu rango." : "Aún no hay comercios con ubicación."}
