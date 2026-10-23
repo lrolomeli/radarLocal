@@ -1,11 +1,13 @@
 import { useNavigate } from "react-router-dom";
 import { CheckCircle2, Store, Truck } from "lucide-react";
 import { formatPrice } from "../../utils/units.js";
-import { isOrderServiceMode } from "../../utils/pricing.js";
+import { getDeliveryBreakdown, isOrderServiceMode } from "../../utils/pricing.js";
 
 const OrderConfirmationModal = ({ order }) => {
   const navigate = useNavigate();
   if (!order) return null;
+
+  const delivery = getDeliveryBreakdown(order);
 
   return (
     <div className="fixed inset-0 z-[700] flex items-end justify-center">
@@ -73,7 +75,13 @@ const OrderConfirmationModal = ({ order }) => {
           </div>
           <div className="flex justify-between">
             <dt className="text-ate-text-secondary">Envío</dt>
-            <dd className="text-ate-text-primary m-0">{formatPrice(order.delivery_fee)}</dd>
+            <dd className="text-ate-text-primary m-0">
+              {delivery.isFree ? (
+                <span className="text-ate-text-savings font-semibold">GRATIS</span>
+              ) : (
+                formatPrice(delivery.effectiveFee)
+              )}
+            </dd>
           </div>
           <div className="flex justify-between">
             <dt className="text-ate-text-secondary">Pago</dt>

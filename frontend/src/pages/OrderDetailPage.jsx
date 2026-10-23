@@ -71,7 +71,7 @@ const OrderDetailPage = () => {
   return (
     <div className="min-h-screen bg-ate-bg-page pb-10">
       <main className="px-4 pt-2 animate-fade-slide-up">
-        <OrderCard order={order} showBusiness showDriver showAddress showDeliveryCode showProgress>
+        <OrderCard order={order} showBusiness showDriver showAddress showDeliveryCode showProgress customerView>
           {order.status === "pending" && (
             <>
               <button

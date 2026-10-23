@@ -8,6 +8,7 @@ import { useLocation as useGeoLocation } from "../contexts/LocationContext.jsx";
 import { useAddresses } from "../hooks/useAddressGate.js";
 import { orderService } from "../services/orderService.js";
 import { formatPrice } from "../utils/units.js";
+import { getDeliveryBreakdown } from "../utils/pricing.js";
 import { formatAddress } from "../utils/addressFields.js";
 import HeaderAction from "../components/layout/HeaderAction.jsx";
 import AddressWizard from "../components/address/AddressWizard.jsx";
@@ -98,7 +99,7 @@ const CheckoutPage = () => {
   const selectedAddress = addresses?.find((a) => a.id === addressId) || null;
   const total = quote?.total ?? subtotal;
   const availableCoupons = quote?.available_coupons || [];
-  const discountAmount = Number(quote?.discount_amount) || 0;
+  const deliveryBreakdown = getDeliveryBreakdown(quote);
   const hasDiscountOptions = availableCoupons.length > 0;
   const missingAddress = Boolean(
     !selectedAddress || !selectedAddress.latitude || !selectedAddress.longitude
@@ -349,13 +350,21 @@ const CheckoutPage = () => {
                 ) : null}
               </dt>
               <dd className="text-ate-text-primary m-0">
-                {quoting ? "…" : formatPrice(quote?.delivery_fee ?? 0)}
+                {quoting ? (
+                  "…"
+                ) : deliveryBreakdown.isFree ? (
+                  <span className="text-ate-text-savings font-semibold">GRATIS</span>
+                ) : (
+                  formatPrice(deliveryBreakdown.effectiveFee)
+                )}
               </dd>
             </div>
-            {discountAmount > 0 && (
+            {!quoting && deliveryBreakdown.remainingDiscount > 0 && (
               <div className="flex justify-between">
                 <dt className="text-ate-text-savings">Descuento</dt>
-                <dd className="text-ate-text-savings m-0">−{formatPrice(discountAmount)}</dd>
+                <dd className="text-ate-text-savings m-0">
+                  −{formatPrice(deliveryBreakdown.remainingDiscount)}
+                </dd>
               </div>
             )}
             <div className="flex justify-between pt-2 border-t border-ate-border">

@@ -96,7 +96,7 @@ const MyOrdersPage = () => {
           <ul className="list-none p-0 m-0 space-y-3">
             {visibleOrders.map((order) => (
               <li key={order.id}>
-                <OrderCard order={order} showBusiness showDriver showAddress showDeliveryCode>
+                <OrderCard order={order} showBusiness showDriver showAddress showDeliveryCode customerView>
                   {order.status === "pending" && (
                     <>
                       <button

@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Store, MapPin, AlertTriangle, Clock, Phone, MessageCircle } from "lucide-react";
 import { formatPrice } from "../../utils/units.js";
-import { isOrderServiceMode } from "../../utils/pricing.js";
+import { getDeliveryBreakdown, isOrderServiceMode } from "../../utils/pricing.js";
 import OrderStatusBadge from "./OrderStatusBadge.jsx";
 import OrderProgress from "./OrderProgress.jsx";
 
@@ -23,8 +23,12 @@ const OrderCard = ({
   showAddress = false,
   showDeliveryCode = false,
   showProgress = false,
+  customerView = false,
   children,
 }) => {
+  const delivery = customerView
+    ? getDeliveryBreakdown(order)
+    : { isFree: false, effectiveFee: Number(order.delivery_fee) || 0, remainingDiscount: Number(order.discount_amount) || 0 };
   const address = [order.street, order.ext_num, order.int_num && `Int. ${order.int_num}`, order.colonia, order.city].filter(Boolean).join(", ");
   const driver = [order.driver_first_name, order.driver_last_name].filter(Boolean).join(" ");
   const driverDigits = String(order.driver_phone || "").replace(/\D/g, "");
@@ -142,12 +146,18 @@ const OrderCard = ({
         )}
         <div className="flex justify-between">
           <dt className="text-ate-text-secondary">Envío ({order.items_count} artículos)</dt>
-          <dd className="text-ate-text-primary m-0">{formatPrice(order.delivery_fee)}</dd>
+          <dd className="text-ate-text-primary m-0">
+            {delivery.isFree ? (
+              <span className="text-ate-text-savings font-semibold">GRATIS</span>
+            ) : (
+              formatPrice(delivery.effectiveFee)
+            )}
+          </dd>
         </div>
-        {Number(order.discount_amount) > 0 && (
+        {delivery.remainingDiscount > 0 && (
           <div className="flex justify-between">
             <dt className="text-ate-text-savings">Cupón</dt>
-            <dd className="text-ate-text-savings m-0">−{formatPrice(order.discount_amount)}</dd>
+            <dd className="text-ate-text-savings m-0">−{formatPrice(delivery.remainingDiscount)}</dd>
           </div>
         )}
         <div className="flex justify-between">
