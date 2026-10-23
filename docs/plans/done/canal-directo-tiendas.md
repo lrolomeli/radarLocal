@@ -1,6 +1,6 @@
 # Plan: canal de venta directa por tienda
 
-> **Estado:** En implementación.
+> **Estado:** Implementado — commit `17ab1f8` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
@@ -160,3 +160,7 @@ En ambos: `total = subtotal + servicio + envío − descuento`.
 - Cuentas de repartidores propios de la tienda.
 - Definir si los cupones financiados por Aytencargo aplican al envío de la tienda.
 - Cancelación de pedidos de tienda por el negocio más allá de «No surtido».
+
+## 7. Commits
+
+- `17ab1f8` — `feat(tienda): agrega canal de venta directa con envío propio`.

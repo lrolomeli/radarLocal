@@ -60,7 +60,6 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `pending/home-landing-unificado.md` | En implementación — home + landing en aytencargo.com, mapa con logos, ubicación explícita y registro/domicilio express |
 | `pending/order-address-required.md` | En implementación — código y pruebas completas; pendiente verificación manual en navegador |
 | `pending/logout-clear-session.md` | En implementación — limpieza de pedidos cacheados, carrito y ubicación al cerrar sesión |
-| `pending/canal-directo-tiendas.md` | En implementación — canal de venta directa por tienda (Aytencargo vs tienda) |
 | `pending/reputation-limit-cumulative.md` | En implementación — límite de reputación sobre el saldo pendiente acumulado |
 | `pending/business-reputation-exempt.md` | En implementación — negocios exentos del límite autorizados por super admin |
 | `pending/account-driver-reputation.md` | En implementación — reputación del cliente en Mi cuenta y pestaña de reputación del repartidor |
@@ -96,3 +95,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/negocios-formulario-unificado.md` | Implementado — formulario y lógica de alta compartidos entre super admin y autoservicio (commit `9390633`) |
 | `done/catalogo-solicitud-whatsapp.md` | Implementado — aviso debajo del catálogo para pedir productos por WhatsApp, con contacto desde `VITE_SUPPORT_WHATSAPP` (commit `e8b45c9`) |
 | `done/imagen-landing.md` | Implementado — imagen del repartidor en el landing para invitados, servida desde `/images/aytencargo.jpg` (commit `6ad82ed`) |
+| `done/canal-directo-tiendas.md` | Implementado — canal de venta directa por tienda: envío propio, comisión 5% y pedidos fuera del pool de repartidores (commit `17ab1f8`) |
