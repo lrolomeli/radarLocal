@@ -1,6 +1,6 @@
 import express from "express";
 import multer from "multer";
-import { authenticate, requireDriver } from "../middleware/auth.js";
+import { authenticate, requireDriver, requireNotSuspended } from "../middleware/auth.js";
 import { MAX_UPLOAD_BYTES, imageFileFilter } from "../helpers/images.js";
 import { asyncHandler } from "../src/utils/asyncHandler.js";
 import driverService from "../src/services/driverService.js";
@@ -15,7 +15,7 @@ const upload = multer({
 export default () => {
   const router = express.Router();
 
-  router.use("/driver", authenticate, requireDriver);
+  router.use("/driver", authenticate, requireDriver, requireNotSuspended);
 
   router.get("/driver/me", asyncHandler(async (req, res) => {
     res.json(await driverService.getProfile(req.db, req.user.uid));

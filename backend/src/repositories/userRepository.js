@@ -136,6 +136,20 @@ async function setSuspension(db, uid, { suspended, reason, until, permanent, neg
   return rows[0] || null;
 }
 
+async function setAccountSuspension(db, uid, { suspended, reason, until, permanent }) {
+  const { rows } = await db(
+    `UPDATE users
+     SET suspended = $1,
+         suspension_reason = $2,
+         suspended_until = $3,
+         suspended_permanent = $4
+     WHERE uid = $5
+     RETURNING *`,
+    [suspended === true, reason ?? null, until ?? null, permanent === true, uid]
+  );
+  return rows[0] || null;
+}
+
 async function setDriverRequested(db, uid, requested) {
   const { rows } = await db(
     `UPDATE users
@@ -160,6 +174,7 @@ export {
   setSuperAdmin,
   addReputationPoints,
   setSuspension,
+  setAccountSuspension,
   setDriverRequested,
 };
 export default {
@@ -174,5 +189,6 @@ export default {
   setSuperAdmin,
   addReputationPoints,
   setSuspension,
+  setAccountSuspension,
   setDriverRequested,
 };

@@ -129,7 +129,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `catalog.js` | CRUD del catálogo global de plantillas y listado de sus categorías. |
 | `orders.js` | Lista paginada de pedidos globales con búsqueda (`q`), filtros `active`/`status`/`business_id`/`driver_id`/`from`/`to`, `limit`/`offset` y envelope `{ orders, total, limit, offset, has_more }`; el detalle (`/:id`) devuelve contactos completos. Ejecuta `accept`, `delivered` y `unfulfilled`. |
 | `units.js` | CRUD de unidades de venta, con reset de presets y validación de key/step. |
-| `users.js` | TOTP (setup/verify/disable), listado y consulta de usuarios, `promote`, asignar/quitar negocio, `make-driver`, `driver-level` (nivel de reputación) y eliminación definitiva. |
+| `users.js` | TOTP (setup/verify/disable), listado y consulta de usuarios, `promote`, asignar/quitar negocio, `make-driver`, `driver-level` (nivel de reputación), suspensión manual (`suspension`) y eliminación definitiva. |
 | `settings.js` | `GET/PUT /settings`: lee y actualiza settings globales (comisión, envío por bloques `delivery_block_meters`/`delivery_block_price`, límites de reputación, ajustes de repartidor/oficina y cada cuántas entregas se otorga el cupón de lealtad). La comisión de servicio se calcula al vuelo; no hay recálculo ni columna derivada. |
 | `coupons.js` | CRUD del super admin para `/_super/coupons` (código manual, descripción, negocio opcional, expiración y activo) con conteo de canjes; los cupones de sistema (bienvenida/lealtad) son de solo lectura (solo activar/desactivar). |
 
@@ -369,7 +369,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `UnitsPage.jsx` | Gestión de unidades globales de venta: crear, editar step/visibilidad, eliminar y restablecer. |
 | `SettingsPage.jsx` | Ajustes globales: comisión de servicio (los productos se muestran a precio base y se agrega la línea «Servicio» al final), cupón de lealtad (cada cuántas entregas se otorga), límites de reputación (límite inicial del nivel 0 y tope máximo de compra), envío por bloques (tamaño del bloque en metros y precio por bloque, más el máximo de artículos por pedido), tope de entregas activas, timeout de pedidos estancados y oficina de Aytencargo (con pin en el mapa). |
 | `CouponsPage.jsx` | CRUD de cupones de envío gratis (código manual, descripción, negocio opcional, expiración y activo) con conteo de canjes. |
-| `UsersPage.jsx` | Usuarios y roles (asignar negocio, activar repartidor, editar nivel de reputación, eliminar usuario) con TOTP; filtro "Solicitudes" para revisar/descartar solicitudes de repartidor. |
+| `UsersPage.jsx` | Lista simple de usuarios (nombre, teléfono, correo y chips de rol); al tocar una card abre `UserActionsModal`. Conserva buscador y filtro "Solicitudes". |
 
 ### `frontend/src/content/legal/`
 
@@ -432,6 +432,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `storefront/ProductStack.jsx` | Pila de la home: encabezado del negocio + fila de hasta 5 productos y tarjeta "Ver más"; al tocar un producto agrega 1 al carrito. |
 | `storefront/ProductSearchModal.jsx` | Modal de búsqueda de productos: input con debounce y resultados de distintos negocios; al tocar agrega 1 al carrito y abre el negocio. |
 | `super/TotpPromptModal.jsx` | Modal que solicita un código TOTP de 6 dígitos para confirmar acciones sensibles. |
+| `super/UserActionsModal.jsx` | Bottom-sheet con las acciones de un usuario: asignar/quitar negocio, hacer/activar repartidor, nivel, descartar solicitud, WhatsApp, bloquear/desbloquear y eliminar. |
+| `super/UserRoleChips.jsx` | Chips de rol reutilizables (Super admin, Admin de negocio, Repartidor, Solicitante, Suspendido y Cliente). |
 
 ### `frontend/src/contexts/`
 

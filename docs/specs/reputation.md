@@ -33,6 +33,14 @@ Los puntos negativos **no reducen** los positivos. Su único objetivo es **suspe
 - **Historial:** cada reporte queda registrado en `fraud_reports` y **nunca se borra**. Los puntos negativos son **definitivos e irrevocables**: una vez que el repartidor devuelve el producto en oficinas, la sanción no se puede quitar.
 - La suspensión temporal **expira sola**: se evalúa al leer (middleware y `/me`), no requiere tarea programada. El punto sigue registrado; solo expira la suspensión de la semana.
 
+### Suspensión manual (super admin)
+El super admin puede suspender o desbloquear una cuenta desde la tab **Usuarios** (`/super/usuarios`) sin depender de un reporte de fraude. La acción exige TOTP, motivo y duración (temporal en días o permanente). No modifica `reputation_negative_points` ni el historial de reportes.
+
+- No se puede suspender a sí mismo ni a otro super admin.
+- La suspensión temporal usa `suspended_until` y expira sola con la misma evaluación lazy que el flujo de fraude.
+- El desbloqueo limpia `suspended`, `suspension_reason`, `suspended_until` y `suspended_permanent`.
+- No envía correo automático al usuario.
+
 ### Efecto de la suspensión en la cuenta
 - **Permite** iniciar sesión y consultar `/me` (para ver el estado en "Mi cuenta").
 - **Bloquea** crear, modificar y cotizar pedidos (`quote`/`create`/`update`), a nivel middleware (`requireNotSuspended`) y servicio.

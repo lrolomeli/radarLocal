@@ -15,6 +15,14 @@ export const superUserService = {
     apiClient.post(`/_super/users/${uid}/driver-level`, { level, totp }),
   dismissDriverRequest: (uid) =>
     apiClient.post(`/_super/users/${uid}/driver-request`, { action: "dismiss" }),
+  setSuspension: (uid, { suspended, reason, permanent, until, totp }) =>
+    apiClient.post(`/_super/users/${uid}/suspension`, {
+      suspended,
+      reason,
+      permanent,
+      until,
+      totp,
+    }),
   remove: (uid, { totp }) => apiClient.post(`/_super/users/${uid}/delete`, { totp }),
 };
 

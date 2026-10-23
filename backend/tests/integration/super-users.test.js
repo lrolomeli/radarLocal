@@ -239,3 +239,138 @@ describe("super admin: eliminar usuario", () => {
     expect(res.status).toBe(404);
   });
 });
+
+describe("super admin: suspender usuario", () => {
+  const suspend = (uid, body = {}) =>
+    http
+      .post(`/api/_super/users/${uid}/suspension`, {
+        totp: authenticator.generate(TOTP_SECRET),
+        ...body,
+      })
+      .set(bearer(admin.token));
+
+  it("suspende temporalmente con motivo y fecha futura", async () => {
+    const until = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    const res = await suspend(target.uid, {
+      suspended: true,
+      reason: "Incumplimiento de normas",
+      permanent: false,
+      until,
+    });
+
+    expect(res.status).toBe(200);
+    expect(res.body.suspended).toBe(true);
+    expect(res.body.suspended_permanent).toBe(false);
+    expect(new Date(res.body.suspended_until).toISOString()).toBe(until);
+    expect(res.body.suspension_reason).toBe("Incumplimiento de normas");
+  });
+
+  it("suspende permanentemente y luego desbloquea", async () => {
+    const permanent = await suspend(target.uid, {
+      suspended: true,
+      reason: "Fraude reiterado",
+      permanent: true,
+    });
+
+    expect(permanent.status).toBe(200);
+    expect(permanent.body.suspended).toBe(true);
+    expect(permanent.body.suspended_permanent).toBe(true);
+    expect(permanent.body.suspended_until).toBeNull();
+
+    const unlocked = await suspend(target.uid, { suspended: false });
+    expect(unlocked.status).toBe(200);
+    expect(unlocked.body.suspended).toBe(false);
+    expect(unlocked.body.suspended_permanent).toBe(false);
+    expect(unlocked.body.suspended_until).toBeNull();
+    expect(unlocked.body.suspension_reason).toBeNull();
+  });
+
+  it("no altera los puntos negativos de reputación", async () => {
+    await pool.query("UPDATE users SET reputation_negative_points = 2 WHERE uid = $1", [
+      target.uid,
+    ]);
+
+    const res = await suspend(target.uid, {
+      suspended: true,
+      reason: "Bloqueo manual",
+      permanent: true,
+    });
+
+    expect(res.status).toBe(200);
+    const { rows } = await pool.query(
+      "SELECT reputation_negative_points FROM users WHERE uid = $1",
+      [target.uid]
+    );
+    expect(rows[0].reputation_negative_points).toBe(2);
+  });
+
+  it("valida motivo y fecha", async () => {
+    const noReason = await suspend(target.uid, {
+      suspended: true,
+      permanent: true,
+    });
+    expect(noReason.status).toBe(400);
+    expect(noReason.body.code).toBe("reason_required");
+
+    const noUntil = await suspend(target.uid, {
+      suspended: true,
+      reason: "Motivo válido",
+      permanent: false,
+    });
+    expect(noUntil.status).toBe(400);
+    expect(noUntil.body.code).toBe("invalid_until");
+
+    const past = await suspend(target.uid, {
+      suspended: true,
+      reason: "Motivo válido",
+      permanent: false,
+      until: new Date(Date.now() - 60_000).toISOString(),
+    });
+    expect(past.status).toBe(400);
+    expect(past.body.code).toBe("invalid_until");
+  });
+
+  it("exige TOTP válido", async () => {
+    const res = await suspend(target.uid, {
+      suspended: true,
+      reason: "Motivo válido",
+      permanent: true,
+      totp: "000000",
+    });
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe("totp_invalid");
+  });
+
+  it("bloquea el acceso a las rutas de repartidor", async () => {
+    await makeDriver({ active: true });
+    await suspend(target.uid, {
+      suspended: true,
+      reason: "Bloqueo manual",
+      permanent: true,
+    });
+
+    const res = await http.get("/api/driver/me").set(bearer(target.token));
+    expect(res.status).toBe(403);
+    expect(res.body.error).toBe("suspended");
+  });
+
+  it("protege a los super admins", async () => {
+    const self = await suspend(admin.uid, {
+      suspended: true,
+      reason: "Motivo válido",
+      permanent: true,
+    });
+    expect(self.status).toBe(403);
+    expect(self.body.code).toBe("cannot_suspend_self");
+
+    const other = await registerUser(app, { phone: "3355550010", first: "Otro" });
+    await makeSuperAdmin(pool, other.uid);
+    const res = await suspend(other.uid, {
+      suspended: true,
+      reason: "Motivo válido",
+      permanent: true,
+    });
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe("cannot_suspend_super_admin");
+  });
+});

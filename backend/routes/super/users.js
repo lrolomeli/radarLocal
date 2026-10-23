@@ -83,6 +83,18 @@ export default () => {
     res.json(await superUserService.dismissDriverRequest(req.db, req.params.uid));
   }));
 
+  router.post("/users/:uid/suspension", asyncHandler(async (req, res) => {
+    res.json(
+      await superUserService.setUserSuspension(req.db, req.user.uid, req.params.uid, {
+        suspended: req.body.suspended,
+        reason: req.body.reason,
+        permanent: req.body.permanent,
+        until: req.body.until,
+        totp: req.body.totp,
+      })
+    );
+  }));
+
   router.post("/users/:uid/delete", asyncHandler(async (req, res) => {
     res.json(
       await req.tx((q) =>

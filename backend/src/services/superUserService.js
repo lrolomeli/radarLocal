@@ -21,6 +21,8 @@ const publicUser = (user) => ({
   is_super_admin: user.is_super_admin,
   suspended: user.suspended,
   suspension_reason: user.suspension_reason,
+  suspended_until: user.suspended_until,
+  suspended_permanent: user.suspended_permanent,
   email_verified: user.email_verified,
   totp_enabled: user.totp_enabled,
   created_at: user.created_at,
@@ -209,6 +211,56 @@ async function dismissDriverRequest(db, uid) {
   return getUser(db, uid);
 }
 
+async function setUserSuspension(db, actorUid, uid, { suspended, reason, permanent, until, totp } = {}) {
+  await requireTotp(db, actorUid, totp);
+
+  if (uid === actorUid) {
+    throw new ForbiddenError("No puedes suspender tu propia cuenta", "cannot_suspend_self");
+  }
+
+  const user = await userRepo.findByUid(db, uid);
+  if (!user) throw new NotFoundError("Usuario no encontrado");
+  if (user.is_super_admin) {
+    throw new ForbiddenError(
+      "No se puede suspender a otro super admin",
+      "cannot_suspend_super_admin"
+    );
+  }
+
+  if (suspended !== true) {
+    await userRepo.setAccountSuspension(db, uid, {
+      suspended: false,
+      reason: null,
+      until: null,
+      permanent: false,
+    });
+    return getUser(db, uid);
+  }
+
+  const text = String(reason || "").trim();
+  if (text.length < 3) {
+    throw new ValidationError("Describe el motivo de la suspensión", "reason_required");
+  }
+
+  const isPermanent = permanent === true;
+  let untilDate = null;
+  if (!isPermanent) {
+    untilDate = until ? new Date(until) : null;
+    if (!untilDate || Number.isNaN(untilDate.getTime()) || untilDate <= new Date()) {
+      throw new ValidationError("Selecciona una fecha futura", "invalid_until");
+    }
+  }
+
+  await userRepo.setAccountSuspension(db, uid, {
+    suspended: true,
+    reason: text,
+    until: isPermanent ? null : untilDate.toISOString(),
+    permanent: isPermanent,
+  });
+
+  return getUser(db, uid);
+}
+
 async function deleteUser(db, actorUid, uid, { totp } = {}) {
   await requireTotp(db, actorUid, totp);
 
@@ -248,6 +300,7 @@ export {
   makeDriver,
   setDriverLevel,
   dismissDriverRequest,
+  setUserSuspension,
   deleteUser,
 };
 export default {
@@ -264,5 +317,6 @@ export default {
   makeDriver,
   setDriverLevel,
   dismissDriverRequest,
+  setUserSuspension,
   deleteUser,
 };
