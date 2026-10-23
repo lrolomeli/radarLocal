@@ -13,9 +13,17 @@ export const DEFAULT_LOCATION = { lat: 20.705, lng: -103.3281, label: "Estadio J
 export const JALISCO_NAME = "Jalisco";
 export const JALISCO_BOUNDS = { north: 22.75, south: 18.4, east: -101.5, west: -105.7 };
 
-export const supportLink = () => {
+export const supportLink = (message = "Hola, necesito ayuda con Aytencargo.") => {
   const digits = SUPPORT_WHATSAPP.replace(/\D/g, "");
   if (!digits) return null;
-  const text = encodeURIComponent("Hola, necesito ayuda con Aytencargo.");
+  const text = encodeURIComponent(message);
   return `https://wa.me/${digits}?text=${text}`;
+};
+
+export const catalogRequestLink = (businessName = "") => {
+  const name = String(businessName).trim();
+  const text = name
+    ? `Hola, no encontré un producto en el catálogo de ${name}. ¿Me ayudan a pedirlo?`
+    : "Hola, no encontré un producto en el catálogo. ¿Me ayudan a pedirlo?";
+  return supportLink(text);
 };

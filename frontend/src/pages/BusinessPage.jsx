@@ -22,6 +22,7 @@ import ProductRow from "../components/storefront/ProductRow.jsx";
 import ProductCard from "../components/storefront/ProductCard.jsx";
 import GroupingPicker from "../components/storefront/GroupingPicker.jsx";
 import ProductSheet from "../components/storefront/ProductSheet.jsx";
+import CatalogRequestNotice from "../components/storefront/CatalogRequestNotice.jsx";
 import BusinessHours, { BusinessHoursWeek } from "../components/storefront/BusinessHours.jsx";
 import BusinessLogo from "../ui/BusinessLogo.jsx";
 import AddressWizard from "../components/address/AddressWizard.jsx";
@@ -445,6 +446,8 @@ const BusinessPage = () => {
             </div>
           )}
         </div>
+
+        <CatalogRequestNotice businessName={business.name} />
       </div>
 
       {cartHere && (
