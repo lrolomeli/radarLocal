@@ -1,6 +1,7 @@
 import { apiClient } from "./apiClient.js";
 
 export const businessService = {
+  createMine: (data) => apiClient.post("/businesses", data),
   list: () => apiClient.get("/_super/businesses"),
   get: (id) => apiClient.get(`/_super/businesses/${id}`),
   create: (data) => apiClient.post("/_super/businesses", data),

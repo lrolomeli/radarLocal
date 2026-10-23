@@ -13,7 +13,7 @@ const SuperOrderDetailPage = () => {
   const { id } = useParams();
   const queryClient = useQueryClient();
   const { push } = useToast();
-  const goBack = useBack();
+  const goBack = useBack("/super/ordenes");
   const [unfulfilling, setUnfulfilling] = useState(false);
 
   const { data: order, isLoading, isError, error } = useQuery({

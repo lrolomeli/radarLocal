@@ -7,24 +7,16 @@ import { useAuth } from "../../contexts/AuthContext.jsx";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { useBack } from "../../hooks/useBack.js";
 import { BUSINESS_CATEGORIES } from "../../utils/businessCategories.js";
+import { slugify } from "../../utils/slug.js";
 
 const inputClass =
   "w-full h-12 px-4 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-sm text-ate-text-primary placeholder:text-ate-text-hint focus:outline-none focus:border-ate-border-strong";
-
-const slugify = (value) =>
-  value
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 50);
 
 const EMPTY = { name: "", slug: "", description: "", category: "", delivery_time_estimate: "" };
 
 const BusinessForm = () => {
   const navigate = useNavigate();
-  const goBack = useBack();
+  const goBack = useBack("/super/negocios");
   const queryClient = useQueryClient();
   const { refreshUser } = useAuth();
   const { push } = useToast();
@@ -54,7 +46,7 @@ const BusinessForm = () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "businesses"] });
       queryClient.invalidateQueries({ queryKey: ["super", "businesses"] });
       await refreshUser();
-      navigate(`/admin/${business.id}/marca`);
+      navigate(`/admin/${business.id}/marca`, { replace: true });
     } catch (err) {
       setError(err.message);
       setSaving(false);

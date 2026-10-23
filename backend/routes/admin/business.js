@@ -2,6 +2,10 @@ import express from "express";
 import { asyncHandler } from "../../src/utils/asyncHandler.js";
 import { normalizeHours, isWithinHours } from "../../src/services/hoursService.js";
 import businessRepo from "../../src/repositories/businessRepository.js";
+import userRepo from "../../src/repositories/userRepository.js";
+import businessNotifications from "../../src/services/businessNotifications.js";
+import superAlerts from "../../src/services/superAlerts.js";
+import { publish } from "../../src/services/eventsService.js";
 import {
   SLUG_RE,
   RESERVED_SLUGS,
@@ -71,8 +75,81 @@ export default () => {
       const business = await businessRepo.update(req.db, existing.id, fields);
       res.json({
         ...business,
+        publication_pending: business.active === false && business.publication_requested_at !== null,
         is_open: !business.orders_paused && isWithinHours(business.hours, business.timezone).open,
       });
+    })
+  );
+
+  router.post(
+    "/businesses/:id/publication-request",
+    asyncHandler(async (req, res) => {
+      const existing = await businessRepo.findById(req.db, req.params.id);
+      if (!existing) return res.status(404).json({ error: "Negocio no encontrado" });
+      if (existing.active) {
+        return res.status(409).json({ error: "El negocio ya está publicado", code: "business_published" });
+      }
+      if (existing.publication_requested_at) {
+        return res.status(409).json({
+          error: "La solicitud ya está pendiente de revisión",
+          code: "business_request_pending",
+        });
+      }
+      const pending = await businessRepo.findPendingByCreator(req.db, req.user.uid);
+      if (pending && pending.id !== existing.id) {
+        return res.status(409).json({
+          error: "Ya tienes otra solicitud de negocio pendiente",
+          code: "business_request_pending",
+        });
+      }
+
+      let business;
+      try {
+        business = await businessRepo.requestPublication(req.db, existing.id);
+      } catch (err) {
+        if (err.code === "23505") {
+          return res.status(409).json({
+            error: "Ya tienes otra solicitud de negocio pendiente",
+            code: "business_request_pending",
+          });
+        }
+        throw err;
+      }
+      if (!business) {
+        return res.status(409).json({
+          error: "El negocio ya no está disponible para solicitar activación",
+          code: "business_not_available",
+        });
+      }
+      const user = await userRepo.findByUid(req.db, req.user.uid);
+      try {
+        await businessNotifications.notifyBusinessRequest(req.db, business, user);
+        await superAlerts.notifyBusinessRequest(req.db, business, user);
+      } catch (err) {
+        console.error("[business-request] notification error:", err.message);
+      }
+      publish("super", "business_request", {
+        business: { id: business.id, name: business.name, slug: business.slug },
+        user: user
+          ? { uid: user.uid, first_name: user.first_name, last_name: user.last_name }
+          : { uid: req.user.uid },
+      });
+
+      res.json({ ...business, publication_pending: true });
+    })
+  );
+
+  router.delete(
+    "/businesses/:id",
+    asyncHandler(async (req, res) => {
+      const removed = await businessRepo.removeOwnDraft(req.db, req.params.id, req.user.uid);
+      if (!removed) {
+        return res.status(409).json({
+          error: "Solo puedes cancelar una solicitud pendiente propia y sin pedidos",
+          code: "business_cannot_cancel",
+        });
+      }
+      res.json({ message: "Solicitud cancelada", business: removed });
     })
   );
 

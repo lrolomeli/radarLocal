@@ -57,6 +57,7 @@ const DriverLayout = () => {
             <NavLink
               key={to}
               to={to}
+              replace
               className={({ isActive }) =>
                 `flex items-center gap-1.5 px-3 py-2.5 text-ate-xs font-semibold no-underline border-b-2 whitespace-nowrap ${
                   isActive

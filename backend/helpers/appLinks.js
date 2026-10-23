@@ -33,6 +33,10 @@ const superCustomerLink = (user) => {
   return `${appUrl()}/super/usuarios${query}`;
 };
 
+const superBusinessRequestsLink = () => `${appUrl()}/super/negocios?view=pending`;
+
+const adminBusinessBrandLink = (business) => `${appUrl()}/admin/${business.id}/marca`;
+
 export {
   appUrl,
   customerOrderLink,
@@ -45,6 +49,8 @@ export {
   customerAccountLink,
   superDriverRequestsLink,
   superCustomerLink,
+  superBusinessRequestsLink,
+  adminBusinessBrandLink,
 };
 export default {
   appUrl,
@@ -58,4 +64,6 @@ export default {
   customerAccountLink,
   superDriverRequestsLink,
   superCustomerLink,
+  superBusinessRequestsLink,
+  adminBusinessBrandLink,
 };

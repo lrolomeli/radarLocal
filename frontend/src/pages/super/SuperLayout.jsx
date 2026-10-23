@@ -16,7 +16,7 @@ const TABS = [
 
 const SuperLayout = () => {
   const { openMenu } = useMobileMenu();
-  const goBack = useBack();
+  const goBack = useBack("/super/negocios");
   return (
     <div className="min-h-screen bg-ate-bg-page pb-24">
       <header className="sticky top-0 z-20 bg-ate-bg-page/95 backdrop-blur border-b border-ate-border px-5 py-4">
@@ -48,6 +48,7 @@ const SuperLayout = () => {
             <NavLink
               key={to}
               to={to}
+              replace
               className={({ isActive }) =>
                 `inline-flex items-center gap-1.5 px-3.5 py-2 rounded-ate-pill text-ate-xs font-semibold no-underline whitespace-nowrap transition-colors ${
                   isActive ? "bg-ate-black text-white" : "bg-ate-bg-card text-ate-text-secondary border border-ate-border"

@@ -52,6 +52,18 @@ export const useOrderEvents = ({ onEvent, enabled = true } = {}) => {
       handlerRef.current?.("driver_request", payload);
     };
 
+    const handleBusinessRequest = (raw) => {
+      let payload = null;
+      try {
+        payload = JSON.parse(raw.data);
+      } catch {
+        payload = null;
+      }
+      queryClient.invalidateQueries({ queryKey: ["super", "businesses"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "businesses"] });
+      handlerRef.current?.("business_request", payload);
+    };
+
     const listeners = {
       order_created: handle("order_created"),
       order_status_changed: handle("order_status_changed"),
@@ -59,6 +71,7 @@ export const useOrderEvents = ({ onEvent, enabled = true } = {}) => {
       order_available: handle("order_available"),
       orders_changed: handle("orders_changed"),
       driver_request: handleDriverRequest,
+      business_request: handleBusinessRequest,
     };
     for (const [name, listener] of Object.entries(listeners)) {
       source.addEventListener(name, listener);

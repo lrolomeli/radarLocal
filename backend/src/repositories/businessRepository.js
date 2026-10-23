@@ -13,6 +13,9 @@ const BUSINESS_FIELDS = [
   "active",
   "orders_paused",
   "reputation_exempt",
+  "created_by",
+  "publication_requested_at",
+  "published_at",
 ];
 
 const JSONB_FIELDS = new Set(["address", "hours"]);
@@ -42,8 +45,14 @@ async function findAll(db, { activeOnly = false } = {}) {
   const { rows } = await db(
     `SELECT b.*,
        (SELECT COUNT(*) FROM products p WHERE p.business_id = b.id)::int AS products_count,
-       (SELECT COUNT(*) FROM business_members m WHERE m.business_id = b.id)::int AS members_count
+       (SELECT COUNT(*) FROM business_members m WHERE m.business_id = b.id)::int AS members_count,
+       (b.active = false AND b.publication_requested_at IS NOT NULL) AS publication_pending,
+       u.first_name AS creator_first_name,
+       u.last_name AS creator_last_name,
+       u.phone AS creator_phone,
+       u.email AS creator_email
      FROM businesses b
+     LEFT JOIN users u ON u.uid = b.created_by
      ${where}
      ORDER BY b.created_at DESC`
   );
@@ -127,7 +136,8 @@ async function removeMember(db, businessId, userId) {
 async function listForUser(db, uid) {
   const { rows } = await db(
     `SELECT b.id, b.slug, b.name, b.description, b.category, b.logo, b.banner, b.address, b.hours,
-            b.timezone, b.delivery_max_distance_km, b.delivery_time_estimate, b.active, b.orders_paused, m.role
+            b.timezone, b.delivery_max_distance_km, b.delivery_time_estimate, b.active, b.orders_paused,
+            b.publication_requested_at, b.published_at, b.created_by, m.role
      FROM businesses b
      JOIN business_members m ON m.business_id = b.id
      WHERE m.user_id = $1 AND m.role = 'admin'
@@ -135,6 +145,40 @@ async function listForUser(db, uid) {
     [uid]
   );
   return rows;
+}
+
+async function findPendingByCreator(db, uid) {
+  const { rows } = await db(
+    `SELECT * FROM businesses
+     WHERE created_by = $1 AND active = false AND publication_requested_at IS NOT NULL
+     LIMIT 1`,
+    [uid]
+  );
+  return rows[0] || null;
+}
+
+async function requestPublication(db, id) {
+  const { rows } = await db(
+    `UPDATE businesses
+     SET publication_requested_at = now()
+     WHERE id = $1 AND active = false
+     RETURNING *`,
+    [id]
+  );
+  return rows[0] || null;
+}
+
+async function removeOwnDraft(db, id, uid) {
+  const { rows } = await db(
+    `DELETE FROM businesses b
+     WHERE b.id = $1
+       AND b.created_by = $2
+       AND b.active = false
+       AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.business_id = b.id)
+     RETURNING b.*`,
+    [id, uid]
+  );
+  return rows[0] || null;
 }
 
 export {
@@ -149,6 +193,9 @@ export {
   listForUser,
   addMember,
   removeMember,
+  findPendingByCreator,
+  requestPublication,
+  removeOwnDraft,
 };
 export default {
   create,
@@ -162,4 +209,7 @@ export default {
   listForUser,
   addMember,
   removeMember,
+  findPendingByCreator,
+  requestPublication,
+  removeOwnDraft,
 };

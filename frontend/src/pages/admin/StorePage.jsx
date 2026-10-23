@@ -12,6 +12,7 @@ const StorePage = () => {
   const { push } = useToast();
 
   const published = business.active !== false;
+  const publicationPending = published === false && Boolean(business.publication_requested_at);
   const [paused, setPaused] = useState(business.orders_paused === true);
   const [saving, setSaving] = useState(false);
 
@@ -65,8 +66,9 @@ const StorePage = () => {
         <div className="flex items-start gap-2 rounded-ate-lg bg-ate-bg-badge border border-ate-border p-3 mt-4">
           <EyeOff size={16} className="text-ate-text-hint shrink-0 mt-0.5" />
           <p className="text-ate-xs text-ate-text-secondary m-0">
-            Tu tienda está despublicada por Aytencargo: no aparece en la plataforma ni acepta
-            pedidos. Contacta a soporte para volver a publicarla.
+            {publicationPending
+              ? "Tu tienda está en revisión. Cuando Aytencargo la publique aparecerá en la plataforma y podrá recibir pedidos."
+              : "Tu tienda no está publicada: no aparece en la plataforma ni acepta pedidos. Solicita la activación desde el aviso superior."}
           </p>
         </div>
       )}

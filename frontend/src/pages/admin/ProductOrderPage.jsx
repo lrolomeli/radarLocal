@@ -103,6 +103,20 @@ const ProductOrderPage = () => {
               <span className="w-6 shrink-0 text-right text-ate-sm font-bold text-ate-text-hint tabular-nums">
                 {index + 1}.
               </span>
+              <div className="shrink-0 w-12 h-12 rounded-ate-md overflow-hidden border border-ate-border bg-ate-bg-badge">
+                {product.image ? (
+                  <img
+                    src={product.image}
+                    alt=""
+                    className="w-full h-full object-cover"
+                    loading="lazy"
+                  />
+                ) : (
+                  <span className="grid place-items-center w-full h-full text-ate-text-hint text-ate-2xs">
+                    —
+                  </span>
+                )}
+              </div>
               <div className="flex-1 min-w-0">
                 <p className="m-0 text-ate-sm text-ate-text-primary truncate">{product.name}</p>
                 <p className="m-0 text-ate-2xs text-ate-text-hint truncate">

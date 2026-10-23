@@ -1,15 +1,20 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2, MapPin, Store, ShoppingBag, ShieldCheck, Eye, EyeOff } from "lucide-react";
+import { Plus, Trash2, MapPin, Store, ShoppingBag, ShieldCheck, Eye, EyeOff, UserRound } from "lucide-react";
 import { businessService } from "../../services/businessService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
+import { useOrderEvents } from "../../hooks/useOrderEvents.js";
 import ConfirmDialog from "../../ui/ConfirmDialog.jsx";
 import BusinessLogo from "../../ui/BusinessLogo.jsx";
 
 const BusinessesPage = () => {
   const queryClient = useQueryClient();
   const { push } = useToast();
+  const [searchParams] = useSearchParams();
+  const [view, setView] = useState(() =>
+    searchParams.get("view") === "pending" ? "pending" : "all"
+  );
   const [toDelete, setToDelete] = useState(null);
   const [toUnpublish, setToUnpublish] = useState(null);
 
@@ -17,6 +22,19 @@ const BusinessesPage = () => {
     queryKey: ["super", "businesses"],
     queryFn: () => businessService.list(),
   });
+
+  useOrderEvents({
+    onEvent: (event, payload) => {
+      if (event === "business_request") {
+        queryClient.invalidateQueries({ queryKey: ["super", "businesses"] });
+        const name = payload?.business?.name;
+        push(`Nueva solicitud de negocio${name ? `: ${name}` : ""}`, "info", 6000);
+      }
+    },
+  });
+
+  const pending = (businesses || []).filter((business) => business.publication_pending);
+  const shownBusinesses = view === "pending" ? pending : businesses || [];
 
   const handleDelete = async () => {
     const id = toDelete?.id;
@@ -58,15 +76,40 @@ const BusinessesPage = () => {
 
   return (
     <div className="pb-20">
+      <div className="flex gap-2 mb-4">
+        <button
+          type="button"
+          onClick={() => setView("all")}
+          className={`rounded-ate-pill px-3 py-1.5 text-ate-2xs font-semibold border ${
+            view === "all"
+              ? "bg-ate-black text-white border-ate-black"
+              : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
+          }`}
+        >
+          Todos
+        </button>
+        <button
+          type="button"
+          onClick={() => setView("pending")}
+          className={`rounded-ate-pill px-3 py-1.5 text-ate-2xs font-semibold border ${
+            view === "pending"
+              ? "bg-ate-black text-white border-ate-black"
+              : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
+          }`}
+        >
+          Solicitudes ({pending.length})
+        </button>
+      </div>
+
       {isLoading ? (
         <div className="space-y-3">
           {[0, 1, 2].map((i) => (
             <div key={i} className="h-20 rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse" />
           ))}
         </div>
-      ) : businesses?.length ? (
+      ) : shownBusinesses.length ? (
         <ul className="list-none p-0 m-0 space-y-3">
-          {businesses.map((b) => (
+          {shownBusinesses.map((b) => (
             <li key={b.id} className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 flex gap-3">
               <BusinessLogo logo={b.logo} className="w-10 h-10 rounded-ate-md" />
               <div className="flex-1 min-w-0">
@@ -81,6 +124,11 @@ const BusinessesPage = () => {
                   >
                     {b.active ? "Activo" : "Inactivo"}
                   </span>
+                  {b.publication_pending && (
+                    <span className="text-ate-2xs font-semibold rounded-ate-pill px-2 py-0.5 border text-ate-amber border-ate-amber/40">
+                      Por publicar
+                    </span>
+                  )}
                   {b.orders_paused && (
                     <span className="text-ate-2xs font-semibold rounded-ate-pill px-2 py-0.5 border text-ate-amber border-ate-amber/40">
                       Pausado
@@ -95,6 +143,21 @@ const BusinessesPage = () => {
                 <p className="text-ate-xs text-ate-text-hint m-0 mt-0.5">
                   /{b.slug} · {b.products_count} productos · radio {b.delivery_max_distance_km} km
                 </p>
+                {b.publication_pending && (
+                  <p className="text-ate-2xs text-ate-text-secondary m-0 mt-1 inline-flex items-center gap-1">
+                    <UserRound size={12} />
+                    {[b.creator_first_name, b.creator_last_name].filter(Boolean).join(" ") ||
+                      b.creator_email ||
+                      b.creator_phone ||
+                      "Solicitante"}
+                    {b.publication_requested_at
+                      ? ` · ${new Intl.DateTimeFormat("es-MX", {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        }).format(new Date(b.publication_requested_at))}`
+                      : ""}
+                  </p>
+                )}
                 <div className="flex flex-wrap gap-3 mt-2.5">
                   <Link
                     to={`/admin/${b.id}/productos`}
@@ -102,12 +165,14 @@ const BusinessesPage = () => {
                   >
                     <ShoppingBag size={14} /> Catálogo
                   </Link>
-                  <Link
-                    to={`/${b.slug}`}
-                    className="inline-flex items-center gap-1 text-ate-xs font-semibold text-ate-text-secondary no-underline"
-                  >
-                    <MapPin size={14} /> Ver página
-                  </Link>
+                  {b.active && (
+                    <Link
+                      to={`/${b.slug}`}
+                      className="inline-flex items-center gap-1 text-ate-xs font-semibold text-ate-text-secondary no-underline"
+                    >
+                      <MapPin size={14} /> Ver página
+                    </Link>
+                  )}
                   {b.active ? (
                     <button
                       type="button"
@@ -150,7 +215,11 @@ const BusinessesPage = () => {
       ) : (
         <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-6 text-center">
           <Store className="mx-auto mb-2 text-ate-text-hint" size={28} />
-          <p className="text-ate-sm text-ate-text-secondary m-0">Aún no hay negocios registrados.</p>
+          <p className="text-ate-sm text-ate-text-secondary m-0">
+            {view === "pending"
+              ? "No hay solicitudes de publicación."
+              : "Aún no hay negocios registrados."}
+          </p>
         </div>
       )}
 

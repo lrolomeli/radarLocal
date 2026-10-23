@@ -3,18 +3,10 @@ import { useOutletContext } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { adminService } from "../../services/adminService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
+import { slugify } from "../../utils/slug.js";
 
 const inputClass =
   "w-full h-12 px-4 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-sm text-ate-text-primary placeholder:text-ate-text-hint focus:outline-none focus:border-ate-border-strong";
-
-const slugify = (value) =>
-  value
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 50);
 
 const UrlPage = () => {
   const { business } = useOutletContext();

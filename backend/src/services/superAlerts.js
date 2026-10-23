@@ -3,6 +3,7 @@ import {
   superOrdersLink,
   superDriverRequestsLink,
   superCustomerLink,
+  superBusinessRequestsLink,
 } from "../../helpers/appLinks.js";
 import { superTelegramEntries } from "../../helpers/telegram.js";
 
@@ -40,6 +41,16 @@ async function notifyDriverRequest(db, user) {
     event: "driver_request",
     body: `🧑‍✈️ ${name} (${user.phone || user.email}) quiere ser repartidor`,
     link: superDriverRequestsLink(user),
+    linkLabel: "Revisar solicitud",
+  });
+}
+
+async function notifyBusinessRequest(db, business, user) {
+  const name = fullName(user.first_name, user.last_name) || user.email || user.phone;
+  return send(db, {
+    event: "business_request",
+    body: `🏪 ${name} (${user.phone || user.email}) solicita abrir "${business.name}"`,
+    link: superBusinessRequestsLink(),
     linkLabel: "Revisar solicitud",
   });
 }
@@ -120,6 +131,7 @@ export {
   notifyOrderCreated,
   notifyOrderCancelledByCustomer,
   notifyDriverRequest,
+  notifyBusinessRequest,
   notifyFraudReport,
   notifyNoDriverAvailable,
   notifyOrderReleased,
@@ -132,6 +144,7 @@ export default {
   notifyOrderCreated,
   notifyOrderCancelledByCustomer,
   notifyDriverRequest,
+  notifyBusinessRequest,
   notifyFraudReport,
   notifyNoDriverAvailable,
   notifyOrderReleased,

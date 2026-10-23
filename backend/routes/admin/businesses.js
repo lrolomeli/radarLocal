@@ -10,7 +10,8 @@ export default () => {
     "/businesses",
     authenticate,
     asyncHandler(async (req, res) => {
-      if (await isSuperAdmin(req.db, req.user.uid)) {
+      const mine = req.query.mine === "1" || req.query.mine === "true";
+      if (!mine && (await isSuperAdmin(req.db, req.user.uid))) {
         const rows = await businessRepo.findAll(req.db);
         return res.json(
           rows.map((b) => ({

@@ -79,7 +79,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `appLinks.js` | Construye los enlaces absolutos a la app (desde `APP_URL`) que se insertan en notificaciones: pedido del cliente/admin/super, pedidos disponibles, solicitud de repartidor, reputación, devoluciones y cuenta. |
+| `appLinks.js` | Construye los enlaces absolutos a la app (desde `APP_URL`) que se insertan en notificaciones: pedido del cliente/admin/super, pedidos disponibles, solicitud de repartidor o de negocio, reputación, devoluciones, cuenta y marca del negocio. |
 | `business.js` | Helpers de negocio: `SLUG_RE`, `RESERVED_SLUGS`, `cleanCategory` y `validateBusinessPayload`. |
 | `distance.js` | Calcula la distancia en km entre dos coordenadas con la fórmula de Haversine. |
 | `delivery.js` | Calcula el envío por distancia: `ceil(distancia_m / blockMeters) × blockPrice` (no depende de la cantidad ni del tipo de producto); `blockMeters`/`blockPrice` son configurables (defaults 100 m / $4). |
@@ -97,7 +97,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `auth.js` | `/api/auth/*` y `/api/me`: registro, login, verificación de email, reenvío y perfil con roles. |
-| `businesses.js` | `/api/config` (tarifas de envío y `commission_rate`), `/api/businesses`, `/api/businesses/featured`, `/api/businesses/product-stacks`, `/api/businesses/products` (búsqueda), `/api/map/businesses` y detalle por slug. |
+| `businesses.js` | `/api/config` (tarifas de envío y `commission_rate`), `POST /api/businesses` (alta de negocio por autoservicio), `/api/businesses`, `/api/businesses/featured`, `/api/businesses/product-stacks`, `/api/businesses/products` (búsqueda), `/api/map/businesses` y detalle por slug. |
 | `driver.js` | `/api/driver/*`: perfil, disponibilidad, pedidos disponibles/activos/historial, accept/release, transiciones `at-store`/`on-the-way`/`arrived`, `delivered` con código, `unfulfilled`, recolección en bloque (`at-store-batch`), `report-fraud` (multipart) y devoluciones (`fraud-reports`, `complete`). |
 | `orders.js` | `/api/orders/*`: cotización, creación, listado, detalle, edición, cancelación y SSE `/events`. |
 | `coupons.js` | `/api/coupons/mine` (mis créditos) y `/api/coupons/redeem` (canje de código). |
@@ -111,8 +111,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `index.js` | Router `/api/admin`: aplica `authenticate`, monta submódulos y `requireBusinessAccess` en `/businesses/:id`. |
 | `ai.js` | IA del negocio: estado, parseo de catálogo desde texto y extracción de texto desde imagen (multer). |
 | `brand.js` | Marca del negocio: sube logo o banner. |
-| `business.js` | `PUT /businesses/:id`: ajustes del negocio (nombre, slug, categoría, pausa de pedidos `orders_paused`, ubicación, horario, rango). |
-| `businesses.js` | `GET /businesses`: lista todos si es super admin, o solo los que administra el usuario (con campos completos). |
+| `business.js` | `PUT /businesses/:id`: ajustes del negocio (nombre, slug, categoría, pausa de pedidos `orders_paused`, ubicación, horario, rango); `POST /businesses/:id/publication-request` (re-solicitar activación) y `DELETE /businesses/:id` (cancelar solicitud propia). |
+| `businesses.js` | `GET /businesses`: lista todos si es super admin, o solo los que administra el usuario (con campos completos); `?mine=1` fuerza solo membresías, incluyendo negocios inactivos. |
 | `catalog.js` | Consulta el catálogo global y sus categorías, marcando las plantillas ya importadas por el negocio. |
 | `categories.js` | CRUD de categorías del negocio: listar, crear, renombrar y eliminar. |
 | `orders.js` | Lista pedidos del negocio y marca un pedido como no surtido (`unfulfilled`) con motivo. |
@@ -125,7 +125,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `index.js` | Router `/api/_super`; monta businesses, units, catalog, orders, users y settings, protegidos en cada submódulo. |
-| `businesses.js` | CRUD de negocios (slug, horario, radio, `reputation_exempt`), miembros y subida de logo/banner; requiere super admin. |
+| `businesses.js` | CRUD de negocios (slug, horario, radio, `reputation_exempt`), publicación/despublicación con `publication_pending`, datos del solicitante, miembros y subida de logo/banner; requiere super admin. |
 | `catalog.js` | CRUD del catálogo global de plantillas y listado de sus categorías. |
 | `orders.js` | Lista paginada de pedidos globales con búsqueda (`q`), filtros `active`/`status`/`business_id`/`driver_id`/`from`/`to`, `limit`/`offset` y envelope `{ orders, total, limit, offset, has_more }`; el detalle (`/:id`) devuelve contactos completos. Ejecuta `accept`, `delivered` y `unfulfilled`. |
 | `units.js` | CRUD de unidades de venta, con reset de presets y validación de key/step. |
@@ -144,7 +144,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `addressRepository.js` | CRUD de direcciones del usuario; marca la activa y reasigna la más reciente al eliminar. |
-| `businessRepository.js` | CRUD de negocios (incluye `reputation_exempt`, `active` y `orders_paused`), búsqueda por slug, conteos y gestión de `business_members`. |
+| `businessRepository.js` | CRUD de negocios (incluye `reputation_exempt`, `active`, `orders_paused`, `created_by`, `publication_requested_at` y `published_at`), solicitud pendiente por creador, búsqueda por slug, conteos y gestión de `business_members`. |
 | `catalogRepository.js` | CRUD del catálogo global de plantillas y listado de sus categorías únicas. |
 | `categoryRepository.js` | CRUD de categorías por negocio, `ensure` por nombre y desasignación de productos al borrar. |
 | `driverRepository.js` | Alta/actualización de repartidores, disponibilidad, zona base, listado notificable (con email, nivel y bloqueo) e historial. |
@@ -170,8 +170,9 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `driverSummary.js` | Resumen de pedido para el repartidor: distancia base↔comercio, comercio↔cliente y desglose de ganancia (envío + comisión). |
 | `eventsService.js` | Pub/sub SSE local con canales, heartbeat y `publishLocal`; `publish` reenvía eventos entre workers del cluster por IPC. |
 | `hoursService.js` | Normaliza y evalúa horarios de negocio por timezone; valida apertura con `validateBusinessHours`. |
-| `notificationService.js` | Envía y registra notificaciones por email (SMTP), WhatsApp (Twilio) y Telegram: pedidos, solicitudes de repartidor, pedidos disponibles y pedido estancado (`driver_order_expired`). Los correos de suspensión/devolución viven en `suspensionNotifications.js`. |
-| `superAlerts.js` | Alertas inmediatas al grupo del operador por Telegram (mensaje corto + enlace): pedido nuevo, cancelación del cliente, no surtido, solicitud de repartidor, fraude, sin repartidor en zona, liberado por inactividad, devolución fallida, cliente suspendido y pendiente sin aceptar. |
+| `notificationService.js` | Envía y registra notificaciones por email (SMTP), WhatsApp (Twilio) y Telegram: pedidos, solicitudes de repartidor, pedidos disponibles y pedido estancado (`driver_order_expired`). Los correos de suspensión/devolución viven en `suspensionNotifications.js`; los de negocio en `businessNotifications.js`. |
+| `businessNotifications.js` | Avisos de negocios: solicitud de alta/activación al super admin y publicación a los admins del negocio. |
+| `superAlerts.js` | Alertas inmediatas al grupo del operador por Telegram (mensaje corto + enlace): pedido nuevo, cancelación del cliente, no surtido, solicitud de repartidor o de negocio, fraude, sin repartidor en zona, liberado por inactividad, devolución fallida, cliente suspendido y pendiente sin aceptar. |
 | `orderAlerts.js` | `alertUnacceptedOrders`: avisa al grupo cuando un pedido pendiente supera `ORDER_PENDING_ALERT_MINUTES` sin repartidor; idempotente por `orders.alerted_pending_at`. |
 | `orderEvents.js` | Serializa pedidos (detalle y resumen) y publica eventos SSE a super, negocio, cliente y repartidores. |
 | `discountService.js` | Resuelve el descuento del pedido a partir de un cupón: los de bienvenida condonan envío + comisión y los de envío/lealtad solo el envío; valida el crédito y devuelve `discount_kind`/`discount_amount`. |
@@ -236,6 +237,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/order-pending-alert.sql` | Agrega `orders.alerted_pending_at` (marca de la última alerta de pedido pendiente sin aceptar por Telegram). |
 | `migrations/orders-created-index.sql` | Índice `orders(created_at DESC, id DESC)` para el listado paginado del super admin. |
 | `migrations/welcome-coupon-backfill.sql` | Otorga el cupón de bienvenida a usuarios existentes sin canje previo (cuentas creadas antes del otorgamiento automático); idempotente. |
+| `migrations/business-self-service.sql` | Agrega `businesses.created_by`, `publication_requested_at` y `published_at`; backfill de `published_at` y índice único parcial para una solicitud pendiente por cuenta. |
 
 ### `backend/scripts/`
 
@@ -268,6 +270,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `integration/settings.test.js` | Settings del super admin: actualización de la comisión y precio con comisión calculado al vuelo en el storefront público. |
 | `integration/twilioWebhook.test.js` | Webhook de Event Streams de Twilio Verify: firma obligatoria, persistencia de delivered/undelivered, idempotencia y 503 sin configurar. |
 | `integration/telegram-alerts.test.js` | Canal Telegram: pedido nuevo, sin repartidor en zona, cancelación, solicitud de repartidor y alerta idempotente de pendientes sin aceptar. |
+| `integration/business-self-service.test.js` | Alta de negocio inactivo, roles, solicitud pendiente única, cancelación, publicación por super admin y storefront público. |
 
 ---
 
@@ -303,7 +306,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `AccountPage.jsx` | Panel "Mi cuenta": datos del usuario, tarjeta de reputación (nivel, barra de progreso con puntos y límite de compra, y barra roja con la consecuencia si hay reportes negativos), reenvío de verificación, direcciones, solicitud para ser repartidor y logout. |
+| `AccountPage.jsx` | Panel "Mi cuenta": datos del usuario, tarjeta de reputación, reenvío de verificación, accesos a direcciones, cupones y mis negocios, solicitud para ser repartidor y logout. |
 | `AddressesPage.jsx` | Lista y gestiona direcciones del cliente (activar, editar, eliminar) con `AddressWizard` y confirmación. |
 | `BusinessPage.jsx` | Escaparate público de un negocio por slug: catálogo por categorías con vista grid (default) o lista y toggle persistido (`ecd_catalog_view`), chip de horario junto al estado con detalle semanal expandible, agregar al carrito, barra de carrito, aviso "Pronto estaremos de vuelta" y add-to-cart bloqueado si la tienda está pausada (`orders_paused`), badge "Sin límite de reputación" si está exento, y aviso clickeable cuando falta cuenta o domicilio con pin que abre `AddressWizard`. |
 | `CartPage.jsx` | Carrito: lista ítems con cantidad/nota, muestra solo el **subtotal** (precio base de productos) y dirige a checkout o auth. Bloquea si el saldo pendiente (`["orders","mine"]`) más el subtotal de productos base supera el límite; no bloquea en negocios exentos (`reputation_exempt`). Sin domicilio con pin muestra `AddressRequiredModal`, que permite usar GPS o escribir la dirección sin salir del carrito. |
@@ -323,13 +326,14 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `MyBusinessesPage.jsx` | Lista con buscador los negocios que administra el usuario; cada uno enlaza a su panel (`/admin/:id/productos`). |
+| `MyBusinessesPage.jsx` | Panel de negocios para todo usuario logueado: lista con buscador, estado (`Publicado`/`En revisión`/`Borrador`), CTA para crear negocio y cancelación de solicitudes propias. |
+| `NewBusinessPage.jsx` | Alta completa de negocio por autoservicio: datos, marca, ubicación con pin, horario y envíos; mínimos requeridos y aviso de solicitud pendiente. |
 
 ### `frontend/src/pages/admin/`
 
 | Archivo | Función |
 |---|---|
-| `AdminLayout.jsx` | Layout del panel de negocio: selector de negocio, pestañas (Productos, Lista, Orden, Pedidos, Tienda, Importar, Marca, Horarios, Ubicación, URL, Envíos) y guardia de roles con `Outlet`. |
+| `AdminLayout.jsx` | Layout del panel de negocio: selector de negocio, pestañas, banner de estado de publicación con acción para solicitar activación y guardia de roles con `Outlet`. |
 | `BrandPage.jsx` | Marca del negocio: nombre, descripción, categoría, logo/banner. |
 | `ImportPage.jsx` | Herramientas de importación: CSV (importar/exportar), catálogo global e importación con IA. |
 | `LocationPage.jsx` | Ubicación del negocio: dirección y pin en el mapa. |
@@ -338,7 +342,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `ProductListPage.jsx` | Lista enumerada de productos disponibles (nombre + precio/unidad) con botón "Copiar lista" en texto plano para compartir (p. ej. WhatsApp). |
 | `ProductOrderPage.jsx` | Orden manual de productos del negocio: lista con botones subir/bajar que persiste `display_order` y define el orden de la tienda. |
 | `SchedulePage.jsx` | Horario del negocio: editor de rangos y zona horaria. |
-| `StorePage.jsx` | Tienda del negocio: toggle "Tienda activa" (pausa `orders_paused`) que impide nuevas órdenes sin ocultar el comercio; avisa si el negocio está despublicado. |
+| `StorePage.jsx` | Tienda del negocio: toggle "Tienda activa" (pausa `orders_paused`) que impide nuevas órdenes sin ocultar el comercio; distingue entre borrador, solicitud en revisión y negocio despublicado. |
 | `ShippingPage.jsx` | Envíos del negocio: rango de entrega (km). |
 | `UrlPage.jsx` | URL del negocio: edición del slug con validación de disponibilidad. |
 
@@ -359,7 +363,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `BusinessesPage.jsx` | Lista global de negocios con alta, acceso al catálogo/página, publicar/despublicar (`active`), badge "Pausado" (`orders_paused`), eliminación y autorización de exención del límite de reputación (`reputation_exempt`). |
+| `BusinessesPage.jsx` | Lista global de negocios con alta, acceso al catálogo/página, filtro `Solicitudes`, publicar/despublicar (`active`), badge "Pausado" (`orders_paused`), eliminación y autorización de exención del límite de reputación (`reputation_exempt`). |
 | `BusinessForm.jsx` | Alta de negocio (nombre, slug, descripción, categoría); al crear redirige al panel de administrador (`/admin/:id/marca`) para completar el resto. |
 | `CatalogPage.jsx` | CRUD del catálogo global de plantillas de productos con búsqueda, categoría y toggle activo. |
 | `OrdersPage.jsx` | Lista global de pedidos con vista Activas por defecto, sin filtro de zona: filas resumidas tipo tabla, búsqueda server-side, filtros de negocio/fechas y paginación “Cargar más”. |
@@ -401,7 +405,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `driver/DeliveryEarningsModal.jsx` | Modal posterior a la entrega con la ganancia obtenida y el desglose envío + comisión. |
 | `hours/HoursEditor.jsx` | Editor de horarios: zona horaria, rangos apertura/cierre y asignación de horario por día. |
 | `layout/AppHeader.jsx` | Header global: atrás por historial/logo, título, slot de acciones y botón hamburguesa. |
-| `layout/AppDrawer.jsx` | Drawer lateral derecho con navegación esencial por rol, sesión y soporte. |
+| `layout/AppDrawer.jsx` | Drawer lateral derecho con navegación esencial por rol, sesión y soporte; `Mis negocios` visible para todo usuario logueado. |
 | `layout/ClientLayout.jsx` | Shell de las vistas cliente (`AppHeader` + `Outlet`) con metadata de header por ruta (título y si muestra atrás). |
 | `layout/HeaderAction.jsx` | Portal al slot del header para que una página aporte sus acciones. |
 | `layout/Logo.jsx` | Logo de marca (`fillogo.svg` en color de tema, sin caja) reutilizado en header, auth, home y drawer. |
@@ -450,9 +454,9 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `useAddressGate.js` | Consulta direcciones y expone `requireAddress`/gate para exigir dirección activa antes de una acción. |
-| `useBack.js` | Acción de volver compartida: regresa a la página anterior del historial (`navigate(-1)`) o a `/` si no hay historial previo dentro de la app. |
+| `useBack.js` | Acción de volver compartida: regresa a la página anterior del historial (`navigate(-1)`) o al fallback contextual (`useBack("/ruta")`, default `/`) si no hay historial previo dentro de la app. |
 | `useEffectiveLocation.js` | Ubicación efectiva del cliente: dirección activa de la cuenta (con coordenadas) > `localStorage`; expone `isLoading` de auth/direcciones. |
-| `useOrderEvents.js` | Conexión SSE a `/events` que invalida queries de pedidos y dispara callbacks por evento. |
+| `useOrderEvents.js` | Conexión SSE a `/events` que invalida queries de pedidos/solicitudes y dispara callbacks por evento (`business_request` incluido). |
 | `useHighlightOrder.js` | Lee `?order=` y hace scroll + resaltado temporal de la tarjeta del pedido en las listas de admin/super. |
 | `useAddProductToCart.js` | Agrega 1 producto al carrito (home/buscador) sin bloquear por horario/rango; bloquea si el negocio está pausado (`orders_paused`) y avisa con toast si está cerrado o fuera de rango; navega al negocio. |
 
@@ -462,9 +466,9 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `addressService.js` | API de direcciones de perfil (`/profile/addresses`) más lookup CP y geocodificación. |
 | `adminCatalogService.js` | API admin de catálogo global, categorías y asistente IA (status, parse, extract-text). |
-| `adminService.js` | API admin del negocio: listado, ajustes del negocio (`updateBusiness`), unidades y subida de logo/banner. |
+| `adminService.js` | API admin del negocio: listado (`mine=1` disponible), ajustes, solicitud de activación, cancelación de solicitud, unidades y subida de logo/banner. |
 | `apiClient.js` | Cliente fetch con token Bearer, JSON, `ApiError` y `tokenStore` para localStorage. |
-| `businessService.js` | API super de negocios (`/_super/businesses`), uploads de imagen y endpoints públicos. |
+| `businessService.js` | API super de negocios (`/_super/businesses`), alta propia (`POST /businesses`), uploads de imagen y endpoints públicos. |
 | `catalogService.js` | API super del catálogo global de plantillas (`/_super/catalog`) con categorías. |
 | `categoryService.js` | API admin de categorías de productos de un negocio. |
 | `driverService.js` | API de repartidor: perfil, pedidos disponibles/activo/historial, disponibilidad, acciones, recolección en bloque (`atStoreBatch`) y `requestDriver`. |
@@ -514,6 +518,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `orders.js` | Estados de pedido activos (`ACTIVE_ORDER_STATUSES`) y helper `isActiveOrder`, compartidos por home y carrito. |
 | `pricing.js` | `computeServiceCommission` (techo a entero sobre el subtotal), usado por el carrito, e `isOrderServiceMode` (render histórico de pedidos). |
 | `postalCode.js` | Consulta de códigos postales en API externa y normalización de colonias/municipio. |
+| `slug.js` | `slugify` compartido para nombre/URL de negocio (formularios de alta y edición de URL). |
 | `units.js` | Unidades fallback, búsqueda de unidad, formateo de precios MXN y precio con unidad. |
 
 ---

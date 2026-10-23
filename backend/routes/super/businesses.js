@@ -6,6 +6,7 @@ import { validate } from "../../helpers/validate.js";
 import { saveImageFile, MAX_UPLOAD_BYTES, imageFileFilter } from "../../helpers/images.js";
 import { normalizeHours, isWithinHours } from "../../src/services/hoursService.js";
 import businessRepo from "../../src/repositories/businessRepository.js";
+import businessNotifications from "../../src/services/businessNotifications.js";
 import {
   SLUG_RE,
   RESERVED_SLUGS,
@@ -32,16 +33,22 @@ export default () => {
 
   router.use(authenticate, requireSuperAdmin);
 
+  const withStatus = (b) => ({
+    ...b,
+    publication_pending: Boolean(b.publication_pending ?? (b.active === false && b.publication_requested_at)),
+    is_open: !b.orders_paused && isWithinHours(b.hours, b.timezone).open,
+  });
+
   router.get("/businesses", asyncHandler(async (req, res) => {
     const rows = await businessRepo.findAll(req.db);
-    res.json(rows.map((b) => ({ ...b, is_open: !b.orders_paused && isWithinHours(b.hours, b.timezone).open })));
+    res.json(rows.map(withStatus));
   }));
 
   router.get("/businesses/:id", asyncHandler(async (req, res) => {
     const business = await businessRepo.findById(req.db, req.params.id);
     if (!business) return res.status(404).json({ error: "Negocio no encontrado" });
     const members = await businessRepo.listMembers(req.db, business.id);
-    res.json({ ...business, members, is_open: !business.orders_paused && isWithinHours(business.hours, business.timezone).open });
+    res.json({ ...withStatus(business), members });
   }));
 
   router.post("/businesses", createRules, asyncHandler(async (req, res) => {
@@ -71,8 +78,9 @@ export default () => {
       delivery_time_estimate: cleanDeliveryTime(req.body.delivery_time_estimate),
       active: req.body.active !== false,
       reputation_exempt: req.body.reputation_exempt === true,
+      published_at: req.body.active === false ? null : new Date(),
     });
-    res.status(201).json({ ...business, is_open: !business.orders_paused && isWithinHours(business.hours, business.timezone).open });
+    res.status(201).json(withStatus(business));
   }));
 
   router.put("/businesses/:id", asyncHandler(async (req, res) => {
@@ -96,8 +104,13 @@ export default () => {
     const invalid = validateBusinessPayload(req.body);
     if (invalid) return res.status(400).json({ error: invalid });
 
-    for (const key of ["name", "description", "logo", "banner", "address", "timezone", "active"]) {
+    for (const key of ["name", "description", "logo", "banner", "address", "timezone"]) {
       if (req.body[key] !== undefined) fields[key] = req.body[key];
+    }
+    if (req.body.active !== undefined) {
+      fields.active = req.body.active === true;
+      fields.publication_requested_at = null;
+      fields.published_at = req.body.active === true ? new Date() : existing.published_at;
     }
     if (req.body.reputation_exempt !== undefined) {
       fields.reputation_exempt = req.body.reputation_exempt === true;
@@ -112,7 +125,14 @@ export default () => {
     }
 
     const business = await businessRepo.update(req.db, existing.id, fields);
-    res.json({ ...business, is_open: !business.orders_paused && isWithinHours(business.hours, business.timezone).open });
+    if (!existing.active && business.active) {
+      try {
+        await businessNotifications.notifyBusinessPublished(req.db, business);
+      } catch (err) {
+        console.error("[business-published] notification error:", err.message);
+      }
+    }
+    res.json(withStatus(business));
   }));
 
   router.delete("/businesses/:id", asyncHandler(async (req, res) => {

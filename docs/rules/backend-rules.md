@@ -50,6 +50,18 @@ Reglas específicas del backend (Express + PostgreSQL, ES modules). No aplican a
 - **Acciones sensibles del super admin exigen TOTP** (promover admin, asignar negocio, convertir en repartidor, activar/desactivar, eliminar usuario): el body debe incluir `totp`; si falla → 403. **Eliminar usuario** es definitivo: borra la cuenta, sus pedidos como cliente o repartidor, cupones, direcciones y reportes de fraude; no permite eliminar super admins ni la propia cuenta.
 - **Teléfono del repartidor:** solo se expone al cliente en `GET /orders/mine` y `GET /orders/:id` mientras el pedido está en curso (`accepted`, `at_store`, `on_the_way`, `arrived`). `serializeOrder` (`orderEvents.js`) borra `driver_phone` salvo que se pida con `includeDriverPhone` y el status sea activo. El super admin puede verlo en `GET /_super/orders` con `forceDriverPhone`, junto con emails de cliente/repartidor (`includeContacts`); el SSE y los demás roles no reciben emails.
 
+## Negocios de autoservicio
+
+- **Alta por el usuario:** `POST /api/businesses` (autenticado y no suspendido) crea el negocio con `active = false`, lo asigna como `admin` en `business_members` y marca `publication_requested_at`. La solicitud es el propio negocio inactivo; no hay tabla aparte.
+- **Mínimos:** nombre, slug, categoría y ubicación con calle, número exterior y pin (`latitude`/`longitude`). El resto de campos (logo, banner, descripción, horario, rango y tiempo de entrega) es opcional.
+- **Una solicitud pendiente por cuenta:** índice único parcial `businesses(created_by) WHERE active = false AND publication_requested_at IS NOT NULL`. Un segundo intento devuelve `409 business_request_pending`.
+- **Panel del admin:** `GET /api/admin/businesses?mine=1` devuelve las membresías incluyendo negocios inactivos. `getUserRoles` también los incluye para que el usuario pueda entrar a `/admin/:id` y ver “Mis negocios”.
+- **Activación:** solo el super admin publica/despublica con `PUT /api/_super/businesses/:id`. Al publicar se limpia `publication_requested_at` y se guarda `published_at`; al despublicar también se limpia la solicitud.
+- **Re-solicitar:** `POST /api/admin/businesses/:id/publication-request` vuelve a marcar la solicitud si el negocio está inactivo.
+- **Cancelar:** `DELETE /api/admin/businesses/:id` solo funciona para el creador, con negocio inactivo y sin pedidos.
+- **Visibilidad:** un negocio inactivo no aparece en directorio, mapa, búsqueda ni storefront; su panel administrativo sí es accesible para sus admins.
+- **Notificaciones:** al crear o re-solicitar se avisa al super admin por correo, WhatsApp, Telegram y SSE (`business_request`); al publicar se avisa por correo a los admins del negocio.
+
 ## Repartidores
 
 - **Tope de ganancia por nivel:** `driverService.listAvailable` solo lista pedidos con `earnings <= maxEarningsForLevel(nivel)`, **salvo** que no exista un repartidor activo y disponible de **mayor nivel dentro del radio del pedido**; en ese caso el tope se relaja (sin tope). `acceptOrder` no valida el tope (es solo visibilidad). `driver/me` devuelve `max_earnings: null` cuando no hay ningún repartidor de mayor nivel activo (chequeo global; el frontend muestra "cualquier monto").
@@ -84,7 +96,7 @@ Reglas específicas del backend (Express + PostgreSQL, ES modules). No aplican a
 
 ## Notificaciones
 
-- **Todas las notificaciones** (OTP, email de verificación, emails y WhatsApp de pedidos) pasan por `helpers/notifications.js` y `src/services/notificationService.js`, nunca inline.
+- **Todas las notificaciones** (OTP, email de verificación, emails y WhatsApp de pedidos) pasan por `helpers/notifications.js` y `src/services/notificationService.js`; las de negocios viven en `src/services/businessNotifications.js`. Nunca inline.
 - **Remitente:** el `From` es `MAIL_FROM` (default `soporte@aytencargo.com`, fallback a `SMTP_USER`); `SMTP_USER` es solo la credencial SMTP. `MAIL_REPLY_TO` define las respuestas. Proveedor recomendado **Brevo** (`smtp-relay.brevo.com:587`), no Gmail: el dominio `aytencargo.com` está autenticado en Brevo (SPF `spf.sendinblue.com` + DKIM `brevo1/brevo2`), y enviar por Gmail con `From` del dominio rompe la alineación DMARC y cae en spam. Brevo prohíbe usar su login SMTP como remitente.
 - Al **crear un pedido**: el cliente recibe **solo correo** de confirmación; los **admins del negocio** reciben **correo + WhatsApp**; los super admins **solo WhatsApp**. Los cambios de estado posteriores sí notifican al cliente por ambos canales.
 - Al **publicarse un pedido disponible** (nuevo o liberado), los repartidores activos y disponibles dentro del radio reciben **correo** (event `order_available`), además del evento SSE `order_available`.

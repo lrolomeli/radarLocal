@@ -26,6 +26,8 @@ const resolveHeader = (pathname) => {
       return { showBack: true, title: "Mis direcciones" };
     case "/cuenta/negocios":
       return { showBack: true, title: "Mis negocios" };
+    case "/cuenta/negocios/nuevo":
+      return { showBack: true, title: "Nuevo negocio" };
     default:
       return { showBack: true, title: null };
   }

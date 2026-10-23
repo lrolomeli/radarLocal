@@ -161,17 +161,19 @@ const AppDrawer = () => {
             </Section>
           )}
 
-          {(businessRoles.length > 0 || isDriver || isSuperAdmin) && (
+          {isLoggedIn && (
             <Section title="Paneles">
-              {businessRoles.length > 0 && (
-                <NavItem
-                  to="/cuenta/negocios"
-                  icon={Store}
-                  label={`Mis negocios (${businessRoles.length})`}
-                  active={isActive("/cuenta/negocios")}
-                  onNavigate={go}
-                />
-              )}
+              <NavItem
+                to="/cuenta/negocios"
+                icon={Store}
+                label={
+                  businessRoles.length
+                    ? `Mis negocios (${businessRoles.length})`
+                    : "Mis negocios"
+                }
+                active={isActive("/cuenta/negocios")}
+                onNavigate={go}
+              />
               {isDriver && (
                 <NavItem to="/repartidor" icon={Truck} label="Panel repartidor" active={isActive("/repartidor")} onNavigate={go} />
               )}

@@ -155,13 +155,26 @@ async function getUserRoles(db, user) {
     for (const b of rows) businesses.push({ id: b.id, slug: b.slug, name: b.name, logo: b.logo, role: "super" });
   } else {
     const { rows } = await db(
-      `SELECT b.id, b.slug, b.name, b.logo, bm.role FROM public.business_members bm
+      `SELECT b.id, b.slug, b.name, b.logo, b.active, b.publication_requested_at,
+              b.published_at, bm.role
+       FROM public.business_members bm
        JOIN public.businesses b ON b.id = bm.business_id
-       WHERE bm.user_id = $1 AND b.active = true
+       WHERE bm.user_id = $1
        ORDER BY b.name`,
       [user.uid]
     );
-    for (const b of rows) businesses.push({ id: b.id, slug: b.slug, name: b.name, logo: b.logo, role: b.role });
+    for (const b of rows) {
+      businesses.push({
+        id: b.id,
+        slug: b.slug,
+        name: b.name,
+        logo: b.logo,
+        active: b.active,
+        publication_requested_at: b.publication_requested_at,
+        published_at: b.published_at,
+        role: b.role,
+      });
+    }
   }
 
   const { rows: driverRows } = await db(

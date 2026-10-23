@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 
 const hasHistory = () => (window.history.state?.idx ?? 0) > 0;
 
-export function useBack() {
+export function useBack(fallback = "/") {
   const navigate = useNavigate();
 
   return useCallback(() => {
@@ -11,6 +11,6 @@ export function useBack() {
       navigate(-1);
       return;
     }
-    navigate("/", { replace: true });
-  }, [navigate]);
+    navigate(fallback, { replace: true });
+  }, [navigate, fallback]);
 }

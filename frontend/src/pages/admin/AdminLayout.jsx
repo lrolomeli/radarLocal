@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { NavLink, Navigate, Outlet, useParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
-import { Store, ChevronDown, ChevronLeft, ShoppingBag, ListOrdered, ArrowUpDown, Palette, Wand2, Inbox, Menu, Clock, MapPin, Link2, Truck } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Store, ChevronDown, ChevronLeft, ShoppingBag, ListOrdered, ArrowUpDown, Palette, Wand2, Inbox, Menu, Clock, MapPin, Link2, Truck, EyeOff } from "lucide-react";
 import { adminService } from "../../services/adminService.js";
 import { useBack } from "../../hooks/useBack.js";
 import { useMobileMenu } from "../../contexts/MobileMenuContext.jsx";
+import { useToast } from "../../contexts/ToastContext.jsx";
 import BusinessLogo from "../../ui/BusinessLogo.jsx";
 
 const TABS = [
@@ -31,9 +32,12 @@ const AdminSkeleton = () => (
 const AdminLayout = () => {
   const { businessId } = useParams();
   const { openMenu } = useMobileMenu();
+  const queryClient = useQueryClient();
+  const { push } = useToast();
   const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [requesting, setRequesting] = useState(false);
 
-  const goBack = useBack();
+  const goBack = useBack("/cuenta/negocios");
 
   const { data: businesses, isLoading, isFetching, isError, error } = useQuery({
     queryKey: ["admin", "businesses"],
@@ -70,6 +74,24 @@ const AdminLayout = () => {
     if (isFetching) return <AdminSkeleton />;
     return <Navigate to={`/admin/${businesses[0].id}/productos`} replace />;
   }
+
+  const publicationPending =
+    business.active === false && Boolean(business.publication_requested_at);
+  const showPublicationBanner = business.active === false && business.role !== "super";
+
+  const requestPublication = async () => {
+    setRequesting(true);
+    try {
+      await adminService.requestPublication(business.id);
+      queryClient.invalidateQueries({ queryKey: ["admin", "businesses"] });
+      queryClient.invalidateQueries({ queryKey: ["super", "businesses"] });
+      push("Solicitud de activación enviada", "success");
+    } catch (err) {
+      push(err.message, "error");
+    } finally {
+      setRequesting(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-ate-bg-page pb-8">
@@ -117,6 +139,7 @@ const AdminLayout = () => {
               <li key={b.id} className="border-b border-ate-border last:border-b-0">
                 <NavLink
                   to={`/admin/${b.id}/productos`}
+                  replace
                   onClick={() => setSwitcherOpen(false)}
                   className={({ isActive }) =>
                     `block px-3 py-2.5 text-ate-sm no-underline ${
@@ -138,6 +161,7 @@ const AdminLayout = () => {
             <NavLink
               key={to}
               to={`/admin/${business.id}/${to}`}
+              replace
               className={({ isActive }) =>
                 `flex items-center gap-1.5 px-3 py-2.5 text-ate-xs font-semibold no-underline border-b-2 whitespace-nowrap ${
                   isActive
@@ -151,6 +175,36 @@ const AdminLayout = () => {
           ))}
         </nav>
       </header>
+
+      {showPublicationBanner && (
+        <div className="mx-4 mt-4 flex items-start gap-2 rounded-ate-lg bg-ate-bg-card border border-ate-border p-3">
+          {publicationPending ? (
+            <Clock size={16} className="text-ate-amber shrink-0 mt-0.5" />
+          ) : (
+            <EyeOff size={16} className="text-ate-text-hint shrink-0 mt-0.5" />
+          )}
+          <div className="flex-1 min-w-0">
+            <p className="text-ate-xs font-semibold text-ate-text-primary m-0">
+              {publicationPending ? "Tu negocio está en revisión" : "Tu negocio no está publicado"}
+            </p>
+            <p className="text-ate-2xs text-ate-text-secondary m-0 mt-0.5">
+              {publicationPending
+                ? "Un administrador de Aytencargo lo revisará y publicará cuando esté listo."
+                : "Completa sus datos y solicita la activación para que aparezca en la plataforma."}
+            </p>
+            {!publicationPending && (
+              <button
+                type="button"
+                onClick={requestPublication}
+                disabled={requesting}
+                className="mt-2 rounded-ate-lg bg-ate-black text-white text-ate-2xs font-semibold px-3 py-1.5 disabled:opacity-50"
+              >
+                {requesting ? "Enviando…" : "Solicitar activación"}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       <main className="px-4 pt-4 animate-fade-slide-up">
         <Outlet context={{ business, businesses }} />
