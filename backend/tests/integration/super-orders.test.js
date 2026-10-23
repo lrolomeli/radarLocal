@@ -158,8 +158,10 @@ describe("super admin: búsqueda, filtros y paginación", () => {
       .set(bearer(superAdmin.token));
     expect(byBusiness.body.orders.map((o) => o.id)).toEqual([second.body.id]);
 
-    const today = new Date().toISOString().slice(0, 10);
-    const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const dateKey = (date) =>
+      `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    const today = dateKey(new Date());
+    const tomorrow = dateKey(new Date(Date.now() + 24 * 60 * 60 * 1000));
 
     const inRange = await http
       .get(`/api/_super/orders?from=${today}&to=${today}`)
