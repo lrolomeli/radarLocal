@@ -68,7 +68,6 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/drag-drop-product-image.md` | Implementado — arrastrar imagen al formulario de producto (HTML5 nativo) (commit `1e40f05`) |
 | `done/super-orders-summary.md` | Implementado — listado resumido de pedidos del super admin con búsqueda, filtros, paginación y detalle (commit `57d5c45`) |
 | `done/super-delete-users.md` | Implementado — eliminación definitiva de usuarios por el super admin con TOTP y protección de super admins (commit `af8a429`) |
-| `pending/super-admin-user-actions-modal.md` | Implementado — lista simple de usuarios y modal de acciones con suspensión manual (pendiente commit) |
 | `pending/estructura-socio.md` | Pendiente — estructura de sociedad con un socio comercial (fases earn-in, figuras legales y KPIs) |
 | `done/business-delivery-time.md` | Implementado — tiempo de entrega estimado por negocio (texto libre, visible al cliente) (commit `e7e2061`) |
 | `done/twilio-verify-message-status.md` | Implementado — webhook de Event Streams para el estado de entrega de SMS de Twilio Verify (commit `3795a17`) |
@@ -91,3 +90,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/telegram-alerts.md` | Implementado — alertas inmediatas al operador por Telegram (canal, 10 eventos y scheduler de pendientes) (commit `3124495`) |
 | `done/orden-productos-negocio.md` | Implementado — orden manual global de productos con botones subir/bajar en el panel del negocio (commit `b4ff0bc`) |
 | `done/boton-volver-historial.md` | Implementado — todos los botones de volver regresan a la página anterior del historial, con fallback a `/` (commit `d30fe95`) |
+| `done/super-admin-user-actions-modal.md` | Implementado — lista simple de usuarios y modal de acciones con suspensión manual (commit `e47c560`) |

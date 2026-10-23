@@ -1,6 +1,6 @@
 # Super admin: lista simple de usuarios y modal de acciones
 
-> **Estado:** Implementado — pendiente commit
+> **Estado:** Implementado — commit `e47c560`
 
 ## Contexto
 
