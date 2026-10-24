@@ -1,6 +1,6 @@
 # Menú del negocio como imágenes
 
-> **Estado:** En implementación
+> **Estado:** Implementado — commit `4aa7fdd`
 
 ## Contexto
 
