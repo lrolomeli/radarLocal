@@ -1,6 +1,6 @@
 # Plan: profesionalización UI/UX (aspecto y accesibilidad)
 
-> **Estado:** Implementación completa (fases 1–4), pendiente verificación final y commit.
+> **Estado:** Implementado — commit `3a14014`. Fases 1–4; verificación manual de teclado/lector y Lighthouse pendiente.
 
 ## 1. Contexto
 
@@ -71,9 +71,9 @@ Auditoría del frontend (122 componentes) para elevar la calidad percibida y cum
 
 ## 5. Verificación
 
-- `cd frontend && npm run lint && npm run build` al cierre de cada fase.
-- Revisión manual: teclado, lector de pantalla, script de contraste y Lighthouse móvil.
-- Actualizar `docs/rules/design-rules.md` y `docs/file-inventory.md` con los componentes nuevos.
+- `./scripts/run-all-tests.sh unit --quiet` ✅ (backend, frontend y health checks 4/4; commit `3a14014`).
+- `cd frontend && npm run lint && npm run build` ✅ (0 warnings; chunk inicial reducido de 1.43 MB a ~656 kB con code splitting).
+- Revisión manual pendiente: teclado, lector de pantalla y Lighthouse móvil.
 
 ## 6. Riesgos
 
