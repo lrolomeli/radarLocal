@@ -1,6 +1,6 @@
 # Descarga de imágenes desde el panel del negocio
 
-> **Estado:** Implementado — commit `4aa7fdd`
+> **Estado:** Implementado — commits `4aa7fdd`, `e4c6a8a`
 
 ## Contexto
 
