@@ -56,7 +56,7 @@ const AddressFields = ({
                 type="button"
                 onClick={() => onLookupZip(values.zip)}
                 disabled={cpLoading || !/^\d{5}$/.test(values.zip || "")}
-                className="px-4 rounded-ate-md text-ate-sm font-semibold whitespace-nowrap select-none disabled:opacity-50 disabled:cursor-default cursor-pointer bg-ate-black text-ate-white hover:opacity-85 transition-colors border-none"
+                className="px-4 rounded-ate-md text-ate-sm font-semibold whitespace-nowrap select-none disabled:opacity-50 disabled:cursor-default cursor-pointer bg-ate-ink text-ate-white hover:opacity-85 transition-colors border-none"
               >
                 {cpLoading ? "..." : "Buscar"}
               </button>

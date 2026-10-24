@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ShieldCheck, X } from "lucide-react";
+import Dialog from "../../ui/Dialog.jsx";
 
 const TotpPromptModal = ({ title = "Confirma con TOTP", description, onConfirm, onClose }) => {
+  const inputRef = useRef(null);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -24,17 +26,10 @@ const TotpPromptModal = ({ title = "Confirma con TOTP", description, onConfirm, 
   };
 
   return (
-    <div className="fixed inset-0 z-[700] flex items-center justify-center px-6">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} aria-hidden="true" />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className="relative w-full max-w-sm bg-ate-bg-card rounded-ate-lg p-5"
-      >
+    <Dialog open onClose={onClose} label={title} zIndex={700} panelClassName="p-5" initialFocusRef={inputRef}>
         <div className="flex items-start gap-3 mb-4">
           <span className="grid place-items-center w-9 h-9 shrink-0 rounded-full bg-ate-amber-bg">
-            <ShieldCheck size={17} className="text-ate-amber" />
+            <ShieldCheck size={18} className="text-ate-amber" />
           </span>
           <div className="flex-1">
             <h2 className="text-ate-md font-bold text-ate-text-primary m-0">{title}</h2>
@@ -57,7 +52,7 @@ const TotpPromptModal = ({ title = "Confirma con TOTP", description, onConfirm, 
             Código de tu app de autenticación
           </span>
           <input
-            autoFocus
+            ref={inputRef}
             inputMode="numeric"
             maxLength={6}
             placeholder="000000"
@@ -82,13 +77,12 @@ const TotpPromptModal = ({ title = "Confirma con TOTP", description, onConfirm, 
             type="button"
             onClick={submit}
             disabled={busy || code.length !== 6}
-            className="flex-1 ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-semibold disabled:opacity-50"
+            className="flex-1 ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-semibold disabled:opacity-50"
           >
             {busy ? "Verificando…" : "Confirmar"}
           </button>
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 };
 

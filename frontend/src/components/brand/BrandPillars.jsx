@@ -31,7 +31,7 @@ const BrandPillars = () => (
       {PILLARS.map(({ icon: Icon, title, text }) => (
         <div key={title} className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
           <span className="grid place-items-center w-9 h-9 rounded-full bg-ate-bg-badge mb-2">
-            <Icon size={17} className="text-ate-text-primary" />
+            <Icon size={18} className="text-ate-text-primary" />
           </span>
           <h3 className="text-ate-sm font-bold text-ate-text-primary m-0">{title}</h3>
           <p className="text-ate-2xs text-ate-text-secondary m-0 mt-1">{text}</p>

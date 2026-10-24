@@ -8,7 +8,7 @@ const AppHeader = ({ showBack, title, onOpenMenu }) => {
   const goBack = useBack();
 
   return (
-    <header className="sticky top-0 z-30 flex items-center gap-3 px-4 h-14 bg-ate-bg-page/95 backdrop-blur border-b border-ate-border">
+    <header className="sticky top-0 z-30 flex items-center gap-3 px-4 h-14 bg-ate-bg-page border-b border-ate-border">
       {showBack ? (
         <button
           type="button"
@@ -21,7 +21,7 @@ const AppHeader = ({ showBack, title, onOpenMenu }) => {
       ) : (
         <Link to="/" className="flex items-center gap-2 no-underline text-ate-black">
           <Logo size="md" />
-          <span className="font-bold tracking-tight text-[15px]">{APP_NAME}</span>
+          <span className="font-bold tracking-tight text-ate-sm">{APP_NAME}</span>
         </Link>
       )}
 

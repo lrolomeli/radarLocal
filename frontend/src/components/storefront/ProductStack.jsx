@@ -25,7 +25,7 @@ const ProductStack = ({ stack, onAdd }) => {
           >
             <span className="block h-24 bg-ate-bg-badge">
               {product.image ? (
-                <img src={product.image} alt="" loading="lazy" className="w-full h-full object-cover" />
+                <img src={product.image} alt="" loading="lazy" className="w-full h-full object-cover"  decoding="async" />
               ) : (
                 <span className="grid place-items-center h-full text-ate-text-hint text-ate-2xs">
                   sin foto
@@ -43,7 +43,7 @@ const ProductStack = ({ stack, onAdd }) => {
                     <span className="text-ate-2xs font-medium text-ate-text-hint"> /{product.unit_short}</span>
                   )}
                 </span>
-                <span className="grid place-items-center w-6 h-6 shrink-0 rounded-full bg-ate-black text-white">
+                <span className="grid place-items-center w-6 h-6 shrink-0 rounded-full bg-ate-ink text-white">
                   <Plus size={14} />
                 </span>
               </span>

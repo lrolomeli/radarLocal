@@ -60,9 +60,9 @@ const TotpPage = () => {
             }`}
           >
             {status?.enabled ? (
-              <ShieldCheck size={19} className="text-ate-green" />
+              <ShieldCheck size={18} className="text-ate-green" />
             ) : (
-              <ShieldAlert size={19} className="text-ate-amber" />
+              <ShieldAlert size={18} className="text-ate-amber" />
             )}
           </span>
           <div className="flex-1">
@@ -92,9 +92,9 @@ const TotpPage = () => {
           type="button"
           onClick={generate}
           disabled={loading}
-          className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold inline-flex items-center justify-center gap-2 disabled:opacity-50"
+          className="w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold inline-flex items-center justify-center gap-2 disabled:opacity-50"
         >
-          <QrCode size={17} /> {loading ? "Generando…" : "Generar código QR"}
+          <QrCode size={18} /> {loading ? "Generando…" : "Generar código QR"}
         </button>
       )}
 
@@ -111,7 +111,7 @@ const TotpPage = () => {
               src={setupData.qr}
               alt="Código QR para configurar TOTP"
               className="w-48 h-48 rounded-ate-md border border-ate-border"
-            />
+             decoding="async" />
           </div>
           <p className="text-ate-2xs text-ate-text-hint text-center m-0 mb-4 break-all">
             Clave manual: <span className="font-mono">{setupData.secret}</span>
@@ -134,9 +134,9 @@ const TotpPage = () => {
               type="button"
               onClick={confirm}
               disabled={code.length !== 6}
-              className="shrink-0 px-5 rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold disabled:opacity-50 inline-flex items-center gap-1.5"
+              className="shrink-0 px-5 rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold disabled:opacity-50 inline-flex items-center gap-1.5"
             >
-              <KeyRound size={15} /> Activar
+              <KeyRound size={14} /> Activar
             </button>
           </div>
         </section>

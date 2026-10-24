@@ -6,6 +6,7 @@ import { unitService } from "../../services/unitService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import ConfirmDialog from "../../ui/ConfirmDialog.jsx";
 import Toggle from "../../ui/Toggle.jsx";
+import Sheet from "../../ui/Sheet.jsx";
 
 const inputClass =
   "w-full h-11 px-3 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-sm text-ate-text-primary placeholder:text-ate-text-hint focus:outline-none focus:border-ate-border-strong";
@@ -143,7 +144,7 @@ const CatalogPage = () => {
             <li key={item.id} className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-3 flex items-center gap-3">
               <span className="grid place-items-center w-10 h-10 shrink-0 rounded-ate-md bg-ate-bg-badge overflow-hidden">
                 {item.image ? (
-                  <img src={item.image} alt="" className="w-full h-full object-cover" />
+                  <img src={item.image} alt="" className="w-full h-full object-cover"  decoding="async" />
                 ) : (
                   <Boxes size={16} className="text-ate-text-hint" />
                 )}
@@ -168,7 +169,7 @@ const CatalogPage = () => {
                 aria-label={`Editar ${item.name}`}
                 className="text-ate-text-secondary bg-transparent border-none cursor-pointer p-1"
               >
-                <Pencil size={15} />
+                <Pencil size={14} />
               </button>
               <button
                 type="button"
@@ -176,7 +177,7 @@ const CatalogPage = () => {
                 aria-label={`Eliminar ${item.name}`}
                 className="text-ate-red bg-transparent border-none cursor-pointer p-1"
               >
-                <Trash2 size={15} />
+                <Trash2 size={14} />
               </button>
             </li>
           ))}
@@ -196,15 +197,14 @@ const CatalogPage = () => {
       </button>
 
       {editing !== undefined && (
-        <div className="fixed inset-0 z-[650] flex items-end justify-center">
-          <div className="absolute inset-0 bg-black/45" onClick={closeModal} aria-hidden="true" />
-          <form
-            onSubmit={save}
-            role="dialog"
-            aria-modal="true"
-            aria-label={editing ? "Editar plantilla" : "Nueva plantilla"}
-            className="relative w-full max-w-[480px] bg-ate-bg-card rounded-t-ate-lg max-h-[92vh] overflow-y-auto p-5 flex flex-col gap-3"
-          >
+        <Sheet
+          open
+          onClose={closeModal}
+          label={editing ? "Editar plantilla" : "Nueva plantilla"}
+          zIndex={650}
+          panelClassName="overflow-y-auto"
+        >
+          <form onSubmit={save} className="p-5 flex flex-col gap-3">
             <h2 className="text-ate-base font-bold text-ate-text-primary m-0">
               {editing ? "Editar plantilla" : "Nueva plantilla"}
             </h2>
@@ -275,13 +275,13 @@ const CatalogPage = () => {
               <button
                 type="submit"
                 disabled={saving}
-                className="flex-1 ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-semibold disabled:opacity-50"
+                className="flex-1 ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-semibold disabled:opacity-50"
               >
                 {saving ? "Guardando…" : "Guardar"}
               </button>
             </div>
           </form>
-        </div>
+        </Sheet>
       )}
 
       <ConfirmDialog

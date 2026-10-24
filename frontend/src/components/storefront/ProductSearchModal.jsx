@@ -6,6 +6,7 @@ import { useAddProductToCart } from "../../hooks/useAddProductToCart.js";
 import { storefrontService } from "../../services/storefrontService.js";
 import { formatPrice } from "../../utils/units.js";
 import BusinessLogo from "../../ui/BusinessLogo.jsx";
+import Dialog from "../../ui/Dialog.jsx";
 
 const ProductSearchModal = ({ open, onClose }) => {
   const { location } = useEffectiveLocation();
@@ -18,30 +19,12 @@ const ProductSearchModal = ({ open, onClose }) => {
     if (!open) return;
     setQuery("");
     setDebounced("");
-    const timer = setTimeout(() => inputRef.current?.focus(), 50);
-    return () => clearTimeout(timer);
   }, [open]);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebounced(query), 250);
     return () => clearTimeout(timer);
   }, [query]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event) => event.key === "Escape" && onClose?.();
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-
-  useEffect(() => {
-    if (!open) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previous;
-    };
-  }, [open]);
 
   const term = debounced.trim();
 
@@ -57,22 +40,16 @@ const ProductSearchModal = ({ open, onClose }) => {
     enabled: open && term.length > 0,
   });
 
-  if (!open) return null;
-
   return (
-    <div className="fixed inset-0 z-[700] flex items-start justify-center px-3 pt-[10vh]">
-      <div
-        className="absolute inset-0 bg-black/45 animate-backdrop-in"
-        onClick={onClose}
-        aria-hidden="true"
-      />
-
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Buscar productos"
-        className="relative w-full max-w-[480px] min-h-40 max-h-[68vh] flex flex-col overflow-hidden rounded-ate-lg bg-ate-bg-card border border-ate-border shadow-ate-modal animate-spotlight-in"
-      >
+    <Dialog
+      open={open}
+      onClose={onClose}
+      label="Buscar productos"
+      variant="spotlight"
+      zIndex={700}
+      animation="animate-spotlight-in"
+      initialFocusRef={inputRef}
+    >
         <div className="flex items-center gap-2 px-4 h-16 border-b border-ate-border shrink-0">
           <div className="relative flex-1">
             <Search
@@ -132,7 +109,7 @@ const ProductSearchModal = ({ open, onClose }) => {
                           alt=""
                           loading="lazy"
                           className="w-full h-full object-cover"
-                        />
+                         decoding="async" />
                       ) : (
                         <Store size={18} className="text-ate-text-hint" />
                       )}
@@ -178,8 +155,7 @@ const ProductSearchModal = ({ open, onClose }) => {
             </p>
           )}
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 };
 

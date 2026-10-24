@@ -15,6 +15,7 @@ import AddressWizard from "../components/address/AddressWizard.jsx";
 import AddressPickerModal from "../components/address/AddressPickerModal.jsx";
 import AddressRequiredModal from "../components/address/AddressRequiredModal.jsx";
 import OrderConfirmationModal from "../components/cart/OrderConfirmationModal.jsx";
+import Sheet from "../ui/Sheet.jsx";
 
 const CheckoutPage = () => {
   const navigate = useNavigate();
@@ -169,7 +170,7 @@ const CheckoutPage = () => {
           onClick={() => navigate("/carrito")}
           className="inline-flex items-center gap-1 text-ate-xs font-semibold text-ate-text-secondary bg-transparent border-none cursor-pointer p-0 mb-3"
         >
-          <ArrowLeft size={13} /> Editar carrito
+          <ArrowLeft size={14} /> Editar carrito
         </button>
 
         <section className="mb-4">
@@ -300,7 +301,7 @@ const CheckoutPage = () => {
                     checked={selected === coupon.id}
                     onChange={() => setSelected(coupon.id)}
                   />
-                  <Ticket size={15} className="text-ate-text-secondary shrink-0" />
+                  <Ticket size={14} className="text-ate-text-secondary shrink-0" />
                   <span className="flex-1 min-w-0">
                     <span className="block text-ate-xs font-semibold text-ate-text-primary truncate">
                       {coupon.covers_service ? "Envío y servicio gratis" : "Envío gratis"} ·{" "}
@@ -396,7 +397,7 @@ const CheckoutPage = () => {
         )}
       </main>
 
-      <div className="fixed bottom-0 inset-x-0 z-40 bg-ate-bg-page/95 backdrop-blur border-t border-ate-border px-4 pt-4 ue-safe-bottom [--ue-safe-bottom-base:1rem] max-w-[480px] mx-auto">
+      <div className="fixed bottom-0 inset-x-0 z-40 bg-ate-bg-page border-t border-ate-border px-4 pt-4 ue-safe-bottom [--ue-safe-bottom-base:1rem] max-w-[480px] mx-auto">
         <button
           type="button"
           onClick={handleConfirm}
@@ -408,14 +409,13 @@ const CheckoutPage = () => {
       </div>
 
       {showConfirm && (
-        <div className="fixed inset-0 z-[700] flex items-end justify-center">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setShowConfirm(false)} aria-hidden="true" />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Confirmar pedido"
-            className="relative w-full max-w-[480px] bg-ate-bg-card rounded-t-ate-lg p-6 pb-8 flex flex-col items-center text-center animate-fade-slide-up"
-          >
+        <Sheet
+          open
+          onClose={() => setShowConfirm(false)}
+          label="Confirmar pedido"
+          zIndex={700}
+          panelClassName="p-6 pb-8 flex flex-col items-center text-center"
+        >
             <AlertTriangle size={28} className="text-ate-amber" />
             <h2 className="text-ate-base font-bold text-ate-text-primary m-0 mt-3">
               ¿Procedemos con tu pedido?
@@ -430,7 +430,7 @@ const CheckoutPage = () => {
                   setShowConfirm(false);
                   mutation.mutate();
                 }}
-                className="flex-1 ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold"
+                className="flex-1 ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold"
               >
                 Sí, Aytencargo
               </button>
@@ -442,8 +442,7 @@ const CheckoutPage = () => {
                 Espera, por favor
               </button>
             </div>
-          </div>
-        </div>
+        </Sheet>
       )}
 
       <AddressRequiredModal

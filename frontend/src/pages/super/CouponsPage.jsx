@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2, Pencil, X } from "lucide-react";
+import { Plus, Trash2, Pencil, X, Ticket } from "lucide-react";
 import { superCouponService } from "../../services/superCouponService.js";
 import { businessService } from "../../services/businessService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import Toggle from "../../ui/Toggle.jsx";
+import EmptyState from "../../ui/EmptyState.jsx";
 
 const inputClass =
   "w-full px-3 py-2 rounded-ate-sm border border-ate-border bg-ate-bg-badge text-ate-sm text-ate-text-primary outline-none focus:border-ate-border-strong";
@@ -192,16 +193,20 @@ const SuperCouponsPage = () => {
           type="button"
           onClick={submit}
           disabled={saving || !draft.code.trim()}
-          className="w-full ue-touch-target inline-flex items-center justify-center gap-1.5 rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold disabled:opacity-50"
+          className="w-full ue-touch-target inline-flex items-center justify-center gap-1.5 rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold disabled:opacity-50"
         >
-          <Plus size={15} /> {saving ? "Guardando…" : draft.id ? "Guardar cambios" : "Crear cupón"}
+          <Plus size={14} /> {saving ? "Guardando…" : draft.id ? "Guardar cambios" : "Crear cupón"}
         </button>
       </section>
 
       {isLoading ? (
         <div className="h-32 rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse" />
       ) : !coupons?.length ? (
-        <p className="text-ate-xs text-ate-text-hint text-center">Aún no hay cupones.</p>
+        <EmptyState
+          icon={Ticket}
+          title="Aún no hay cupones."
+          description="Crea el primero con el formulario de arriba."
+        />
       ) : (
         <ul className="list-none p-0 m-0 space-y-2">
           {coupons.map((coupon) => (
@@ -249,7 +254,7 @@ const SuperCouponsPage = () => {
                     aria-label={`Editar ${coupon.code}`}
                     className="text-ate-text-secondary bg-transparent border-none cursor-pointer p-1"
                   >
-                    <Pencil size={15} />
+                    <Pencil size={14} />
                   </button>
                   <button
                     type="button"
@@ -257,7 +262,7 @@ const SuperCouponsPage = () => {
                     aria-label={`Eliminar ${coupon.code}`}
                     className="text-ate-red bg-transparent border-none cursor-pointer p-1"
                   >
-                    <Trash2 size={15} />
+                    <Trash2 size={14} />
                   </button>
                 </>
               )}

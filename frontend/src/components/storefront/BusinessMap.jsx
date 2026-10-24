@@ -12,6 +12,17 @@ import { GOOGLE_MAPS_API_KEY, HAS_GOOGLE_MAPS } from "../../config.js";
 const DEFAULT_CENTER = { lat: 20.6597, lng: -103.3496 };
 
 const CIRCLE_PATH = 0;
+const SQUARE_PATH = "M -1 -1 H 1 V 1 H -1 Z";
+
+const MAP_COLORS = {
+  open: "#2e7d32",
+  closed: "#6b6b6b",
+  outOfRange: "#d0d0d0",
+  selected: "#a35400",
+  card: "#fffcf8",
+  user: "#2f6fed",
+  white: "#ffffff",
+};
 
 const logoIconCache = new Map();
 
@@ -51,7 +62,7 @@ const circularLogoIcon = (url) => {
       ctx.arc(radius, radius, radius, 0, Math.PI * 2);
       ctx.closePath();
       ctx.clip();
-      ctx.fillStyle = "#fffcf8";
+      ctx.fillStyle = MAP_COLORS.card;
       ctx.fillRect(0, 0, LOGO_ICON_SIZE, LOGO_ICON_SIZE);
 
       const scale = Math.min(LOGO_ICON_SIZE / image.width, LOGO_ICON_SIZE / image.height);
@@ -68,9 +79,9 @@ const circularLogoIcon = (url) => {
   return promise;
 };
 
-const logoMarkerIcon = (selected, circularUrl) => {
+const logoMarkerIcon = (pin, selected, circularUrl) => {
   if (!window.google?.maps || !circularUrl) return null;
-  const size = selected ? 40 : 34;
+  const size = selected ? 40 : pin.is_open ? 34 : 30;
   return {
     url: circularUrl,
     scaledSize: new window.google.maps.Size(size, size),
@@ -79,20 +90,27 @@ const logoMarkerIcon = (selected, circularUrl) => {
 };
 
 const pinIcon = (pin, selected) => ({
-  path: CIRCLE_PATH,
+  path: pin.is_open ? CIRCLE_PATH : SQUARE_PATH,
   scale: selected ? 9 : 7,
-  fillColor: pin.in_range === false ? "#b0b0b0" : pin.is_open ? "#0f9d58" : "#555555",
+  fillColor:
+    pin.in_range === false ? MAP_COLORS.outOfRange : pin.is_open ? MAP_COLORS.open : MAP_COLORS.closed,
   fillOpacity: 1,
-  strokeColor: "#ffffff",
+  strokeColor: MAP_COLORS.white,
   strokeWeight: 2,
 });
 
-const badgeIcon = (selected, outOfRange) => ({
-  path: CIRCLE_PATH,
+const badgeIcon = (selected, outOfRange, isOpen) => ({
+  path: isOpen ? CIRCLE_PATH : SQUARE_PATH,
   scale: selected ? 24 : 20,
-  fillColor: "#fffcf8",
+  fillColor: MAP_COLORS.card,
   fillOpacity: 1,
-  strokeColor: selected ? "#d4750a" : outOfRange ? "#b0b0b0" : "#8b7b6a",
+  strokeColor: selected
+    ? MAP_COLORS.selected
+    : outOfRange
+      ? MAP_COLORS.outOfRange
+      : isOpen
+        ? MAP_COLORS.open
+        : MAP_COLORS.closed,
   strokeWeight: selected ? 3 : 2,
 });
 
@@ -218,9 +236,9 @@ const MapContent = ({
           icon={{
             path: CIRCLE_PATH,
             scale: 7,
-            fillColor: "#2f6fed",
+            fillColor: MAP_COLORS.user,
             fillOpacity: 1,
-            strokeColor: "#ffffff",
+            strokeColor: MAP_COLORS.white,
             strokeWeight: 2,
           }}
         />
@@ -228,7 +246,7 @@ const MapContent = ({
       {orderedPins.map((pin) => {
         const selected = selectedId === pin.id;
         const circularUrl = logoPins ? logoIcons[absoluteLogoUrl(pin.logo)] : null;
-        const logoIcon = logoPins ? logoMarkerIcon(selected, circularUrl) : null;
+        const logoIcon = logoPins ? logoMarkerIcon(pin, selected, circularUrl) : null;
         return (
           <Fragment key={pin.id}>
             <Marker
@@ -236,7 +254,7 @@ const MapContent = ({
               title={pin.name}
               zIndex={selected ? 20 : 10}
               opacity={pin.is_open ? 1 : 0.65}
-              icon={logoIcon ? badgeIcon(selected, pin.in_range === false) : pinIcon(pin, selected)}
+              icon={logoIcon ? badgeIcon(selected, pin.in_range === false, pin.is_open) : pinIcon(pin, selected)}
               onClick={() => onSelect?.(pin)}
             />
             {logoIcon && (

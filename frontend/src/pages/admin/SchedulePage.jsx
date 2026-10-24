@@ -57,7 +57,7 @@ const SchedulePage = () => {
         type="button"
         onClick={save}
         disabled={saving}
-        className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold disabled:opacity-50"
+        className="w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold disabled:opacity-50"
       >
         {saving ? "Guardando…" : "Guardar cambios"}
       </button>

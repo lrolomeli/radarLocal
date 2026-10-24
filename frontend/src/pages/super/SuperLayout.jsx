@@ -1,7 +1,8 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { ChevronLeft, Store, Ruler, Boxes, ShieldCheck, Inbox, Users, Lock, Menu, Settings, Ticket } from "lucide-react";
 import { useBack } from "../../hooks/useBack.js";
 import { useMobileMenu } from "../../contexts/MobileMenuContext.jsx";
+import { usePageMeta } from "../../hooks/usePageMeta.js";
 
 const TABS = [
   { to: "/super/ordenes", label: "Órdenes", icon: Inbox },
@@ -16,10 +17,17 @@ const TABS = [
 
 const SuperLayout = () => {
   const { openMenu } = useMobileMenu();
+  const { pathname } = useLocation();
   const goBack = useBack("/super/negocios");
+  const section = pathname.split("/")[2];
+  const sectionLabel = TABS.find((item) => item.to === `/super/${section}`)?.label;
+  usePageMeta({
+    title: sectionLabel || "Super admin",
+    description: "Panel de administración de Aytencargo.",
+  });
   return (
     <div className="min-h-screen bg-ate-bg-page pb-24">
-      <header className="sticky top-0 z-20 bg-ate-bg-page/95 backdrop-blur border-b border-ate-border px-5 py-4">
+      <header className="sticky top-0 z-20 bg-ate-bg-page border-b border-ate-border px-5 py-4">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -27,7 +35,7 @@ const SuperLayout = () => {
             aria-label="Regresar"
             className="ue-touch-target grid place-items-center rounded-full bg-ate-bg-card border border-ate-border text-ate-text-primary"
           >
-            <ChevronLeft size={22} />
+            <ChevronLeft size={24} />
           </button>
           <div className="flex items-center gap-2">
             <ShieldCheck size={20} className="text-ate-amber" />
@@ -51,11 +59,11 @@ const SuperLayout = () => {
               replace
               className={({ isActive }) =>
                 `inline-flex items-center gap-1.5 px-3.5 py-2 rounded-ate-pill text-ate-xs font-semibold no-underline whitespace-nowrap transition-colors ${
-                  isActive ? "bg-ate-black text-white" : "bg-ate-bg-card text-ate-text-secondary border border-ate-border"
+                  isActive ? "bg-ate-ink text-white" : "bg-ate-bg-card text-ate-text-secondary border border-ate-border"
                 }`
               }
             >
-              <Icon size={15} /> {label}
+              <Icon size={14} /> {label}
             </NavLink>
           ))}
         </nav>

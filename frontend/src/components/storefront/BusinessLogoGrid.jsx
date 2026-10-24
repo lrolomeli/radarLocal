@@ -33,7 +33,7 @@ const BusinessLogoGrid = ({ businesses = [] }) => {
       >
         <span className="flex flex-col items-center gap-1">
           <Plus size={16} />
-          <span className="text-[10px] font-semibold leading-none">Ver más</span>
+          <span className="text-ate-3xs font-semibold leading-none">Ver más</span>
         </span>
       </Link>
     </div>

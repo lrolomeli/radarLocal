@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Plus, Pencil, Trash2, Check, X } from "lucide-react";
 import { categoryService } from "../../services/categoryService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
+import Sheet from "../../ui/Sheet.jsx";
 
 const inputClass =
   "flex-1 h-11 px-3 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-sm text-ate-text-primary focus:outline-none focus:border-ate-border-strong";
@@ -50,14 +51,13 @@ const CategoryManagerModal = ({ businessId, categories, onClose, onChange }) => 
   };
 
   return (
-    <div className="fixed inset-0 z-[650] flex items-end justify-center">
-      <div className="absolute inset-0 bg-black/45" onClick={onClose} aria-hidden="true" />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Categorías"
-        className="relative w-full max-w-[480px] bg-ate-bg-card rounded-t-ate-lg max-h-[92vh] overflow-y-auto p-5"
-      >
+    <Sheet
+      open
+      onClose={onClose}
+      label="Categorías"
+      zIndex={650}
+      panelClassName="overflow-y-auto p-5"
+    >
         <h2 className="text-ate-base font-bold text-ate-text-primary m-0 mb-4">Categorías</h2>
 
         <div className="flex gap-2 mb-4">
@@ -72,7 +72,7 @@ const CategoryManagerModal = ({ businessId, categories, onClose, onChange }) => 
             type="button"
             onClick={create}
             disabled={!newName.trim()}
-            className="shrink-0 px-3 rounded-ate-lg bg-ate-black text-white text-ate-xs font-semibold disabled:opacity-50 inline-flex items-center gap-1"
+            className="shrink-0 px-3 rounded-ate-lg bg-ate-ink text-white text-ate-xs font-semibold disabled:opacity-50 inline-flex items-center gap-1"
           >
             <Plus size={14} /> Agregar
           </button>
@@ -123,7 +123,7 @@ const CategoryManagerModal = ({ businessId, categories, onClose, onChange }) => 
                     aria-label={`Renombrar ${category.name}`}
                     className="text-ate-text-secondary bg-transparent border-none cursor-pointer p-1"
                   >
-                    <Pencil size={15} />
+                    <Pencil size={14} />
                   </button>
                   <button
                     type="button"
@@ -131,7 +131,7 @@ const CategoryManagerModal = ({ businessId, categories, onClose, onChange }) => 
                     aria-label={`Eliminar ${category.name}`}
                     className="text-ate-red bg-transparent border-none cursor-pointer p-1"
                   >
-                    <Trash2 size={15} />
+                    <Trash2 size={14} />
                   </button>
                 </>
               )}
@@ -149,8 +149,7 @@ const CategoryManagerModal = ({ businessId, categories, onClose, onChange }) => 
         >
           Cerrar
         </button>
-      </div>
-    </div>
+    </Sheet>
   );
 };
 

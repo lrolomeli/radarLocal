@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search, Plus, Pencil, Tag, Layers, CheckSquare, X, Trash2, Star } from "lucide-react";
+import { Search, Plus, Pencil, Tag, Layers, CheckSquare, X, Trash2, Star, Package } from "lucide-react";
 import { productService } from "../../services/productService.js";
 import { categoryService } from "../../services/categoryService.js";
 import { groupingService } from "../../services/groupingService.js";
 import { adminService } from "../../services/adminService.js";
+import EmptyState from "../../ui/EmptyState.jsx";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { formatPrice, unitShort } from "../../utils/units.js";
 import ProductForm from "../../components/products/ProductForm.jsx";
@@ -124,10 +125,10 @@ const ProductsPage = () => {
           onClick={() => (selectMode ? exitSelect() : setSelectMode(true))}
           aria-label={selectMode ? "Cancelar selección" : "Seleccionar productos"}
           className={`shrink-0 grid place-items-center w-11 h-11 rounded-ate-lg border ${
-            selectMode ? "bg-ate-black border-ate-black text-white" : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
+            selectMode ? "bg-ate-ink border-ate-ink text-white" : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
           }`}
         >
-          {selectMode ? <X size={17} /> : <CheckSquare size={17} />}
+          {selectMode ? <X size={18} /> : <CheckSquare size={18} />}
         </button>
         <button
           type="button"
@@ -135,7 +136,7 @@ const ProductsPage = () => {
           aria-label="Categorías"
           className="shrink-0 grid place-items-center w-11 h-11 rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-text-secondary"
         >
-          <Tag size={17} />
+          <Tag size={18} />
         </button>
         <button
           type="button"
@@ -143,7 +144,7 @@ const ProductsPage = () => {
           aria-label="Agrupadores"
           className="shrink-0 grid place-items-center w-11 h-11 rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-text-secondary"
         >
-          <Layers size={17} />
+          <Layers size={18} />
         </button>
       </div>
 
@@ -152,7 +153,7 @@ const ProductsPage = () => {
           type="button"
           onClick={() => setCategoryId("")}
           className={`shrink-0 px-3 py-1.5 rounded-ate-pill text-ate-2xs font-semibold border ${
-            !categoryId ? "bg-ate-black text-white border-ate-black" : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
+            !categoryId ? "bg-ate-ink text-white border-ate-black" : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
           }`}
         >
           Todas
@@ -164,7 +165,7 @@ const ProductsPage = () => {
             onClick={() => setCategoryId(String(c.id))}
             className={`shrink-0 px-3 py-1.5 rounded-ate-pill text-ate-2xs font-semibold border ${
               categoryId === String(c.id)
-                ? "bg-ate-black text-white border-ate-black"
+                ? "bg-ate-ink text-white border-ate-black"
                 : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
             }`}
           >
@@ -202,7 +203,7 @@ const ProductsPage = () => {
                     aria-label={`${product.name} — editar precio`}
                   >
                     {product.image ? (
-                      <img src={product.image} alt="" className="w-full h-full object-cover" loading="lazy" />
+                      <img src={product.image} alt="" className="w-full h-full object-cover" loading="lazy"  decoding="async" />
                     ) : (
                       <span className="grid place-items-center w-full h-full text-ate-text-hint text-ate-xs">
                         sin imagen
@@ -215,7 +216,7 @@ const ProductsPage = () => {
                       onClick={() => toggleSelected(product.id)}
                       aria-label={`Seleccionar ${product.name}`}
                       className={`absolute top-2 left-2 grid place-items-center w-6 h-6 rounded-ate-sm border ${
-                        isSelected ? "bg-ate-black border-ate-black text-white" : "bg-ate-bg-card/90 border-ate-border"
+                        isSelected ? "bg-ate-ink border-ate-ink text-white" : "bg-ate-bg-card/90 border-ate-border"
                       }`}
                     >
                       {isSelected ? <CheckSquare size={14} /> : null}
@@ -223,7 +224,7 @@ const ProductsPage = () => {
                   )}
                   {product.is_featured && (
                     <span className="absolute top-2 right-2 grid place-items-center w-6 h-6 rounded-full bg-ate-amber-bg">
-                      <Star size={13} className="text-ate-amber" />
+                      <Star size={14} className="text-ate-amber" />
                     </span>
                   )}
                   {soldOut && (
@@ -275,11 +276,15 @@ const ProductsPage = () => {
           })}
         </ul>
       ) : (
-        <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-8 text-center">
-          <p className="text-ate-sm text-ate-text-secondary m-0">
-            {search || categoryId ? "Sin resultados." : "Aún no tienes productos. Agrega el primero."}
-          </p>
-        </div>
+        <EmptyState
+          icon={Package}
+          title={search || categoryId ? "Sin resultados." : "Aún no tienes productos."}
+          description={
+            search || categoryId
+              ? "Prueba con otro término o quita el filtro."
+              : "Agrega el primero desde el botón de abajo."
+          }
+        />
       )}
 
       {!selectMode && (

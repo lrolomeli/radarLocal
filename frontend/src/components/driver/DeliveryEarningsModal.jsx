@@ -1,5 +1,6 @@
 import { CheckCircle2, Wallet } from "lucide-react";
 import { formatPrice } from "../../utils/units.js";
+import Dialog from "../../ui/Dialog.jsx";
 
 const DeliveryEarningsModal = ({ order, onClose }) => {
   if (!order) return null;
@@ -7,16 +8,15 @@ const DeliveryEarningsModal = ({ order, onClose }) => {
   const breakdown = order.earnings_breakdown;
 
   return (
-    <div className="fixed inset-0 z-[700] flex items-center justify-center px-6">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} aria-hidden="true" />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Ganancia de la entrega"
-        className="relative w-full max-w-[360px] rounded-ate-lg bg-ate-bg-card p-6 text-center animate-fade-slide-up"
-      >
+    <Dialog
+      open
+      onClose={onClose}
+      label="Ganancia de la entrega"
+      zIndex={700}
+      panelClassName="max-w-[360px] p-6 text-center"
+    >
         <span className="mx-auto mb-3 grid h-16 w-16 place-items-center rounded-full bg-ate-green/10">
-          <CheckCircle2 size={30} className="text-ate-green" />
+          <CheckCircle2 size={28} className="text-ate-green" />
         </span>
         <h2 className="m-0 text-ate-lg font-bold text-ate-text-primary">¡Entrega completada!</h2>
         <p className="mt-1 text-ate-sm text-ate-text-secondary">
@@ -48,12 +48,11 @@ const DeliveryEarningsModal = ({ order, onClose }) => {
         <button
           type="button"
           onClick={onClose}
-          className="mt-5 w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold"
+          className="mt-5 w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold"
         >
           Continuar
         </button>
-      </div>
-    </div>
+    </Dialog>
   );
 };
 

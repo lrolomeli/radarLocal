@@ -6,6 +6,7 @@ import { superUserService, totpService } from "../../services/superUserService.j
 import { businessService } from "../../services/businessService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { useOrderEvents } from "../../hooks/useOrderEvents.js";
+import EmptyState from "../../ui/EmptyState.jsx";
 import TotpPromptModal from "../../components/super/TotpPromptModal.jsx";
 import UserActionsModal from "../../components/super/UserActionsModal.jsx";
 import UserRoleChips from "../../components/super/UserRoleChips.jsx";
@@ -111,7 +112,7 @@ const UsersPage = () => {
           onClick={() => setView("all")}
           className={`rounded-ate-pill px-3 py-1.5 text-ate-2xs font-semibold border ${
             view === "all"
-              ? "bg-ate-black text-white border-ate-black"
+              ? "bg-ate-ink text-white border-ate-black"
               : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
           }`}
         >
@@ -122,7 +123,7 @@ const UsersPage = () => {
           onClick={() => setView("requests")}
           className={`rounded-ate-pill px-3 py-1.5 text-ate-2xs font-semibold border ${
             view === "requests"
-              ? "bg-ate-black text-white border-ate-black"
+              ? "bg-ate-ink text-white border-ate-black"
               : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
           }`}
         >
@@ -163,12 +164,15 @@ const UsersPage = () => {
           ))}
         </ul>
       ) : (
-        <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-8 text-center">
-          <UserMinus size={26} className="mx-auto mb-2 text-ate-text-hint" />
-          <p className="text-ate-sm text-ate-text-secondary m-0">
-            {view === "requests" ? "No hay solicitudes de repartidor." : "Sin usuarios que coincidan."}
-          </p>
-        </div>
+        <EmptyState
+          icon={UserMinus}
+          title={view === "requests" ? "No hay solicitudes de repartidor." : "Sin usuarios que coincidan."}
+          description={
+            view === "requests"
+              ? "Las solicitudes para ser repartidor aparecerán aquí."
+              : "Prueba con otro nombre, teléfono o correo."
+          }
+        />
       )}
 
       {selectedUser && (

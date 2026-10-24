@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { CheckCircle2, Store, Truck } from "lucide-react";
 import { formatPrice } from "../../utils/units.js";
 import { getDeliveryBreakdown, isOrderServiceMode } from "../../utils/pricing.js";
+import Sheet from "../../ui/Sheet.jsx";
 
 const OrderConfirmationModal = ({ order }) => {
   const navigate = useNavigate();
@@ -10,16 +11,15 @@ const OrderConfirmationModal = ({ order }) => {
   const delivery = getDeliveryBreakdown(order);
 
   return (
-    <div className="fixed inset-0 z-[700] flex items-end justify-center">
-      <div className="absolute inset-0 bg-black/50" aria-hidden="true" />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Pedido confirmado"
-        className="relative w-full max-w-[480px] bg-ate-bg-card rounded-t-ate-lg p-6 pb-8 flex flex-col items-center text-center animate-fade-slide-up"
-      >
+    <Sheet
+      open
+      label="Pedido confirmado"
+      zIndex={700}
+      closeOnEscape={false}
+      panelClassName="p-6 pb-8 flex flex-col items-center text-center"
+    >
         <span className="grid place-items-center w-16 h-16 rounded-full bg-ate-green/10 mb-3">
-          <CheckCircle2 size={30} className="text-ate-green" />
+          <CheckCircle2 size={28} className="text-ate-green" />
         </span>
         <h2 className="text-ate-lg font-bold text-ate-text-primary m-0">¡Listo!</h2>
         <p className="text-ate-sm text-ate-text-secondary mt-1.5 mb-4">
@@ -93,7 +93,7 @@ const OrderConfirmationModal = ({ order }) => {
           <button
             type="button"
             onClick={() => navigate("/mis-ordenes", { replace: true })}
-            className="flex-1 ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold"
+            className="flex-1 ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold"
           >
             Ver mis pedidos
           </button>
@@ -105,8 +105,7 @@ const OrderConfirmationModal = ({ order }) => {
             Seguir comprando
           </button>
         </div>
-      </div>
-    </div>
+    </Sheet>
   );
 };
 

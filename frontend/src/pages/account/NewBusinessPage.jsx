@@ -30,7 +30,7 @@ const NewBusinessPage = () => {
     return (
       <main className="px-4 pt-4 pb-10 animate-fade-slide-up">
         <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-6 text-center">
-          <Store size={30} className="mx-auto mb-3 text-ate-text-hint" />
+          <Store size={28} className="mx-auto mb-3 text-ate-text-hint" />
           <h2 className="text-ate-lg font-bold text-ate-text-primary m-0">
             Ya tienes una solicitud pendiente
           </h2>
@@ -40,7 +40,7 @@ const NewBusinessPage = () => {
           </p>
           <Link
             to="/cuenta/negocios"
-            className="ue-touch-target inline-flex items-center justify-center rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold px-5 py-3 no-underline"
+            className="ue-touch-target inline-flex items-center justify-center rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold px-5 py-3 no-underline"
           >
             Ir a mis negocios
           </Link>

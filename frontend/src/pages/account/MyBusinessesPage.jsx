@@ -6,6 +6,7 @@ import { useAuth } from "../../contexts/AuthContext.jsx";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { adminService } from "../../services/adminService.js";
 import BusinessLogo from "../../ui/BusinessLogo.jsx";
+import EmptyState from "../../ui/EmptyState.jsx";
 import ConfirmDialog from "../../ui/ConfirmDialog.jsx";
 
 const roleLabel = (role) => (role === "super" ? "Super admin" : "Admin");
@@ -123,7 +124,7 @@ const MyBusinessesPage = () => {
                       onClick={() => setToCancel(business)}
                       className="inline-flex items-center gap-1 text-ate-xs font-semibold text-ate-red bg-transparent border-none cursor-pointer p-1"
                     >
-                      <Trash2 size={13} /> Cancelar solicitud
+                      <Trash2 size={14} /> Cancelar solicitud
                     </button>
                   </div>
                 )}
@@ -132,17 +133,11 @@ const MyBusinessesPage = () => {
           })}
         </ul>
       ) : (
-        <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-8 text-center">
-          <Store size={26} className="mx-auto mb-2 text-ate-text-hint" />
-          <p className="text-ate-sm text-ate-text-secondary m-0">
-            {search ? "Sin resultados." : "Todavía no tienes negocios."}
-          </p>
-          {!search && (
-            <p className="text-ate-2xs text-ate-text-hint mt-1 mb-0">
-              Crea el primero y envíalo a revisión.
-            </p>
-          )}
-        </div>
+        <EmptyState
+          icon={Store}
+          title={search ? "Sin resultados." : "Todavía no tienes negocios."}
+          description={search ? "Prueba con otro nombre." : "Crea el primero y envíalo a revisión."}
+        />
       )}
 
       {pending ? (

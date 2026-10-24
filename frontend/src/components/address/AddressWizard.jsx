@@ -5,6 +5,7 @@ import AddressSearch from "../../shared/AddressSearch.jsx";
 import GeoPermissionHelp from "../location/GeoPermissionHelp.jsx";
 import { addressService } from "../../services/addressService.js";
 import { WIZARD_ADDRESS_FIELDS } from "../../utils/addressFields.js";
+import Sheet from "../../ui/Sheet.jsx";
 
 const MapSection = lazy(() => import("../../shared/MapSection.jsx"));
 
@@ -109,20 +110,11 @@ const AddressWizard = ({
   }, []);
 
   useEffect(() => {
-    if (!open) return;
-    const onKey = (event) => event.key === "Escape" && onClose?.();
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-
-  useEffect(() => {
     if (!open || step !== 3 || hasPin) return;
     if (!form.street?.trim() || !form.ext_num?.trim()) return;
     setGeoProcessing(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
-
-  if (!open) return null;
 
   const handleChange = (key, value) => {
     setForm((prev) => ({
@@ -278,7 +270,7 @@ const AddressWizard = ({
     return (
       <div className="flex items-center gap-1.5">
         <div
-          className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold ${
+          className={`w-6 h-6 rounded-full flex items-center justify-center text-ate-3xs font-bold ${
             active ? "bg-ate-black text-ate-white" : "bg-ate-bg-badge text-ate-text-hint"
           }`}
         >
@@ -296,14 +288,13 @@ const AddressWizard = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[650] flex items-end justify-center">
-      <div className="absolute inset-0 bg-black/45" onClick={onClose} aria-hidden="true" />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={isEditing ? "Editar dirección" : "Nueva dirección"}
-        className="relative w-full max-w-[480px] bg-ate-bg-card rounded-t-ate-lg max-h-[92vh] flex flex-col shadow-ate-modal"
-      >
+    <Sheet
+      open={open}
+      onClose={onClose}
+      label={isEditing ? "Editar dirección" : "Nueva dirección"}
+      zIndex={650}
+      panelClassName="flex flex-col"
+    >
         <div className="shrink-0 px-5 pt-5 flex items-center justify-between">
           <h2 className="m-0 text-ate-base font-bold text-ate-text-primary">
             {isEditing ? "Editar dirección" : "Nueva dirección"}
@@ -338,9 +329,9 @@ const AddressWizard = ({
                 type="button"
                 onClick={() => requestGeoLocation(false)}
                 disabled={geoLoading}
-                className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold inline-flex items-center justify-center gap-2 disabled:opacity-50"
+                className="w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold inline-flex items-center justify-center gap-2 disabled:opacity-50"
               >
-                <Crosshair size={17} />
+                <Crosshair size={18} />
                 {geoLoading ? "Obteniendo ubicación…" : "Usar mi ubicación"}
               </button>
               <button
@@ -351,7 +342,7 @@ const AddressWizard = ({
                 }}
                 className="w-full ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-text-primary text-ate-sm font-semibold inline-flex items-center justify-center gap-2"
               >
-                <MapPin size={17} />
+                <MapPin size={18} />
                 Escribir mi dirección manualmente
               </button>
               {error && <p className="text-ate-sm text-ate-red m-0">{error}</p>}
@@ -422,7 +413,7 @@ const AddressWizard = ({
                     type="button"
                     onClick={handleSave}
                     disabled={saving}
-                    className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold disabled:opacity-50"
+                    className="w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold disabled:opacity-50"
                   >
                     {saving ? "Guardando…" : "Guardar dirección"}
                   </button>
@@ -445,7 +436,7 @@ const AddressWizard = ({
                     setStep(3);
                   }}
                   disabled={!canContinueAddress}
-                  className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold disabled:opacity-50 disabled:cursor-default"
+                  className="w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold disabled:opacity-50 disabled:cursor-default"
                 >
                   Continuar al mapa →
                 </button>
@@ -466,7 +457,7 @@ const AddressWizard = ({
             <div className="overflow-y-auto px-5 py-2">
               <Suspense
                 fallback={
-                  <div className="bg-ate-bg-card border border-ate-border rounded-ate-lg h-[300px] animate-pulse" />
+                  <div className="bg-ate-bg-card border border-ate-border rounded-ate-lg h-[300px] animate-skeleton-pulse" />
                 }
               >
                 <MapSection
@@ -498,7 +489,7 @@ const AddressWizard = ({
                     <button
                       type="button"
                       onClick={placePinAtCenter}
-                      className="w-full rounded-ate-md bg-ate-black text-white text-ate-xs font-semibold py-2.5"
+                      className="w-full rounded-ate-md bg-ate-ink text-white text-ate-xs font-semibold py-2.5"
                     >
                       Colocar pin aquí
                     </button>
@@ -519,7 +510,7 @@ const AddressWizard = ({
                 type="button"
                 onClick={handleSave}
                 disabled={saving || !hasPin}
-                className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold disabled:opacity-50"
+                className="w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold disabled:opacity-50"
               >
                 {saving ? "Guardando…" : "Guardar dirección"}
               </button>
@@ -533,8 +524,7 @@ const AddressWizard = ({
             </div>
           </>
         )}
-      </div>
-    </div>
+    </Sheet>
   );
 };
 

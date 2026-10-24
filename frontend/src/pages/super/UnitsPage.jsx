@@ -113,7 +113,7 @@ const UnitsPage = () => {
                       updateUnit(u.id, { step: val });
                     }
                   }}
-                  className="w-16 px-1.5 py-1 text-xs rounded-ate-sm border border-ate-border bg-ate-bg-badge text-center outline-none"
+                  className="w-16 px-1.5 py-1 text-ate-xs rounded-ate-sm border border-ate-border bg-ate-bg-badge text-center outline-none"
                   aria-label={`Step de ${u.name}`}
                 />
               </label>
@@ -121,7 +121,7 @@ const UnitsPage = () => {
                 type="button"
                 onClick={() => updateUnit(u.id, { active: !u.active })}
                 className={`px-2 py-1 rounded-ate-sm text-ate-2xs font-semibold border-none cursor-pointer ${
-                  u.active ? "bg-ate-bg-badge text-ate-text-secondary" : "bg-ate-black text-white"
+                  u.active ? "bg-ate-bg-badge text-ate-text-secondary" : "bg-ate-ink text-white"
                 }`}
               >
                 {u.active ? "Ocultar" : "Mostrar"}
@@ -132,7 +132,7 @@ const UnitsPage = () => {
                 aria-label={`Eliminar ${u.name}`}
                 className="text-ate-red bg-transparent border-none cursor-pointer p-1"
               >
-                <Trash2 size={15} />
+                <Trash2 size={14} />
               </button>
             </li>
           ))}
@@ -185,7 +185,7 @@ const UnitsPage = () => {
             type="button"
             onClick={addUnit}
             disabled={saving || !draft.name.trim()}
-            className="inline-flex items-center gap-1 px-3 py-2 rounded-ate-sm text-ate-xs font-semibold bg-ate-black text-white disabled:opacity-50"
+            className="inline-flex items-center gap-1 px-3 py-2 rounded-ate-sm text-ate-xs font-semibold bg-ate-ink text-white disabled:opacity-50"
           >
             <Plus size={14} /> Agregar
           </button>

@@ -1,18 +1,16 @@
 import { Check, MapPin, Plus, X } from "lucide-react";
 import { formatAddress } from "../../utils/addressFields.js";
+import Sheet from "../../ui/Sheet.jsx";
 
 const AddressPickerModal = ({ open, addresses = [], selectedId, onSelect, onAddNew, onClose }) => {
-  if (!open) return null;
-
   return (
-    <div className="fixed inset-0 z-[650] flex items-end justify-center">
-      <div className="absolute inset-0 bg-black/45" onClick={onClose} aria-hidden="true" />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Elige tu dirección de entrega"
-        className="relative w-full max-w-[480px] bg-ate-bg-card rounded-t-ate-lg max-h-[92vh] flex flex-col shadow-ate-modal animate-fade-slide-up"
-      >
+    <Sheet
+      open={open}
+      onClose={onClose}
+      label="Elige tu dirección de entrega"
+      zIndex={650}
+      panelClassName="flex flex-col"
+    >
         <div className="shrink-0 px-5 pt-5 flex items-center justify-between">
           <h2 className="m-0 text-ate-base font-bold text-ate-text-primary">
             Elige tu dirección de entrega
@@ -90,8 +88,7 @@ const AddressPickerModal = ({ open, addresses = [], selectedId, onSelect, onAddN
             <Plus size={16} /> Agregar nueva dirección
           </button>
         </div>
-      </div>
-    </div>
+    </Sheet>
   );
 };
 

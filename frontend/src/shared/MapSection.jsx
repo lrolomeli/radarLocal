@@ -13,19 +13,21 @@ const toLngLat = (lat, lng) => {
   return { lat: Number(la), lng: Number(ln) };
 };
 
-const DARK_STYLES = [
-  { elementType: "geometry", stylers: [{ color: "#242f3e" }] },
-  { elementType: "labels.text.stroke", stylers: [{ color: "#242f3e" }] },
-  { elementType: "labels.text.fill", stylers: [{ color: "#746855" }] },
-  { featureType: "administrative.locality", elementType: "labels.text.fill", stylers: [{ color: "#d59563" }] },
-  { featureType: "poi", elementType: "labels.text.fill", stylers: [{ color: "#d59563" }] },
-  { featureType: "poi.park", elementType: "geometry", stylers: [{ color: "#263c3f" }] },
-  { featureType: "road", elementType: "geometry", stylers: [{ color: "#38414e" }] },
-  { featureType: "road", elementType: "geometry.stroke", stylers: [{ color: "#212a37" }] },
-  { featureType: "road", elementType: "labels.text.fill", stylers: [{ color: "#9ca5b3" }] },
-  { featureType: "transit", elementType: "geometry", stylers: [{ color: "#2f3948" }] },
-  { featureType: "water", elementType: "geometry", stylers: [{ color: "#17263c" }] },
-  { featureType: "water", elementType: "labels.text.fill", stylers: [{ color: "#515c6d" }] },
+const MAP_STYLES = [
+  { elementType: "geometry", stylers: [{ color: "#f5f0eb" }] },
+  { elementType: "labels.text.fill", stylers: [{ color: "#6b5b4a" }] },
+  { elementType: "labels.text.stroke", stylers: [{ color: "#fffcf8" }] },
+  { featureType: "administrative", elementType: "geometry.stroke", stylers: [{ color: "#e0dbd5" }] },
+  { featureType: "administrative.locality", elementType: "labels.text.fill", stylers: [{ color: "#6b5b4a" }] },
+  { featureType: "poi", elementType: "geometry", stylers: [{ color: "#ede8e2" }] },
+  { featureType: "poi", elementType: "labels.text.fill", stylers: [{ color: "#5c5c5c" }] },
+  { featureType: "poi.park", elementType: "geometry", stylers: [{ color: "#ede8e2" }] },
+  { featureType: "road", elementType: "geometry", stylers: [{ color: "#fffcf8" }] },
+  { featureType: "road", elementType: "geometry.stroke", stylers: [{ color: "#e0dbd5" }] },
+  { featureType: "road", elementType: "labels.text.fill", stylers: [{ color: "#6b6b6b" }] },
+  { featureType: "transit", elementType: "geometry", stylers: [{ color: "#ede8e2" }] },
+  { featureType: "water", elementType: "geometry", stylers: [{ color: "#e0dbd5" }] },
+  { featureType: "water", elementType: "labels.text.fill", stylers: [{ color: "#6b6b6b" }] },
 ];
 
 function CenterController({ center, onMove }) {
@@ -57,7 +59,6 @@ const MapSection = ({
   onMapCenterChange,
   onUseGeoLocation,
   geoLoading,
-  darkMode,
   compact,
   onError,
   onGeocoded,
@@ -178,7 +179,7 @@ const MapSection = ({
   if (geoProcessing) {
     return (
       <div className={compact ? "mt-1" : "mt-2"}>
-        <div className="bg-ate-bg-card border border-ate-border rounded-ate-lg h-[300px] animate-pulse flex items-center justify-center">
+        <div className="bg-ate-bg-card border border-ate-border rounded-ate-lg h-[300px] animate-skeleton-pulse flex items-center justify-center">
           <span className="text-ate-xs text-ate-text-hint">Buscando ubicación...</span>
         </div>
       </div>
@@ -190,7 +191,7 @@ const MapSection = ({
   return (
     <div className={compact ? "mt-1" : "mt-2"}>
       <div className="flex items-center gap-2 mb-2">
-        <h3 className={`font-bold m-0 ${compact ? "text-xs" : "text-sm"} text-ate-text-primary`}>
+        <h3 className={`font-bold m-0 ${compact ? "text-ate-xs" : "text-ate-sm"} text-ate-text-primary`}>
           Ubicación en el mapa
         </h3>
         {values.latitude && values.longitude && (
@@ -219,7 +220,7 @@ const MapSection = ({
               disableDefaultUI={readOnly}
               zoomControl={!readOnly}
               gestureHandling={readOnly ? "none" : "greedy"}
-              styles={darkMode ? DARK_STYLES : undefined}
+              styles={MAP_STYLES}
               onDragstart={readOnly ? undefined : () => {
                 userInteractedRef.current = true;
               }}
@@ -244,8 +245,8 @@ const MapSection = ({
 
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[9999] pointer-events-none select-none">
           <svg width="20" height="32" viewBox="0 0 20 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="10" cy="10" r="6" fill="#8b7b6a" />
-            <line x1="10" y1="16" x2="10" y2="30" stroke="#8b7b6a" strokeWidth="2" strokeLinecap="round" />
+            <circle cx="10" cy="10" r="6" fill="#5f5142" />
+            <line x1="10" y1="16" x2="10" y2="30" stroke="#5f5142" strokeWidth="2" strokeLinecap="round" />
           </svg>
         </div>
 

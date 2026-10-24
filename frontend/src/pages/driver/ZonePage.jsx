@@ -83,7 +83,7 @@ const ZonePage = () => {
 
       <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
         <h2 className="flex items-center gap-1.5 text-ate-sm font-bold text-ate-text-primary m-0 mb-1">
-          <Navigation size={15} /> Mi zona base
+          <Navigation size={14} /> Mi zona base
         </h2>
         <p className="text-ate-2xs text-ate-text-hint m-0 mb-3">
           Recibirás pedidos a menos de {profile?.radius_km ?? 0.5} km de este punto.

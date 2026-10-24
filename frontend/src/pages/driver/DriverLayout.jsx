@@ -1,10 +1,11 @@
-import { NavLink, Navigate, Outlet } from "react-router-dom";
+import { NavLink, Navigate, Outlet, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Truck, Inbox, Route, History, Navigation, Menu, Star, PackageOpen } from "lucide-react";
 import DriverHeader from "./DriverHeader.jsx";
 import { useBack } from "../../hooks/useBack.js";
 import { useMobileMenu } from "../../contexts/MobileMenuContext.jsx";
 import { driverService } from "../../services/driverService.js";
+import { usePageMeta } from "../../hooks/usePageMeta.js";
 
 const TABS = [
   { to: "/repartidor/disponibles", label: "Disponibles", icon: Inbox },
@@ -17,7 +18,14 @@ const TABS = [
 
 const DriverLayout = () => {
   const { openMenu } = useMobileMenu();
+  const { pathname } = useLocation();
   const goBack = useBack();
+  const section = pathname.split("/")[2];
+  const sectionLabel = TABS.find((item) => item.to === `/repartidor/${section}`)?.label;
+  usePageMeta({
+    title: sectionLabel || "Panel del repartidor",
+    description: "Gestiona tus entregas en Aytencargo.",
+  });
   const { data: activeOrders } = useQuery({
     queryKey: ["driver", "active"],
     queryFn: () => driverService.active(),
@@ -26,7 +34,7 @@ const DriverLayout = () => {
 
   return (
     <div className="min-h-screen bg-ate-bg-page pb-24">
-      <header className="sticky top-0 z-30 bg-ate-bg-page/95 backdrop-blur border-b border-ate-border px-4 py-3">
+      <header className="sticky top-0 z-30 bg-ate-bg-page border-b border-ate-border px-4 py-3">
         <div className="flex items-center gap-3">
           <button
             type="button"

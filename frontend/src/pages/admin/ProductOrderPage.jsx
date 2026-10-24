@@ -78,11 +78,11 @@ const ProductOrderPage = () => {
         <p className="text-ate-xs text-ate-text-hint m-0">{order.length} productos</p>
         {saving ? (
           <span className="inline-flex items-center gap-1 text-ate-2xs text-ate-text-hint">
-            <Loader2 size={13} className="animate-spin" /> Guardando…
+            <Loader2 size={14} className="animate-spin" /> Guardando…
           </span>
         ) : (
           <span className="inline-flex items-center gap-1 text-ate-2xs text-ate-text-hint">
-            <Check size={13} /> Guardado
+            <Check size={14} /> Guardado
           </span>
         )}
       </div>
@@ -110,7 +110,7 @@ const ProductOrderPage = () => {
                     alt=""
                     className="w-full h-full object-cover"
                     loading="lazy"
-                  />
+                   decoding="async" />
                 ) : (
                   <span className="grid place-items-center w-full h-full text-ate-text-hint text-ate-2xs">
                     —

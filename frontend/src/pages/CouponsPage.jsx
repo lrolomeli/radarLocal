@@ -92,7 +92,7 @@ const CouponsPage = () => {
         <div className="h-24 rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse" />
       ) : !groups.length ? (
         <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-6 text-center">
-          <Gift size={26} className="mx-auto mb-2 text-ate-text-hint" />
+          <Gift size={24} className="mx-auto mb-2 text-ate-text-hint" />
           <p className="text-ate-xs text-ate-text-secondary m-0">
             Aún no tienes cupones. Recibirás uno de bienvenida al registrarte.
           </p>
@@ -142,7 +142,7 @@ const CouponsPage = () => {
                     {group.business_name && <span>· Solo en {group.business_name}</span>}
                     {group.expires_at && (
                       <span className="inline-flex items-center gap-1">
-                        <Clock size={10} /> Vence {formatDate(group.expires_at)}
+                        <Clock size={12} /> Vence {formatDate(group.expires_at)}
                       </span>
                     )}
                   </span>

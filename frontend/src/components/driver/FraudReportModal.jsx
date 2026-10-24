@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AlertTriangle, Camera, MessageCircle, X } from "lucide-react";
 import { driverService } from "../../services/driverService.js";
+import Sheet from "../../ui/Sheet.jsx";
 
 const FraudReportModal = ({ open, order, office, onClose, onDone }) => {
   const [reason, setReason] = useState("");
@@ -49,14 +50,13 @@ const FraudReportModal = ({ open, order, office, onClose, onDone }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-[700] flex items-end justify-center">
-      <div className="absolute inset-0 bg-black/50" onClick={close} aria-hidden="true" />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Reportar pedido fraudulento"
-        className="relative w-full max-w-[480px] bg-ate-bg-card rounded-t-ate-lg p-5 pb-8 animate-fade-slide-up"
-      >
+    <Sheet
+      open={open && Boolean(order)}
+      onClose={close}
+      label="Reportar pedido fraudulento"
+      zIndex={700}
+      panelClassName="p-5 pb-8"
+    >
         <div className="flex items-start gap-2">
           <AlertTriangle size={18} className="text-ate-red shrink-0 mt-0.5" />
           <div className="flex-1">
@@ -121,7 +121,7 @@ const FraudReportModal = ({ open, order, office, onClose, onDone }) => {
         </label>
 
         <label className="mt-3 flex items-center justify-center gap-2 rounded-ate-lg border border-dashed border-ate-border bg-ate-bg-badge px-3 py-3 text-ate-xs font-semibold text-ate-text-secondary cursor-pointer">
-          <Camera size={15} />
+          <Camera size={14} />
           {files.length ? `${files.length} captura(s) seleccionada(s)` : "Adjuntar capturas"}
           <input
             type="file"
@@ -161,8 +161,7 @@ const FraudReportModal = ({ open, order, office, onClose, onDone }) => {
             {busy ? "Enviando…" : "Reportar"}
           </button>
         </div>
-      </div>
-    </div>
+    </Sheet>
   );
 };
 

@@ -17,7 +17,7 @@ const CartItemRow = ({ item, max = 9999, onQuantityChange, onNoteChange, onRemov
       <div className="flex gap-3">
         <span className="grid place-items-center w-14 h-14 shrink-0 rounded-ate-md bg-ate-bg-badge overflow-hidden">
           {item.image ? (
-            <img src={item.image} alt="" className="w-full h-full object-cover" />
+            <img src={item.image} alt="" className="w-full h-full object-cover"  decoding="async" />
           ) : (
             <span className="text-ate-2xs text-ate-text-hint">sin foto</span>
           )}
@@ -62,7 +62,7 @@ const CartItemRow = ({ item, max = 9999, onQuantityChange, onNoteChange, onRemov
             item.note ? "text-ate-text-link" : "text-ate-text-hint"
           }`}
         >
-          <MessageSquarePlus size={13} /> {item.note ? "Editar nota" : "Nota"}
+          <MessageSquarePlus size={14} /> {item.note ? "Editar nota" : "Nota"}
         </button>
       </div>
 

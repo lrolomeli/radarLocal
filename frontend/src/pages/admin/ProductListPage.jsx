@@ -80,7 +80,7 @@ const ProductListPage = () => {
           <button
             type="button"
             onClick={copyList}
-            className="mt-4 w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold inline-flex items-center justify-center gap-2"
+            className="mt-4 w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold inline-flex items-center justify-center gap-2"
           >
             <Copy size={18} /> Copiar lista
           </button>

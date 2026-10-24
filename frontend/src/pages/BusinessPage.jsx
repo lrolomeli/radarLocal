@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Store, MapPin, AlertTriangle, ShoppingCart, LayoutGrid, List, Shapes, Clock, ChevronRight } from "lucide-react";
@@ -8,6 +8,8 @@ import { useCart } from "../contexts/CartContext.jsx";
 import { useEffectiveLocation } from "../hooks/useEffectiveLocation.js";
 import { useAddresses } from "../hooks/useAddressGate.js";
 import { useBack } from "../hooks/useBack.js";
+import { usePageMeta } from "../hooks/usePageMeta.js";
+import { useHeaderTitle } from "../contexts/HeaderTitleContext.jsx";
 import { storefrontService } from "../services/storefrontService.js";
 import { formatPrice } from "../utils/units.js";
 import {
@@ -23,6 +25,7 @@ import ProductCard from "../components/storefront/ProductCard.jsx";
 import GroupingPicker from "../components/storefront/GroupingPicker.jsx";
 import ProductSheet from "../components/storefront/ProductSheet.jsx";
 import CatalogRequestNotice from "../components/storefront/CatalogRequestNotice.jsx";
+import ErrorState from "../ui/ErrorState.jsx";
 import BusinessHours, { BusinessHoursWeek } from "../components/storefront/BusinessHours.jsx";
 import BusinessLogo from "../ui/BusinessLogo.jsx";
 import AddressWizard from "../components/address/AddressWizard.jsx";
@@ -53,10 +56,26 @@ const BusinessPage = () => {
     localStorage.setItem(VIEW_KEY, mode);
   };
 
-  const { data, isLoading, isError, error } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["storefront", "business", slug, location?.lat, location?.lng],
     queryFn: () => storefrontService.business(slug, location || {}),
   });
+
+  const metaBusiness = data?.business;
+  const { setTitle } = useHeaderTitle();
+
+  usePageMeta({
+    title: metaBusiness?.name,
+    description: metaBusiness?.description,
+    image: metaBusiness?.banner,
+    type: "business.business",
+    enabled: Boolean(metaBusiness),
+  });
+
+  useEffect(() => {
+    setTitle(metaBusiness?.name || null);
+    return () => setTitle(null);
+  }, [metaBusiness?.name, setTitle]);
 
   const hasOrderAddress = (addresses || []).some((a) => a.latitude && a.longitude);
   const needsAddress = !isLoggedIn || (!loadingAddresses && !hasOrderAddress);
@@ -168,20 +187,30 @@ const BusinessPage = () => {
 
   if (isError || !data) {
     return (
-      <div className="min-h-screen grid place-items-center bg-ate-bg-page px-6 text-center">
-        <div>
-          <Store size={30} className="mx-auto mb-2 text-ate-text-hint" />
-          <p className="text-ate-sm text-ate-text-secondary m-0">
-            {error?.status === 404 ? "Este negocio no existe o no está disponible." : error?.message || "No se pudo cargar el negocio."}
-          </p>
-          <button
-            type="button"
-            onClick={goBack}
-            className="mt-4 rounded-ate-lg bg-ate-black text-white text-ate-sm font-semibold px-4 ue-touch-target"
-          >
-            Volver
-          </button>
-        </div>
+      <div className="min-h-screen grid place-items-center bg-ate-bg-page px-6">
+        <ErrorState
+          title={
+            error?.status === 404
+              ? "Este negocio no existe o no está disponible."
+              : "No pudimos cargar el negocio."
+          }
+          description={
+            error?.status === 404
+              ? "Puede que haya cerrado o que el enlace ya no esté activo."
+              : error?.message || "Revisa tu conexión e intenta de nuevo."
+          }
+          onRetry={error?.status === 404 ? undefined : refetch}
+          action={
+            <button
+              type="button"
+              onClick={goBack}
+              className="rounded-ate-lg bg-ate-ink text-white text-ate-sm font-semibold px-4 ue-touch-target"
+            >
+              Volver
+            </button>
+          }
+          plain
+        />
       </div>
     );
   }
@@ -194,10 +223,10 @@ const BusinessPage = () => {
       <div className="relative">
         <div className="h-44 bg-ate-bg-badge">
           {business.banner ? (
-            <img src={business.banner} alt="" className="w-full h-full object-cover" />
+            <img src={business.banner} alt="" className="w-full h-full object-cover"  decoding="async" />
           ) : (
             <span className="grid place-items-center h-full text-ate-text-hint">
-              <Store size={26} />
+              <Store size={24} />
             </span>
           )}
         </div>
@@ -228,7 +257,7 @@ const BusinessPage = () => {
           />
           {business.distance_km !== null && (
             <span className="inline-flex items-center gap-1 text-ate-2xs text-ate-text-hint">
-              <MapPin size={11} /> a {business.distance_km} km
+              <MapPin size={12} /> a {business.distance_km} km
             </span>
           )}
           {business.in_range === false && (
@@ -245,7 +274,7 @@ const BusinessPage = () => {
 
         {business.delivery_time_estimate && (
           <p className="inline-flex items-center gap-1 rounded-ate-pill bg-ate-bg-badge border border-ate-border px-2.5 py-1 text-ate-2xs font-semibold text-ate-text-secondary mt-2 mb-0">
-            <Clock size={11} /> Tiempo de entrega: {business.delivery_time_estimate}
+            <Clock size={12} /> Tiempo de entrega: {business.delivery_time_estimate}
           </p>
         )}
 
@@ -259,7 +288,7 @@ const BusinessPage = () => {
 
         {business.address?.street && (
           <p className="flex items-center justify-center gap-1 text-ate-2xs text-ate-text-hint mt-2 mb-0">
-            <MapPin size={11} />
+            <MapPin size={12} />
             {[business.address.street, business.address.ext_num, business.address.colonia, business.address.city]
               .filter(Boolean)
               .join(", ")}
@@ -313,7 +342,7 @@ const BusinessPage = () => {
                   onClick={() => setActiveCategory("")}
                   className={`shrink-0 px-3 py-1.5 rounded-ate-pill text-ate-2xs font-semibold border ${
                     !activeCategory
-                      ? "bg-ate-black text-white border-ate-black"
+                      ? "bg-ate-ink text-white border-ate-black"
                       : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
                   }`}
                 >
@@ -329,7 +358,7 @@ const BusinessPage = () => {
                       group.isUncategorized ? "grid place-items-center w-7 h-7 p-0" : "px-3 py-1.5"
                     } ${
                       activeCategory === String(group.id)
-                        ? "bg-ate-black text-white border-ate-black"
+                        ? "bg-ate-ink text-white border-ate-black"
                         : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
                     }`}
                   >
@@ -351,7 +380,7 @@ const BusinessPage = () => {
               aria-label="Vista grid"
               aria-pressed={viewMode === "grid"}
               className={`grid place-items-center w-10 h-10 ue-touch-target rounded-ate-md ${
-                viewMode === "grid" ? "bg-ate-black text-white" : "text-ate-text-secondary"
+                viewMode === "grid" ? "bg-ate-ink text-white" : "text-ate-text-secondary"
               }`}
             >
               <LayoutGrid size={16} />
@@ -362,7 +391,7 @@ const BusinessPage = () => {
               aria-label="Vista lista"
               aria-pressed={viewMode === "list"}
               className={`grid place-items-center w-10 h-10 ue-touch-target rounded-ate-md ${
-                viewMode === "list" ? "bg-ate-black text-white" : "text-ate-text-secondary"
+                viewMode === "list" ? "bg-ate-ink text-white" : "text-ate-text-secondary"
               }`}
             >
               <List size={16} />
@@ -382,7 +411,7 @@ const BusinessPage = () => {
                 >
                   <span className="block h-24 bg-ate-bg-badge">
                     {grouping.image ? (
-                      <img src={grouping.image} alt="" loading="lazy" className="w-full h-full object-cover" />
+                      <img src={grouping.image} alt="" loading="lazy" className="w-full h-full object-cover"  decoding="async" />
                     ) : (
                       <span className="grid place-items-center h-full text-ate-text-hint text-ate-2xs">
                         {grouping.name}
@@ -453,7 +482,7 @@ const BusinessPage = () => {
             {formatPrice(cart.subtotal)}
           </span>
           <span className="inline-flex items-center gap-2 text-ate-sm font-bold">
-            Ver carrito <ShoppingCart size={17} />
+            Ver carrito <ShoppingCart size={18} />
           </span>
         </Link>
       )}

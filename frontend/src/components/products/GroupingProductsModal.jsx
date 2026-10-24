@@ -5,6 +5,7 @@ import { productService } from "../../services/productService.js";
 import { groupingService } from "../../services/groupingService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { formatPrice } from "../../utils/units.js";
+import Sheet from "../../ui/Sheet.jsx";
 
 const GroupingProductsModal = ({ businessId, grouping, onClose, onSaved }) => {
   const { push } = useToast();
@@ -60,14 +61,13 @@ const GroupingProductsModal = ({ businessId, grouping, onClose, onSaved }) => {
   const count = selected?.size ?? 0;
 
   return (
-    <div className="fixed inset-0 z-[700] flex items-end justify-center">
-      <div className="absolute inset-0 bg-black/45" onClick={onClose} aria-hidden="true" />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Productos de ${grouping.name}`}
-        className="relative w-full max-w-[480px] bg-ate-bg-card rounded-t-ate-lg max-h-[92vh] flex flex-col"
-      >
+    <Sheet
+      open
+      onClose={onClose}
+      label={`Productos de ${grouping.name}`}
+      zIndex={700}
+      panelClassName="flex flex-col"
+    >
         <div className="shrink-0 px-5 pt-5 pb-3 border-b border-ate-border flex items-start gap-3">
           <button
             type="button"
@@ -75,7 +75,7 @@ const GroupingProductsModal = ({ businessId, grouping, onClose, onSaved }) => {
             aria-label="Volver"
             className="grid place-items-center w-9 h-9 shrink-0 rounded-full bg-ate-bg-badge text-ate-text-secondary"
           >
-            <ArrowLeft size={17} />
+            <ArrowLeft size={18} />
           </button>
           <div className="min-w-0">
             <h2 className="m-0 text-ate-base font-bold text-ate-text-primary truncate">
@@ -127,7 +127,7 @@ const GroupingProductsModal = ({ businessId, grouping, onClose, onSaved }) => {
                   )}
                   <span className="grid place-items-center w-12 h-12 shrink-0 rounded-ate-md bg-ate-bg-badge overflow-hidden">
                     {product.image ? (
-                      <img src={product.image} alt="" loading="lazy" className="w-full h-full object-cover" />
+                      <img src={product.image} alt="" loading="lazy" className="w-full h-full object-cover"  decoding="async" />
                     ) : (
                       <span className="text-ate-2xs text-ate-text-hint">sin foto</span>
                     )}
@@ -162,13 +162,12 @@ const GroupingProductsModal = ({ businessId, grouping, onClose, onSaved }) => {
             type="button"
             onClick={save}
             disabled={saving || selected === null}
-            className="flex-1 ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-semibold disabled:opacity-50"
+            className="flex-1 ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-semibold disabled:opacity-50"
           >
             {saving ? "Guardando…" : `Guardar (${count})`}
           </button>
         </div>
-      </div>
-    </div>
+    </Sheet>
   );
 };
 

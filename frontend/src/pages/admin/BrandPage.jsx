@@ -73,14 +73,14 @@ const BrandPage = () => {
         aria-label="Subir banner"
       >
         {banner ? (
-          <img src={banner} alt="" className="w-full h-full object-cover" />
+          <img src={banner} alt="" className="w-full h-full object-cover"  decoding="async" />
         ) : (
           <span className="grid place-items-center h-full text-ate-text-hint">
-            <ImagePlus size={22} />
+            <ImagePlus size={24} />
           </span>
         )}
         {uploading === "banner" && (
-          <span className="absolute inset-0 grid place-items-center bg-black/40 text-white text-ate-xs">
+          <span className="absolute inset-0 grid place-items-center bg-ate-overlay text-white text-ate-xs">
             Subiendo…
           </span>
         )}
@@ -110,7 +110,7 @@ const BrandPage = () => {
             iconClassName="text-ate-text-hint"
           />
           {uploading === "logo" && (
-            <span className="absolute inset-0 grid place-items-center bg-black/40 text-white text-ate-2xs">
+            <span className="absolute inset-0 grid place-items-center bg-ate-overlay text-white text-ate-2xs">
               …
             </span>
           )}
@@ -165,7 +165,7 @@ const BrandPage = () => {
         type="button"
         onClick={save}
         disabled={saving}
-        className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold disabled:opacity-50"
+        className="w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold disabled:opacity-50"
       >
         {saving ? "Guardando…" : "Guardar cambios"}
       </button>

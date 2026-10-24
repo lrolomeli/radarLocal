@@ -1,8 +1,8 @@
 import { useId } from "react";
 
 const BASE_CLASSES = {
-  sm: "w-full py-2.5 px-3 rounded-ate-sm border-[1.5px] border-ate-border text-ate-sm box-border outline-none bg-ate-bg-input text-ate-text-primary placeholder:text-ate-text-hint transition-colors",
-  md: "w-full py-3 px-3.5 rounded-ate-md border-[1.5px] border-ate-border text-ate-sm box-border outline-none bg-ate-bg-input text-ate-text-primary placeholder:text-ate-text-hint transition-colors",
+  sm: "w-full py-2.5 px-3 rounded-ate-sm border border-ate-border text-ate-sm box-border outline-none bg-ate-bg-input text-ate-text-primary placeholder:text-ate-text-hint transition-colors",
+  md: "w-full py-3 px-3.5 rounded-ate-md border border-ate-border text-ate-sm box-border outline-none bg-ate-bg-input text-ate-text-primary placeholder:text-ate-text-hint transition-colors",
 };
 
 const FOCUS_CLASSES = {

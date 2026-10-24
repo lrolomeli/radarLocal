@@ -111,7 +111,7 @@ const LocationPage = () => {
         />
         <Suspense
           fallback={
-            <div className="h-[220px] rounded-ate-lg bg-ate-bg-card border border-ate-border animate-pulse" />
+            <div className="h-[220px] rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse" />
           }
         >
           <MapSection
@@ -131,7 +131,7 @@ const LocationPage = () => {
         type="button"
         onClick={save}
         disabled={saving}
-        className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold disabled:opacity-50"
+        className="w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold disabled:opacity-50"
       >
         {saving ? "Guardando…" : "Guardar cambios"}
       </button>

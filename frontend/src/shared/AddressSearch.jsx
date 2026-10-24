@@ -114,7 +114,7 @@ const AddressSearchInput = ({ value, onInputChange, onSelect, placeholder, disab
     <div ref={wrapperRef} className="relative">
       <div className="relative">
         <Search
-          size={15}
+          size={14}
           className="absolute left-3 top-1/2 -translate-y-1/2 text-ate-text-hint pointer-events-none"
           aria-hidden="true"
         />
@@ -126,7 +126,7 @@ const AddressSearchInput = ({ value, onInputChange, onSelect, placeholder, disab
           onKeyDown={handleKeyDown}
           disabled={disabled}
           placeholder={placeholder || "Ej. Av. Revolución 123"}
-          className="w-full py-3 pl-9 pr-10 rounded-ate-md border-[1.5px] border-ate-border text-ate-sm box-border outline-none bg-ate-bg-input text-ate-text-primary placeholder:text-ate-text-hint focus:border-ate-border-strong transition-colors disabled:opacity-60"
+          className="w-full py-3 pl-9 pr-10 rounded-ate-md border border-ate-border text-ate-sm box-border outline-none bg-ate-bg-input text-ate-text-primary placeholder:text-ate-text-hint focus:border-ate-border-strong transition-colors disabled:opacity-60"
           autoComplete="off"
           aria-label="Buscar calle y número"
           aria-autocomplete="list"
@@ -139,7 +139,7 @@ const AddressSearchInput = ({ value, onInputChange, onSelect, placeholder, disab
       </div>
       {error && <p className="text-ate-2xs text-ate-text-hint m-0 mt-1">{error}</p>}
       {open && results.length > 0 && (
-        <ul className="absolute z-50 mt-1 w-full bg-ate-bg-card border border-ate-border rounded-ate-md max-h-60 overflow-y-auto shadow-lg list-none p-0 m-0">
+        <ul className="absolute z-50 mt-1 w-full bg-ate-bg-card border border-ate-border rounded-ate-md max-h-60 overflow-y-auto shadow-ate-card list-none p-0 m-0">
           {results.map((prediction) => (
             <li key={prediction.placeId}>
               <button
@@ -162,7 +162,7 @@ const AddressSearch = ({ value, onInputChange, onSelect, placeholder, disabled }
     return (
       <div className="relative">
         <Search
-          size={15}
+          size={14}
           className="absolute left-3 top-1/2 -translate-y-1/2 text-ate-text-hint pointer-events-none"
           aria-hidden="true"
         />
@@ -172,7 +172,7 @@ const AddressSearch = ({ value, onInputChange, onSelect, placeholder, disabled }
           onChange={(e) => onInputChange?.(e.target.value)}
           disabled={disabled}
           placeholder={placeholder || "Ej. Av. Revolución 123"}
-          className="w-full py-3 pl-9 pr-3 rounded-ate-md border-[1.5px] border-ate-border text-ate-sm box-border outline-none bg-ate-bg-input text-ate-text-primary placeholder:text-ate-text-hint focus:border-ate-border-strong transition-colors disabled:opacity-60"
+          className="w-full py-3 pl-9 pr-3 rounded-ate-md border border-ate-border text-ate-sm box-border outline-none bg-ate-bg-input text-ate-text-primary placeholder:text-ate-text-hint focus:border-ate-border-strong transition-colors disabled:opacity-60"
           autoComplete="off"
           aria-label="Calle y número"
         />

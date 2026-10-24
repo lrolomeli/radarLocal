@@ -80,7 +80,7 @@ const SuperOrderCard = ({ order, children }) => {
             {order.order_number}
           </span>
           <span className="inline-flex items-center gap-1 text-ate-2xs text-ate-text-hint">
-            <Clock size={11} /> {formatDate(order.created_at)}
+            <Clock size={12} /> {formatDate(order.created_at)}
           </span>
         </div>
         <OrderStatusBadge status={order.status} />
@@ -88,7 +88,7 @@ const SuperOrderCard = ({ order, children }) => {
 
       {order.status === "unfulfilled" && (
         <div className="flex items-start gap-2 rounded-ate-lg bg-ate-red/10 border border-ate-red/30 p-3 mt-3">
-          <AlertTriangle size={15} className="text-ate-red shrink-0 mt-0.5" />
+          <AlertTriangle size={14} className="text-ate-red shrink-0 mt-0.5" />
           <p className="text-ate-xs text-ate-red m-0">
             Pedido no surtido.
             {order.unfulfilled_reason ? ` Motivo: ${order.unfulfilled_reason}` : ""}
@@ -217,7 +217,7 @@ const SuperOrderCard = ({ order, children }) => {
                   alt=""
                   loading="lazy"
                   className="h-9 w-9 shrink-0 rounded-ate-sm object-cover"
-                />
+                 decoding="async" />
               )}
               <span className="text-ate-xs text-ate-text-primary min-w-0">
                 <strong>{item.quantity}</strong> × {item.name}

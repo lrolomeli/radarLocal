@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { apiClient } from "../services/apiClient.js";
+import { usePageMeta } from "../hooks/usePageMeta.js";
 import { AuthShell, primaryBtn } from "../components/ui.jsx";
 
 const VerifyEmailPage = () => {
+  usePageMeta({ title: "Verificar correo", description: "Verifica tu cuenta de Aytencargo." });
   const { token } = useParams();
   const navigate = useNavigate();
   const [state, setState] = useState("loading"); // loading | success | error

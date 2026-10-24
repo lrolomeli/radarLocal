@@ -1,15 +1,15 @@
 import { X } from "lucide-react";
 import { formatPrice } from "../../utils/units.js";
+import Sheet from "../../ui/Sheet.jsx";
 
 const GroupingPicker = ({ grouping, products = [], onSelect, onClose }) => (
-  <div className="fixed inset-0 z-[640] flex items-end justify-center">
-    <div className="absolute inset-0 bg-black/45" onClick={onClose} aria-hidden="true" />
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={grouping.name}
-      className="relative w-full max-w-[480px] bg-ate-bg-card rounded-t-ate-lg max-h-[85vh] flex flex-col animate-fade-slide-up"
-    >
+  <Sheet
+    open
+    onClose={onClose}
+    label={grouping.name}
+    zIndex={640}
+    panelClassName="max-h-[85vh] flex flex-col"
+  >
       <div className="shrink-0 px-5 pt-5 pb-3 border-b border-ate-border flex items-start justify-between gap-3">
         <div>
           <h3 className="m-0 text-ate-lg font-bold text-ate-text-primary">{grouping.name}</h3>
@@ -21,7 +21,7 @@ const GroupingPicker = ({ grouping, products = [], onSelect, onClose }) => (
           aria-label="Cerrar"
           className="grid place-items-center w-9 h-9 rounded-full bg-ate-bg-badge text-ate-text-secondary"
         >
-          <X size={17} />
+          <X size={18} />
         </button>
       </div>
 
@@ -40,7 +40,7 @@ const GroupingPicker = ({ grouping, products = [], onSelect, onClose }) => (
             >
               <span className="grid place-items-center w-16 h-16 shrink-0 rounded-ate-md bg-ate-bg-badge overflow-hidden">
                 {product.image ? (
-                  <img src={product.image} alt="" loading="lazy" className="w-full h-full object-cover" />
+                  <img src={product.image} alt="" loading="lazy" className="w-full h-full object-cover"  decoding="async" />
                 ) : (
                   <span className="text-ate-2xs text-ate-text-hint">sin foto</span>
                 )}
@@ -76,8 +76,7 @@ const GroupingPicker = ({ grouping, products = [], onSelect, onClose }) => (
           </p>
         )}
       </div>
-    </div>
-  </div>
+  </Sheet>
 );
 
 export default GroupingPicker;

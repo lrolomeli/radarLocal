@@ -3,6 +3,7 @@ import { Plus, Pencil, Trash2, Check, X, ImagePlus, Package } from "lucide-react
 import { groupingService } from "../../services/groupingService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import GroupingProductsModal from "./GroupingProductsModal.jsx";
+import Sheet from "../../ui/Sheet.jsx";
 
 const inputClass =
   "flex-1 h-11 px-3 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-sm text-ate-text-primary focus:outline-none focus:border-ate-border-strong";
@@ -79,14 +80,14 @@ const GroupingFormModal = ({ businessId, groupings = [], onClose, onChange }) =>
   };
 
   return (
-    <div className="fixed inset-0 z-[650] flex items-end justify-center">
-      <div className="absolute inset-0 bg-black/45" onClick={onClose} aria-hidden="true" />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Agrupadores"
-        className="relative w-full max-w-[480px] bg-ate-bg-card rounded-t-ate-lg max-h-[92vh] overflow-y-auto p-5"
-      >
+    <>
+    <Sheet
+      open
+      onClose={onClose}
+      label="Agrupadores"
+      zIndex={650}
+      panelClassName="overflow-y-auto p-5"
+    >
         <h2 className="text-ate-base font-bold text-ate-text-primary m-0 mb-1">Agrupadores</h2>
         <p className="text-ate-2xs text-ate-text-hint mt-0 mb-4">
           Agrupa productos relacionados (presentaciones o variedades). El cliente elige una
@@ -106,7 +107,7 @@ const GroupingFormModal = ({ businessId, groupings = [], onClose, onChange }) =>
               type="button"
               onClick={create}
               disabled={!newName.trim() || saving}
-              className="shrink-0 px-3 rounded-ate-lg bg-ate-black text-white text-ate-xs font-semibold disabled:opacity-50 inline-flex items-center gap-1"
+              className="shrink-0 px-3 rounded-ate-lg bg-ate-ink text-white text-ate-xs font-semibold disabled:opacity-50 inline-flex items-center gap-1"
             >
               <Plus size={14} /> Crear
             </button>
@@ -116,7 +117,7 @@ const GroupingFormModal = ({ businessId, groupings = [], onClose, onChange }) =>
             onClick={() => createFileRef.current?.click()}
             className="mt-2 inline-flex items-center gap-1.5 text-ate-2xs text-ate-text-secondary bg-transparent border-none cursor-pointer p-0"
           >
-            <ImagePlus size={13} />
+            <ImagePlus size={14} />
             {newImage ? newImage.name : "Imagen (opcional)"}
           </button>
           <input
@@ -149,7 +150,7 @@ const GroupingFormModal = ({ businessId, groupings = [], onClose, onChange }) =>
                     aria-label="Cambiar imagen"
                     className="text-ate-text-secondary bg-transparent border-none cursor-pointer p-1"
                   >
-                    <ImagePlus size={15} />
+                    <ImagePlus size={14} />
                   </button>
                   <input
                     ref={editFileRef}
@@ -183,7 +184,7 @@ const GroupingFormModal = ({ businessId, groupings = [], onClose, onChange }) =>
                       src={grouping.image}
                       alt=""
                       className="w-9 h-9 rounded-ate-md object-cover shrink-0"
-                    />
+                     decoding="async" />
                   )}
                   <span className="flex-1 min-w-0 text-ate-sm text-ate-text-primary truncate">
                     {grouping.name}
@@ -203,7 +204,7 @@ const GroupingFormModal = ({ businessId, groupings = [], onClose, onChange }) =>
                     aria-label={`Editar ${grouping.name}`}
                     className="text-ate-text-secondary bg-transparent border-none cursor-pointer p-1"
                   >
-                    <Pencil size={15} />
+                    <Pencil size={14} />
                   </button>
                   <button
                     type="button"
@@ -211,7 +212,7 @@ const GroupingFormModal = ({ businessId, groupings = [], onClose, onChange }) =>
                     aria-label={`Eliminar ${grouping.name}`}
                     className="text-ate-red bg-transparent border-none cursor-pointer p-1"
                   >
-                    <Trash2 size={15} />
+                    <Trash2 size={14} />
                   </button>
                 </>
               )}
@@ -231,7 +232,7 @@ const GroupingFormModal = ({ businessId, groupings = [], onClose, onChange }) =>
         >
           Cerrar
         </button>
-      </div>
+    </Sheet>
 
       {managing && (
         <GroupingProductsModal
@@ -241,7 +242,7 @@ const GroupingFormModal = ({ businessId, groupings = [], onClose, onChange }) =>
           onSaved={onChange}
         />
       )}
-    </div>
+    </>
   );
 };
 

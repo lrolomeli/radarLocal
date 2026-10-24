@@ -10,6 +10,7 @@ import { formatPrice, findUnit } from "../../utils/units.js";
 import { formatAddress } from "../../utils/addressFields.js";
 import AddressWizard from "../address/AddressWizard.jsx";
 import AddressPickerModal from "../address/AddressPickerModal.jsx";
+import Sheet from "../../ui/Sheet.jsx";
 
 const ModifyOrderModal = ({ order, onClose, onSaved }) => {
   const { push } = useToast();
@@ -72,14 +73,14 @@ const ModifyOrderModal = ({ order, onClose, onSaved }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-[650] flex items-end justify-center">
-      <div className="absolute inset-0 bg-black/45" onClick={onClose} aria-hidden="true" />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Modificar pedido"
-        className="relative w-full max-w-[480px] bg-ate-bg-card rounded-t-ate-lg max-h-[92vh] flex flex-col"
-      >
+    <>
+    <Sheet
+      open
+      onClose={onClose}
+      label="Modificar pedido"
+      zIndex={650}
+      panelClassName="flex flex-col"
+    >
         <div className="p-4 border-b border-ate-border">
           <h2 className="text-ate-base font-bold text-ate-text-primary m-0">Modificar pedido</h2>
           <p className="text-ate-2xs text-ate-text-hint m-0 mt-0.5">
@@ -112,7 +113,7 @@ const ModifyOrderModal = ({ order, onClose, onSaved }) => {
                     aria-label={`Quitar ${item.name}`}
                     className="text-ate-red bg-transparent border-none cursor-pointer p-1"
                   >
-                    <Trash2 size={15} />
+                    <Trash2 size={14} />
                   </button>
                 </div>
                 <div className="flex items-center justify-between gap-2 mt-2">
@@ -200,13 +201,13 @@ const ModifyOrderModal = ({ order, onClose, onSaved }) => {
               type="button"
               onClick={save}
               disabled={saving || !items.length}
-              className="flex-1 ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-semibold disabled:opacity-50"
+              className="flex-1 ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-semibold disabled:opacity-50"
             >
               {saving ? "Guardando…" : "Guardar cambios"}
             </button>
           </div>
         </div>
-      </div>
+    </Sheet>
 
       <AddressPickerModal
         open={showPicker}
@@ -235,7 +236,7 @@ const ModifyOrderModal = ({ order, onClose, onSaved }) => {
           }}
         />
       )}
-    </div>
+    </>
   );
 };
 

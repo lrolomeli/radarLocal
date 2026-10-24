@@ -5,64 +5,77 @@ import RoleRoute from "./components/RoleRoute.jsx";
 import GuestRoute from "./components/GuestRoute.jsx";
 import ClientLayout from "./components/layout/ClientLayout.jsx";
 import AppDrawer from "./components/layout/AppDrawer.jsx";
-import LoginPage from "./pages/LoginPage.jsx";
-import RegisterPage from "./pages/RegisterPage.jsx";
-import LegalPage from "./pages/LegalPage.jsx";
-import VerifyEmailPage from "./pages/VerifyEmailPage.jsx";
-import AccountPage from "./pages/AccountPage.jsx";
-import AddressesPage from "./pages/AddressesPage.jsx";
-import MyBusinessesPage from "./pages/account/MyBusinessesPage.jsx";
-import NewBusinessPage from "./pages/account/NewBusinessPage.jsx";
+import OfflineBanner from "./components/layout/OfflineBanner.jsx";
+import Skeleton from "./ui/Skeleton.jsx";
 import HomePage from "./pages/HomePage.jsx";
-import DirectoryPage from "./pages/DirectoryPage.jsx";
-import BusinessPage from "./pages/BusinessPage.jsx";
-import CartPage from "./pages/CartPage.jsx";
-import MyOrdersPage from "./pages/MyOrdersPage.jsx";
-import OrderDetailPage from "./pages/OrderDetailPage.jsx";
-import CouponsPage from "./pages/CouponsPage.jsx";
-import DriverLayout, { DriverIndex } from "./pages/driver/DriverLayout.jsx";
-import DriverAvailablePage from "./pages/driver/AvailablePage.jsx";
-import DriverActivePage from "./pages/driver/ActivePage.jsx";
-import DriverHistoryPage from "./pages/driver/HistoryPage.jsx";
-import DriverZonePage from "./pages/driver/ZonePage.jsx";
-import DriverReputationPage from "./pages/driver/ReputationPage.jsx";
-import DriverReturnsPage from "./pages/driver/ReturnsPage.jsx";
-import CheckoutPage from "./pages/CheckoutPage.jsx";
 import AdminLayout from "./pages/admin/AdminLayout.jsx";
-import ProductsPage from "./pages/admin/ProductsPage.jsx";
-import ProductListPage from "./pages/admin/ProductListPage.jsx";
-import ProductOrderPage from "./pages/admin/ProductOrderPage.jsx";
-import ImportPage from "./pages/admin/ImportPage.jsx";
-import BrandPage from "./pages/admin/BrandPage.jsx";
-import SchedulePage from "./pages/admin/SchedulePage.jsx";
-import StorePage from "./pages/admin/StorePage.jsx";
-import LocationPage from "./pages/admin/LocationPage.jsx";
-import UrlPage from "./pages/admin/UrlPage.jsx";
-import ShippingPage from "./pages/admin/ShippingPage.jsx";
-import AdminOrdersPage from "./pages/admin/OrdersPage.jsx";
+import DriverLayout, { DriverIndex } from "./pages/driver/DriverLayout.jsx";
 import SuperLayout from "./pages/super/SuperLayout.jsx";
-import BusinessesPage from "./pages/super/BusinessesPage.jsx";
-import BusinessForm from "./pages/super/BusinessForm.jsx";
-import SuperOrdersPage from "./pages/super/OrdersPage.jsx";
-import SuperOrderDetailPage from "./pages/super/OrderDetailPage.jsx";
-import UsersPage from "./pages/super/UsersPage.jsx";
-import TotpPage from "./pages/super/TotpPage.jsx";
-import UnitsPage from "./pages/super/UnitsPage.jsx";
-import CatalogPage from "./pages/super/CatalogPage.jsx";
-import SettingsPage from "./pages/super/SettingsPage.jsx";
-import SuperCouponsPage from "./pages/super/CouponsPage.jsx";
 
+const LoginPage = lazy(() => import("./pages/LoginPage.jsx"));
+const RegisterPage = lazy(() => import("./pages/RegisterPage.jsx"));
+const LegalPage = lazy(() => import("./pages/LegalPage.jsx"));
+const VerifyEmailPage = lazy(() => import("./pages/VerifyEmailPage.jsx"));
+const AccountPage = lazy(() => import("./pages/AccountPage.jsx"));
+const AddressesPage = lazy(() => import("./pages/AddressesPage.jsx"));
+const MyBusinessesPage = lazy(() => import("./pages/account/MyBusinessesPage.jsx"));
+const NewBusinessPage = lazy(() => import("./pages/account/NewBusinessPage.jsx"));
+const DirectoryPage = lazy(() => import("./pages/DirectoryPage.jsx"));
+const BusinessPage = lazy(() => import("./pages/BusinessPage.jsx"));
+const CartPage = lazy(() => import("./pages/CartPage.jsx"));
+const MyOrdersPage = lazy(() => import("./pages/MyOrdersPage.jsx"));
+const OrderDetailPage = lazy(() => import("./pages/OrderDetailPage.jsx"));
+const CouponsPage = lazy(() => import("./pages/CouponsPage.jsx"));
+const CheckoutPage = lazy(() => import("./pages/CheckoutPage.jsx"));
 const MapPage = lazy(() => import("./pages/MapPage.jsx"));
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage.jsx"));
+
+const DriverAvailablePage = lazy(() => import("./pages/driver/AvailablePage.jsx"));
+const DriverActivePage = lazy(() => import("./pages/driver/ActivePage.jsx"));
+const DriverHistoryPage = lazy(() => import("./pages/driver/HistoryPage.jsx"));
+const DriverZonePage = lazy(() => import("./pages/driver/ZonePage.jsx"));
+const DriverReputationPage = lazy(() => import("./pages/driver/ReputationPage.jsx"));
+const DriverReturnsPage = lazy(() => import("./pages/driver/ReturnsPage.jsx"));
+
+const ProductsPage = lazy(() => import("./pages/admin/ProductsPage.jsx"));
+const ProductListPage = lazy(() => import("./pages/admin/ProductListPage.jsx"));
+const ProductOrderPage = lazy(() => import("./pages/admin/ProductOrderPage.jsx"));
+const ImportPage = lazy(() => import("./pages/admin/ImportPage.jsx"));
+const BrandPage = lazy(() => import("./pages/admin/BrandPage.jsx"));
+const SchedulePage = lazy(() => import("./pages/admin/SchedulePage.jsx"));
+const StorePage = lazy(() => import("./pages/admin/StorePage.jsx"));
+const LocationPage = lazy(() => import("./pages/admin/LocationPage.jsx"));
+const UrlPage = lazy(() => import("./pages/admin/UrlPage.jsx"));
+const ShippingPage = lazy(() => import("./pages/admin/ShippingPage.jsx"));
+const AdminOrdersPage = lazy(() => import("./pages/admin/OrdersPage.jsx"));
+
+const BusinessesPage = lazy(() => import("./pages/super/BusinessesPage.jsx"));
+const BusinessForm = lazy(() => import("./pages/super/BusinessForm.jsx"));
+const SuperOrdersPage = lazy(() => import("./pages/super/OrdersPage.jsx"));
+const SuperOrderDetailPage = lazy(() => import("./pages/super/OrderDetailPage.jsx"));
+const UsersPage = lazy(() => import("./pages/super/UsersPage.jsx"));
+const TotpPage = lazy(() => import("./pages/super/TotpPage.jsx"));
+const UnitsPage = lazy(() => import("./pages/super/UnitsPage.jsx"));
+const CatalogPage = lazy(() => import("./pages/super/CatalogPage.jsx"));
+const SettingsPage = lazy(() => import("./pages/super/SettingsPage.jsx"));
+const SuperCouponsPage = lazy(() => import("./pages/super/CouponsPage.jsx"));
 
 const PageFallback = () => (
-  <div className="min-h-screen grid place-items-center bg-ate-bg-page text-ate-text-hint text-ate-sm">
-    Cargando…
+  <div className="min-h-screen bg-ate-bg-page" aria-busy="true" aria-label="Cargando">
+    <div className="h-14 border-b border-ate-border bg-ate-bg-page" />
+    <div className="p-4 space-y-3">
+      <Skeleton className="h-7 w-2/3 rounded-ate-md" />
+      <Skeleton className="h-40 rounded-ate-lg" />
+      <Skeleton className="h-40 rounded-ate-lg" />
+      <Skeleton className="h-24 rounded-ate-lg" />
+    </div>
   </div>
 );
 
 function DeliveryApp() {
   return (
     <Suspense fallback={<PageFallback />}>
+      <OfflineBanner />
       <AppDrawer />
       <Routes>
         <Route path="/auth/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
@@ -212,7 +225,7 @@ function DeliveryApp() {
           <Route path="reputacion" element={<DriverReputationPage />} />
         </Route>
 
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Suspense>
   );

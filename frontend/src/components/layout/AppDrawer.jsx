@@ -29,10 +29,10 @@ const NavItem = ({ to, icon: Icon, label, badge, active, onNavigate }) => (
       active ? "bg-ate-bg-badge text-ate-text-primary" : "text-ate-text-secondary hover:bg-ate-bg-badge"
     }`}
   >
-    <Icon size={19} className={active ? "text-ate-text-primary" : "text-ate-text-hint"} />
+    <Icon size={18} className={active ? "text-ate-text-primary" : "text-ate-text-hint"} />
     <span className="flex-1 min-w-0 truncate">{label}</span>
     {badge ? (
-      <span className="min-w-5 h-5 px-1 grid place-items-center rounded-full bg-ate-black text-white text-ate-2xs font-bold">
+      <span className="min-w-5 h-5 px-1 grid place-items-center rounded-full bg-ate-ink text-white text-ate-2xs font-bold">
         {badge % 1 === 0 ? badge : badge.toFixed(1)}
       </span>
     ) : null}
@@ -100,7 +100,7 @@ const AppDrawer = () => {
         type="button"
         aria-label="Cerrar menú"
         onClick={closeMenu}
-        className="absolute inset-0 bg-black/40 border-none cursor-default"
+        className="absolute inset-0 bg-ate-overlay border-none cursor-default"
       />
 
       <aside
@@ -121,7 +121,7 @@ const AppDrawer = () => {
             aria-label="Cerrar menú"
             className="grid place-items-center w-9 h-9 rounded-full bg-ate-bg-badge text-ate-text-primary"
           >
-            <X size={19} />
+            <X size={18} />
           </button>
         </div>
 
@@ -190,7 +190,7 @@ const AppDrawer = () => {
                 onClick={handleLogout}
                 className="ue-touch-target w-full flex items-center gap-3 px-3 rounded-ate-md text-left text-ate-sm font-medium text-ate-red hover:bg-ate-red/10 transition-colors"
               >
-                <LogOut size={19} /> Cerrar sesión
+                <LogOut size={18} /> Cerrar sesión
               </button>
             ) : (
               <>
@@ -208,7 +208,7 @@ const AppDrawer = () => {
                 rel="noopener noreferrer"
                 className="ue-touch-target w-full flex items-center gap-3 px-3 rounded-ate-md text-left text-ate-sm font-medium text-ate-text-secondary hover:bg-ate-bg-badge no-underline transition-colors"
               >
-                <MessageCircle size={19} className="text-ate-text-hint" /> Contacto
+                <MessageCircle size={18} className="text-ate-text-hint" /> Contacto
               </a>
             </Section>
           )}

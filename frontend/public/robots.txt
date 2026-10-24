@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+
+Disallow: /admin
+Disallow: /super
+Disallow: /repartidor
+Disallow: /carrito
+Disallow: /cuenta
+Disallow: /mis-ordenes
+Disallow: /auth
+Disallow: /verify-email

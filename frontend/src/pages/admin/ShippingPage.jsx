@@ -132,7 +132,7 @@ const ShippingPage = () => {
               Venta directa de la tienda
             </h2>
             <p className="text-ate-2xs text-ate-text-hint mt-1 mb-0">
-              Si la activas, el cliente podrá elegir en el checkout entre la entrega de Aytencargo
+              Si la activas, el cliente podrá elegir al finalizar el pedido entre la entrega de Aytencargo
               o la entrega directa de la tienda. La tienda gestiona la entrega fuera de
               Aytencargo y la comisión de servicio baja a la tarifa de venta directa.
             </p>
@@ -165,7 +165,7 @@ const ShippingPage = () => {
                     onClick={() => setDirectMode(option.value)}
                     className={`px-3 py-2 rounded-ate-pill text-ate-2xs font-semibold border ${
                       directMode === option.value
-                        ? "bg-ate-black text-white border-ate-black"
+                        ? "bg-ate-ink text-white border-ate-black"
                         : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
                     }`}
                   >
@@ -268,7 +268,7 @@ const ShippingPage = () => {
         type="button"
         onClick={save}
         disabled={saving}
-        className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold disabled:opacity-50"
+        className="w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold disabled:opacity-50"
       >
         {saving ? "Guardando…" : "Guardar cambios"}
       </button>

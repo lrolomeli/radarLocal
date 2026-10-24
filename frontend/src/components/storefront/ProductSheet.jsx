@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { X } from "lucide-react";
 import QuantityEditor from "../../ui/QuantityEditor.jsx";
+import Sheet from "../../ui/Sheet.jsx";
 import { formatPrice } from "../../utils/units.js";
 
 const ProductSheet = ({ product, maxItems = null, onClose, onConfirm }) => {
@@ -44,18 +45,17 @@ const ProductSheet = ({ product, maxItems = null, onClose, onConfirm }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-[650] flex items-end justify-center">
-      <div className="absolute inset-0 bg-black/45" onClick={onClose} aria-hidden="true" />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={product.name}
-        className="relative w-full max-w-[480px] bg-ate-bg-card rounded-t-ate-lg max-h-[92vh] overflow-y-auto animate-fade-slide-up"
-      >
+    <Sheet
+      open
+      onClose={onClose}
+      label={product.name}
+      zIndex={650}
+      panelClassName="overflow-y-auto"
+    >
         <div className="relative">
           <div className="h-44 bg-ate-bg-badge">
             {product.image ? (
-              <img src={product.image} alt="" className="w-full h-full object-cover" />
+              <img src={product.image} alt="" className="w-full h-full object-cover"  decoding="async" />
             ) : (
               <span className="grid place-items-center h-full text-ate-text-hint text-ate-2xs">
                 sin foto
@@ -68,7 +68,7 @@ const ProductSheet = ({ product, maxItems = null, onClose, onConfirm }) => {
             aria-label="Cerrar"
             className="absolute top-3 right-3 grid place-items-center w-9 h-9 rounded-full bg-ate-bg-card/90 text-ate-text-primary"
           >
-            <X size={17} />
+            <X size={18} />
           </button>
         </div>
 
@@ -102,7 +102,7 @@ const ProductSheet = ({ product, maxItems = null, onClose, onConfirm }) => {
                         }
                         className={`px-3 py-1.5 rounded-ate-pill text-ate-xs font-semibold border ${
                           isSelected
-                            ? "bg-ate-black text-white border-ate-black"
+                            ? "bg-ate-ink text-white border-ate-ink"
                             : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
                         }`}
                       >
@@ -143,8 +143,7 @@ const ProductSheet = ({ product, maxItems = null, onClose, onConfirm }) => {
             {soldOut ? "Sin stock" : !allSelected ? "Selecciona opciones" : "Agregar al carrito"}
           </button>
         </div>
-      </div>
-    </div>
+    </Sheet>
   );
 };
 

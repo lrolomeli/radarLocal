@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   Clock,
   Lock,
@@ -15,11 +15,12 @@ import {
 } from "lucide-react";
 import { superUserService } from "../../services/superUserService.js";
 import UserRoleChips, { isUserSuspended } from "./UserRoleChips.jsx";
+import Sheet from "../../ui/Sheet.jsx";
 
 const sectionClass = "rounded-ate-lg border border-ate-border bg-ate-bg-card p-3.5";
 const sectionTitleClass = "flex items-center gap-1.5 text-ate-xs font-bold text-ate-text-primary m-0 mb-2.5";
 const primaryBtn =
-  "ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-2xs font-semibold px-3 py-2 disabled:opacity-40";
+  "ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-2xs font-semibold px-3 py-2 disabled:opacity-40";
 const secondaryBtn =
   "ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-text-primary text-ate-2xs font-semibold px-3 py-2 disabled:opacity-40";
 
@@ -40,12 +41,6 @@ const UserActionsModal = ({ user, businesses = [], onClose, onRun, onDismissRequ
 
   const suspended = isUserSuspended(user);
   const fullName = [user.first_name, user.last_name].filter(Boolean).join(" ") || "Usuario";
-
-  useEffect(() => {
-    const onKey = (event) => event.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
   const assignBusiness = () => {
     const business = businesses.find((item) => String(item.id) === String(pickBusiness));
@@ -150,14 +145,13 @@ const UserActionsModal = ({ user, businesses = [], onClose, onRun, onDismissRequ
   };
 
   return (
-    <div className="fixed inset-0 z-[650] flex items-end justify-center">
-      <div className="absolute inset-0 bg-black/45" onClick={onClose} aria-hidden="true" />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Acciones de ${fullName}`}
-        className="relative w-full max-w-[480px] bg-ate-bg-card rounded-t-ate-lg max-h-[92vh] flex flex-col shadow-ate-modal animate-fade-slide-up"
-      >
+    <Sheet
+      open
+      onClose={onClose}
+      label={`Acciones de ${fullName}`}
+      zIndex={650}
+      panelClassName="flex flex-col"
+    >
         <div className="shrink-0 px-5 pt-5 pb-3 border-b border-ate-border">
           <div className="flex items-start gap-3">
             <span className="grid place-items-center w-11 h-11 shrink-0 rounded-full bg-ate-bg-badge text-ate-md font-bold text-ate-text-secondary">
@@ -203,7 +197,7 @@ const UserActionsModal = ({ user, businesses = [], onClose, onRun, onDismissRequ
                       onClick={() => removeBusiness(business)}
                       className="grid place-items-center w-4 h-4 rounded-full bg-ate-bg-card text-ate-red border-none cursor-pointer"
                     >
-                      <X size={10} />
+                      <X size={12} />
                     </button>
                   </span>
                 ))}
@@ -377,7 +371,7 @@ const UserActionsModal = ({ user, businesses = [], onClose, onRun, onDismissRequ
 
                   {suspendMode === "temporary" && (
                     <label className="flex items-center gap-2 text-ate-2xs text-ate-text-secondary">
-                      <Clock size={13} />
+                      <Clock size={14} />
                       Duración
                       <input
                         type="number"
@@ -426,7 +420,7 @@ const UserActionsModal = ({ user, businesses = [], onClose, onRun, onDismissRequ
 
           {user.is_super_admin && (
             <div className="flex items-start gap-2 rounded-ate-lg bg-ate-amber-bg border border-ate-border p-3">
-              <ShieldCheck size={15} className="text-ate-amber shrink-0 mt-0.5" />
+              <ShieldCheck size={14} className="text-ate-amber shrink-0 mt-0.5" />
               <p className="text-ate-2xs text-ate-text-secondary m-0">
                 Las cuentas super admin no se pueden suspender ni eliminar desde este panel.
               </p>
@@ -439,8 +433,7 @@ const UserActionsModal = ({ user, businesses = [], onClose, onRun, onDismissRequ
             <UserRound size={12} /> Las acciones administrativas piden tu código TOTP.
           </p>
         </div>
-      </div>
-    </div>
+    </Sheet>
   );
 };
 

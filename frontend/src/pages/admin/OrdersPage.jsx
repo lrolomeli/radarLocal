@@ -65,7 +65,7 @@ const AdminOrdersPage = () => {
             onClick={() => setStatus(filter.value)}
             className={`shrink-0 px-3 py-1.5 rounded-ate-pill text-ate-2xs font-semibold border ${
               status === filter.value
-                ? "bg-ate-black text-white border-ate-black"
+                ? "bg-ate-ink text-white border-ate-black"
                 : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
             }`}
           >
@@ -90,7 +90,7 @@ const AdminOrdersPage = () => {
                     type="button"
                     onClick={() => advance(order, "accepted")}
                     disabled={advancing === `${order.id}:accepted`}
-                    className="flex-1 ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                    className="flex-1 ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
                   >
                     Aceptar
                   </button>
@@ -100,7 +100,7 @@ const AdminOrdersPage = () => {
                     type="button"
                     onClick={() => advance(order, "on_the_way")}
                     disabled={advancing === `${order.id}:on_the_way`}
-                    className="flex-1 ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                    className="flex-1 ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
                   >
                     En camino
                   </button>
@@ -131,7 +131,7 @@ const AdminOrdersPage = () => {
         </ul>
       ) : (
         <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-8 text-center">
-          <Inbox size={26} className="mx-auto mb-2 text-ate-text-hint" />
+          <Inbox size={24} className="mx-auto mb-2 text-ate-text-hint" />
           <p className="text-ate-sm text-ate-text-secondary m-0">Sin pedidos por ahora.</p>
         </div>
       )}

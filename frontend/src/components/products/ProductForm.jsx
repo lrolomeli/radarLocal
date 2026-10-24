@@ -4,6 +4,7 @@ import { productService } from "../../services/productService.js";
 import { categoryService } from "../../services/categoryService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import Toggle from "../../ui/Toggle.jsx";
+import Sheet from "../../ui/Sheet.jsx";
 
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 
@@ -164,15 +165,14 @@ const ProductForm = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[650] flex items-end justify-center">
-      <div className="absolute inset-0 bg-black/45" onClick={onClose} aria-hidden="true" />
-      <form
-        onSubmit={submit}
-        role="dialog"
-        aria-modal="true"
-        aria-label={isEdit ? "Editar producto" : "Nuevo producto"}
-        className="relative w-full max-w-[480px] bg-ate-bg-card rounded-t-ate-lg max-h-[92vh] overflow-y-auto p-5 flex flex-col gap-3"
-      >
+    <Sheet
+      open
+      onClose={onClose}
+      label={isEdit ? "Editar producto" : "Nuevo producto"}
+      zIndex={650}
+      panelClassName="overflow-y-auto"
+    >
+      <form onSubmit={submit} className="p-5 flex flex-col gap-3">
         <h2 className="text-ate-base font-bold text-ate-text-primary m-0">
           {isEdit ? "Editar producto" : "Nuevo producto"}
         </h2>
@@ -193,7 +193,7 @@ const ProductForm = ({
             aria-label="Subir imagen"
           >
             {preview ? (
-              <img src={preview} alt="" className="w-full h-full object-cover" />
+              <img src={preview} alt="" className="w-full h-full object-cover"  decoding="async" />
             ) : (
               <ImagePlus size={20} className="text-ate-text-hint" />
             )}
@@ -293,7 +293,7 @@ const ProductForm = ({
                 type="button"
                 onClick={addCategory}
                 disabled={!newCategory.trim()}
-                className="shrink-0 px-3 rounded-ate-lg bg-ate-black text-white text-ate-xs font-semibold disabled:opacity-50"
+                className="shrink-0 px-3 rounded-ate-lg bg-ate-ink text-white text-ate-xs font-semibold disabled:opacity-50"
               >
                 Crear
               </button>
@@ -339,7 +339,7 @@ const ProductForm = ({
                   aria-label="Quitar variante"
                   className="shrink-0 text-ate-red bg-transparent border-none cursor-pointer p-1"
                 >
-                  <Trash2 size={15} />
+                  <Trash2 size={14} />
                 </button>
               </div>
             ))}
@@ -400,13 +400,13 @@ const ProductForm = ({
           <button
             type="submit"
             disabled={saving}
-            className="flex-1 ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-semibold disabled:opacity-50"
+            className="flex-1 ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-semibold disabled:opacity-50"
           >
             {saving ? "Guardando…" : "Guardar"}
           </button>
         </div>
       </form>
-    </div>
+    </Sheet>
   );
 };
 

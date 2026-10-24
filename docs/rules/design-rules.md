@@ -24,28 +24,36 @@ React 19 + Vite 6 + Tailwind CSS 4 + React Router 7 + TanStack Query 5. Los toke
 | `bg-ate-bg-card` | `#fffcf8` | Cards y modals |
 | `bg-ate-bg-input` | `#fffcf8` | Inputs |
 | `bg-ate-bg-badge` | `#ede8e2` | Botones secundarios/badges |
-| `bg-ate-black` | `#8b7b6a` | Botón primario CTA |
-| `bg-ate-ink` | `#6b5b4a` | Fondo del hero/CTA del home (texto blanco, AA) |
+| `bg-ate-black` | `#6b5b4a` | Acentos y estados seleccionados |
+| `bg-ate-ink` | `#5f5142` | Fondo de CTA y hero (texto blanco, AA) |
 | `bg-ate-white` | `#ffffff` | Blanco |
+| `bg-ate-green` | `#2e7d32` | Éxito, abierto, disponible (texto blanco 5.13:1) |
+| `bg-ate-amber` | `#a35400` | Avisos, estrellas y descuentos (texto 4.85:1 sobre página) |
 | `bg-ate-amber-bg` | `#fff8e6` | Fondo de aviso |
-| `bg-ate-red` | `#d32f2f` | Errores, alertas |
-| `text-ate-text-primary` | `#8b7b6a` | Texto principal |
-| `text-ate-text-secondary` | `#6b6b6b` | Subtextos |
-| `text-ate-text-hint` | `#767676` | Placeholders |
-| `text-ate-text-link` | `#8b7b6a` | Links, acento |
-| `text-ate-text-savings` | `#d4750a` | Descuentos/amber |
+| `bg-ate-red` | `#c62828` | Errores, alertas (texto 4.97:1 sobre página) |
+| `bg-ate-overlay` | `rgba(26,26,26,.45)` | Backdrop de modales/drawer |
+| `bg-ate-info` | `#2f6fed` | Pin de ubicación del usuario en mapas |
+| `text-ate-text-primary` | `#6b5b4a` | Texto principal (5.76:1 sobre página) |
+| `text-ate-text-secondary` | `#5c5c5c` | Subtextos (>5:1) |
+| `text-ate-text-hint` | `#6b6b6b` | Placeholders y ayudas (4.71:1) |
+| `text-ate-text-link` | `#5f5142` | Links, acento |
+| `text-ate-text-savings` | `#a35400` | Descuentos/amber (4.85:1) |
 | `text-ate-white` | `#ffffff` | Texto sobre CTA |
 | `border-ate-border` | `#e0dbd5` | Bordes y divisores |
-| `border-ate-border-strong` | `#8b7b6a` | Borde seleccionado |
+| `border-ate-border-strong` | `#8b7b6a` | Borde seleccionado (3.61:1, suficiente para UI) |
 | `border-ate-border-muted` | `#d0d0d0` | Bordes suaves |
+
+Regla de contraste: todo texto normal debe llegar a **4.5:1**; texto grande e iconos de UI a **3:1**. Los pares clave ya cumplen: blanco sobre `ate-ink` 7.66:1, blanco sobre `ate-black` 6.52:1, blanco sobre `ate-green` 5.13:1.
 
 También existen `--brand`, `--brand-light`, `--brand-dark` y `--text-primary` en `:root`, usados por el brand dinámico.
 
 ## Tipografía
 
-Fuente base: system UI (`--font-ue`). Fuentes de marca: `--font-ate-display` (serif) para el home, `--font-ate-brand` (Inter).
+Fuente base: **Inter** (`--font-ue`), cargada desde Google Fonts en `index.html` con `preconnect` y `display=swap`; fallback a la fuente del sistema. Fuentes de marca: `--font-ate-display` (serif) para el home, `--font-ate-brand` (Inter).
 
-Escala: `text-ate-3xs` (11px), `text-ate-2xs` (12px), `text-ate-xs` (13px), `text-ate-sm` (15px), `text-ate-base` (16px), `text-ate-md` (17px), `text-ate-lg` (20px), `text-ate-xl` (24px), `text-ate-2xl` (28px), `text-ate-3xl` (32px), `text-ate-4xl` (40px). Pesos: 400 y 700.
+Íconos (lucide-react): usa la escala de `utils/icons.js` (`ICON`): `xs` 12, `sm` 14, `md` 16, `lg` 18, `xl` 20, `xxl` 24, `hero` 28, `display` 32. No introduzcas tamaños sueltos fuera de esa escala.
+
+Escala: `text-ate-3xs` (11px), `text-ate-2xs` (12px), `text-ate-xs` (13px), `text-ate-sm` (15px), `text-ate-base` (16px), `text-ate-md` (17px), `text-ate-lg` (20px), `text-ate-xl` (24px), `text-ate-2xl` (28px), `text-ate-3xl` (32px), `text-ate-4xl` (40px). Pesos disponibles: 400, 500, 600 y 700.
 
 ## Bordes, radii y sombras
 
@@ -65,9 +73,24 @@ Espaciado: escala `--spacing-ate-*` (`xs` 4px … `3xl` 32px). Divisores con `bo
 
 Definidas en `index.css`: `.animate-fade-slide-up`, `.animate-skeleton-pulse` (skeletons), `.animate-drawer-in` y `.animate-spotlight-in` + `.animate-backdrop-in` (buscador estilo Spotlight). Se desactivan bajo `prefers-reduced-motion`.
 
+## Estados de carga y vacío
+
+- Loading: `ui/Skeleton.jsx` con `animate-skeleton-pulse`. No uses `animate-pulse` suelto.
+- Vacío: `ui/EmptyState.jsx` (icono + título + descripción + acción opcional). No dejes un `<p>` suelto como único estado vacío de una página.
+- Error: `ui/ErrorState.jsx` con reintento opcional.
+- Los mapas usan `MAP_STYLES` y `MAP_COLORS` en `MapSection.jsx`/`BusinessMap.jsx`, alineados a la paleta. Abierto = verde círculo; cerrado = gris cuadrado/opacidad reducida; fuera de rango = gris claro; seleccionado = ámbar.
+
+## Modales y sheets
+
+- Todo modal o bottom sheet usa `ui/Dialog.jsx` (o `ui/Sheet.jsx`, su atajo) y **no** recrea el backdrop, el `role="dialog"` ni la animación.
+- `hooks/useModalA11y.js` resuelve `Escape`, focus trap, scroll lock con pila de modales, foco inicial y retorno de foco. No dupliques listeners de `Escape` ni cambios de `document.body.style.overflow`.
+- `label` es obligatorio para nombrar el diálogo (`aria-label`). Usa `initialFocusRef` cuando el primer campo deba recibir el foco (ej. TOTP).
+- Variantes: `center` (confirmaciones), `sheet` (bottom sheet) y `spotlight` (buscador). El backdrop es siempre `bg-ate-overlay`.
+- Los CTAs con texto blanco usan `bg-ate-ink`; las confirmaciones destructivas usan `bg-ate-red`.
+
 ## Routing y guards
 
-- `App.jsx` renderiza un solo árbol: `/` es el home + landing y el resto de rutas es la app. `delivery.aytencargo.com` responde 301 a `https://aytencargo.com`.
+- `App.jsx` renderiza un solo árbol: `/` es el home + landing y el resto de rutas es la app. Las páginas se cargan con `lazy`. `delivery.aytencargo.com` responde 301 a `https://aytencargo.com`.
 - Guards en `src/components/`:
   - `PrivateRoute`: exige sesión.
   - `RoleRoute` con `allow="superadmin" | "admin" | "driver"`: valida `isSuperAdmin`, `businessRoles.length > 0` o `isDriver` desde `useAuth()`.
@@ -139,16 +162,26 @@ Definidas en `index.css`: `.animate-fade-slide-up`, `.animate-skeleton-pulse` (s
 - `BusinessCTA` (solo invitados, antes del footer) invita a los dueños de negocios: “¿Tienes un negocio? Publícate y vende sin costo en {BRAND_NAME}.” El CTA “Crea tu cuenta y comienza tu solicitud” va a `/auth/register` con `from=/cuenta/negocios/nuevo` para que tras registrarse caiga en la creación del negocio; incluye enlace secundario “Inicia sesión”. Card `bg-ate-ink` con texto blanco y botón `bg-ate-white text-ate-ink`.
 - `BrandImage` muestra `/images/aytencargo.jpg` a ancho completo en card `rounded-ate-lg` con borde `ate-border`, solo para invitados, dentro del hero y justo antes del botón “Ver negocios cerca de mí”. No lleva padding propio para no duplicar el del hero. El `alt` incluye el nombre de la marca y describe al repartidor en bicicleta.
 - La ubicación **solo** se pide con el botón “Ver negocios cerca de mí” (abre `LocationPromptModal`). Nunca se solicita automáticamente. Si hay dirección activa o `ecd_location`, se usa sin preguntar; el botón cambia a “Cambiar ubicación”.
-- El mapa es una previsualización compacta (`BusinessMap` con `logoPins` y `preview`), con pines circulares de logos, punto del usuario y tarjeta del negocio seleccionado. Sin API key se muestra un grid de logos.
+- El mapa es una previsualización compacta (`BusinessMap` con `logoPins` y `preview`), con pines circulares de logos, punto del usuario y tarjeta del negocio seleccionado. Sin API key se muestra un grid de logos. Los pines abiertos/cerrados se distinguen por color, forma (círculo/cuadrado) y opacidad.
 - El carrusel “Cerca de ti” ordena abiertos primero y luego por distancia; cada tarjeta enlaza al negocio.
 - Los productos usan `ProductStack` y `useAddProductToCart`; el carrito persiste en el mismo dominio.
 - Sobre fondo claro: titulares en `text-ate-text-primary`, cuerpo en `text-ate-text-secondary` y CTAs en `bg-ate-ink text-white` (AA). No usar ámbar como fondo con texto oscuro.
 - El rango de entrega es configurable por negocio: el copy no promete una distancia fija.
 - No usar la palabra "barrio": usar "vecindario".
 
+## SEO, metadatos y PWA
+
+- Toda ruta usa `usePageMeta({ title, description, image })`; el título se compone como `{título} · {BRAND_NAME}`. `ClientLayout` cubre las rutas de cliente, los layouts cubren admin/super/repartidor y `BusinessPage` publica nombre, descripción y banner del negocio.
+- `index.html` define description, Open Graph y Twitter Card por defecto; `usePageMeta` las actualiza por ruta y mantiene `canonical`.
+- PWA: `public/manifest.webmanifest` + iconos en `public/icons/` (`192`, `512`, maskable y apple-touch). No hay service worker; la app no se cachea offline, solo se muestra `OfflineBanner`.
+- `robots.txt` permite el catálogo público y bloquea paneles/rutas privadas. No hay `sitemap.xml` por decisión explícita.
+- 404: ruta `*` renderiza `NotFoundPage`; un error de render lo captura `ErrorBoundary`.
+- Las páginas se cargan con `lazy`; el fallback de `Suspense` es un skeleton del shell.
+
 ## Lo que NO debes hacer
 
-- ❌ No `shadow-lg`, `shadow-xl`, gradientes ni blur.
+- ❌ No `shadow-lg`, `shadow-xl`, gradientes ni blur (`backdrop-blur` incluido).
+- ❌ No overlays crudos (`bg-black/40`, `bg-black/45`): usar `bg-ate-overlay`.
 - ❌ No colores fuera de la paleta `ate-*` ni hardcodeados.
 - ❌ No diseñar para desktop ni layouts multi-columna.
 - ❌ No usar `<hr>` para divisores.

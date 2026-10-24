@@ -1,4 +1,5 @@
 import { Crosshair, MapPin, X } from "lucide-react";
+import Sheet from "../../ui/Sheet.jsx";
 
 const AddressRequiredModal = ({
   open,
@@ -7,17 +8,14 @@ const AddressRequiredModal = ({
   onUseLocation,
   locating = false,
 }) => {
-  if (!open) return null;
-
   return (
-    <div className="fixed inset-0 z-[700] flex items-end justify-center">
-      <div className="absolute inset-0 bg-black/45" onClick={onClose} aria-hidden="true" />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Domicilio y ubicación requeridos"
-        className="relative w-full max-w-[480px] bg-ate-bg-card rounded-t-ate-lg p-6 pb-8 flex flex-col items-center text-center shadow-ate-modal animate-fade-slide-up"
-      >
+    <Sheet
+      open={open}
+      onClose={onClose}
+      label="Domicilio y ubicación requeridos"
+      zIndex={700}
+      panelClassName="p-6 pb-8 flex flex-col items-center text-center"
+    >
         <button
           type="button"
           onClick={onClose}
@@ -27,7 +25,7 @@ const AddressRequiredModal = ({
           <X size={18} />
         </button>
         <span className="grid place-items-center w-12 h-12 rounded-full bg-ate-bg-badge text-ate-text-primary">
-          <MapPin size={22} />
+          <MapPin size={24} />
         </span>
         <h2 className="text-ate-base font-bold text-ate-text-primary m-0 mt-3">
           Falta tu domicilio y ubicación
@@ -40,9 +38,9 @@ const AddressRequiredModal = ({
           type="button"
           onClick={onUseLocation}
           disabled={locating}
-          className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold inline-flex items-center justify-center gap-2 disabled:opacity-60"
+          className="w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold inline-flex items-center justify-center gap-2 disabled:opacity-60"
         >
-          <Crosshair size={17} />
+          <Crosshair size={18} />
           {locating ? "Ubicando…" : "Usar mi ubicación actual"}
         </button>
         <button
@@ -60,8 +58,7 @@ const AddressRequiredModal = ({
         >
           Cancelar
         </button>
-      </div>
-    </div>
+    </Sheet>
   );
 };
 

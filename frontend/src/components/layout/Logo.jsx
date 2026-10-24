@@ -9,7 +9,7 @@ const Logo = ({ size = "md", className = "" }) => (
     src="/images/fillogo.svg"
     alt="Aytencargo"
     className={`shrink-0 object-contain ${SIZES[size] || SIZES.md} ${className}`}
-  />
+   decoding="async" />
 );
 
 export default Logo;

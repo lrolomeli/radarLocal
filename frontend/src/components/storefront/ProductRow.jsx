@@ -10,7 +10,7 @@ const ProductRow = ({ product, onOpen, paused = false }) => {
     <li className="relative rounded-ate-lg bg-ate-bg-card border border-ate-border p-3 flex gap-3">
       <span className="grid place-items-center w-16 h-16 shrink-0 rounded-ate-md bg-ate-bg-badge overflow-hidden">
         {product.image ? (
-          <img src={product.image} alt="" className="w-full h-full object-cover" loading="lazy" />
+          <img src={product.image} alt="" className="w-full h-full object-cover" loading="lazy"  decoding="async" />
         ) : (
           <span className="text-ate-2xs text-ate-text-hint">sin foto</span>
         )}

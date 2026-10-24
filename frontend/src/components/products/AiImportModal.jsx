@@ -4,6 +4,7 @@ import { Sparkles, Camera, Trash2, AlertTriangle } from "lucide-react";
 import { adminCatalogService } from "../../services/adminCatalogService.js";
 import { productService } from "../../services/productService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
+import Sheet from "../../ui/Sheet.jsx";
 
 const inputClass =
   "w-full h-11 px-3 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-sm text-ate-text-primary placeholder:text-ate-text-hint focus:outline-none focus:border-ate-border-strong";
@@ -91,17 +92,16 @@ const AiImportModal = ({ businessId, units, categories, onClose, onImported }) =
   };
 
   return (
-    <div className="fixed inset-0 z-[650] flex items-end justify-center">
-      <div className="absolute inset-0 bg-black/45" onClick={onClose} aria-hidden="true" />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Importar con IA"
-        className="relative w-full max-w-[480px] bg-ate-bg-card rounded-t-ate-lg max-h-[92vh] flex flex-col"
-      >
+    <Sheet
+      open
+      onClose={onClose}
+      label="Importar con IA"
+      zIndex={650}
+      panelClassName="flex flex-col"
+    >
         <div className="p-4 border-b border-ate-border">
           <h2 className="text-ate-base font-bold text-ate-text-primary m-0 flex items-center gap-2">
-            <Sparkles size={17} /> Importar con IA
+            <Sparkles size={18} /> Importar con IA
           </h2>
         </div>
 
@@ -124,7 +124,7 @@ const AiImportModal = ({ businessId, units, categories, onClose, onImported }) =
                     disabled={detecting}
                     className="w-full rounded-ate-lg border border-dashed border-ate-border bg-ate-bg-badge p-5 flex flex-col items-center gap-2 mb-3 disabled:opacity-50"
                   >
-                    <Camera size={22} className="text-ate-text-hint" />
+                    <Camera size={24} className="text-ate-text-hint" />
                     <span className="text-ate-xs font-semibold text-ate-text-primary">
                       {detecting ? "Leyendo imagen…" : "Escanear foto de la lista"}
                     </span>
@@ -190,7 +190,7 @@ const AiImportModal = ({ businessId, units, categories, onClose, onImported }) =
                         aria-label={`Quitar ${p.name}`}
                         className="text-ate-red bg-transparent border-none cursor-pointer p-1"
                       >
-                        <Trash2 size={15} />
+                        <Trash2 size={14} />
                       </button>
                     </li>
                   ))}
@@ -218,23 +218,22 @@ const AiImportModal = ({ businessId, units, categories, onClose, onImported }) =
               type="button"
               onClick={analyze}
               disabled={parsing || !text.trim()}
-              className="flex-1 ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-semibold disabled:opacity-50 inline-flex items-center justify-center gap-2"
+              className="flex-1 ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-semibold disabled:opacity-50 inline-flex items-center justify-center gap-2"
             >
-              <Sparkles size={15} /> {parsing ? "Analizando…" : "Analizar"}
+              <Sparkles size={14} /> {parsing ? "Analizando…" : "Analizar"}
             </button>
           ) : (
             <button
               type="button"
               onClick={save}
               disabled={saving || !products.length}
-              className="flex-1 ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-semibold disabled:opacity-50"
+              className="flex-1 ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-semibold disabled:opacity-50"
             >
               {saving ? "Guardando…" : `Agregar ${products.length}`}
             </button>
           )}
         </div>
-      </div>
-    </div>
+    </Sheet>
   );
 };
 

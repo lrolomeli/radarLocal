@@ -6,6 +6,7 @@ import { driverService } from "../../services/driverService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { useOrderEvents } from "../../hooks/useOrderEvents.js";
 import { formatPrice } from "../../utils/units.js";
+import EmptyState from "../../ui/EmptyState.jsx";
 
 const formatDateTime = (value) => {
   if (!value) return "";
@@ -143,14 +144,14 @@ const AvailablePage = () => {
                     )}
                     <span className="inline-flex items-center gap-0.5" aria-label={`Reputación nivel ${stars}`}>
                       {Array.from({ length: Math.max(1, Math.min(stars, 5)) }).map((_, i) => (
-                        <Star key={i} size={13} className="text-ate-amber fill-ate-amber" />
+                        <Star key={i} size={14} className="text-ate-amber fill-ate-amber" />
                       ))}
                     </span>
                   </div>
                 </div>
 
                 <span className="flex items-center gap-1.5 text-ate-xs font-semibold text-ate-text-primary mt-2">
-                  <Store size={13} /> {order.business_name}
+                  <Store size={14} /> {order.business_name}
                 </span>
 
                 <div className="mt-2.5 grid grid-cols-2 gap-2 text-ate-2xs">
@@ -171,13 +172,13 @@ const AvailablePage = () => {
 
                 <div className="flex items-center justify-between gap-2 mt-3 pt-3 border-t border-ate-border">
                   <span className="inline-flex items-center gap-1 text-ate-xs font-bold text-ate-green">
-                    <Wallet size={13} /> Ganancia {formatPrice(order.earnings ?? order.delivery_fee)}
+                    <Wallet size={14} /> Ganancia {formatPrice(order.earnings ?? order.delivery_fee)}
                   </span>
                   <button
                     type="button"
                     onClick={() => accept(order)}
                     disabled={disabled}
-                    className="ue-touch-target px-4 rounded-ate-lg bg-ate-black text-white text-ate-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50"
+                    className="ue-touch-target px-4 rounded-ate-lg bg-ate-ink text-white text-ate-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50"
                   >
                     <Check size={14} /> {accepting === order.id ? "Aceptando…" : "Aceptar"}
                   </button>
@@ -192,12 +193,21 @@ const AvailablePage = () => {
           })}
         </ul>
       ) : (
-        <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-8 text-center">
-          <Inbox size={26} className="mx-auto mb-2 text-ate-text-hint" />
-          <p className="text-ate-sm text-ate-text-secondary m-0">
-            {hasBase ? "No hay pedidos en tu zona por ahora." : "Configura tu zona para ver pedidos."}
-          </p>
-        </div>
+        <EmptyState
+          icon={Inbox}
+          title={hasBase ? "No hay pedidos en tu zona por ahora." : "Configura tu zona para ver pedidos."}
+          description="Los pedidos disponibles aparecerán aquí en tiempo real."
+          action={
+            !hasBase ? (
+              <Link
+                to="/repartidor/zona"
+                className="inline-block rounded-ate-lg bg-ate-ink text-white text-ate-sm font-semibold px-4 ue-touch-target leading-[3rem] no-underline"
+              >
+                Configurar mi zona
+              </Link>
+            ) : undefined
+          }
+        />
       )}
     </div>
   );

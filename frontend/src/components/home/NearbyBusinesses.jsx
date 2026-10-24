@@ -4,6 +4,7 @@ import { ArrowRight, MapPin, Store } from "lucide-react";
 import { DEFAULT_LOCATION, HAS_GOOGLE_MAPS } from "../../config.js";
 import BusinessLogo from "../../ui/BusinessLogo.jsx";
 import BusinessLogoGrid from "../storefront/BusinessLogoGrid.jsx";
+import EmptyState from "../../ui/EmptyState.jsx";
 
 const BusinessMap = lazy(() => import("../storefront/BusinessMap.jsx"));
 
@@ -117,7 +118,7 @@ const NearbyBusinesses = ({
           </Link>
         ) : (
           <p className="flex items-center gap-1.5 text-ate-2xs text-ate-text-hint m-0 mt-2">
-            <MapPin size={13} /> Toca un pin para ver el negocio.
+            <MapPin size={14} /> Toca un pin para ver el negocio.
           </p>
         )}
 
@@ -156,10 +157,10 @@ const NearbyBusinesses = ({
                         alt=""
                         loading="lazy"
                         className="w-full h-full object-cover"
-                      />
+                       decoding="async" />
                     ) : (
                       <span className="grid place-items-center h-full text-ate-text-hint">
-                        <Store size={22} />
+                        <Store size={24} />
                       </span>
                     )}
                   </span>
@@ -184,12 +185,12 @@ const NearbyBusinesses = ({
       </ul>
 
       {!isLoading && businesses.length === 0 && (
-        <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-6 text-center">
-          <Store size={22} className="mx-auto mb-2 text-ate-text-hint" />
-          <p className="text-ate-sm text-ate-text-secondary m-0">
-            {hasLocation ? "No hay negocios cerca por ahora." : "Todavía no hay negocios publicados."}
-          </p>
-        </div>
+        <EmptyState
+          icon={Store}
+          title={hasLocation ? "No hay negocios cerca por ahora." : "Todavía no hay negocios publicados."}
+          description="En cuanto se sumen comercios de tu zona aparecerán aquí."
+          className="mt-3"
+        />
       )}
     </section>
   );

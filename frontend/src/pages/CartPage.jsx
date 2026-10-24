@@ -15,6 +15,7 @@ import ReputationLimitModal from "../components/cart/ReputationLimitModal.jsx";
 import AddressWizard from "../components/address/AddressWizard.jsx";
 import AddressRequiredModal from "../components/address/AddressRequiredModal.jsx";
 import BusinessLogo from "../ui/BusinessLogo.jsx";
+import EmptyState from "../ui/EmptyState.jsx";
 
 const CartPage = () => {
   const navigate = useNavigate();
@@ -105,16 +106,20 @@ const CartPage = () => {
     return (
       <div className="min-h-screen bg-ate-bg-page flex flex-col">
         <div className="flex-1 grid place-items-center px-8 text-center">
-          <div>
-            <ShoppingBag size={30} className="mx-auto mb-2 text-ate-text-hint" />
-            <p className="text-ate-sm text-ate-text-secondary m-0">Tu carrito está vacío.</p>
-            <Link
-              to="/"
-              className="inline-block mt-4 rounded-ate-lg bg-ate-black text-white text-ate-sm font-semibold px-4 ue-touch-target leading-[3rem] no-underline"
-            >
-              Explorar negocios
-            </Link>
-          </div>
+          <EmptyState
+            icon={ShoppingBag}
+            title="Tu carrito está vacío."
+            description="Agrega productos de tus negocios favoritos para empezar un pedido."
+            action={
+              <Link
+                to="/"
+                className="inline-block rounded-ate-lg bg-ate-ink text-white text-ate-sm font-semibold px-4 ue-touch-target leading-[3rem] no-underline"
+              >
+                Explorar negocios
+              </Link>
+            }
+            plain
+          />
         </div>
       </div>
     );
@@ -128,7 +133,7 @@ const CartPage = () => {
           onClick={clear}
           className="inline-flex items-center gap-1 text-ate-2xs font-semibold text-ate-red bg-transparent border-none cursor-pointer"
         >
-          <Trash2 size={13} /> Vaciar
+          <Trash2 size={14} /> Vaciar
         </button>
       </HeaderAction>
 
@@ -228,7 +233,7 @@ const CartPage = () => {
         )}
       </main>
 
-      <div className="fixed bottom-0 inset-x-0 z-40 bg-ate-bg-page/95 backdrop-blur border-t border-ate-border px-4 pt-4 ue-safe-bottom [--ue-safe-bottom-base:1rem] max-w-[480px] mx-auto">
+      <div className="fixed bottom-0 inset-x-0 z-40 bg-ate-bg-page border-t border-ate-border px-4 pt-4 ue-safe-bottom [--ue-safe-bottom-base:1rem] max-w-[480px] mx-auto">
         {isLoggedIn ? (
           reachesLimit ? (
             <button
@@ -253,7 +258,7 @@ const CartPage = () => {
             <Link
               to="/auth/login"
               state={{ from: "/carrito" }}
-              className="block w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold text-center leading-[3rem] no-underline"
+              className="block w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold text-center leading-[3rem] no-underline"
             >
               Inicia sesión para continuar
             </Link>

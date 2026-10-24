@@ -2,6 +2,7 @@ import { useEffect, useState, lazy, Suspense } from "react";
 import { Crosshair, MapPin, MapPinned, ChevronRight, ChevronLeft, X } from "lucide-react";
 import { DEFAULT_LOCATION } from "../../config.js";
 import GeoPermissionHelp from "./GeoPermissionHelp.jsx";
+import Sheet from "../../ui/Sheet.jsx";
 
 const MapSection = lazy(() => import("../../shared/MapSection.jsx"));
 
@@ -41,20 +42,6 @@ const LocationPromptModal = ({ open, status, initialLocation, onUseGps, onResolv
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event) => event.key === "Escape" && onCancel?.();
-    document.addEventListener("keydown", onKey);
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = previous;
-    };
-  }, [open, onCancel]);
-
-  if (!open) return null;
-
   const requesting = status === "requesting";
 
   const handleGps = async () => {
@@ -84,14 +71,13 @@ const LocationPromptModal = ({ open, status, initialLocation, onUseGps, onResolv
   const handlePointChange = (key, value) => setPoint((prev) => ({ ...prev, [key]: value }));
 
   return (
-    <div className="fixed inset-0 z-[700] flex items-end justify-center">
-      <div className="absolute inset-0 bg-black/45" onClick={onCancel} aria-hidden="true" />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Elige tu ubicación"
-        className="relative w-full max-w-[480px] bg-ate-bg-card rounded-t-ate-lg max-h-[92vh] flex flex-col shadow-ate-modal animate-fade-slide-up"
-      >
+    <Sheet
+      open={open}
+      onClose={onCancel}
+      label="Elige tu ubicación"
+      zIndex={700}
+      panelClassName="flex flex-col"
+    >
         <div className="shrink-0 px-5 pt-5 flex items-center justify-between">
           <h2 className="m-0 text-ate-base font-bold text-ate-text-primary">
             {step === "options" ? "¿Dónde quieres ordenar?" : "Elige un punto en el mapa"}
@@ -147,7 +133,7 @@ const LocationPromptModal = ({ open, status, initialLocation, onUseGps, onResolv
             <div className="flex-1 overflow-y-auto px-5 py-2">
               <Suspense
                 fallback={
-                  <div className="bg-ate-bg-card border border-ate-border rounded-ate-lg h-[300px] animate-pulse" />
+                  <div className="bg-ate-bg-card border border-ate-border rounded-ate-lg h-[300px] animate-skeleton-pulse" />
                 }
               >
                 <MapSection
@@ -166,7 +152,7 @@ const LocationPromptModal = ({ open, status, initialLocation, onUseGps, onResolv
               <button
                 type="button"
                 onClick={handleConfirmMap}
-                className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold"
+                className="w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold"
               >
                 Usar esta ubicación
               </button>
@@ -180,8 +166,7 @@ const LocationPromptModal = ({ open, status, initialLocation, onUseGps, onResolv
             </div>
           </>
         )}
-      </div>
-    </div>
+    </Sheet>
   );
 };
 

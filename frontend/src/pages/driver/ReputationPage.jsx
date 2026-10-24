@@ -70,7 +70,7 @@ const ReputationPage = () => {
 
       <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
         <h2 className="flex items-center gap-1.5 text-ate-sm font-bold text-ate-text-primary m-0 mb-2">
-          <Wallet size={15} /> Ganancia por entrega
+          <Wallet size={14} /> Ganancia por entrega
         </h2>
         <p className="text-ate-xs text-ate-text-secondary m-0">
           Puedes ver hasta{" "}

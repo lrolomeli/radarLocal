@@ -53,10 +53,10 @@ const OrderProgress = ({ order, className = "" }) => {
               )}
               <span
                 className={`relative z-10 w-5 h-5 rounded-full grid place-items-center text-ate-3xs font-bold ${
-                  completed ? "bg-ate-black text-white" : "bg-ate-bg-badge text-ate-text-hint"
+                  completed ? "bg-ate-ink text-white" : "bg-ate-bg-badge text-ate-text-hint"
                 }`}
               >
-                {completed ? <Check size={11} /> : index + 1}
+                {completed ? <Check size={12} /> : index + 1}
               </span>
               <span className="mt-1 text-ate-3xs text-center leading-tight text-ate-text-hint">
                 {label}

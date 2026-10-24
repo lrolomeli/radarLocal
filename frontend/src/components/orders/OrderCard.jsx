@@ -41,7 +41,7 @@ const OrderCard = ({
             {order.order_number}
           </span>
           <span className="inline-flex items-center gap-1 text-ate-2xs text-ate-text-hint">
-            <Clock size={11} /> {formatDate(order.created_at)}
+            <Clock size={12} /> {formatDate(order.created_at)}
           </span>
         </div>
         <OrderStatusBadge status={order.status} />
@@ -49,7 +49,7 @@ const OrderCard = ({
 
       {order.status === "unfulfilled" && (
         <div className="flex items-start gap-2 rounded-ate-lg bg-ate-red/10 border border-ate-red/30 p-3 mt-3">
-          <AlertTriangle size={15} className="text-ate-red shrink-0 mt-0.5" />
+          <AlertTriangle size={14} className="text-ate-red shrink-0 mt-0.5" />
           <p className="text-ate-xs text-ate-red m-0">
             El negocio no ha podido surtir tu mercancía.
             {order.unfulfilled_reason ? ` Motivo: ${order.unfulfilled_reason}` : ""}
@@ -79,7 +79,7 @@ const OrderCard = ({
             to={`/${order.business_slug}`}
             className="inline-flex items-center gap-1.5 text-ate-xs font-semibold text-ate-text-primary no-underline"
           >
-            <Store size={13} /> {order.business_name}
+            <Store size={14} /> {order.business_name}
           </Link>
         )}
         {showDriver && driver && (
@@ -107,7 +107,7 @@ const OrderCard = ({
         )}
         {showAddress && address && (
           <span className="flex items-start gap-1 text-ate-2xs text-ate-text-hint">
-            <MapPin size={11} className="mt-0.5 shrink-0" /> {address}
+            <MapPin size={12} className="mt-0.5 shrink-0" /> {address}
           </span>
         )}
       </div>

@@ -5,9 +5,14 @@ import { useCart } from "../contexts/CartContext.jsx";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { apiClient } from "../services/apiClient.js";
 import { readFrom } from "../utils/authRedirect.js";
+import { usePageMeta } from "../hooks/usePageMeta.js";
 import { AuthShell, Field, PasswordField, inputClass, primaryBtn } from "../components/ui.jsx";
 
 const LoginPage = () => {
+  usePageMeta({
+    title: "Entrar",
+    description: "Inicia sesión en Aytencargo para pedir a tus negocios favoritos.",
+  });
   const { login } = useAuth();
   const { items } = useCart();
   const { push } = useToast();

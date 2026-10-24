@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavLink, Navigate, Outlet, useParams } from "react-router-dom";
+import { NavLink, Navigate, Outlet, useParams, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Store, ChevronDown, ChevronLeft, ShoppingBag, ListOrdered, ArrowUpDown, Palette, Wand2, Inbox, Menu, Clock, MapPin, Link2, Truck, EyeOff } from "lucide-react";
 import { adminService } from "../../services/adminService.js";
@@ -7,6 +7,7 @@ import { useBack } from "../../hooks/useBack.js";
 import { useMobileMenu } from "../../contexts/MobileMenuContext.jsx";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import BusinessLogo from "../../ui/BusinessLogo.jsx";
+import { usePageMeta } from "../../hooks/usePageMeta.js";
 
 const TABS = [
   { to: "productos", label: "Productos", icon: ShoppingBag },
@@ -31,11 +32,19 @@ const AdminSkeleton = () => (
 
 const AdminLayout = () => {
   const { businessId } = useParams();
+  const { pathname } = useLocation();
   const { openMenu } = useMobileMenu();
   const queryClient = useQueryClient();
   const { push } = useToast();
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [requesting, setRequesting] = useState(false);
+
+  const tab = pathname.split("/")[3];
+  const tabLabel = TABS.find((item) => item.to === tab)?.label;
+  usePageMeta({
+    title: tabLabel || "Panel del negocio",
+    description: "Administra tu negocio en Aytencargo.",
+  });
 
   const goBack = useBack("/cuenta/negocios");
 
@@ -170,7 +179,7 @@ const AdminLayout = () => {
                 }`
               }
             >
-              <Icon size={15} /> {label}
+              <Icon size={14} /> {label}
             </NavLink>
           ))}
         </nav>
@@ -197,7 +206,7 @@ const AdminLayout = () => {
                 type="button"
                 onClick={requestPublication}
                 disabled={requesting}
-                className="mt-2 rounded-ate-lg bg-ate-black text-white text-ate-2xs font-semibold px-3 py-1.5 disabled:opacity-50"
+                className="mt-2 rounded-ate-lg bg-ate-ink text-white text-ate-2xs font-semibold px-3 py-1.5 disabled:opacity-50"
               >
                 {requesting ? "Enviando…" : "Solicitar activación"}
               </button>

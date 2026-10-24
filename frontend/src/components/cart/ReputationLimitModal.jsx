@@ -1,21 +1,20 @@
 import { Star } from "lucide-react";
 import { formatPrice } from "../../utils/units.js";
 import ReputationStars, { levelName } from "../../ui/ReputationStars.jsx";
+import Sheet from "../../ui/Sheet.jsx";
 
 const ReputationLimitModal = ({ open, onClose, reputation }) => {
-  if (!open) return null;
   const level = reputation?.level ?? 0;
   const limit = reputation?.limit ?? 0;
 
   return (
-    <div className="fixed inset-0 z-[700] flex items-end justify-center">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} aria-hidden="true" />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Límite de reputación"
-        className="relative w-full max-w-[480px] bg-ate-bg-card rounded-t-ate-lg p-6 pb-8 flex flex-col items-center text-center animate-fade-slide-up"
-      >
+    <Sheet
+      open={open}
+      onClose={onClose}
+      label="Límite de reputación"
+      zIndex={700}
+      panelClassName="p-6 pb-8 flex flex-col items-center text-center"
+    >
         <ReputationStars level={level} />
         <h2 className="text-ate-lg font-bold text-ate-text-primary m-0 mt-3">
           {levelName(level)}
@@ -37,12 +36,11 @@ const ReputationLimitModal = ({ open, onClose, reputation }) => {
         <button
           type="button"
           onClick={onClose}
-          className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold"
+          className="w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold"
         >
           Entendido
         </button>
-      </div>
-    </div>
+    </Sheet>
   );
 };
 

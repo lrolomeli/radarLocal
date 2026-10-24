@@ -6,7 +6,7 @@ import { businessService } from "../../services/businessService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { useOrderEvents } from "../../hooks/useOrderEvents.js";
 import ConfirmDialog from "../../ui/ConfirmDialog.jsx";
-import BusinessLogo from "../../ui/BusinessLogo.jsx";
+import EmptyState from "../../ui/EmptyState.jsx";import BusinessLogo from "../../ui/BusinessLogo.jsx";
 
 const BusinessesPage = () => {
   const queryClient = useQueryClient();
@@ -82,7 +82,7 @@ const BusinessesPage = () => {
           onClick={() => setView("all")}
           className={`rounded-ate-pill px-3 py-1.5 text-ate-2xs font-semibold border ${
             view === "all"
-              ? "bg-ate-black text-white border-ate-black"
+              ? "bg-ate-ink text-white border-ate-black"
               : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
           }`}
         >
@@ -93,7 +93,7 @@ const BusinessesPage = () => {
           onClick={() => setView("pending")}
           className={`rounded-ate-pill px-3 py-1.5 text-ate-2xs font-semibold border ${
             view === "pending"
-              ? "bg-ate-black text-white border-ate-black"
+              ? "bg-ate-ink text-white border-ate-black"
               : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
           }`}
         >
@@ -218,14 +218,19 @@ const BusinessesPage = () => {
           ))}
         </ul>
       ) : (
-        <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-6 text-center">
-          <Store className="mx-auto mb-2 text-ate-text-hint" size={28} />
-          <p className="text-ate-sm text-ate-text-secondary m-0">
-            {view === "pending"
+        <EmptyState
+          icon={Store}
+          title={
+            view === "pending"
               ? "No hay solicitudes de publicación."
-              : "Aún no hay negocios registrados."}
-          </p>
-        </div>
+              : "Aún no hay negocios registrados."
+          }
+          description={
+            view === "pending"
+              ? "Las solicitudes nuevas aparecerán aquí."
+              : "Crea el primero desde el botón de abajo."
+          }
+        />
       )}
 
       <Link

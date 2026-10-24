@@ -43,7 +43,7 @@ const HomeHero = ({ isLoggedIn, firstName, hasLocation, onLocate }) => (
       onClick={onLocate}
       className="mt-5 ue-touch-target rounded-ate-lg bg-ate-ink text-ate-white text-ate-sm font-bold px-5 inline-flex items-center justify-center gap-2"
     >
-      {hasLocation ? <MapPin size={17} /> : <Crosshair size={17} />}
+      {hasLocation ? <MapPin size={18} /> : <Crosshair size={18} />}
       {hasLocation ? "Cambiar ubicación" : "Ver negocios cerca de mí"}
     </button>
   </section>

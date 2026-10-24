@@ -39,7 +39,7 @@ const HistoryPage = () => {
               className="flex items-center gap-3 rounded-ate-lg bg-ate-bg-card border border-ate-border p-3"
             >
               <span className="grid place-items-center w-9 h-9 shrink-0 rounded-full bg-ate-green/10">
-                <Truck size={15} className="text-ate-green" />
+                <Truck size={14} className="text-ate-green" />
               </span>
               <span className="flex-1 min-w-0">
                 <span className="block text-ate-sm font-semibold text-ate-text-primary">
@@ -54,7 +54,7 @@ const HistoryPage = () => {
         </ul>
       ) : (
         <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-8 text-center">
-          <History size={26} className="mx-auto mb-2 text-ate-text-hint" />
+          <History size={24} className="mx-auto mb-2 text-ate-text-hint" />
           <p className="text-ate-sm text-ate-text-secondary m-0">Todavía no has entregado pedidos.</p>
         </div>
       )}

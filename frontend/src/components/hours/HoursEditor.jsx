@@ -3,7 +3,7 @@ import { DAYS_OBJECT as DAYS, TIMEZONES } from "../../utils/days.js";
 const CLOSED_OPTION = "__closed__";
 
 const inputClass =
-  "flex-1 py-2 px-2.5 rounded-ate-sm border border-ate-border text-xs box-border outline-none bg-ate-bg-badge focus:border-ate-border-strong transition-colors";
+  "flex-1 py-2 px-2.5 rounded-ate-sm border border-ate-border text-ate-xs box-border outline-none bg-ate-bg-badge focus:border-ate-border-strong transition-colors";
 
 const HoursEditor = ({ hoursState, onHoursChange, timezone, onTimezoneChange }) => {
   const { schedules, dayScheduleIds } = hoursState;
@@ -51,7 +51,7 @@ const HoursEditor = ({ hoursState, onHoursChange, timezone, onTimezoneChange }) 
         <select
           value={timezone || "America/Mexico_City"}
           onChange={(e) => onTimezoneChange?.(e.target.value)}
-          className="py-2 px-2.5 rounded-ate-sm border border-ate-border text-xs outline-none bg-ate-bg-badge focus:border-ate-border-strong cursor-pointer"
+          className="py-2 px-2.5 rounded-ate-sm border border-ate-border text-ate-xs outline-none bg-ate-bg-badge focus:border-ate-border-strong cursor-pointer"
         >
           {TIMEZONES.map((tz) => (
             <option key={tz.value} value={tz.value}>
@@ -112,7 +112,7 @@ const HoursEditor = ({ hoursState, onHoursChange, timezone, onTimezoneChange }) 
               <select
                 value={dayScheduleIds?.[key] || CLOSED_OPTION}
                 onChange={(e) => assignDay(key, e.target.value)}
-                className="flex-1 py-2 px-2.5 rounded-ate-sm border border-ate-border text-xs outline-none bg-ate-bg-badge cursor-pointer"
+                className="flex-1 py-2 px-2.5 rounded-ate-sm border border-ate-border text-ate-xs outline-none bg-ate-bg-badge cursor-pointer"
                 aria-label={`Horario de ${label}`}
               >
                 <option value={CLOSED_OPTION}>Cerrado</option>

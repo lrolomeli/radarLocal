@@ -8,6 +8,7 @@ import { useOrderEvents } from "../hooks/useOrderEvents.js";
 import OrderCard from "../components/orders/OrderCard.jsx";
 import { ACTIVE_ORDER_STATUSES } from "../utils/orders.js";
 import ModifyOrderModal from "../components/orders/ModifyOrderModal.jsx";
+import EmptyState from "../ui/EmptyState.jsx";
 
 const FINISHED_ORDER_STATUSES = ["delivered", "unfulfilled", "cancelled"];
 
@@ -75,7 +76,7 @@ const MyOrdersPage = () => {
                 onClick={() => setTab(item.value)}
                 className={`shrink-0 px-3 py-1.5 rounded-ate-pill text-ate-2xs font-semibold border ${
                   tab === item.value
-                    ? "bg-ate-black text-white border-ate-black"
+                    ? "bg-ate-ink text-white border-ate-black"
                     : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
                 }`}
               >
@@ -104,14 +105,14 @@ const MyOrdersPage = () => {
                         onClick={() => setModifying(order)}
                         className="flex-1 ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-text-primary text-ate-xs font-semibold inline-flex items-center justify-center gap-1.5"
                       >
-                        <Pencil size={13} /> Modificar
+                        <Pencil size={14} /> Modificar
                       </button>
                       <button
                         type="button"
                         onClick={() => cancel(order)}
                         className="flex-1 ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-red text-ate-xs font-semibold inline-flex items-center justify-center gap-1.5"
                       >
-                        <XCircle size={13} /> Cancelar
+                        <XCircle size={14} /> Cancelar
                       </button>
                     </>
                   )}
@@ -126,20 +127,23 @@ const MyOrdersPage = () => {
             ))}
           </ul>
         ) : (
-          <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-8 text-center">
-            <ShoppingBag size={28} className="mx-auto mb-2 text-ate-text-hint" />
-            <p className="text-ate-sm text-ate-text-secondary m-0">
-              {tab === "active"
+          <EmptyState
+            icon={ShoppingBag}
+            title={
+              tab === "active"
                 ? "No tienes pedidos en curso."
-                : "Todavía no tienes pedidos finalizados o cancelados."}
-            </p>
-            <Link
-              to="/"
-              className="inline-block mt-4 rounded-ate-lg bg-ate-black text-white text-ate-sm font-semibold px-4 ue-touch-target leading-[3rem] no-underline"
-            >
-              Explorar negocios
-            </Link>
-          </div>
+                : "Todavía no tienes pedidos finalizados o cancelados."
+            }
+            description="Cuando hagas un pedido podrás seguirlo desde aquí."
+            action={
+              <Link
+                to="/"
+                className="inline-block rounded-ate-lg bg-ate-ink text-white text-ate-sm font-semibold px-4 ue-touch-target leading-[3rem] no-underline"
+              >
+                Explorar negocios
+              </Link>
+            }
+          />
         )}
       </main>
 

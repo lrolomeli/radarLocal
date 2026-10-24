@@ -113,11 +113,11 @@ const ActivePage = () => {
   if (!orders?.length) {
     return (
       <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-8 text-center">
-        <Route size={26} className="mx-auto mb-2 text-ate-text-hint" />
+        <Route size={24} className="mx-auto mb-2 text-ate-text-hint" />
         <p className="text-ate-sm text-ate-text-secondary m-0">No tienes una entrega activa.</p>
         <Link
           to="/repartidor/disponibles"
-          className="inline-block mt-4 rounded-ate-lg bg-ate-black text-white text-ate-sm font-semibold px-4 ue-touch-target leading-[3rem] no-underline"
+          className="inline-block mt-4 rounded-ate-lg bg-ate-ink text-white text-ate-sm font-semibold px-4 ue-touch-target leading-[3rem] no-underline"
         >
           Ver pedidos disponibles
         </Link>
@@ -140,7 +140,7 @@ const ActivePage = () => {
                   type="button"
                   onClick={() => atStoreGroup(group)}
                   disabled={busy}
-                  className="mt-3 w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold disabled:opacity-50"
+                  className="mt-3 w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold disabled:opacity-50"
                 >
                   {acceptedCount > 1
                     ? `Llegué a la tienda (${acceptedCount} pedidos)`
@@ -167,7 +167,7 @@ const ActivePage = () => {
                     type="button"
                     onClick={() => onTheWay(order)}
                     disabled={busy}
-                    className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold disabled:opacity-50"
+                    className="w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold disabled:opacity-50"
                   >
                     Estoy en camino a tu domicilio
                   </button>
@@ -178,7 +178,7 @@ const ActivePage = () => {
                     type="button"
                     onClick={() => arrived(order)}
                     disabled={busy}
-                    className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold disabled:opacity-50"
+                    className="w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold disabled:opacity-50"
                   >
                     Estoy afuera de tu domicilio
                   </button>

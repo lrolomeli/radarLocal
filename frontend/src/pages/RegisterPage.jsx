@@ -5,12 +5,17 @@ import { useCart } from "../contexts/CartContext.jsx";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { apiClient } from "../services/apiClient.js";
 import { readFrom } from "../utils/authRedirect.js";
+import { usePageMeta } from "../hooks/usePageMeta.js";
 import { AuthShell, Field, PasswordField, inputClass, primaryBtn, secondaryBtn } from "../components/ui.jsx";
 
 const STEPS = ["Teléfono", "Verifica", "Tus datos", "Contraseña"];
 const SINGLE_SCREEN = true;
 
 const RegisterPage = () => {
+  usePageMeta({
+    title: "Crear cuenta",
+    description: "Crea tu cuenta en Aytencargo y pide a los negocios de tu colonia.",
+  });
   const { login } = useAuth();
   const { items } = useCart();
   const { push } = useToast();

@@ -1,4 +1,5 @@
 import { AuthShell } from "../components/ui.jsx";
+import { usePageMeta } from "../hooks/usePageMeta.js";
 import terms from "../content/legal/terms.js";
 import privacy from "../content/legal/privacy.js";
 
@@ -6,6 +7,7 @@ const DOCUMENTS = { terms, privacy };
 
 const LegalPage = ({ document }) => {
   const doc = DOCUMENTS[document] || terms;
+  usePageMeta({ title: doc.title, description: doc.subtitle || doc.intro });
 
   return (
     <AuthShell title={doc.title} subtitle={doc.subtitle} showBack>

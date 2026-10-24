@@ -14,7 +14,7 @@ const Card = ({ icon: Icon, title, description, children }) => (
   <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mb-3">
     <div className="flex items-start gap-3 mb-3">
       <span className="grid place-items-center w-9 h-9 shrink-0 rounded-full bg-ate-bg-badge">
-        <Icon size={17} className="text-ate-text-secondary" />
+        <Icon size={18} className="text-ate-text-secondary" />
       </span>
       <div>
         <h2 className="text-ate-sm font-bold text-ate-text-primary m-0">{title}</h2>
@@ -93,7 +93,7 @@ const ImportPage = () => {
             type="button"
             onClick={() => fileRef.current?.click()}
             disabled={importing}
-            className="flex-1 ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-xs font-semibold disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
+            className="flex-1 ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-xs font-semibold disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
           >
             <Upload size={14} /> {importing ? "Importando…" : "Importar CSV"}
           </button>

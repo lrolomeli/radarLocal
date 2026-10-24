@@ -24,7 +24,7 @@ const QuantityEditor = ({ value, unit, onChange, min = 0, max = 9999, disabled =
         aria-label="Quitar"
         className="grid place-items-center w-9 h-9 text-ate-text-primary disabled:opacity-30"
       >
-        <Minus size={15} />
+        <Minus size={14} />
       </button>
       <label className="flex items-baseline gap-1 px-1">
         <input
@@ -52,7 +52,7 @@ const QuantityEditor = ({ value, unit, onChange, min = 0, max = 9999, disabled =
         aria-label="Agregar"
         className="grid place-items-center w-9 h-9 text-ate-text-primary disabled:opacity-30"
       >
-        <Plus size={15} />
+        <Plus size={14} />
       </button>
     </div>
   );

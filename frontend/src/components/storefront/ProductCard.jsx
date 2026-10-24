@@ -16,7 +16,7 @@ const ProductCard = ({ product, onOpen, paused = false }) => {
         className="relative block w-full aspect-square bg-ate-bg-badge border-none p-0 cursor-pointer overflow-hidden"
       >
         {product.image ? (
-          <img src={product.image} alt="" className="w-full h-full object-cover" loading="lazy" />
+          <img src={product.image} alt="" className="w-full h-full object-cover" loading="lazy"  decoding="async" />
         ) : (
           <span className="grid place-items-center w-full h-full text-ate-2xs text-ate-text-hint">
             sin foto
@@ -24,7 +24,7 @@ const ProductCard = ({ product, onOpen, paused = false }) => {
         )}
         {product.is_featured && (
           <span className="absolute top-2 right-2 grid place-items-center w-6 h-6 rounded-ate-full bg-ate-amber-bg">
-            <Star size={13} className="text-ate-amber" />
+            <Star size={14} className="text-ate-amber" />
           </span>
         )}
         {soldOut && (

@@ -17,12 +17,12 @@ export const AuthShell = ({ children, title, subtitle, showBack }) => {
             aria-label="Regresar"
             className="ue-touch-target grid place-items-center rounded-full bg-ate-bg-card border border-ate-border text-ate-text-primary"
           >
-            <ChevronLeft size={22} />
+            <ChevronLeft size={24} />
           </button>
         )}
         <div className="flex items-center gap-2 text-ate-black">
           <Logo size="lg" />
-          <span className="font-bold tracking-tight text-[17px]">{APP_NAME}</span>
+          <span className="font-bold tracking-tight text-ate-md">{APP_NAME}</span>
         </div>
       </header>
       <div className="mb-6">
@@ -84,6 +84,6 @@ export const inputClass =
   "w-full h-12 px-4 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-base text-ate-text-primary placeholder:text-ate-text-hint focus:outline-none focus:border-ate-border-strong focus:ring-2 focus:ring-ate-border-strong/20";
 
 export const primaryBtn =
-  "ue-touch-target w-full rounded-ate-lg bg-ate-black text-white text-ate-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed";
+  "ue-touch-target w-full rounded-ate-lg bg-ate-ink text-white text-ate-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed";
 export const secondaryBtn =
   "ue-touch-target w-full rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-text-primary text-ate-sm font-semibold";

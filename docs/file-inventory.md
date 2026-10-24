@@ -297,15 +297,18 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `images/fillogo.svg` | Logo de la marca (usado en header, auth, home, drawer y favicon). |
 | `images/catalogs/` | Imágenes WebP del catálogo sembrado (abarrotes, frutas-verduras), servidas como estáticos. |
+| `icons/` | Iconos PWA (`192`, `512`, maskable) y `apple-touch-icon` generados desde el logo. |
+| `manifest.webmanifest` | Manifest de instalación PWA (nombre, colores, iconos, `standalone`). |
+| `robots.txt` | Reglas de rastreo: público permitido; paneles y rutas privadas bloqueadas. |
 
 ### `frontend/src/`
 
 | Archivo | Función |
 |---|---|
-| `App.jsx` | Define todas las rutas en un solo árbol; `/` es el home + landing y el resto es la app. |
+| `App.jsx` | Define todas las rutas; las páginas se cargan con `lazy` (code splitting) y `*` renderiza `NotFoundPage`. |
 | `config.js` | Expone variables de entorno (API, nombres, Maps) y `HAS_GOOGLE_MAPS`. |
 | `index.css` | Importa Tailwind y define tokens de tema `ate-*`, estilos base y animaciones globales. |
-| `main.jsx` | Monta React con providers de QueryClient, Router, Toast, Auth, Cart, MobileMenu y Location, y renderiza `App`. |
+| `main.jsx` | Monta React con `ErrorBoundary` y providers de QueryClient, Router, Toast, Auth, Cart, MobileMenu, Location y HeaderTitle. |
 
 ### `frontend/src/pages/`
 
@@ -326,6 +329,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `RegisterPage.jsx` | Registro en una sola pantalla: teléfono, código SMS, nombre, apellidos, correo y contraseña con toggle de visibilidad; aviso de Términos y Aviso de Privacidad. Conserva el flujo por pasos detrás de `SINGLE_SCREEN` para reactivarlo después. |
 | `VerifyEmailPage.jsx` | Verifica el email mediante el token de la URL y muestra éxito/error con acceso a login. |
 | `CouponsPage.jsx` | Página `/cupones`: canjea códigos de cupón y lista los créditos (bienvenida, lealtad y manuales) agrupados por código con conteo, estado, negocio y expiración. |
+| `NotFoundPage.jsx` | Página 404 con `EmptyState` y acceso al inicio. |
 
 ### `frontend/src/pages/account/`
 
@@ -392,6 +396,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `PrivateRoute.jsx` | Guardia de ruta que exige sesión y redirige a login preservando el origen. |
+| `ErrorBoundary.jsx` | Captura errores de render y muestra una pantalla de recuperación con recarga. |
 | `RoleRoute.jsx` | Guardia de ruta por rol (`superadmin`, `admin`, `driver`) que redirige si no está permitido. |
 | `ui.jsx` | Primitivas de UI compartidas: `AuthShell` (con volver por historial), `Field`, `PasswordField` (toggle de visibilidad), `inputClass` y botones primario/secundario. |
 | `address/AddressRequiredModal.jsx` | Modal que avisa que falta domicilio con pin y ofrece usar GPS (“Usar mi ubicación actual”) o abrir `AddressWizard` para captura manual. |
@@ -412,6 +417,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `hours/HoursEditor.jsx` | Editor de horarios: zona horaria, rangos apertura/cierre y asignación de horario por día. |
 | `layout/AppHeader.jsx` | Header global: atrás por historial/logo, título, slot de acciones y botón hamburguesa. |
 | `layout/AppDrawer.jsx` | Drawer lateral derecho con navegación esencial por rol, sesión y soporte; `Mis negocios` visible para todo usuario logueado. |
+| `layout/OfflineBanner.jsx` | Aviso fijo cuando el navegador pierde conexión. |
 | `layout/ClientLayout.jsx` | Shell de las vistas cliente (`AppHeader` + `Outlet`) con metadata de header por ruta (título y si muestra atrás). |
 | `layout/HeaderAction.jsx` | Portal al slot del header para que una página aporte sus acciones. |
 | `layout/Logo.jsx` | Logo de marca (`fillogo.svg` en color de tema, sin caja) reutilizado en header, auth, home y drawer. |
@@ -453,7 +459,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `CartContext.jsx` | Carrito persistido en localStorage: agregar/reemplazar, cantidades, notas, `variant_label` y líneas con clave `product_id::variant_label`; totales por negocio (guarda `reputation_exempt`). Escucha `ecd:session-reset` para vaciarse al cerrar sesión. |
 | `LocationContext.jsx` | Ubicación del cliente compartida (provider): persistida en localStorage (`ecd_location`, con `source`), helpers `request`/`prompt`/`getCurrentPosition`/`clear` y render del `LocationPromptModal`. Se resetea con `ecd:session-reset`. |
 | `MobileMenuContext.jsx` | Estado abierto/cerrado del drawer lateral (`openMenu`/`closeMenu`/`isOpen`). |
-| `ToastContext.jsx` | Notificaciones toast con `push`, auto-cierre y render de mensajes info/error/success. |
+| `HeaderTitleContext.jsx` | Título dinámico del header para rutas que dependen de datos (p. ej. nombre del negocio). |
+| `ToastContext.jsx` | Notificaciones toast con `push`, auto-cierre y render accesible (`role="status"`/`alert`, `aria-live`, cierre manual) por tipo info/error/success. |
 
 ### `frontend/src/hooks/`
 
@@ -465,6 +472,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `useOrderEvents.js` | Conexión SSE a `/events` que invalida queries de pedidos/solicitudes y dispara callbacks por evento (`business_request` incluido). |
 | `useHighlightOrder.js` | Lee `?order=` y hace scroll + resaltado temporal de la tarjeta del pedido en las listas de admin/super. |
 | `useAddProductToCart.js` | Agrega 1 producto al carrito (home/buscador) sin bloquear por horario/rango; bloquea si el negocio está pausado (`orders_paused`) y avisa con toast si está cerrado o fuera de rango; navega al negocio. |
+| `useModalA11y.js` | Accesibilidad compartida de modales: `Escape`, focus trap, bloqueo de scroll con pila de modales, foco inicial y retorno de foco. |
+| `usePageMeta.js` | Título, description, canonical, Open Graph y Twitter Card por ruta. |
 
 ### `frontend/src/services/`
 
@@ -503,7 +512,12 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `ConfirmDialog.jsx` | Diálogo modal de confirmación con variante destructiva. |
+| `ConfirmDialog.jsx` | Diálogo modal de confirmación con variante destructiva; usa `Dialog`. |
+| `Dialog.jsx` | Primitivo de modal/diálogo o sheet (variantes `center`, `sheet`, `spotlight`) con `useModalA11y`. |
+| `EmptyState.jsx` | Estado vacío compartido: icono, título, descripción y acción opcional. |
+| `ErrorState.jsx` | Estado de error compartido con icono, mensaje y botón de reintento opcional. |
+| `Sheet.jsx` | Atajo de `Dialog` para bottom sheets. |
+| `Skeleton.jsx` | Bloque de carga con `animate-skeleton-pulse`. |
 | `QuantityEditor.jsx` | Control de cantidad con +/- y entrada manual que respeta step y decimales de la unidad. |
 | `ReputationStars.jsx` | Estrellas de reputación (ranuras + relleno) y helper `levelName`; reutilizado por el carrito, Mi cuenta y el panel del repartidor. |
 | `TextField.jsx` | Input/textarea con label, error accesible y variantes `sm`/`md`; exporta `getInputClasses`. |
@@ -514,6 +528,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `addressFields.js` | Campos de dirección de cliente (`ADDRESS_FIELDS`, incluye número interior y notas) y variante para negocios (`BUSINESS_ADDRESS_FIELDS`). |
+| `icons.js` | Escala única de tamaños de íconos (`ICON`: xs 12 … display 32). |
 | `authRedirect.js` | `readFrom(location, fallback)` para conservar el origen seguro (`state.from` o `?next=`) entre login, registro y guards. |
 | `businessCategories.js` | Lista fija de categorías (giro) de negocio (`BUSINESS_CATEGORIES`) y helper `categoryLabel`. |
 | `days.js` | Constantes de días, zonas horarias y estado vacío de horarios (`EMPTY_HOURS`). |

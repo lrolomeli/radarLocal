@@ -3,22 +3,24 @@
 :root {
   --brand: #8b7b6a;
   --brand-light: #a09283;
-  --brand-dark: #6b5b4a;
+  --brand-dark: #5f5142;
   --bg-page: #f5f0eb;
   --bg-card: #fffcf8;
   --border: #e0dbd5;
-  --text-primary: #1a1a1a;
-  --text-secondary: #6b6b6b;
+  --text-primary: #6b5b4a;
+  --text-secondary: #5c5c5c;
 }
 
 @theme {
-  --color-ate-black: #8b7b6a;
-  --color-ate-ink: #6b5b4a;
+  --color-ate-black: #6b5b4a;
+  --color-ate-ink: #5f5142;
   --color-ate-white: #ffffff;
-  --color-ate-green: #8b7b6a;
-  --color-ate-amber: #d4750a;
+  --color-ate-green: #2e7d32;
+  --color-ate-amber: #a35400;
   --color-ate-amber-bg: #fff8e6;
-  --color-ate-red: #d32f2f;
+  --color-ate-red: #c62828;
+  --color-ate-overlay: rgba(26, 26, 26, 0.45);
+  --color-ate-info: #2f6fed;
 
   --color-ate-bg-page: #f5f0eb;
   --color-ate-bg-card: #fffcf8;
@@ -29,13 +31,13 @@
   --color-ate-border-strong: #8b7b6a;
   --color-ate-border-muted: #d0d0d0;
 
-  --color-ate-text-primary: #8b7b6a;
-  --color-ate-text-secondary: #6b6b6b;
-  --color-ate-text-hint: #767676;
-  --color-ate-text-link: #8b7b6a;
-  --color-ate-text-savings: #d4750a;
+  --color-ate-text-primary: #6b5b4a;
+  --color-ate-text-secondary: #5c5c5c;
+  --color-ate-text-hint: #6b6b6b;
+  --color-ate-text-link: #5f5142;
+  --color-ate-text-savings: #a35400;
 
-  --font-ue: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-ue: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-ate-display: Georgia, 'Times New Roman', serif;
   --font-ate-brand: 'Inter', sans-serif;
 
@@ -70,10 +72,9 @@
 }
 
 body {
-  font-family: var(--font-ue, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
-  line-height: 1.5;
+  font-family: var(--font-ue, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);  line-height: 1.5;
   font-weight: 400;
-  color: var(--color-ate-text-primary, #1a1a1a);
+  color: var(--color-ate-text-primary, #6b5b4a);
   background-color: var(--color-ate-bg-page, #f6f6f6);
   font-synthesis: none;
   text-rendering: optimizeLegibility;

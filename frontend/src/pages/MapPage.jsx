@@ -42,7 +42,7 @@ const MapPage = () => {
             onClick={() => setInRangeOnly((v) => !v)}
             className={`ue-touch-target rounded-ate-lg text-ate-xs font-semibold px-3 grid place-items-center border ${
               inRangeOnly
-                ? "bg-ate-black text-white border-ate-black"
+                ? "bg-ate-ink text-white border-ate-black"
                 : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
             }`}
           >
@@ -103,7 +103,7 @@ const MapPage = () => {
 
         {pins?.length === 0 && !isLoading && (
           <div className="absolute inset-x-4 bottom-24 z-20 rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 text-center">
-            <MapPin size={22} className="mx-auto mb-2 text-ate-text-hint" />
+            <MapPin size={24} className="mx-auto mb-2 text-ate-text-hint" />
             <p className="text-ate-sm text-ate-text-secondary m-0">
               {inRangeOnly ? "No hay comercios en tu rango." : "Aún no hay comercios con ubicación."}
             </p>

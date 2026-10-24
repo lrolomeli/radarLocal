@@ -9,10 +9,10 @@ const BusinessCard = ({ business }) => (
   >
     <div className="relative h-28 bg-ate-bg-badge">
       {business.banner ? (
-        <img src={business.banner} alt="" className="w-full h-full object-cover" loading="lazy" />
+        <img src={business.banner} alt="" className="w-full h-full object-cover" loading="lazy"  decoding="async" />
       ) : (
         <span className="grid place-items-center h-full text-ate-text-hint">
-          <Store size={22} />
+          <Store size={24} />
         </span>
       )}
       <span
@@ -44,11 +44,11 @@ const BusinessCard = ({ business }) => (
         )}
         <span className="flex items-center gap-2 mt-1 text-ate-2xs text-ate-text-hint">
           <span className="inline-flex items-center gap-1">
-            <Clock size={11} /> {business.products_count} productos
+            <Clock size={12} /> {business.products_count} productos
           </span>
           {business.distance_km !== null && (
             <span className="inline-flex items-center gap-1">
-              <MapPin size={11} /> {business.distance_km} km
+              <MapPin size={12} /> {business.distance_km} km
             </span>
           )}
         </span>

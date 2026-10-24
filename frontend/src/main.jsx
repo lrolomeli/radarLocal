@@ -7,6 +7,8 @@ import { ToastProvider } from "./contexts/ToastContext.jsx";
 import { CartProvider } from "./contexts/CartContext.jsx";
 import { MobileMenuProvider } from "./contexts/MobileMenuContext.jsx";
 import { LocationProvider } from "./contexts/LocationContext.jsx";
+import { HeaderTitleProvider } from "./contexts/HeaderTitleContext.jsx";
+import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import App from "./App.jsx";
 import "./index.css";
 
@@ -18,20 +20,24 @@ const queryClient = new QueryClient({
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <ToastProvider>
-          <AuthProvider>
-            <CartProvider>
-              <MobileMenuProvider>
-                <LocationProvider>
-                  <App />
-                </LocationProvider>
-              </MobileMenuProvider>
-            </CartProvider>
-          </AuthProvider>
-        </ToastProvider>
-      </BrowserRouter>
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <ToastProvider>
+            <AuthProvider>
+              <CartProvider>
+                <MobileMenuProvider>
+                  <LocationProvider>
+                    <HeaderTitleProvider>
+                      <App />
+                    </HeaderTitleProvider>
+                  </LocationProvider>
+                </MobileMenuProvider>
+              </CartProvider>
+            </AuthProvider>
+          </ToastProvider>
+        </BrowserRouter>
+      </QueryClientProvider>
+    </ErrorBoundary>
   </React.StrictMode>
 );

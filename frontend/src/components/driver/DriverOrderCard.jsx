@@ -22,7 +22,7 @@ const MapButton = ({ latitude, longitude }) => {
       href={url}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex ue-touch-target min-w-24 items-center justify-center gap-1.5 rounded-ate-lg bg-ate-black px-4 text-ate-sm font-bold text-white no-underline"
+      className="inline-flex ue-touch-target min-w-24 items-center justify-center gap-1.5 rounded-ate-lg bg-ate-ink px-4 text-ate-sm font-bold text-white no-underline"
     >
       <Route size={16} /> Mapa
     </a>
@@ -37,7 +37,7 @@ export const DriverBusinessCard = ({ businessName, address, children }) => {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <span className="flex items-center gap-1.5 text-ate-sm font-bold text-ate-text-primary">
-            <Store size={15} /> Comercio
+            <Store size={14} /> Comercio
           </span>
           <span className="mt-0.5 block text-ate-sm font-semibold text-ate-text-primary">
             {businessName}
@@ -77,7 +77,7 @@ const DriverOrderCard = ({ order, children }) => {
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <span className="flex items-center gap-1.5 text-ate-sm font-bold text-ate-text-primary">
-              <MapPin size={15} /> Domicilio
+              <MapPin size={14} /> Domicilio
             </span>
             {customerName && (
               <span className="mt-0.5 block text-ate-sm font-semibold text-ate-text-primary">
@@ -98,7 +98,7 @@ const DriverOrderCard = ({ order, children }) => {
                   href={`tel:${customerDigits}`}
                   className="inline-flex items-center gap-1.5 text-ate-xs font-semibold text-ate-text-link no-underline"
                 >
-                  <Phone size={13} /> {order.client_phone}
+                  <Phone size={14} /> {order.client_phone}
                 </a>
                 <a
                   href={`https://wa.me/52${customerDigits}`}
@@ -106,7 +106,7 @@ const DriverOrderCard = ({ order, children }) => {
                   rel="noreferrer"
                   className="inline-flex items-center gap-1.5 text-ate-xs font-semibold text-ate-green no-underline"
                 >
-                  <MessageCircle size={13} /> WhatsApp
+                  <MessageCircle size={14} /> WhatsApp
                 </a>
               </div>
             )}
@@ -132,7 +132,7 @@ const DriverOrderCard = ({ order, children }) => {
                     alt=""
                     loading="lazy"
                     className="h-10 w-10 shrink-0 rounded-ate-sm object-cover"
-                  />
+                   decoding="async" />
                 )}
                 <span className="text-ate-xs text-ate-text-primary min-w-0">
                   <span className="block text-ate-sm font-semibold text-ate-text-primary">

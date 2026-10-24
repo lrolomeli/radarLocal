@@ -8,11 +8,12 @@ import { storefrontService } from "../services/storefrontService.js";
 import { BUSINESS_CATEGORIES } from "../utils/businessCategories.js";
 import BusinessCard from "../components/storefront/BusinessCard.jsx";
 import GeoPermissionHelp from "../components/location/GeoPermissionHelp.jsx";
+import EmptyState from "../ui/EmptyState.jsx";
 
 const pillClass = (active) =>
   `shrink-0 px-3 py-1.5 rounded-ate-pill text-ate-2xs font-semibold border ${
     active
-      ? "bg-ate-black text-white border-ate-black"
+      ? "bg-ate-ink text-white border-ate-black"
       : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
   }`;
 
@@ -77,7 +78,7 @@ const DirectoryPage = () => {
       <section className="mb-5">
         {location ? (
           <div className="flex items-center gap-2 rounded-ate-lg bg-ate-bg-badge border border-ate-border px-3 py-2.5">
-            <Crosshair size={15} className="text-ate-green shrink-0" />
+            <Crosshair size={14} className="text-ate-green shrink-0" />
             <span className="flex-1 text-ate-xs text-ate-text-secondary">
               Mostrando negocios cerca de ti
             </span>
@@ -127,12 +128,15 @@ const DirectoryPage = () => {
           ))}
         </ul>
       ) : (
-        <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-8 text-center">
-          <Store className="mx-auto mb-2 text-ate-text-hint" size={26} />
-          <p className="text-ate-sm text-ate-text-secondary m-0">
-            {term || activeCategory ? "Sin resultados." : "Todavía no hay negocios disponibles."}
-          </p>
-        </div>
+        <EmptyState
+          icon={Store}
+          title={term || activeCategory ? "Sin resultados." : "Todavía no hay negocios disponibles."}
+          description={
+            term || activeCategory
+              ? "Prueba con otro término o quita el filtro de categoría."
+              : "Los comercios publicados aparecerán aquí."
+          }
+        />
       )}
     </main>
   );

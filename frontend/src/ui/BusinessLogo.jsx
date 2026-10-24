@@ -12,7 +12,7 @@ const BusinessLogo = ({
   if (logo) {
     return (
       <span className={`grid place-items-center shrink-0 overflow-hidden ${className}`}>
-        <img src={logo} alt={alt} loading="lazy" className={`w-full h-full ${imgClassName}`} />
+        <img src={logo} alt={alt} loading="lazy" className={`w-full h-full ${imgClassName}`}  decoding="async" />
       </span>
     );
   }

@@ -59,7 +59,7 @@ const OrderDetailPage = () => {
           <button
             type="button"
             onClick={goBack}
-            className="mt-4 rounded-ate-lg bg-ate-black text-white text-ate-sm font-semibold px-4 ue-touch-target"
+            className="mt-4 rounded-ate-lg bg-ate-ink text-white text-ate-sm font-semibold px-4 ue-touch-target"
           >
             Volver
           </button>
@@ -79,14 +79,14 @@ const OrderDetailPage = () => {
                 onClick={() => setModifying(true)}
                 className="flex-1 ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-text-primary text-ate-xs font-semibold inline-flex items-center justify-center gap-1.5"
               >
-                <Pencil size={13} /> Modificar
+                <Pencil size={14} /> Modificar
               </button>
               <button
                 type="button"
                 onClick={cancel}
                 className="flex-1 ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-red text-ate-xs font-semibold inline-flex items-center justify-center gap-1.5"
               >
-                <XCircle size={13} /> Cancelar
+                <XCircle size={14} /> Cancelar
               </button>
             </>
           )}

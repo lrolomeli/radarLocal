@@ -1,6 +1,8 @@
 import { Outlet, useLocation } from "react-router-dom";
 import AppHeader from "./AppHeader.jsx";
 import { useMobileMenu } from "../../contexts/MobileMenuContext.jsx";
+import { useHeaderTitle } from "../../contexts/HeaderTitleContext.jsx";
+import { usePageMeta } from "../../hooks/usePageMeta.js";
 
 const resolveHeader = (pathname) => {
   if (pathname === "/") {
@@ -17,7 +19,7 @@ const resolveHeader = (pathname) => {
     case "/carrito":
       return { showBack: true, title: "Carrito" };
     case "/carrito/checkout":
-      return { showBack: true, title: "Checkout" };
+      return { showBack: true, title: "Finalizar pedido" };
     case "/mis-ordenes":
       return { showBack: true, title: "Mis pedidos" };
     case "/cuenta":
@@ -28,19 +30,84 @@ const resolveHeader = (pathname) => {
       return { showBack: true, title: "Mis negocios" };
     case "/cuenta/negocios/nuevo":
       return { showBack: true, title: "Nuevo negocio" };
+    case "/cupones":
+      return { showBack: true, title: "Cupones" };
     default:
       return { showBack: true, title: null };
   }
 };
 
+const PAGE_META = {
+  "/": {
+    title: null,
+    description:
+      "Pide a los negocios locales de tu colonia y recibe en tu puerta con Aytencargo.",
+  },
+  "/negocios": {
+    title: "Negocios",
+    description: "Explora los negocios y comercios disponibles cerca de ti.",
+  },
+  "/mapa": {
+    title: "Mapa",
+    description: "Encuentra negocios cerca de ti en el mapa de Aytencargo.",
+  },
+  "/carrito": {
+    title: "Carrito",
+    description: "Revisa los productos de tu pedido antes de finalizar.",
+  },
+  "/carrito/checkout": {
+    title: "Finalizar pedido",
+    description: "Confirma tu dirección, envío y método de pago.",
+  },
+  "/mis-ordenes": {
+    title: "Mis pedidos",
+    description: "Consulta el estado de tus pedidos activos y tu historial.",
+  },
+  "/cuenta": {
+    title: "Mi cuenta",
+    description: "Administra tu perfil, reputación y accesos de Aytencargo.",
+  },
+  "/cuenta/direcciones": {
+    title: "Mis direcciones",
+    description: "Administra tus direcciones de entrega.",
+  },
+  "/cuenta/negocios": {
+    title: "Mis negocios",
+    description: "Administra los negocios que tienes en Aytencargo.",
+  },
+  "/cuenta/negocios/nuevo": {
+    title: "Nuevo negocio",
+    description: "Registra tu negocio y comienza a vender en Aytencargo.",
+  },
+  "/cupones": {
+    title: "Cupones",
+    description: "Consulta y canjea tus cupones de envío gratis.",
+  },
+};
+
+const resolveMeta = (pathname) => {
+  if (pathname.startsWith("/mis-ordenes/")) {
+    return {
+      title: "Detalle del pedido",
+      description: "Sigue el estado de tu pedido en tiempo real.",
+    };
+  }
+  return PAGE_META[pathname] || null;
+};
+
 const ClientLayout = () => {
   const { pathname } = useLocation();
   const { openMenu } = useMobileMenu();
-  const { showBack, title } = resolveHeader(pathname);
+  const { title: dynamicTitle } = useHeaderTitle();
+  const resolved = resolveHeader(pathname);
+  const title = resolved.title ?? dynamicTitle;
+  const meta = resolveMeta(pathname);
+
+  usePageMeta({ ...(meta || {}), enabled: Boolean(meta) });
 
   return (
     <div className="min-h-screen bg-ate-bg-page">
-      <AppHeader showBack={showBack} title={title} onOpenMenu={openMenu} />
+      <AppHeader showBack={resolved.showBack} title={title} onOpenMenu={openMenu} />
       <Outlet />
     </div>
   );

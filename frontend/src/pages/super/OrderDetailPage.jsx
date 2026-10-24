@@ -53,7 +53,7 @@ const SuperOrderDetailPage = () => {
           <button
             type="button"
             onClick={goBack}
-            className="mt-4 rounded-ate-lg bg-ate-black text-white text-ate-sm font-semibold px-4 ue-touch-target"
+            className="mt-4 rounded-ate-lg bg-ate-ink text-white text-ate-sm font-semibold px-4 ue-touch-target"
           >
             Volver
           </button>
@@ -79,7 +79,7 @@ const SuperOrderDetailPage = () => {
         key="accept"
         type="button"
         onClick={() => run(orderService.accept, "Pedido aceptado")}
-        className="flex-1 ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-xs font-semibold inline-flex items-center justify-center gap-1.5"
+        className="flex-1 ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-xs font-semibold inline-flex items-center justify-center gap-1.5"
       >
         <Check size={14} /> Aceptar
       </button>
@@ -117,7 +117,7 @@ const SuperOrderDetailPage = () => {
         onClick={goBack}
         className="inline-flex items-center gap-1 mb-3 text-ate-xs font-semibold text-ate-text-secondary bg-transparent border-none cursor-pointer p-0"
       >
-        <ChevronLeft size={15} /> Volver
+        <ChevronLeft size={14} /> Volver
       </button>
 
       <SuperOrderCard order={order}>{actions}</SuperOrderCard>

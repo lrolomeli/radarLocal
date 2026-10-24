@@ -6,6 +6,7 @@ import { orderService } from "../../services/orderService.js";
 import { businessService } from "../../services/businessService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { useOrderEvents } from "../../hooks/useOrderEvents.js";
+import EmptyState from "../../ui/EmptyState.jsx";
 import { formatPrice } from "../../utils/units.js";
 import OrderStatusBadge from "../../components/orders/OrderStatusBadge.jsx";
 
@@ -126,7 +127,7 @@ const SuperOrdersPage = () => {
             aria-label="Limpiar búsqueda"
             className="absolute right-2 top-1/2 -translate-y-1/2 grid place-items-center w-7 h-7 rounded-full bg-ate-bg-badge text-ate-text-secondary"
           >
-            <X size={13} />
+            <X size={14} />
           </button>
         )}
       </div>
@@ -139,7 +140,7 @@ const SuperOrdersPage = () => {
             onClick={() => setFilter(item)}
             className={`shrink-0 px-3 py-1.5 rounded-ate-pill text-ate-2xs font-semibold border ${
               filter.value === item.value
-                ? "bg-ate-black text-white border-ate-black"
+                ? "bg-ate-ink text-white border-ate-black"
                 : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
             }`}
           >
@@ -274,14 +275,19 @@ const SuperOrdersPage = () => {
           )}
         </>
       ) : (
-        <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-8 text-center">
-          <Inbox size={26} className="mx-auto mb-2 text-ate-text-hint" />
-          <p className="text-ate-sm text-ate-text-secondary m-0">
-            {filter.value === "all" && !debounced
+        <EmptyState
+          icon={Inbox}
+          title={
+            filter.value === "all" && !debounced
               ? "Todavía no hay pedidos."
-              : "Sin pedidos que coincidan."}
-          </p>
-        </div>
+              : "Sin pedidos que coincidan."
+          }
+          description={
+            filter.value === "all" && !debounced
+              ? "Los pedidos aparecerán aquí en cuanto se creen."
+              : "Ajusta la búsqueda o los filtros."
+          }
+        />
       )}
     </div>
   );

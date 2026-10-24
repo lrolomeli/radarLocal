@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Percent, Truck, Store, Save, Route, Star, Gift } from "lucide-react";
 import { superSettingsService } from "../../services/superSettingsService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
-import MapSection from "../../shared/MapSection.jsx";
+
+const MapSection = lazy(() => import("../../shared/MapSection.jsx"));
 
 const SettingsPage = () => {
   const queryClient = useQueryClient();
@@ -422,19 +423,25 @@ const SettingsPage = () => {
             />
           </label>
         </div>
-        <MapSection
-          values={office}
-          onChange={(key, value) => setOffice((prev) => ({ ...prev, [key]: value }))}
-        />
+        <Suspense
+          fallback={
+            <div className="h-[300px] rounded-ate-lg bg-ate-bg-badge animate-skeleton-pulse" />
+          }
+        >
+          <MapSection
+            values={office}
+            onChange={(key, value) => setOffice((prev) => ({ ...prev, [key]: value }))}
+          />
+        </Suspense>
       </section>
 
       <button
         type="button"
         onClick={save}
         disabled={saving}
-        className="w-full ue-touch-target inline-flex items-center justify-center gap-1.5 rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold disabled:opacity-50"
+        className="w-full ue-touch-target inline-flex items-center justify-center gap-1.5 rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold disabled:opacity-50"
       >
-        <Save size={15} /> {saving ? "Guardando…" : "Guardar ajustes"}
+        <Save size={14} /> {saving ? "Guardando…" : "Guardar ajustes"}
       </button>
     </div>
   );

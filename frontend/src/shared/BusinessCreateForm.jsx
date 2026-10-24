@@ -255,7 +255,7 @@ const BusinessCreateForm = ({
           />
           <Suspense
             fallback={
-              <div className="h-[220px] rounded-ate-lg bg-ate-bg-card border border-ate-border animate-pulse" />
+              <div className="h-[220px] rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse" />
             }
           >
             <MapSection
@@ -277,7 +277,7 @@ const BusinessCreateForm = ({
       {step === 1 ? (
         <button
           type="submit"
-          className="w-full ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold"
+          className="w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold"
         >
           Continuar
         </button>
@@ -296,7 +296,7 @@ const BusinessCreateForm = ({
           <button
             type="submit"
             disabled={saving}
-            className="flex-1 ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-bold disabled:opacity-50"
+            className="flex-1 ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold disabled:opacity-50"
           >
             {saving ? savingLabel : submitLabel}
           </button>

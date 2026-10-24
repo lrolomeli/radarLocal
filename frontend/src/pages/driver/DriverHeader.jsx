@@ -27,18 +27,18 @@ const DriverHeader = () => {
     <div className="flex items-center gap-2">
       {profile?.blocked ? (
         <span className="inline-flex items-center gap-1 text-ate-2xs font-semibold text-ate-red">
-          <Ban size={13} /> Bloqueado
+          <Ban size={14} /> Bloqueado
         </span>
       ) : (
         <span className="inline-flex items-center gap-1 text-ate-2xs font-semibold text-ate-text-secondary">
-          <Star size={13} className="text-ate-amber fill-ate-amber" /> Nivel {profile?.reputation_level ?? 0}
+          <Star size={14} className="text-ate-amber fill-ate-amber" /> Nivel {profile?.reputation_level ?? 0}
         </span>
       )}
       <span className="inline-flex items-center gap-1 text-ate-2xs font-semibold text-ate-text-secondary">
         {profile?.is_available ? (
-          <CheckCircle2 size={13} className="text-ate-green" />
+          <CheckCircle2 size={14} className="text-ate-green" />
         ) : (
-          <Truck size={13} className="text-ate-text-hint" />
+          <Truck size={14} className="text-ate-text-hint" />
         )}
         {profile?.is_available ? "Disponible" : "No disponible"}
       </span>

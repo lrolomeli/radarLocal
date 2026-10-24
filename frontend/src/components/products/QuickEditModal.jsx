@@ -3,6 +3,7 @@ import { productService } from "../../services/productService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import Toggle from "../../ui/Toggle.jsx";
 import { formatPrice, unitShort } from "../../utils/units.js";
+import Sheet from "../../ui/Sheet.jsx";
 
 const inputClass =
   "w-full h-11 px-3 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-sm text-ate-text-primary focus:outline-none focus:border-ate-border-strong";
@@ -40,14 +41,13 @@ const QuickEditModal = ({ businessId, product, units, onClose, onSaved }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-[650] flex items-end justify-center">
-      <div className="absolute inset-0 bg-black/45" onClick={onClose} aria-hidden="true" />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Edición rápida de ${product.name}`}
-        className="relative w-full max-w-[480px] bg-ate-bg-card rounded-t-ate-lg p-5 flex flex-col gap-4"
-      >
+    <Sheet
+      open
+      onClose={onClose}
+      label={`Edición rápida de ${product.name}`}
+      zIndex={650}
+      panelClassName="p-5 flex flex-col gap-4"
+    >
         <div>
           <h2 className="text-ate-base font-bold text-ate-text-primary m-0 leading-tight">{product.name}</h2>
           <p className="text-ate-2xs text-ate-text-hint m-0 mt-0.5">
@@ -109,13 +109,12 @@ const QuickEditModal = ({ businessId, product, units, onClose, onSaved }) => {
             type="button"
             onClick={save}
             disabled={saving}
-            className="flex-1 ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-semibold disabled:opacity-50"
+            className="flex-1 ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-semibold disabled:opacity-50"
           >
             {saving ? "Guardando…" : "Guardar"}
           </button>
         </div>
-      </div>
-    </div>
+    </Sheet>
   );
 };
 

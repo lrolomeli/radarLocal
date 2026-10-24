@@ -5,6 +5,8 @@ import { adminCatalogService } from "../../services/adminCatalogService.js";
 import { productService } from "../../services/productService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { formatPrice } from "../../utils/units.js";
+import Sheet from "../../ui/Sheet.jsx";
+import Skeleton from "../../ui/Skeleton.jsx";
 
 const inputClass =
   "w-full h-11 px-3 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-sm text-ate-text-primary placeholder:text-ate-text-hint focus:outline-none focus:border-ate-border-strong";
@@ -74,21 +76,20 @@ const CatalogImportModal = ({ businessId, units, onClose, onImported }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-[650] flex items-end justify-center">
-      <div className="absolute inset-0 bg-black/45" onClick={onClose} aria-hidden="true" />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Importar del catálogo"
-        className="relative w-full max-w-[480px] bg-ate-bg-card rounded-t-ate-lg max-h-[92vh] flex flex-col"
-      >
+    <Sheet
+      open
+      onClose={onClose}
+      label="Importar del catálogo"
+      zIndex={650}
+      panelClassName="flex flex-col"
+    >
         <div className="p-4 border-b border-ate-border">
           <h2 className="text-ate-base font-bold text-ate-text-primary m-0 mb-3">
             Importar del catálogo global
           </h2>
           <div className="flex gap-2">
             <div className="relative flex-1">
-              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-ate-text-hint" />
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ate-text-hint" />
               <input
                 className={`${inputClass} pl-9`}
                 placeholder="Buscar…"
@@ -111,7 +112,7 @@ const CatalogImportModal = ({ businessId, units, onClose, onImported }) => {
           {isLoading ? (
             <div className="space-y-2">
               {[0, 1, 2, 3].map((i) => (
-                <div key={i} className="h-14 rounded-ate-lg bg-ate-bg-badge animate-skeleton-pulse" />
+                <Skeleton key={i} className="h-14 rounded-ate-lg" />
               ))}
             </div>
           ) : filtered.length ? (
@@ -133,10 +134,10 @@ const CatalogImportModal = ({ businessId, units, onClose, onImported }) => {
                     >
                       <span
                         className={`grid place-items-center w-6 h-6 shrink-0 rounded-ate-sm border ${
-                          selected ? "bg-ate-black border-ate-black text-white" : "border-ate-border"
+                          selected ? "bg-ate-ink border-ate-ink text-white" : "border-ate-border"
                         }`}
                       >
-                        {item.imported ? <Check size={13} className="text-ate-green" /> : selected ? <Check size={13} /> : null}
+                        {item.imported ? <Check size={14} className="text-ate-green" /> : selected ? <Check size={14} /> : null}
                       </span>
                       <span className="flex-1 min-w-0">
                         <span className="block text-ate-sm font-medium text-ate-text-primary truncate">
@@ -187,14 +188,13 @@ const CatalogImportModal = ({ businessId, units, onClose, onImported }) => {
             type="button"
             onClick={runImport}
             disabled={importing || !selectedCount}
-            className="flex-1 ue-touch-target rounded-ate-lg bg-ate-black text-white text-ate-sm font-semibold disabled:opacity-50 inline-flex items-center justify-center gap-2"
+            className="flex-1 ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-semibold disabled:opacity-50 inline-flex items-center justify-center gap-2"
           >
-            <Download size={15} />
+            <Download size={14} />
             {importing ? "Importando…" : `Importar${selectedCount ? ` (${selectedCount})` : ""}`}
           </button>
         </div>
-      </div>
-    </div>
+    </Sheet>
   );
 };
 

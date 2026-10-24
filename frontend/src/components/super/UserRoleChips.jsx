@@ -19,7 +19,7 @@ const UserRoleChips = ({ user, className = "", summary = false }) => {
   if (user.is_super_admin) {
     chips.push(
       <span key="super" className={`${chipClass} bg-ate-amber-bg text-ate-amber`}>
-        <ShieldCheck size={11} /> Super admin
+        <ShieldCheck size={12} /> Super admin
       </span>
     );
   } else {
@@ -27,7 +27,7 @@ const UserRoleChips = ({ user, className = "", summary = false }) => {
       if (user.businesses?.length > 0) {
         chips.push(
           <span key="admin" className={`${chipClass} bg-ate-bg-badge text-ate-text-secondary`}>
-            <Store size={11} /> Admin
+            <Store size={12} /> Admin
           </span>
         );
       }
@@ -35,7 +35,7 @@ const UserRoleChips = ({ user, className = "", summary = false }) => {
       (user.businesses || []).forEach((business) => {
         chips.push(
           <span key={`business-${business.id}`} className={`${chipClass} bg-ate-bg-badge text-ate-text-secondary`}>
-            <Store size={11} /> Admin de {business.name}
+            <Store size={12} /> Admin de {business.name}
           </span>
         );
       });
@@ -49,7 +49,7 @@ const UserRoleChips = ({ user, className = "", summary = false }) => {
             user.driver.active ? "bg-ate-green/10 text-ate-green" : "bg-ate-bg-badge text-ate-text-hint"
           }`}
         >
-          <Truck size={11} /> Repartidor {user.driver.active ? "activo" : "inactivo"}
+          <Truck size={12} /> Repartidor {user.driver.active ? "activo" : "inactivo"}
         </span>
       );
     }
@@ -57,7 +57,7 @@ const UserRoleChips = ({ user, className = "", summary = false }) => {
     if (user.driver_requested && !hasDriverRole) {
       chips.push(
         <span key="requested" className={`${chipClass} bg-ate-amber-bg text-ate-amber`}>
-          <Truck size={11} /> Solicita ser repartidor
+          <Truck size={12} /> Solicita ser repartidor
         </span>
       );
     }
@@ -65,7 +65,7 @@ const UserRoleChips = ({ user, className = "", summary = false }) => {
     if (!summary && !hasAdminRole && !hasDriverRole) {
       chips.push(
         <span key="customer" className={`${chipClass} bg-ate-bg-badge text-ate-text-secondary`}>
-          <UserRound size={11} /> Cliente
+          <UserRound size={12} /> Cliente
         </span>
       );
     }
@@ -74,7 +74,7 @@ const UserRoleChips = ({ user, className = "", summary = false }) => {
   if (isUserSuspended(user)) {
     chips.push(
       <span key="suspended" className={`${chipClass} bg-ate-red/10 text-ate-red`}>
-        <ShieldAlert size={11} /> Suspendido
+        <ShieldAlert size={12} /> Suspendido
       </span>
     );
   }

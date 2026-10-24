@@ -32,7 +32,7 @@ const BrandSteps = () => (
           </span>
           <span className="flex-1 min-w-0">
             <span className="flex items-center gap-1.5 text-ate-sm font-bold text-ate-text-primary">
-              <Icon size={15} /> {title}
+              <Icon size={14} /> {title}
             </span>
             <span className="block text-ate-2xs text-ate-text-secondary mt-0.5">{text}</span>
           </span>
