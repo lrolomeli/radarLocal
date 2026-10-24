@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Store, MapPin, AlertTriangle, ShoppingCart, Shapes, Clock, ChevronRight } from "lucide-react";
+import { Store, MapPin, AlertTriangle, ShoppingCart, Shapes, Clock, ChevronRight, BookOpen } from "lucide-react";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { useCart } from "../contexts/CartContext.jsx";
@@ -23,6 +23,7 @@ import {
 import ProductCard from "../components/storefront/ProductCard.jsx";
 import GroupingPicker from "../components/storefront/GroupingPicker.jsx";
 import ProductSheet from "../components/storefront/ProductSheet.jsx";
+import BusinessMenuModal from "../components/storefront/BusinessMenuModal.jsx";
 import CatalogRequestNotice from "../components/storefront/CatalogRequestNotice.jsx";
 import ErrorState from "../ui/ErrorState.jsx";
 import BusinessHours, { BusinessHoursWeek } from "../components/storefront/BusinessHours.jsx";
@@ -44,6 +45,7 @@ const BusinessPage = () => {
   const [sheetProduct, setSheetProduct] = useState(null);
   const [hoursOpen, setHoursOpen] = useState(false);
   const [addressWizardOpen, setAddressWizardOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["storefront", "business", slug, location?.lat, location?.lng],
@@ -205,6 +207,7 @@ const BusinessPage = () => {
   }
 
   const { business } = data;
+  const menuImages = business.menu_images || [];
   const cartHere = cart.businessId === business.id && cart.count > 0;
 
   return (
@@ -286,6 +289,39 @@ const BusinessPage = () => {
       </div>
 
       <div className="px-4">
+        {menuImages.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            aria-label={`Ver menú de ${business.name}`}
+            className="mt-4 block w-full overflow-hidden rounded-ate-lg border border-ate-border bg-ate-bg-card p-0 text-left"
+          >
+            <span className="relative block h-32 bg-ate-bg-badge">
+              <img
+                src={menuImages[0].image}
+                alt=""
+                className="h-full w-full object-cover object-top"
+                loading="lazy"
+                decoding="async"
+              />
+              <span className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 bg-ate-ink p-3">
+                <span className="inline-flex items-center gap-1.5 text-ate-sm font-bold text-white">
+                  <BookOpen size={16} /> Ver menú
+                </span>
+                <span className="rounded-ate-pill bg-ate-bg-card px-2 py-0.5 text-ate-2xs font-semibold text-ate-text-primary">
+                  {menuImages.length} {menuImages.length === 1 ? "página" : "páginas"}
+                </span>
+              </span>
+            </span>
+            <span className="flex items-center justify-between gap-2 px-3 py-2">
+              <span className="text-ate-2xs text-ate-text-hint">
+                Consulta o descarga el menú del negocio
+              </span>
+              <ChevronRight size={16} className="shrink-0 text-ate-text-hint" />
+            </span>
+          </button>
+        )}
+
         {business.orders_paused ? (
           <div className="flex items-start gap-2 rounded-ate-lg bg-ate-bg-badge border border-ate-border p-3 mt-4">
             <AlertTriangle size={16} className="text-ate-amber shrink-0 mt-0.5" />
@@ -459,6 +495,14 @@ const BusinessPage = () => {
             queryClient.invalidateQueries({ queryKey: ["addresses"] });
             setAddressWizardOpen(false);
           }}
+        />
+      )}
+
+      {menuOpen && menuImages.length > 0 && (
+        <BusinessMenuModal
+          business={business}
+          images={menuImages}
+          onClose={() => setMenuOpen(false)}
         />
       )}
     </div>

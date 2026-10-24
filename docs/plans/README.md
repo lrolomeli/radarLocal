@@ -97,3 +97,5 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/imagen-landing.md` | Implementado — imagen del repartidor en el landing para invitados, servida desde `/images/aytencargo.jpg` (commit `6ad82ed`) |
 | `done/canal-directo-tiendas.md` | Implementado — canal de venta directa por tienda: envío propio, comisión 5% y pedidos fuera del pool de repartidores (commit `17ab1f8`) |
 | `done/profesionalizacion-ui.md` | Implementado — accesibilidad AA, sistema visual, SEO/PWA y pulido UX (commit `3a14014`) |
+| `pending/menu-negocio.md` | En implementación — menú del negocio con varias imágenes ordenables, visor público y descarga por página |
+| `pending/descarga-imagenes-admin.md` | En implementación — descarga de logo, banner, imágenes de producto y páginas del menú desde el panel del negocio |

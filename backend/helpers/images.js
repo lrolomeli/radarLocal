@@ -24,6 +24,7 @@ const IMAGE_PRESETS = {
   productos: { width: 1200, height: 1200 },
   logo: { width: 512, height: 512 },
   banner: { width: 1920, height: 1080 },
+  menu: { width: 1600, height: 2400 },
 };
 
 const DEFAULT_PRESET = { width: 1200, height: 1200 };
@@ -58,8 +59,18 @@ async function saveImageFile(file, businessSlug, subDir = "productos") {
   return `/images/${slug}/${subDir}/${filename}`;
 }
 
+function removeImageFile(url) {
+  if (typeof url !== "string" || !url.startsWith("/images/")) return false;
+  const imagesRoot = path.resolve(UPLOADS_DIR, "images");
+  const target = path.resolve(imagesRoot, url.slice("/images/".length));
+  if (target === imagesRoot || !target.startsWith(`${imagesRoot}${path.sep}`)) return false;
+  fs.rmSync(target, { force: true });
+  return true;
+}
+
 export {
   saveImageFile,
+  removeImageFile,
   UPLOADS_DIR,
   UPLOADS_DIR as ASSETS_DIR,
   MAX_UPLOAD_BYTES,
@@ -70,6 +81,7 @@ export {
 };
 export default {
   saveImageFile,
+  removeImageFile,
   UPLOADS_DIR,
   ASSETS_DIR: UPLOADS_DIR,
   MAX_UPLOAD_BYTES,

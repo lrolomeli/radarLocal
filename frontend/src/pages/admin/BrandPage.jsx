@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { ImagePlus } from "lucide-react";
+import { Download, ImagePlus } from "lucide-react";
 import { adminService } from "../../services/adminService.js";
+import { downloadImage } from "../../services/upload.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import BusinessLogo from "../../ui/BusinessLogo.jsx";
 import { BUSINESS_CATEGORIES } from "../../utils/businessCategories.js";
@@ -43,6 +44,16 @@ const BrandPage = () => {
       push(err.message, "error");
     } finally {
       setUploading("");
+    }
+  };
+
+  const download = async (type) => {
+    const url = type === "logo" ? logo : banner;
+    if (!url) return;
+    try {
+      await downloadImage(url, `${business.slug}-${type}`);
+    } catch (err) {
+      push(err.message, "error");
     }
   };
 
@@ -92,9 +103,20 @@ const BrandPage = () => {
         className="hidden"
         onChange={(e) => upload("banner", e.target.files?.[0])}
       />
-      <p className="text-ate-2xs text-ate-text-hint mt-1.5 mb-4">
-        Banner (se muestra en la página del negocio; cualquier resolución, se optimiza)
-      </p>
+      <div className="flex items-center justify-between gap-3 mt-1.5 mb-4">
+        <p className="text-ate-2xs text-ate-text-hint m-0">
+          Banner (se muestra en la página del negocio; cualquier resolución, se optimiza)
+        </p>
+        {banner && (
+          <button
+            type="button"
+            onClick={() => download("banner")}
+            className="shrink-0 inline-flex items-center gap-1 text-ate-2xs font-semibold text-ate-text-link bg-transparent border-none p-0 cursor-pointer ue-touch-target"
+          >
+            <Download size={14} /> Descargar
+          </button>
+        )}
+      </div>
 
       <div className="flex items-center gap-4 mb-5">
         <button
@@ -127,6 +149,15 @@ const BrandPage = () => {
           <span className="block text-ate-2xs text-ate-text-hint">
             Toca para {logo ? "cambiar" : "subir"} el logo del negocio (cualquier resolución, se optimiza).
           </span>
+          {logo && (
+            <button
+              type="button"
+              onClick={() => download("logo")}
+              className="mt-1 inline-flex items-center gap-1 text-ate-2xs font-semibold text-ate-text-link bg-transparent border-none p-0 cursor-pointer ue-touch-target"
+            >
+              <Download size={12} /> Descargar logo
+            </button>
+          )}
         </div>
       </div>
 

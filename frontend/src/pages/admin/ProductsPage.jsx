@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search, Plus, Pencil, Tag, Layers, CheckSquare, X, Trash2, Star, Package } from "lucide-react";
+import { Search, Plus, Pencil, Tag, Layers, CheckSquare, X, Trash2, Star, Package, Download } from "lucide-react";
 import { productService } from "../../services/productService.js";
+import { downloadImage } from "../../services/upload.js";
+import { slugify } from "../../utils/slug.js";
 import { categoryService } from "../../services/categoryService.js";
 import { groupingService } from "../../services/groupingService.js";
 import { adminService } from "../../services/adminService.js";
@@ -92,6 +94,16 @@ const ProductsPage = () => {
       push(`${result.deleted} productos eliminados`, "success");
       refreshProducts();
       exitSelect();
+    } catch (err) {
+      push(err.message, "error");
+    }
+  };
+
+  const downloadImageFile = async (product) => {
+    if (!product.image) return;
+    try {
+      const name = slugify(product.name) || "producto";
+      await downloadImage(product.image, `${business.slug}-${name}-${product.id}`);
     } catch (err) {
       push(err.message, "error");
     }
@@ -261,6 +273,16 @@ const ProductsPage = () => {
                     >
                       <Pencil size={14} />
                     </button>
+                    {product.image && (
+                      <button
+                        type="button"
+                        onClick={() => downloadImageFile(product)}
+                        className="flex-1 ue-touch-target rounded-ate-md border border-ate-border bg-ate-bg-card text-ate-text-secondary inline-flex items-center justify-center"
+                        aria-label={`Descargar imagen de ${product.name}`}
+                      >
+                        <Download size={14} />
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => removeOne(product)}
@@ -330,6 +352,7 @@ const ProductsPage = () => {
       {showForm && (
         <ProductForm
           businessId={businessId}
+          businessSlug={business.slug}
           product={editing}
           categories={categories || []}
           units={units}

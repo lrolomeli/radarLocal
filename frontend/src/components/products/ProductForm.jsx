@@ -1,7 +1,9 @@
 import { useState, useRef } from "react";
-import { ImagePlus, Plus, Trash2, X } from "lucide-react";
+import { Download, ImagePlus, Plus, Trash2, X } from "lucide-react";
 import { productService } from "../../services/productService.js";
 import { categoryService } from "../../services/categoryService.js";
+import { downloadImage } from "../../services/upload.js";
+import { slugify } from "../../utils/slug.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import Toggle from "../../ui/Toggle.jsx";
 import Sheet from "../../ui/Sheet.jsx";
@@ -15,6 +17,7 @@ const labelClass = "block text-ate-xs font-medium text-ate-text-secondary mb-1.5
 
 const ProductForm = ({
   businessId,
+  businessSlug,
   product,
   categories,
   units,
@@ -97,6 +100,17 @@ const ProductForm = ({
     dragDepth.current = 0;
     setDragging(false);
     applyFile(event.dataTransfer?.files?.[0]);
+  };
+
+  const downloadCurrentImage = async () => {
+    if (!product?.image) return;
+    try {
+      const name = slugify(product.name) || "producto";
+      const prefix = businessSlug ? `${businessSlug}-` : "";
+      await downloadImage(product.image, `${prefix}${name}-${product.id}`);
+    } catch (err) {
+      push(err.message, "error");
+    }
   };
 
   const addCategory = async () => {
@@ -204,17 +218,28 @@ const ProductForm = ({
               Arrastra o toca para subir. JPG, PNG o WebP; se optimiza automáticamente.
             </p>
             {preview && (
-              <button
-                type="button"
-                onClick={() => {
-                  setFile(null);
-                  setPreview("");
-                  setClearedImage(true);
-                }}
-                className="mt-1.5 inline-flex items-center gap-1 text-ate-2xs text-ate-red bg-transparent border-none cursor-pointer p-0"
-              >
-                <X size={12} /> Quitar
-              </button>
+              <div className="mt-1.5 flex items-center gap-3">
+                {product?.image && !file && (
+                  <button
+                    type="button"
+                    onClick={downloadCurrentImage}
+                    className="inline-flex items-center gap-1 text-ate-2xs font-semibold text-ate-text-link bg-transparent border-none cursor-pointer p-0"
+                  >
+                    <Download size={12} /> Descargar
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFile(null);
+                    setPreview("");
+                    setClearedImage(true);
+                  }}
+                  className="inline-flex items-center gap-1 text-ate-2xs text-ate-red bg-transparent border-none cursor-pointer p-0"
+                >
+                  <X size={12} /> Quitar
+                </button>
+              </div>
             )}
           </div>
           <input ref={fileRef} type="file" accept="image/*" onChange={pickImage} className="hidden" />

@@ -1,5 +1,5 @@
 import { apiClient } from "./apiClient.js";
-import { uploadFile } from "./upload.js";
+import { uploadFile, uploadFiles } from "./upload.js";
 
 export const adminService = {
   listBusinesses: (mine = false) =>
@@ -13,6 +13,13 @@ export const adminService = {
     uploadFile(`/admin/businesses/${businessId}/brand/logo`, file),
   uploadBanner: (businessId, file) =>
     uploadFile(`/admin/businesses/${businessId}/brand/banner`, file),
+  listMenu: (businessId) => apiClient.get(`/admin/businesses/${businessId}/menu`),
+  uploadMenuImages: (businessId, files) =>
+    uploadFiles(`/admin/businesses/${businessId}/menu`, files, "images"),
+  reorderMenu: (businessId, imageIds) =>
+    apiClient.put(`/admin/businesses/${businessId}/menu/order`, { image_ids: imageIds }),
+  deleteMenuImage: (businessId, imageId) =>
+    apiClient.delete(`/admin/businesses/${businessId}/menu/${imageId}`),
 };
 
 export const getBusiness = (businesses, businessId) =>

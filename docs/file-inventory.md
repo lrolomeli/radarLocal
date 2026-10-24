@@ -112,6 +112,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `index.js` | Router `/api/admin`: aplica `authenticate`, monta submódulos y `requireBusinessAccess` en `/businesses/:id`. |
 | `ai.js` | IA del negocio: estado, parseo de catálogo desde texto y extracción de texto desde imagen (multer). |
 | `brand.js` | Marca del negocio: sube logo o banner. |
+| `menu.js` | Menú del negocio: lista, sube (multipart, hasta 20), reordena y elimina páginas de `business_menu_images`. |
 | `business.js` | `PUT /businesses/:id`: ajustes del negocio (nombre, slug, categoría, pausa de pedidos `orders_paused`, ubicación, horario, rango y configuración de venta directa `direct_*`); `POST /businesses/:id/publication-request` (re-solicitar activación) y `DELETE /businesses/:id` (cancelar solicitud propia). |
 | `businesses.js` | `GET /businesses`: lista todos si es super admin, o solo los que administra el usuario (con campos completos); `?mine=1` fuerza solo membresías, incluyendo negocios inactivos. |
 | `catalog.js` | Consulta el catálogo global y sus categorías, marcando las plantillas ya importadas por el negocio. |
@@ -154,6 +155,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `phoneVerificationRepository.js` | Persistencia de códigos/tokens de verificación telefónica y conteo reciente por número. |
 | `productRepository.js` | CRUD de productos por negocio, bulk delete/disponibilidad, opciones (`product_option_types`/`values`), `attachGroupingIds` (agrupadores del producto) y set de `catalog_id` importados. |
 | `groupingRepository.js` | CRUD de agrupadores por negocio y asignación/reemplazo de sus productos vía `grouping_products` (many-to-many). |
+| `menuImageRepository.js` | CRUD de `business_menu_images`: listar ordenado, crear lote, eliminar y persistir el orden de las páginas del menú. |
 | `settingsRepository.js` | Lee settings globales (comisión, máximo de artículos por pedido `getOrderMaxItems`, radio de notificación, config del repartidor con `maxActiveOrders`, timeout de estancados, oficina y `getLoyaltyCouponOrders`) y hace upsert de valores. |
 | `couponRepository.js` | CRUD de `coupons` (con conteo de canjes y cupones de sistema `system_kind`/`covers_service`, `findSystemCoupon`) y de `coupon_redemptions`: crear, buscar por código, listar por usuario, créditos disponibles por negocio (deduplicados por código), contar por cupón/usuario, marcar usado y restaurar. |
 | `unitRepository.js` | CRUD de `unit_definitions`, presets y generación de key a partir del nombre. |
@@ -187,7 +189,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `suspensionNotifications.js` | Correos de suspensión al cliente (`notifyCustomerSuspended`) y de devolución no entregada al repartidor (`notifyDriverReturnFailed`); ambos también avisan al grupo por Telegram. |
 | `productService.js` | Valida y mapea productos (incluido `stock` y opciones); importa desde catálogo/CSV y exporta CSV y lotes. |
 | `groupingService.js` | CRUD de agrupadores por negocio con imagen y reemplazo de productos. |
-| `storefrontService.js` | Directorio público, pines de mapa, destacados, stacks de productos (home), búsqueda de productos y storefront por slug con distancia/horario; expone los precios base y `reputation_exempt`, `orders_paused` (que pliega `is_open` a cerrado) y `hours` (horario normalizado) del negocio. |
+| `businessMenuService.js` | Páginas del menú del negocio: valida el máximo de 20, guarda las imágenes con el preset `menu`, elimina archivos y persiste el orden. |
+| `storefrontService.js` | Directorio público, pines de mapa, destacados, stacks de productos (home), búsqueda de productos y storefront por slug con distancia/horario; expone los precios base, `menu_images`, `reputation_exempt`, `orders_paused` (que pliega `is_open` a cerrado) y `hours` (horario normalizado) del negocio. |
 | `superUserService.js` | Gestión de usuarios por super admin: TOTP, roles, asignación a negocios, alta de repartidor (sin zona), descarte de solicitudes y eliminación definitiva (protegida para super admins). |
 | `totpService.js` | Genera secretos/URI otpauth/QR y verifica códigos TOTP de 6 dígitos. |
 
@@ -242,6 +245,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/business-self-service.sql` | Agrega `businesses.created_by`, `publication_requested_at` y `published_at`; backfill de `published_at` y índice único parcial para una solicitud pendiente por cuenta. |
 | `migrations/business-direct-sales.sql` | Agrega `businesses.direct_sales_enabled` y la configuración de envío propio (`direct_delivery_mode`, `direct_delivery_fixed_fee`, `direct_delivery_block_meters`, `direct_delivery_block_price`, `direct_delivery_max_distance_km`, `direct_delivery_time_estimate`). |
 | `migrations/order-fulfillment-channel.sql` | Agrega `orders.fulfillment_channel` (`aytencargo`/`store`) y `orders.commission_rate` (snapshot de la tasa aplicada). |
+| `migrations/business-menu-images.sql` | Crea `business_menu_images` (páginas del menú del negocio, ordenadas por `position`). |
 
 ### `backend/scripts/`
 
@@ -264,7 +268,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `unit/fee.test.js` | Pruebas de `computeDeliveryFee`: default (bloques de 100 m a $4, redondeo arriba) y tamaño/precio de bloque configurables. |
 | `unit/hours.test.js` | Pruebas de normalización y evaluación de horarios con timezone y `validateBusinessHours`. |
 | `unit/totp.test.js` | Pruebas de TOTP: secreto base32, URI otpauth, verificación de códigos y QR data URL. |
-| `unit/images.test.js` | Pruebas de `saveImageFile`: resize por tipo, salida WebP, sin agrandar y rechazo de buffers no-imagen. |
+| `unit/images.test.js` | Pruebas de `saveImageFile`: resize por tipo (producto, logo, banner y menú), salida WebP, sin agrandar y rechazo de buffers no-imagen. |
 | `unit/whatsapp.test.js` | Pruebas de `driverTrainingLink` con link, query existente, teléfono alterno y sin datos. |
 | `unit/telegram.test.js` | Pruebas de `helpers/telegram.js`: envío con HTML y enlace, multi chat, deshabilitado/sin config y entradas de auditoría. |
 | `integration/auth.test.js` | Flujo teléfono→registro→login (email/teléfono), duplicados, token inválido y `GET /me` con roles. |
@@ -276,6 +280,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `integration/telegram-alerts.test.js` | Canal Telegram: pedido nuevo, sin repartidor en zona, cancelación, solicitud de repartidor y alerta idempotente de pendientes sin aceptar. |
 | `integration/business-self-service.test.js` | Alta de negocio inactivo, roles, solicitud pendiente única, cancelación, publicación por super admin y storefront público. |
 | `integration/store-direct-sales.test.js` | Canal de venta directa: cotización con 5%, envío fijo/bloques, rango propio, snapshot, exclusión de drivers y gestión del pedido por el admin de la tienda. |
+| `integration/business-menu.test.js` | Menú del negocio: subida multipart, orden, borrado, exposición pública, límite de 20 páginas y acceso restringido al admin. |
 
 ---
 
@@ -316,7 +321,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `AccountPage.jsx` | Panel "Mi cuenta": datos del usuario, tarjeta de reputación, reenvío de verificación, accesos a direcciones, cupones y mis negocios, solicitud para ser repartidor y logout. |
 | `AddressesPage.jsx` | Lista y gestiona direcciones del cliente (activar, editar, eliminar) con `AddressWizard` y confirmación. |
-| `BusinessPage.jsx` | Escaparate público de un negocio por slug: catálogo por categorías en grid de 2 columnas, chip de horario junto al estado con detalle semanal expandible, agregar al carrito, barra de carrito, aviso "Pronto estaremos de vuelta" y add-to-cart bloqueado si la tienda está pausada (`orders_paused`), badge "Sin límite de reputación" si está exento, y aviso clickeable cuando falta cuenta o domicilio con pin que abre `AddressWizard`. |
+| `BusinessPage.jsx` | Escaparate público de un negocio por slug: catálogo por categorías en grid de 2 columnas, chip de horario junto al estado con detalle semanal expandible, card de menú con vista previa y visor descargable por página, agregar al carrito, barra de carrito, aviso "Pronto estaremos de vuelta" y add-to-cart bloqueado si la tienda está pausada (`orders_paused`), badge "Sin límite de reputación" si está exento, y aviso clickeable cuando falta cuenta o domicilio con pin que abre `AddressWizard`. |
 | `CartPage.jsx` | Carrito: lista ítems con cantidad/nota, muestra solo el **subtotal** (precio base de productos) y dirige a checkout o auth. Bloquea si el saldo pendiente (`["orders","mine"]`) más el subtotal de productos base supera el límite; no bloquea en negocios exentos (`reputation_exempt`). Sin domicilio con pin muestra `AddressRequiredModal`, que permite usar GPS o escribir la dirección sin salir del carrito. |
 | `CheckoutPage.jsx` | Checkout: selección de dirección, cotización de envío, forma de pago y creación del pedido. Si el negocio habilita venta directa, muestra selector entre entrega Aytencargo y entrega de la tienda y re-cotiza al cambiar. No pide GPS ni verifica proximidad; si falta domicilio con pin muestra `AddressRequiredModal` con GPS rápido o captura manual. |
 | `DirectoryPage.jsx` | Directorio público en `/negocios`: buscador de negocios, ubicación y lista de `BusinessCard`. |
@@ -343,15 +348,15 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `AdminLayout.jsx` | Layout del panel de negocio: selector de negocio, pestañas, banner de estado de publicación con acción para solicitar activación y guardia de roles con `Outlet`. |
-| `BrandPage.jsx` | Marca del negocio: nombre, descripción, categoría, logo/banner. |
+| `BrandPage.jsx` | Marca del negocio: nombre, descripción, categoría, logo/banner, con descarga de las imágenes ya subidas. |
 | `ImportPage.jsx` | Herramientas de importación: CSV (importar/exportar), catálogo global e importación con IA. |
 | `LocationPage.jsx` | Ubicación del negocio: dirección y pin en el mapa. |
 | `OrdersPage.jsx` | Lista de pedidos del negocio con filtros, solo lectura, y marcado de "no surtido". |
-| `ProductsPage.jsx` | CRUD de productos: búsqueda, filtro por categoría, stock, selección múltiple, agotar/disponer y borrado. |
+| `ProductsPage.jsx` | CRUD de productos: búsqueda, filtro por categoría, stock, selección múltiple, agotar/disponer, borrado y descarga de la imagen de cada producto. |
 | `ProductListPage.jsx` | Lista enumerada de productos disponibles (nombre + precio/unidad) con botón "Copiar lista" en texto plano para compartir (p. ej. WhatsApp). |
 | `ProductOrderPage.jsx` | Orden manual de productos del negocio: lista con botones subir/bajar que persiste `display_order` y define el orden de la tienda. |
 | `SchedulePage.jsx` | Horario del negocio: editor de rangos y zona horaria. |
-| `StorePage.jsx` | Tienda del negocio: toggle "Tienda activa" (pausa `orders_paused`) que impide nuevas órdenes sin ocultar el comercio; distingue entre borrador, solicitud en revisión y negocio despublicado. |
+| `StorePage.jsx` | Tienda del negocio: toggle "Tienda activa" (pausa `orders_paused`) que impide nuevas órdenes sin ocultar el comercio; distingue entre borrador, solicitud en revisión y negocio despublicado. Incluye la gestión del menú: subida múltiple, miniaturas, orden, eliminación y descarga de hasta 20 páginas. |
 | `ShippingPage.jsx` | Envíos del negocio: rango y tiempo de Aytencargo, y configuración de **venta directa** (toggle, monto fijo o bloques, rango y tiempo propios). |
 | `UrlPage.jsx` | URL del negocio: edición del slug con validación de disponibilidad. |
 
@@ -433,7 +438,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `products/AiImportModal.jsx` | Importación con IA: escanear foto/pegar lista, revisar productos detectados y guardarlos. |
 | `products/CatalogImportModal.jsx` | Selección de plantillas del catálogo global con precio propio e importación al negocio. |
 | `products/CategoryManagerModal.jsx` | CRUD de categorías del negocio (crear, renombrar, eliminar). |
-| `products/ProductForm.jsx` | Formulario modal de producto: imagen, nombre, precio, unidad, categoría, stock y editor de variantes/opciones. |
+| `products/ProductForm.jsx` | Formulario modal de producto: imagen (con descarga de la imagen guardada), nombre, precio, unidad, categoría, stock y editor de variantes/opciones. |
 | `products/GroupingFormModal.jsx` | CRUD de agrupadores del negocio (nombre, imagen, conteo de productos y acceso a la asignación de productos). |
 | `products/GroupingProductsModal.jsx` | Selector modal de productos existentes para asignar/quitar de un agrupador. |
 | `products/QuickEditModal.jsx` | Edición rápida de precio y disponibilidad de un producto. |
@@ -441,6 +446,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `storefront/BusinessHours.jsx` | Horario del negocio en modo lectura, dos exports: chip de hoy (solo hora + chevron) que va junto al tag de estado; y `BusinessHoursWeek`, card full-width con la semana (Lunes → Domingo, marca el día actual). Se oculta sin horario configurado. |
 | `storefront/BusinessLogoGrid.jsx` | Grid de logos de negocios en contenedores circulares con celda final "Ver más" → `/negocios`; se usa como fallback del mapa sin API key. |
 | `storefront/BusinessMap.jsx` | Mapa Google con pines de negocios (logo sobre badge circular si `logoPins`), ubicación del usuario, selección, `fitPins` y modo `preview` con gesto cooperativo; fallback si falta API key. |
+| `storefront/BusinessMenuModal.jsx` | Bottom-sheet del menú del negocio: páginas en orden, contador y botón de descarga individual por página. |
 | `storefront/ProductCard.jsx` | Card de producto del catálogo en grid (2 columnas): imagen `aspect-square` protagonista, destacado, overlay "Agotado" y botón de carrito junto al precio que abre el `ProductSheet`; deshabilitado si está agotado o la tienda está pausada (`paused`). |
 | `storefront/ProductSheet.jsx` | Bottom-sheet de producto: selector de opciones/variantes, cantidad, nota y agregar al carrito con `variant_label`. |
 | `storefront/GroupingPicker.jsx` | Modal "Elige una presentación" con los productos de un agrupador. |
@@ -496,7 +502,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `couponService.js` | API cliente de cupones: mis créditos (`/coupons/mine`) y canje (`/coupons/redeem`). |
 | `superCouponService.js` | API super de cupones (`/_super/coupons`): listar, crear, actualizar y eliminar. |
 | `unitService.js` | API super de unidades de venta: listar, crear, editar, eliminar y restablecer. |
-| `upload.js` | Helpers `uploadFile` (multipart con token) y `downloadFile` (blob) para archivos. |
+| `upload.js` | Helpers `uploadFile`/`uploadFiles` (multipart con token), `downloadImage` (blob con nombre legible) y `downloadFile` (endpoint autenticado) para archivos. |
 
 ### `frontend/src/shared/`
 

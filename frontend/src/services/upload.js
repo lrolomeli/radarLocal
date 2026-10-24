@@ -32,6 +32,50 @@ export async function uploadFiles(path, files, field = "files", extra = {}, meth
   return data;
 }
 
+const imageExtension = (blob, url) => {
+  const subtype = String(blob?.type || "").split("/")[1]?.split("+")[0];
+  if (subtype === "jpeg") return "jpg";
+  if (subtype) return subtype;
+  const match = String(url || "").match(/\.([a-z0-9]+)(?:[?#]|$)/i);
+  return match ? match[1].toLowerCase() : "webp";
+};
+
+const safeFilename = (value) =>
+  String(value || "imagen")
+    .trim()
+    .replace(/[^a-zA-Z0-9._-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 120) || "imagen";
+
+export async function downloadImage(url, filename) {
+  if (!url) throw new Error("No hay imagen para descargar");
+
+  let blob;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("No se pudo descargar la imagen");
+    blob = await res.blob();
+  } catch {
+    const link = document.createElement("a");
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    return;
+  }
+
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = `${safeFilename(filename)}.${imageExtension(blob, url)}`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+}
+
 export async function downloadFile(path, filename) {
   const token = localStorage.getItem("ecd_token");
   const res = await fetch(`/api${path}`, {

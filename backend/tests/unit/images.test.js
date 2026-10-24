@@ -60,6 +60,17 @@ describe("saveImageFile", () => {
     expect(meta.height).toBeLessThanOrEqual(IMAGE_PRESETS.banner.height);
   });
 
+  it("limita las páginas del menú a 1600x2400", async () => {
+    const buffer = await makeImage(3000, 5000);
+    const url = await saveImageFile(asFile(buffer), "mi-negocio", "menu");
+    createdDirs.add(path.dirname(savedPath(url)));
+
+    expect(url).toMatch(/^\/images\/mi-negocio\/menu\/[a-f0-9-]+\.webp$/);
+    const meta = await sharp(savedPath(url)).metadata();
+    expect(meta.width).toBeLessThanOrEqual(IMAGE_PRESETS.menu.width);
+    expect(meta.height).toBeLessThanOrEqual(IMAGE_PRESETS.menu.height);
+  });
+
   it("no agranda imágenes pequeñas", async () => {
     const buffer = await makeImage(80, 60);
     const url = await saveImageFile(asFile(buffer), "mi-negocio", "productos");

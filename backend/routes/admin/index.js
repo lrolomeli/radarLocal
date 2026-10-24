@@ -7,6 +7,7 @@ import categoriesRoutes from "./categories.js";
 import productsRoutes from "./products.js";
 import groupingsRoutes from "./groupings.js";
 import brandRoutes from "./brand.js";
+import menuRoutes from "./menu.js";
 import catalogRoutes from "./catalog.js";
 import aiRoutes from "./ai.js";
 import ordersRoutes from "./orders.js";
@@ -22,6 +23,7 @@ export default () => {
   router.use(productsRoutes());
   router.use(groupingsRoutes());
   router.use(brandRoutes());
+  router.use(menuRoutes());
   router.use(catalogRoutes());
   router.use(aiRoutes());
   router.use(ordersRoutes());

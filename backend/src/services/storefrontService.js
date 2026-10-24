@@ -271,6 +271,13 @@ async function getStorefront(db, slug, { lat, lng } = {}) {
     "SELECT id, name FROM categories WHERE business_id = $1 ORDER BY name",
     [business.id]
   );
+  const { rows: menuImages } = await db(
+    `SELECT id, image
+     FROM business_menu_images
+     WHERE business_id = $1
+     ORDER BY position, id`,
+    [business.id]
+  );
   const { rows: products } = await db(
     `SELECT p.id, p.category_id, p.name, p.description, p.sku, p.price, p.unit_key,
             p.image, p.images, p.available, p.is_featured, p.stock,
@@ -312,6 +319,7 @@ async function getStorefront(db, slug, { lat, lng } = {}) {
       description: business.description,
       logo: business.logo,
       banner: business.banner,
+      menu_images: menuImages,
       address: business.address || {},
       timezone: business.timezone,
       hours: normalizeHours(business.hours),
