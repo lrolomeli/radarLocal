@@ -15,7 +15,8 @@ el cliente debe poder consultarlo y descargarlo.
 - La administración vive en la tab **Tienda** del panel del negocio.
 - La página pública muestra una **card con la primera página como vista previa**; al
   tocarla se abre un visor con todas las páginas.
-- La descarga es **página por página**, con el atributo `download`. No se agregan
+- La descarga es **página por página** con el helper compartido `downloadImage`
+  (`fetch` → blob → `<a download>`, ver `descarga-imagenes-admin.md`). No se agregan
   dependencias de ZIP ni PDF.
 - Las imágenes se procesan con `sharp` y se guardan como WebP con el preset `menu`
   (máximo 1600 × 2400, sin agrandar).
@@ -39,18 +40,18 @@ el cliente debe poder consultarlo y descargarlo.
 6. `storefrontService.getStorefront` devuelve `menu_images`.
 7. Pruebas:
    - Unitarias del preset en `tests/unit/images.test.js`.
-   - Integración `tests/integration/business-menu.test.js` (subida, orden, borrado,
-     storefront y 403 para usuarios ajenos).
+   - Integración `tests/integration/business-menu.test.js` (subida, orden, borrado de la
+     fila y del archivo físico, orden en el storefront y 403 para usuarios ajenos).
 
 ## Frontend
 
 1. `services/adminService.js`: listar, subir, reordenar y eliminar páginas.
 2. `pages/admin/StorePage.jsx`: sección "Menú del negocio" con subida múltiple, miniaturas,
-   flechas de orden, eliminar y contador `N/20`.
+   flechas de orden, eliminar, descarga por página con `downloadImage` y contador `N/20`.
 3. `components/storefront/BusinessMenuModal.jsx`: bottom sheet con todas las páginas y
-   descarga individual.
-4. `pages/BusinessPage.jsx`: card de vista previa (primera página) con overlay "Ver menú"
-   y contador de páginas; abre el visor.
+   descarga individual con `downloadImage`.
+4. `pages/BusinessPage.jsx`: card de vista previa (primera página) con barra inferior
+   "Ver menú" y contador de páginas; abre el visor.
 
 ## Documentación
 

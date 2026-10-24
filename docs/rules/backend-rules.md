@@ -112,7 +112,7 @@ Reglas específicas del backend (Express + PostgreSQL, ES modules). No aplican a
 - `helpers/images.js` guarda en `frontend/public/images/<slug>/<subdir>` (dev) o `UPLOADS_DIR`/`ASSETS_DIR` (producción) y devuelve la URL pública. Nginx sirve `/images/` desde el volumen `uploads` con fallback a las imágenes del build.
 - **Procesamiento con `sharp`:** `saveImageFile` corrige orientación EXIF, redimensiona con `fit: "inside"` sin agrandar y recomprime a WebP q80. Presets por `subDir`: `productos` 1200×1200, `logo` 512×512, `banner` 1920×1080, `menu` 1600×2400. Un buffer no decodificable lanza `ValidationError` (400).
 - **Límites de subida:** `MAX_UPLOAD_BYTES` (20 MB) para imágenes; las rutas de logo/banner/menú/producto aplican `imageFileFilter` (solo `image/webp|jpeg|png|gif|avif`). El CSV de productos conserva su propio multer (5 MB).
-- **Descarga:** las imágenes se sirven públicamente desde `/images/...`; el panel las descarga en el cliente (helper `downloadImage` o enlaces nativos `download` para el menú) sin endpoint adicional. Se descarga la versión WebP optimizada, no el archivo original.
+- **Descarga:** las imágenes se sirven públicamente desde `/images/...`; el panel las descarga en el cliente con el helper `downloadImage` sin endpoint adicional. Se descarga la versión WebP optimizada, no el archivo original.
 - **Menú del negocio:** `business_menu_images` guarda hasta 20 páginas ordenadas por `position`; el admin las gestiona en `/api/admin/businesses/:id/menu` (`GET`, `POST` multipart `images`, `PUT /order` y `DELETE /:imageId`). `getStorefront` las expone como `menu_images` y el cliente las muestra y descarga individualmente. Al eliminar una página se borra también su archivo con `removeImageFile`.
 
 ## Env vars

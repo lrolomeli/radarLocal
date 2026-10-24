@@ -223,7 +223,7 @@ const ProductForm = ({
                   <button
                     type="button"
                     onClick={downloadCurrentImage}
-                    className="inline-flex items-center gap-1 text-ate-2xs font-semibold text-ate-text-link bg-transparent border-none cursor-pointer p-0"
+                    className="inline-flex ue-touch-target items-center gap-1 text-ate-2xs font-semibold text-ate-text-link bg-transparent border-none cursor-pointer p-0"
                   >
                     <Download size={12} /> Descargar
                   </button>
@@ -235,7 +235,7 @@ const ProductForm = ({
                     setPreview("");
                     setClearedImage(true);
                   }}
-                  className="inline-flex items-center gap-1 text-ate-2xs text-ate-red bg-transparent border-none cursor-pointer p-0"
+                  className="inline-flex ue-touch-target items-center gap-1 text-ate-2xs text-ate-red bg-transparent border-none cursor-pointer p-0"
                 >
                   <X size={12} /> Quitar
                 </button>

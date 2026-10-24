@@ -1,7 +1,19 @@
 import { BookOpen, Download, X } from "lucide-react";
+import { downloadImage } from "../../services/upload.js";
+import { useToast } from "../../contexts/ToastContext.jsx";
 import Sheet from "../../ui/Sheet.jsx";
 
 const BusinessMenuModal = ({ business, images, onClose }) => {
+  const { push } = useToast();
+
+  const download = async (image, index) => {
+    try {
+      await downloadImage(image.image, `${business.slug}-menu-${index + 1}`);
+    } catch (err) {
+      push(err.message, "error");
+    }
+  };
+
   return (
     <Sheet
       open
@@ -38,13 +50,13 @@ const BusinessMenuModal = ({ business, images, onClose }) => {
               <span className="text-ate-2xs font-semibold text-ate-text-secondary">
                 Página {index + 1} de {images.length}
               </span>
-              <a
-                href={image.image}
-                download={`menu-${business.slug}-${index + 1}.webp`}
-                className="inline-flex ue-touch-target items-center gap-1.5 rounded-ate-lg bg-ate-ink px-3 py-2 text-ate-2xs font-semibold text-white no-underline"
+              <button
+                type="button"
+                onClick={() => download(image, index)}
+                className="inline-flex ue-touch-target items-center gap-1.5 rounded-ate-lg bg-ate-ink px-3 py-2 text-ate-2xs font-semibold text-white"
               >
                 <Download size={14} /> Descargar
-              </a>
+              </button>
             </div>
             <img
               src={image.image}

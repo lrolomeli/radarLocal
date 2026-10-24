@@ -19,11 +19,16 @@ async function addImages(db, business, files) {
   }
 
   const urls = [];
-  for (const file of files) {
-    urls.push(await saveImageFile(file, business.slug, "menu"));
+  try {
+    for (const file of files) {
+      urls.push(await saveImageFile(file, business.slug, "menu"));
+    }
+    await menuImageRepo.createMany(db, business.id, urls);
+  } catch (err) {
+    for (const url of urls) removeImageFile(url);
+    throw err;
   }
 
-  await menuImageRepo.createMany(db, business.id, urls);
   return menuImageRepo.listByBusiness(db, business.id);
 }
 

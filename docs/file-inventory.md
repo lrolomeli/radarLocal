@@ -86,7 +86,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `pricing.js` | Comisión de servicio: `computeServiceCommission` (techo a entero sobre el subtotal) y `DEFAULT_COMMISSION_RATE` (default desde la env var, fallback 15). Los precios se manejan a base. |
 | `reputation.js` | Reputación del cliente: `levelThreshold` (umbral acumulado `25·2^(nivel-1)`), `reputationLevel` (nivel por umbrales), `reputationLimit` (`min(1000, 125 + 25·Σ)`) y `reputationProgress` (piso del nivel y puntos para el siguiente). |
 | `driverReputation.js` | Reputación del repartidor: `levelFromPoints` (1 punto = 1 nivel, tope 11), `maxEarningsForLevel` (tabla 20→∞) y `commissionShare`. El tope se relaja si no hay repartidores de mayor nivel activos en la zona del pedido. |
-| `images.js` | Procesa y guarda imágenes subidas con `sharp` (rota EXIF, redimensiona por tipo, WebP q80) en `frontend/public/images/<slug>/<subdir>` y devuelve su URL pública; expone `MAX_UPLOAD_BYTES` e `imageFileFilter`. |
+| `images.js` | Procesa y guarda imágenes subidas con `sharp` (rota EXIF, redimensiona por tipo, WebP q80) en `frontend/public/images/<slug>/<subdir>` y devuelve su URL pública; expone `MAX_UPLOAD_BYTES`, `imageFileFilter` y `removeImageFile` (borrado seguro dentro de `/images`). |
 | `notifications.js` | Envía OTP por Twilio Verify y correos de verificación por SMTP; expone transportador y helpers. |
 | `orderText.js` | Formato compartido de importes y resumen de pedido para correos/WhatsApp (`money`, `itemsSummary`, `orderText` con el canal de entrega). |
 | `telegram.js` | Canal Telegram: envía mensajes cortos con enlace al grupo del operador (`sendTelegram`), expone `isTelegramConfigured`/`telegramChatIds` y arma la entrada de auditoría `superTelegramEntries`. |
@@ -356,7 +356,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `ProductListPage.jsx` | Lista enumerada de productos disponibles (nombre + precio/unidad) con botón "Copiar lista" en texto plano para compartir (p. ej. WhatsApp). |
 | `ProductOrderPage.jsx` | Orden manual de productos del negocio: lista con botones subir/bajar que persiste `display_order` y define el orden de la tienda. |
 | `SchedulePage.jsx` | Horario del negocio: editor de rangos y zona horaria. |
-| `StorePage.jsx` | Tienda del negocio: toggle "Tienda activa" (pausa `orders_paused`) que impide nuevas órdenes sin ocultar el comercio; distingue entre borrador, solicitud en revisión y negocio despublicado. Incluye la gestión del menú: subida múltiple, miniaturas, orden, eliminación y descarga de hasta 20 páginas. |
+| `StorePage.jsx` | Tienda del negocio: toggle "Tienda activa" (pausa `orders_paused`) que impide nuevas órdenes sin ocultar el comercio; distingue entre borrador, solicitud en revisión y negocio despublicado. Incluye la gestión del menú: subida múltiple, miniaturas, orden, eliminación y descarga por página con `downloadImage` (hasta 20 páginas). |
 | `ShippingPage.jsx` | Envíos del negocio: rango y tiempo de Aytencargo, y configuración de **venta directa** (toggle, monto fijo o bloques, rango y tiempo propios). |
 | `UrlPage.jsx` | URL del negocio: edición del slug con validación de disponibilidad. |
 
@@ -446,7 +446,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `storefront/BusinessHours.jsx` | Horario del negocio en modo lectura, dos exports: chip de hoy (solo hora + chevron) que va junto al tag de estado; y `BusinessHoursWeek`, card full-width con la semana (Lunes → Domingo, marca el día actual). Se oculta sin horario configurado. |
 | `storefront/BusinessLogoGrid.jsx` | Grid de logos de negocios en contenedores circulares con celda final "Ver más" → `/negocios`; se usa como fallback del mapa sin API key. |
 | `storefront/BusinessMap.jsx` | Mapa Google con pines de negocios (logo sobre badge circular si `logoPins`), ubicación del usuario, selección, `fitPins` y modo `preview` con gesto cooperativo; fallback si falta API key. |
-| `storefront/BusinessMenuModal.jsx` | Bottom-sheet del menú del negocio: páginas en orden, contador y botón de descarga individual por página. |
+| `storefront/BusinessMenuModal.jsx` | Bottom-sheet del menú del negocio: páginas en orden, contador y botón de descarga individual por página con `downloadImage`. |
 | `storefront/ProductCard.jsx` | Card de producto del catálogo en grid (2 columnas): imagen `aspect-square` protagonista, destacado, overlay "Agotado" y botón de carrito junto al precio que abre el `ProductSheet`; deshabilitado si está agotado o la tienda está pausada (`paused`). |
 | `storefront/ProductSheet.jsx` | Bottom-sheet de producto: selector de opciones/variantes, cantidad, nota y agregar al carrito con `variant_label`. |
 | `storefront/GroupingPicker.jsx` | Modal "Elige una presentación" con los productos de un agrupador. |

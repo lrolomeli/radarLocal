@@ -13,14 +13,14 @@ archivos (para reutilizarlos, compartirlos o respaldarlos) sin depender de la UR
 - Descarga **imagen por imagen**, sin ZIP ni dependencias nuevas.
 - Se descarga el archivo optimizado (WebP) que ya muestra la app; el original subido no se
   conserva.
-- Helper compartido `downloadImage(url, filename)` (`fetch` → blob → `<a download>`) con
-  fallback a abrir la URL y errores reportados con toast, usado en logo, banner y productos.
-  El menú usa enlaces nativos con `download` para evitar cargar la imagen dos veces.
+- Helper compartido `downloadImage(url, filename)` (`fetch` → blob → `<a download>`) usado
+  en logo, banner, productos y páginas del menú. Si el `fetch` falla, abre la URL en una
+  pestaña nueva como fallback; los errores de validación sí se reportan con toast.
 - Nombres legibles: `<slug>-logo.<ext>`, `<slug>-banner.<ext>`,
-  `<slug-producto>-<id>.<ext>` y `<slug>-menu-<n>.<ext>`.
+  `<slug>-<producto>-<id>.<ext>` y `<slug>-menu-<n>.<ext>`.
 - No se agrega endpoint backend: `/images/...` ya es público y el panel conoce las URLs.
 - Menú: se completa la descarga dentro de la sección ya existente de la tab **Tienda** y en
-  el visor público (`BusinessMenuModal`).
+  el visor público (`BusinessMenuModal`); ver `menu-negocio.md`.
 
 ## Cambios
 
@@ -28,9 +28,10 @@ archivos (para reutilizarlos, compartirlos o respaldarlos) sin depender de la UR
 2. `frontend/src/pages/admin/BrandPage.jsx`: descarga de logo y banner cuando existan.
 3. `frontend/src/pages/admin/ProductsPage.jsx`: icono de descarga por producto con imagen.
 4. `frontend/src/components/products/ProductForm.jsx`: descarga de la imagen guardada.
-5. `frontend/src/pages/admin/StorePage.jsx`: descarga por página del menú.
-6. `frontend/src/components/storefront/BusinessMenuModal.jsx`: descarga por página con enlace
-   nativo `download`.
+5. `frontend/src/pages/admin/StorePage.jsx`: descarga por página del menú con
+   `downloadImage`.
+6. `frontend/src/components/storefront/BusinessMenuModal.jsx`: descarga por página con
+   `downloadImage`.
 
 ## Criterios de aceptación
 

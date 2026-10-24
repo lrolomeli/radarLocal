@@ -12,6 +12,7 @@ import {
   UtensilsCrossed,
 } from "lucide-react";
 import { adminService } from "../../services/adminService.js";
+import { downloadImage } from "../../services/upload.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import Toggle from "../../ui/Toggle.jsx";
 
@@ -81,6 +82,14 @@ const StorePage = () => {
       push(err.message, "error");
     } finally {
       setUploadingMenu(false);
+    }
+  };
+
+  const downloadMenuImage = async (image, index) => {
+    try {
+      await downloadImage(image.image, `${business.slug}-menu-${index + 1}`);
+    } catch (err) {
+      push(err.message, "error");
     }
   };
 
@@ -243,14 +252,14 @@ const StorePage = () => {
                   >
                     <ArrowDown size={16} />
                   </button>
-                  <a
-                    href={image.image}
-                    download={`${business.slug}-menu-${index + 1}.webp`}
+                  <button
+                    type="button"
+                    onClick={() => downloadMenuImage(image, index)}
                     aria-label={`Descargar página ${index + 1}`}
-                    className="grid place-items-center w-10 h-10 ue-touch-target rounded-ate-md border border-ate-border bg-ate-bg-card text-ate-text-secondary no-underline"
+                    className="grid place-items-center w-10 h-10 ue-touch-target rounded-ate-md border border-ate-border bg-ate-bg-card text-ate-text-secondary"
                   >
                     <Download size={16} />
-                  </a>
+                  </button>
                   <button
                     type="button"
                     onClick={() => deleteMenuImage(image)}

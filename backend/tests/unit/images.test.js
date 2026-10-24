@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import sharp from "sharp";
-import { saveImageFile, UPLOADS_DIR, IMAGE_PRESETS } from "../../helpers/images.js";
+import { saveImageFile, removeImageFile, UPLOADS_DIR, IMAGE_PRESETS } from "../../helpers/images.js";
 
 const makeImage = (width, height, format = "png") =>
   sharp({
@@ -86,5 +86,19 @@ describe("saveImageFile", () => {
     await expect(saveImageFile(file, "mi-negocio", "productos")).rejects.toMatchObject({
       status: 400,
     });
+  });
+
+  it("elimina la imagen y rechaza rutas fuera de /images", async () => {
+    const buffer = await makeImage(120, 90);
+    const url = await saveImageFile(asFile(buffer), "mi-negocio", "menu");
+    createdDirs.add(path.dirname(savedPath(url)));
+
+    expect(fs.existsSync(savedPath(url))).toBe(true);
+    expect(removeImageFile(url)).toBe(true);
+    expect(fs.existsSync(savedPath(url))).toBe(false);
+
+    expect(removeImageFile("/images/../fuera.webp")).toBe(false);
+    expect(removeImageFile("/images/")).toBe(false);
+    expect(removeImageFile(null)).toBe(false);
   });
 });

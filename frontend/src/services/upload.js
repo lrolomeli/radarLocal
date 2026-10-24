@@ -47,6 +47,28 @@ const safeFilename = (value) =>
     .replace(/^-+|-+$/g, "")
     .slice(0, 120) || "imagen";
 
+const withoutImageExtension = (value) =>
+  safeFilename(value).replace(/\.(webp|jpe?g|png|gif|avif)$/i, "");
+
+const triggerBrowserDownload = (href, filename) => {
+  const link = document.createElement("a");
+  link.href = href;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+};
+
+const openImageInNewTab = (url) => {
+  const link = document.createElement("a");
+  link.href = url;
+  link.target = "_blank";
+  link.rel = "noopener";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+};
+
 export async function downloadImage(url, filename) {
   if (!url) throw new Error("No hay imagen para descargar");
 
@@ -56,24 +78,17 @@ export async function downloadImage(url, filename) {
     if (!res.ok) throw new Error("No se pudo descargar la imagen");
     blob = await res.blob();
   } catch {
-    const link = document.createElement("a");
-    link.href = url;
-    link.target = "_blank";
-    link.rel = "noopener";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
+    openImageInNewTab(url);
     return;
   }
 
   const objectUrl = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = objectUrl;
-  link.download = `${safeFilename(filename)}.${imageExtension(blob, url)}`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+  try {
+    const name = `${withoutImageExtension(filename)}.${imageExtension(blob, url)}`;
+    triggerBrowserDownload(objectUrl, name);
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+  }
 }
 
 export async function downloadFile(path, filename) {
@@ -87,11 +102,9 @@ export async function downloadFile(path, filename) {
   }
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
+  try {
+    triggerBrowserDownload(url, filename);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
