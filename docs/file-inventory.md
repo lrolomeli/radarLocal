@@ -401,7 +401,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `brand/BrandPromise.jsx` | Banda con la promesa de marca. |
 | `brand/BrandFooter.jsx` | Footer del home: logo, nombre y origen. |
 | `home/HomeHero.jsx` | Hero del home: copy de marca para invitados o saludo para logueados, chips, imagen de marca para invitados justo encima del botón y botón “Ver negocios cerca de mí” / “Cambiar ubicación”. |
-| `home/NearbyBusinesses.jsx` | Previsualización del mapa con pines de logos, tarjeta del negocio seleccionado y carrusel horizontal “Cerca de ti” con estado/distancia; fallback a grid de logos. |
+| `home/NearbyBusinesses.jsx` | Previsualización del mapa con pines de logos, tarjeta del negocio seleccionado y carrusel horizontal “Cerca de ti” con banner, estado/distancia; fallback a grid de logos. |
 | `home/BrandSteps.jsx` | Bloque “¿Cómo funciona?” en 3 pasos para invitados. |
 | `cart/CartItemRow.jsx` | Fila de ítem del carrito: imagen, precio, `QuantityEditor`, nota y eliminar. |
 | `cart/OrderConfirmationModal.jsx` | Modal post-pedido con número, resumen y accesos a "mis pedidos" o seguir comprando. |

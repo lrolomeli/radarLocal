@@ -133,28 +133,51 @@ const NearbyBusinesses = ({
           ? [0, 1, 2, 3].map((index) => (
               <li
                 key={index}
-                className="shrink-0 w-[9.5rem] h-[8.5rem] rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse"
-              />
+                className="shrink-0 w-[9.5rem] rounded-ate-lg bg-ate-bg-card border border-ate-border overflow-hidden animate-skeleton-pulse"
+              >
+                <span className="block h-16 bg-ate-bg-badge" />
+                <span className="block p-3">
+                  <span className="block w-12 h-12 rounded-ate-full bg-ate-bg-badge" />
+                  <span className="block h-3 w-3/4 rounded-ate-sm bg-ate-bg-badge mt-2" />
+                  <span className="block h-2.5 w-1/2 rounded-ate-sm bg-ate-bg-badge mt-1.5" />
+                </span>
+              </li>
             ))
           : businesses.slice(0, 10).map((business) => (
               <li key={business.id} className="shrink-0 w-[9.5rem] snap-start">
                 <Link
                   to={`/${business.slug}`}
-                  className="flex h-full flex-col rounded-ate-lg bg-ate-bg-card border border-ate-border p-3 no-underline"
+                  className="flex h-full flex-col rounded-ate-lg bg-ate-bg-card border border-ate-border overflow-hidden no-underline"
                 >
-                  <BusinessLogo
-                    logo={business.logo}
-                    className="w-12 h-12 rounded-ate-full bg-ate-bg-card border border-ate-border p-2"
-                    fallbackBg={false}
-                    iconClassName="text-ate-text-hint"
-                    iconSize={20}
-                  />
-                  <span className="block text-ate-xs font-semibold text-ate-text-primary truncate mt-2">
-                    {business.name}
+                  <span className="block h-16 shrink-0 bg-ate-bg-badge">
+                    {business.banner ? (
+                      <img
+                        src={business.banner}
+                        alt=""
+                        loading="lazy"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span className="grid place-items-center h-full text-ate-text-hint">
+                        <Store size={22} />
+                      </span>
+                    )}
                   </span>
-                  <span className="block text-ate-2xs text-ate-text-hint truncate">
-                    {statusLine(business)}
-                  </span>
+                  <div className="p-3 flex flex-col flex-1">
+                    <BusinessLogo
+                      logo={business.logo}
+                      className="w-12 h-12 rounded-ate-full bg-ate-bg-card border border-ate-border p-2"
+                      fallbackBg={false}
+                      iconClassName="text-ate-text-hint"
+                      iconSize={20}
+                    />
+                    <span className="block text-ate-xs font-semibold text-ate-text-primary truncate mt-2">
+                      {business.name}
+                    </span>
+                    <span className="block text-ate-2xs text-ate-text-hint truncate">
+                      {statusLine(business)}
+                    </span>
+                  </div>
                 </Link>
               </li>
             ))}
