@@ -42,8 +42,8 @@ const AddressWizard = ({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [locationErrorCode, setLocationErrorCode] = useState(null);
+  const [pinEditing, setPinEditing] = useState(false);
   const reverseRequestRef = useRef(0);
-  const reverseTimerRef = useRef(null);
 
   const isEditing = Boolean(address?.id);
   const hasPin =
@@ -59,7 +59,6 @@ const AddressWizard = ({
   useEffect(() => {
     if (!open) return;
     reverseRequestRef.current += 1;
-    clearTimeout(reverseTimerRef.current);
     setReverseLoading(false);
 
     const seeded =
@@ -103,11 +102,8 @@ const AddressWizard = ({
     setLocationErrorCode(initialLocationErrorCode ?? null);
     setSaving(false);
     setGeoProcessing(false);
+    setPinEditing(false);
   }, [open, address, initialCoords, initialError, initialLocationErrorCode]);
-
-  useEffect(() => {
-    return () => clearTimeout(reverseTimerRef.current);
-  }, []);
 
   useEffect(() => {
     if (!open || step !== 3 || hasPin) return;
@@ -225,8 +221,6 @@ const AddressWizard = ({
 
   const handlePinChange = (latitude, longitude) => {
     setForm((prev) => ({ ...prev, latitude, longitude }));
-    clearTimeout(reverseTimerRef.current);
-    reverseTimerRef.current = setTimeout(() => reverseGeocode(latitude, longitude), 500);
   };
 
   const placePinAtCenter = () => {
@@ -234,6 +228,26 @@ const AddressWizard = ({
     const [latitude, longitude] = mapCenter.map(Number);
     if (Number.isNaN(latitude) || Number.isNaN(longitude)) return;
     handlePinChange(latitude, longitude);
+  };
+
+  const goToMap = () => {
+    setError("");
+    setPinEditing(!hasPin);
+    setStep(3);
+  };
+
+  const startPinEdit = () => {
+    setError("");
+    setPinEditing(true);
+  };
+
+  const finishPinEdit = () => {
+    if (!hasPin) {
+      setError("Coloca el pin en el mapa para continuar.");
+      return;
+    }
+    setError("");
+    setPinEditing(false);
   };
 
   const handleSave = async () => {
@@ -419,10 +433,7 @@ const AddressWizard = ({
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      setError("");
-                      setStep(3);
-                    }}
+                    onClick={goToMap}
                     className="w-full ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-text-primary text-ate-sm font-semibold"
                   >
                     Ajustar el pin en el mapa
@@ -431,10 +442,7 @@ const AddressWizard = ({
               ) : (
                 <button
                   type="button"
-                  onClick={() => {
-                    setError("");
-                    setStep(3);
-                  }}
+                  onClick={goToMap}
                   disabled={!canContinueAddress}
                   className="w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold disabled:opacity-50 disabled:cursor-default"
                 >
@@ -472,28 +480,34 @@ const AddressWizard = ({
                   geocodeSetsValues={false}
                   onPinChange={handlePinChange}
                   onGeocoded={() => setGeoProcessing(false)}
+                  pinLocked={!pinEditing}
+                  pinEditing={pinEditing}
+                  onEditPin={startPinEdit}
+                  onDoneEditPin={finishPinEdit}
                   compact
                 />
               </Suspense>
 
               <div className="mt-3 rounded-ate-lg border border-ate-border bg-ate-bg-badge p-3">
-                {hasPin ? (
-                  <p className="text-ate-2xs text-ate-text-secondary m-0">
-                    ✓ Pin colocado. Mueve el mapa si necesitas ajustarlo.
-                  </p>
-                ) : (
+                {pinEditing ? (
                   <>
                     <p className="text-ate-2xs text-ate-text-secondary m-0 mb-2">
-                      Mueve el mapa hasta tu domicilio y coloca el pin para continuar.
+                      Mueve el mapa hasta tu domicilio y coloca el pin. Luego toca “Listo”.
                     </p>
-                    <button
-                      type="button"
-                      onClick={placePinAtCenter}
-                      className="w-full rounded-ate-md bg-ate-ink text-white text-ate-xs font-semibold py-2.5"
-                    >
-                      Colocar pin aquí
-                    </button>
+                    {!hasPin && (
+                      <button
+                        type="button"
+                        onClick={placePinAtCenter}
+                        className="w-full rounded-ate-md bg-ate-ink text-white text-ate-xs font-semibold py-2.5"
+                      >
+                        Colocar pin aquí
+                      </button>
+                    )}
                   </>
+                ) : (
+                  <p className="text-ate-2xs text-ate-text-secondary m-0">
+                    ✓ Pin colocado. Toca “Editar pin” en el mapa para ajustarlo.
+                  </p>
                 )}
                 {form.street && (
                   <p className="text-ate-2xs text-ate-text-hint m-0 mt-2">

@@ -44,6 +44,16 @@ const BusinessCreateForm = ({
   const [step, setStep] = useState(1);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [pinEditing, setPinEditing] = useState(false);
+
+  const hasPin = Boolean(
+    address.latitude !== null &&
+      address.latitude !== "" &&
+      address.longitude !== null &&
+      address.longitude !== "" &&
+      Number.isFinite(Number(address.latitude)) &&
+      Number.isFinite(Number(address.longitude))
+  );
 
   const setField = (key, value) => setForm((current) => ({ ...current, [key]: value }));
   const setAddressField = (key, value) => setAddress((current) => ({ ...current, [key]: value }));
@@ -136,6 +146,20 @@ const BusinessCreateForm = ({
     return null;
   };
 
+  const startPinEdit = () => {
+    setError("");
+    setPinEditing(true);
+  };
+
+  const finishPinEdit = () => {
+    if (!hasPin) {
+      setError("Selecciona la ubicación del negocio en el mapa");
+      return;
+    }
+    setError("");
+    setPinEditing(false);
+  };
+
   const goNext = (event) => {
     event.preventDefault();
     const invalid = validateStepOne();
@@ -144,6 +168,7 @@ const BusinessCreateForm = ({
       return;
     }
     setError("");
+    setPinEditing(false);
     setStep(2);
   };
 
@@ -253,6 +278,11 @@ const BusinessCreateForm = ({
             fields={BUSINESS_ADDRESS_FIELDS}
             compact
           />
+          <p className="text-ate-2xs text-ate-text-hint m-0">
+            {pinEditing
+              ? "Mueve el mapa hasta la ubicación del negocio. Luego toca “Listo”."
+              : "El mapa está bloqueado para evitar moverlo sin querer. Toca “Editar pin” para ajustar la ubicación."}
+          </p>
           <Suspense
             fallback={
               <div className="h-[220px] rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse" />
@@ -266,6 +296,10 @@ const BusinessCreateForm = ({
               onUseGeoLocation={useGeoLocation}
               geoLoading={geoLoading}
               onError={(message) => push(message, "error")}
+              pinLocked={!pinEditing}
+              pinEditing={pinEditing}
+              onEditPin={startPinEdit}
+              onDoneEditPin={finishPinEdit}
               compact
             />
           </Suspense>
@@ -287,6 +321,7 @@ const BusinessCreateForm = ({
             type="button"
             onClick={() => {
               setError("");
+              setPinEditing(false);
               setStep(1);
             }}
             className="ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-sm font-bold text-ate-text-secondary px-4"

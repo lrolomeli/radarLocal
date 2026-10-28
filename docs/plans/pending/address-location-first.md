@@ -15,7 +15,7 @@ Además, una dirección nueva **no debe tener coordenadas por defecto**: solo se
 | D1 | Alcance | Reemplaza `AddressWizard` en Mi cuenta, Mis direcciones, Checkout, Modificar pedido, tienda y carrito |
 | D2 | Orden | 1) Ubicación · 2) Domicilio (calle/número/CP → colonia/otros) · 3) Mapa |
 | D3 | Sin GPS | Se continúa al paso 2 sin coordenadas; el pin se coloca en el paso 3 |
-| D4 | Autorelleno | Reverse geocoding refresca calle/número/CP/colonia/ciudad; preserva etiqueta, interior y notas; no borra valores no devueltos |
+| D4 | Autorelleno | Reverse geocoding refresca calle/número/CP/colonia/ciudad al elegir GPS/sugerencia; preserva etiqueta, interior y notas; no borra valores no devueltos. Mover el pin solo actualiza coordenadas |
 | D5 | Sugerencias | Google Places Autocomplete restringido a Jalisco |
 | D6 | CP | Al completar 5 dígitos se consultan colonias automáticamente |
 | D7 | Coordenadas | Sin valores por defecto; solo GPS explícito, sugerencia de Places o pin |
@@ -40,7 +40,7 @@ Además, una dirección nueva **no debe tener coordenadas por defecto**: solo se
 - [x] GPS exitoso → reverse geocoding → campos editables.
 - [x] Sin GPS → paso 2 manual; CP muestra colonias; paso 3 permite colocar pin.
 - [x] Sugerencia de Places llena campos y coordenadas.
-- [x] Mover el pin refresca el domicilio preservando etiqueta/interior/notas.
+- [x] Mover el pin solo actualiza las coordenadas; el domicilio se autorellena por GPS/Places.
 - [x] No se puede guardar sin pin.
 - [x] Editar una dirección existente inicia en paso 2.
 - [x] Places y geocoding filtran Jalisco.

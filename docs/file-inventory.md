@@ -350,7 +350,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `AdminLayout.jsx` | Layout del panel de negocio: selector de negocio, pestañas, banner de estado de publicación con acción para solicitar activación y guardia de roles con `Outlet`. |
 | `BrandPage.jsx` | Marca del negocio: nombre, descripción, categoría, logo/banner, con descarga de las imágenes ya subidas. |
 | `ImportPage.jsx` | Herramientas de importación: CSV (importar/exportar), catálogo global e importación con IA. |
-| `LocationPage.jsx` | Ubicación del negocio: dirección y pin en el mapa. |
+| `LocationPage.jsx` | Ubicación del negocio: dirección y pin en el mapa; el pin inicia bloqueado y se edita con “Editar pin” → “Listo”. |
 | `OrdersPage.jsx` | Lista de pedidos del negocio con filtros, solo lectura, y marcado de "no surtido". |
 | `ProductsPage.jsx` | CRUD de productos: búsqueda, filtro por categoría, stock, selección múltiple, agotar/disponer, borrado y descarga de la imagen de cada producto. |
 | `ProductListPage.jsx` | Lista enumerada de productos disponibles (nombre + precio/unidad) con botón "Copiar lista" en texto plano para compartir (p. ej. WhatsApp). |
@@ -405,7 +405,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `RoleRoute.jsx` | Guardia de ruta por rol (`superadmin`, `admin`, `driver`) que redirige si no está permitido. |
 | `ui.jsx` | Primitivas de UI compartidas: `AuthShell` (con volver por historial), `Field`, `PasswordField` (toggle de visibilidad), `inputClass` y botones primario/secundario. |
 | `address/AddressRequiredModal.jsx` | Modal que avisa que falta domicilio con pin y ofrece usar GPS (“Usar mi ubicación actual”) o abrir `AddressWizard` para captura manual. |
-| `address/AddressWizard.jsx` | Modal de tres pasos para crear/editar dirección: ubicación (GPS, Places o manual), domicilio con CP/colonia y pin. Acepta coordenadas iniciales para abrir en el paso 2 y guardar en 2 toques. |
+| `address/AddressWizard.jsx` | Modal de tres pasos para crear/editar dirección: ubicación (GPS, Places o manual), domicilio con CP/colonia y pin. Acepta coordenadas iniciales para abrir en el paso 2 y guardar en 2 toques; en el mapa el pin inicia bloqueado si ya existe y se edita con “Editar pin” → “Listo”. |
 | `brand/BrandImage.jsx` | Imagen del repartidor en bicicleta (`/images/aytencargo.jpg`) para invitados, en card `rounded-ate-lg` con borde. |
 | `brand/BrandPillars.jsx` | Cards "Por qué Aytencargo": todos los comercios, precio justo, reparto digno y cercanía. |
 | `brand/BrandPromise.jsx` | Banda con la promesa de marca. |
@@ -512,8 +512,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `AddressFields.jsx` | Campos de dirección reutilizables con búsqueda de CP, selector de colonia y variantes. |
 | `AddressSearch.jsx` | Autocompletado de calle/número con Google Places (New) restringido a Jalisco y parseo a campos de dirección. |
-| `BusinessCreateForm.jsx` | Formulario de alta en dos pasos compartido por super admin y autoservicio: paso 1 nombre, slug y categoría; paso 2 domicilio completo y pin en el mapa. Solo envía `{ name, slug, category, address }`; marca, horario, envíos y descripción se configuran después. |
-| `MapSection.jsx` | Mapa con pin central, geocodificación de la dirección y botones (geolocalización, buscar dirección); props `onPinChange`, `geocodeSetsValues` y `readOnly`. |
+| `BusinessCreateForm.jsx` | Formulario de alta en dos pasos compartido por super admin y autoservicio: paso 1 nombre, slug y categoría; paso 2 domicilio completo y pin en el mapa. Solo envía `{ name, slug, category, address }`; marca, horario, envíos y descripción se configuran después. El pin inicia bloqueado y se edita con “Editar pin” → “Listo”. |
+| `MapSection.jsx` | Mapa con pin central, geocodificación de la dirección y botones (geolocalización, buscar dirección); props `onPinChange`, `geocodeSetsValues`, `readOnly`, `pinLocked`, `pinEditing`, `onEditPin` y `onDoneEditPin`. Al bloquearse ignora gestos/zoom y muestra “Editar pin”; en edición muestra “Listo”. |
 
 ### `frontend/src/ui/`
 

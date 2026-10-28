@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { APIProvider, Map, useMap } from "@vis.gl/react-google-maps";
-import { Crosshair, MapPinSearch } from "lucide-react";
+import { Check, Crosshair, MapPinSearch, Pencil } from "lucide-react";
 import { addressService } from "../services/addressService.js";
 import { GOOGLE_MAPS_API_KEY } from "../config.js";
 
@@ -66,6 +66,10 @@ const MapSection = ({
   geoProcessing,
   geocodeSetsValues = true,
   readOnly = false,
+  pinLocked = false,
+  pinEditing = false,
+  onEditPin,
+  onDoneEditPin,
 }) => {
   const [internalMapCenter, setInternalMapCenter] = useState(
     mapCenter ? toLngLat(mapCenter[0], mapCenter[1]) : null
@@ -187,6 +191,9 @@ const MapSection = ({
   }
 
   const hasMapKey = Boolean(GOOGLE_MAPS_API_KEY && !GOOGLE_MAPS_API_KEY.startsWith("CHANGE_ME"));
+  const locked = readOnly || pinLocked;
+  const hasCoords = Boolean(toLngLat(values?.latitude, values?.longitude));
+  const showPin = hasCoords || !locked;
 
   return (
     <div className={compact ? "mt-1" : "mt-2"}>
@@ -217,18 +224,18 @@ const MapSection = ({
               mapTypeControl={false}
               fullscreenControl={false}
               streetViewControl={false}
-              disableDefaultUI={readOnly}
-              zoomControl={!readOnly}
-              gestureHandling={readOnly ? "none" : "greedy"}
+              disableDefaultUI={locked}
+              zoomControl={!locked}
+              gestureHandling={locked ? "none" : "greedy"}
               styles={MAP_STYLES}
-              onDragstart={readOnly ? undefined : () => {
+              onDragstart={locked ? undefined : () => {
                 userInteractedRef.current = true;
               }}
-              onDragend={readOnly ? undefined : (ev) => {
+              onDragend={locked ? undefined : (ev) => {
                 const c = ev.map?.getCenter();
                 if (c) handleDragEnd(c.lat(), c.lng());
               }}
-              onIdle={readOnly ? undefined : (ev) => {
+              onIdle={locked ? undefined : (ev) => {
                 if (!userInteractedRef.current) return;
                 userInteractedRef.current = false;
                 const c = ev.map?.getCenter();
@@ -243,15 +250,17 @@ const MapSection = ({
           </APIProvider>
         )}
 
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[9999] pointer-events-none select-none">
-          <svg width="20" height="32" viewBox="0 0 20 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="10" cy="10" r="6" fill="#5f5142" />
-            <line x1="10" y1="16" x2="10" y2="30" stroke="#5f5142" strokeWidth="2" strokeLinecap="round" />
-          </svg>
-        </div>
+        {showPin && (
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[9999] pointer-events-none select-none">
+            <svg width="20" height="32" viewBox="0 0 20 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="10" cy="10" r="6" fill="#5f5142" />
+              <line x1="10" y1="16" x2="10" y2="30" stroke="#5f5142" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </div>
+        )}
 
         <div className="absolute top-3 left-3 z-[9999] flex flex-col gap-2">
-          {!readOnly && onUseGeoLocation && (
+          {!locked && onUseGeoLocation && (
             <button
               type="button"
               onClick={onUseGeoLocation}
@@ -271,7 +280,7 @@ const MapSection = ({
             </button>
           )}
 
-          {!readOnly && hasAddress && (
+          {!locked && hasAddress && (
             <button
               type="button"
               onClick={handleSearchAddress}
@@ -287,6 +296,28 @@ const MapSection = ({
             </button>
           )}
         </div>
+
+        {!readOnly && pinLocked && onEditPin && (
+          <button
+            type="button"
+            onClick={onEditPin}
+            className="absolute bottom-3 left-1/2 -translate-x-1/2 z-[9999] inline-flex items-center justify-center gap-1.5 ue-touch-target px-4 rounded-ate-pill bg-ate-bg-card border border-ate-border text-ate-text-primary text-ate-xs font-semibold shadow-ate-card"
+            aria-label="Editar pin en el mapa"
+          >
+            <Pencil size={14} /> Editar pin
+          </button>
+        )}
+
+        {!readOnly && pinEditing && onDoneEditPin && (
+          <button
+            type="button"
+            onClick={onDoneEditPin}
+            className="absolute bottom-3 left-1/2 -translate-x-1/2 z-[9999] inline-flex items-center justify-center gap-1.5 ue-touch-target px-4 rounded-ate-pill bg-ate-ink text-white text-ate-xs font-semibold shadow-ate-card"
+            aria-label="Terminar edición del pin"
+          >
+            <Check size={14} /> Listo
+          </button>
+        )}
       </div>
     </div>
   );

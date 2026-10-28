@@ -32,6 +32,16 @@ const LocationPage = () => {
   );
   const [geoLoading, setGeoLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [pinEditing, setPinEditing] = useState(false);
+
+  const hasPin = Boolean(
+    address.latitude !== null &&
+      address.latitude !== "" &&
+      address.longitude !== null &&
+      address.longitude !== "" &&
+      Number.isFinite(Number(address.latitude)) &&
+      Number.isFinite(Number(address.longitude))
+  );
 
   const setAddressField = (key, value) => setAddress((a) => ({ ...a, [key]: value }));
 
@@ -82,10 +92,23 @@ const LocationPage = () => {
     );
   };
 
+  const startPinEdit = () => {
+    setPinEditing(true);
+  };
+
+  const finishPinEdit = () => {
+    if (!hasPin) {
+      push("Selecciona la ubicación del negocio en el mapa", "error");
+      return;
+    }
+    setPinEditing(false);
+  };
+
   const save = async () => {
     setSaving(true);
     try {
       await adminService.updateBusiness(business.id, { address });
+      setPinEditing(false);
       queryClient.invalidateQueries({ queryKey: ["admin", "businesses"] });
       push("Ubicación actualizada", "success");
     } catch (err) {
@@ -109,6 +132,11 @@ const LocationPage = () => {
           fields={BUSINESS_ADDRESS_FIELDS}
           compact
         />
+        <p className="text-ate-2xs text-ate-text-hint m-0">
+          {pinEditing
+            ? "Mueve el mapa hasta la ubicación del negocio. Luego toca “Listo”."
+            : "El mapa está bloqueado para evitar moverlo sin querer. Toca “Editar pin” para ajustar la ubicación."}
+        </p>
         <Suspense
           fallback={
             <div className="h-[220px] rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse" />
@@ -122,6 +150,10 @@ const LocationPage = () => {
             onUseGeoLocation={useGeoLocation}
             geoLoading={geoLoading}
             onError={(message) => push(message, "error")}
+            pinLocked={!pinEditing}
+            pinEditing={pinEditing}
+            onEditPin={startPinEdit}
+            onDoneEditPin={finishPinEdit}
             compact
           />
         </Suspense>
