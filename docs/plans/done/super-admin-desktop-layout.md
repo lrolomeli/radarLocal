@@ -1,6 +1,6 @@
 # Plan: layout de escritorio para el panel super admin
 
-> **Estado:** Implementado — pendiente commit.
+> **Estado:** Implementado — commit `65c81a7`.
 
 ## 1. Contexto
 

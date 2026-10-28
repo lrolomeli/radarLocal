@@ -1,6 +1,6 @@
 # Plan: oficinas de Aytencargo en una vista independiente
 
-> **Estado:** Implementado — pendiente commit.
+> **Estado:** Implementado — commit `65c81a7`.
 
 ## 1. Contexto
 

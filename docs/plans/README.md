@@ -54,6 +54,10 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/driver-panel-batching-and-timeout.md` | Implementado — multi-orden por negocio, timeout de pedidos estancados y oficina de Aytencargo (commit `d51e06e`) |
 | `done/pedidos-vivo-y-panel-repartidor.md` | Implementado — SSE multi-worker, distancias, super admin y claridad de la orden del repartidor (commit `fc06aa2`) |
 | `done/super-admin-security-key.md` | Implementado — clave `SUPER_ADMIN_SECURITY_KEY` para el panel y TOTP como segundo factor del login (commit `abb322e`) |
+| `done/totp-all-users.md` | Implementado — TOTP opcional para todas las cuentas y reset por super admin (commit `65c81a7`) |
+| `done/email-otp-factor.md` | Implementado — código por email opcional, elección de método y factores apagados por defecto (commit `65c81a7`) |
+| `done/super-admin-desktop-layout.md` | Implementado — sidebar, dashboard y páginas adaptadas a desktop (commit `65c81a7`) |
+| `done/oficinas-multiples.md` | Implementado — CRUD de oficinas y oficina más cercana al repartidor (commit `65c81a7`) |
 | `pending/location-onboarding-modal.md` | Parcialmente descartado — modal de ubicación solo para acciones explícitas; sin onboarding automático |
 | `pending/ios-safari-geolocation-fix.md` | En implementación — diagnóstico y ayuda de permisos de geolocalización (Fases 1-2 hechas; falta verificación manual) |
 | `pending/terminos-condiciones.md` | En implementación — Términos y Condiciones, Aviso de Privacidad y aceptación en el registro |

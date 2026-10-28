@@ -1,6 +1,6 @@
 # Plan: código por email como segundo factor opcional
 
-> **Estado:** Implementado — pendiente commit.
+> **Estado:** Implementado — commit `65c81a7`.
 
 ## 1. Contexto
 

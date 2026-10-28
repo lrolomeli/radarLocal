@@ -1,6 +1,6 @@
 # Plan: TOTP opcional para todas las cuentas
 
-> **Estado:** Implementado — pendiente commit.
+> **Estado:** Implementado — commit `65c81a7`.
 
 ## 1. Contexto
 
