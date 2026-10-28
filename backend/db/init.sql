@@ -87,19 +87,6 @@ VALUES
   ('caja', 'Caja', 'cja', 1, 0, true, true, 5)
 ON CONFLICT (key) DO NOTHING;
 
--- ─── GLOBAL PRODUCT CATALOG (templates managed by super admin) ───────────────
-
-CREATE TABLE IF NOT EXISTS catalog_products (
-  id SERIAL PRIMARY KEY,
-  name VARCHAR NOT NULL,
-  description TEXT DEFAULT '',
-  category_name VARCHAR,
-  unit_key VARCHAR(20) REFERENCES unit_definitions(key),
-  image VARCHAR,
-  suggested_price NUMERIC(10,2),
-  active BOOLEAN DEFAULT true
-);
-
 -- ─── CATEGORIES (per business) ───────────────────────────────────────────────
 
 CREATE TABLE IF NOT EXISTS categories (
@@ -136,7 +123,6 @@ CREATE TABLE IF NOT EXISTS products (
   images JSONB DEFAULT '[]',
   available BOOLEAN DEFAULT true,
   is_featured BOOLEAN DEFAULT false,
-  catalog_id INTEGER,
   stock NUMERIC(10,3),
   display_order INTEGER NOT NULL DEFAULT 0,
   created_at TIMESTAMP DEFAULT now()
@@ -144,7 +130,6 @@ CREATE TABLE IF NOT EXISTS products (
 
 CREATE INDEX IF NOT EXISTS idx_products_business ON products(business_id);
 CREATE INDEX IF NOT EXISTS idx_products_business_order ON products(business_id, display_order, id);
-CREATE INDEX IF NOT EXISTS idx_products_catalog ON products(catalog_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_products_business_sku ON products(business_id, sku) WHERE sku IS NOT NULL;
 
 -- ─── GROUPING PRODUCTS (many-to-many) ────────────────────────────────────────

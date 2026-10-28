@@ -30,6 +30,8 @@ export const orderService = {
     const query = qs.toString();
     return apiClient.get(`/admin/businesses/${businessId}/orders${query ? `?${query}` : ""}`);
   },
+  businessPendingStoreCount: (businessId) =>
+    apiClient.get(`/admin/businesses/${businessId}/orders/pending-store-count`),
   businessUnfulfill: (businessId, id, reason) =>
     apiClient.post(`/admin/businesses/${businessId}/orders/${id}/unfulfilled`, { reason }),
   businessAdvanceStatus: (businessId, id, status) =>

@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2, MapPin, Store, ShoppingBag, ShieldCheck, Eye, EyeOff, UserRound } from "lucide-react";
+import { ChevronRight, Plus, Store, UserRound } from "lucide-react";
 import { businessService } from "../../services/businessService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { useOrderEvents } from "../../hooks/useOrderEvents.js";
 import ConfirmDialog from "../../ui/ConfirmDialog.jsx";
-import EmptyState from "../../ui/EmptyState.jsx";import BusinessLogo from "../../ui/BusinessLogo.jsx";
+import EmptyState from "../../ui/EmptyState.jsx";
+import BusinessLogo from "../../ui/BusinessLogo.jsx";
+import BusinessStatusChips from "../../components/super/BusinessStatusChips.jsx";
+import BusinessActionsModal from "../../components/super/BusinessActionsModal.jsx";
 
 const BusinessesPage = () => {
   const queryClient = useQueryClient();
@@ -17,6 +20,7 @@ const BusinessesPage = () => {
   );
   const [toDelete, setToDelete] = useState(null);
   const [toUnpublish, setToUnpublish] = useState(null);
+  const [selectedBusiness, setSelectedBusiness] = useState(null);
 
   const { data: businesses, isLoading } = useQuery({
     queryKey: ["super", "businesses"],
@@ -74,6 +78,20 @@ const BusinessesPage = () => {
     }
   };
 
+  const togglePaused = async (business) => {
+    const nextPaused = !business.orders_paused;
+    try {
+      await businessService.update(business.id, { orders_paused: nextPaused });
+      queryClient.invalidateQueries({ queryKey: ["super", "businesses"] });
+      push(
+        nextPaused ? "Pedidos pausados" : "Pedidos reanudados",
+        "success"
+      );
+    } catch (err) {
+      push(err.message, "error");
+    }
+  };
+
   return (
     <div className="pb-20 lg:pb-10">
       <div className="flex gap-2 mb-4">
@@ -110,108 +128,65 @@ const BusinessesPage = () => {
       ) : shownBusinesses.length ? (
         <ul className="list-none p-0 m-0 grid gap-3 xl:grid-cols-2 2xl:grid-cols-3">
           {shownBusinesses.map((b) => (
-            <li key={b.id} className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 flex gap-3">
-              <BusinessLogo logo={b.logo} className="w-10 h-10 rounded-ate-md" />
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-ate-sm font-semibold text-ate-text-primary truncate">{b.name}</span>
-                  <span
-                    className={`text-ate-2xs font-semibold rounded-ate-pill px-2 py-0.5 border ${
-                      b.active
-                        ? "text-ate-green border-ate-green/40"
-                        : "text-ate-text-hint border-ate-border"
-                    }`}
-                  >
-                    {b.active ? "Activo" : "Inactivo"}
-                  </span>
-                  {b.publication_pending && (
-                    <span className="text-ate-2xs font-semibold rounded-ate-pill px-2 py-0.5 border text-ate-amber border-ate-amber/40">
-                      Por publicar
-                    </span>
-                  )}
-                  {b.orders_paused && (
-                    <span className="text-ate-2xs font-semibold rounded-ate-pill px-2 py-0.5 border text-ate-amber border-ate-amber/40">
-                      Pausado
-                    </span>
-                  )}
-                  {b.reputation_exempt && (
-                    <span className="text-ate-2xs font-semibold rounded-ate-pill px-2 py-0.5 border text-ate-amber border-ate-amber/40">
-                      Sin límite
-                    </span>
-                  )}
-                  {b.direct_sales_enabled && (
-                    <span className="text-ate-2xs font-semibold rounded-ate-pill px-2 py-0.5 border text-ate-text-link border-ate-text-link/40">
-                      Venta directa
-                    </span>
-                  )}
-                </div>
-                <p className="text-ate-xs text-ate-text-hint m-0 mt-0.5">
-                  /{b.slug} · {b.products_count} productos · radio {b.delivery_max_distance_km} km
-                </p>
-                {b.publication_pending && (
-                  <p className="text-ate-2xs text-ate-text-secondary m-0 mt-1 inline-flex items-center gap-1">
-                    <UserRound size={12} />
-                    {[b.creator_first_name, b.creator_last_name].filter(Boolean).join(" ") ||
-                      b.creator_email ||
-                      b.creator_phone ||
-                      "Solicitante"}
-                    {b.publication_requested_at
-                      ? ` · ${new Intl.DateTimeFormat("es-MX", {
-                          dateStyle: "medium",
-                          timeStyle: "short",
-                        }).format(new Date(b.publication_requested_at))}`
-                      : ""}
-                  </p>
-                )}
-                <div className="flex flex-wrap gap-3 mt-2.5">
+            <li
+              key={b.id}
+              className="relative rounded-ate-lg bg-ate-bg-card border border-ate-border transition-colors hover:border-ate-border-strong"
+            >
+              <button
+                type="button"
+                onClick={() => setSelectedBusiness(b)}
+                aria-label={`Gestionar ${b.name}`}
+                className="absolute inset-0 z-0 w-full rounded-ate-lg border-none bg-transparent p-0 cursor-pointer"
+              />
+              <div className="relative z-10 flex gap-3 p-4 pointer-events-none">
+                {b.active ? (
                   <Link
-                    to={`/admin/${b.id}/productos`}
-                    className="inline-flex items-center gap-1 text-ate-xs font-semibold text-ate-text-secondary no-underline"
+                    to={`/${b.slug}`}
+                    aria-label={`Ver página de ${b.name}`}
+                    className="shrink-0 pointer-events-auto"
                   >
-                    <ShoppingBag size={14} /> Catálogo
+                    <BusinessLogo logo={b.logo} className="w-10 h-10 rounded-ate-md" />
                   </Link>
-                  {b.active && (
-                    <Link
-                      to={`/${b.slug}`}
-                      className="inline-flex items-center gap-1 text-ate-xs font-semibold text-ate-text-secondary no-underline"
-                    >
-                      <MapPin size={14} /> Ver página
-                    </Link>
+                ) : (
+                  <BusinessLogo logo={b.logo} className="w-10 h-10 rounded-ate-md shrink-0" />
+                )}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-start gap-2">
+                    <div className="flex-1 min-w-0">
+                      {b.active ? (
+                        <Link
+                          to={`/${b.slug}`}
+                          className="pointer-events-auto inline-block max-w-full truncate text-ate-sm font-semibold text-ate-text-primary no-underline"
+                        >
+                          {b.name}
+                        </Link>
+                      ) : (
+                        <span className="block truncate text-ate-sm font-semibold text-ate-text-primary">
+                          {b.name}
+                        </span>
+                      )}
+                      <BusinessStatusChips business={b} className="mt-1" />
+                    </div>
+                    <ChevronRight size={16} className="mt-1 shrink-0 text-ate-text-hint" />
+                  </div>
+                  <p className="text-ate-xs text-ate-text-hint m-0 mt-1">
+                    /{b.slug} · {b.products_count} productos · radio {b.delivery_max_distance_km} km
+                  </p>
+                  {b.publication_pending && (
+                    <p className="text-ate-2xs text-ate-text-secondary m-0 mt-1 inline-flex items-center gap-1">
+                      <UserRound size={12} />
+                      {[b.creator_first_name, b.creator_last_name].filter(Boolean).join(" ") ||
+                        b.creator_email ||
+                        b.creator_phone ||
+                        "Solicitante"}
+                      {b.publication_requested_at
+                        ? ` · ${new Intl.DateTimeFormat("es-MX", {
+                            dateStyle: "medium",
+                            timeStyle: "short",
+                          }).format(new Date(b.publication_requested_at))}`
+                        : ""}
+                    </p>
                   )}
-                  {b.active ? (
-                    <button
-                      type="button"
-                      onClick={() => setToUnpublish(b)}
-                      className="inline-flex items-center gap-1 text-ate-xs font-semibold text-ate-amber bg-transparent border-none cursor-pointer p-0"
-                    >
-                      <EyeOff size={14} /> Despublicar
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => togglePublish(b)}
-                      className="inline-flex items-center gap-1 text-ate-xs font-semibold text-ate-text-secondary bg-transparent border-none cursor-pointer p-0"
-                    >
-                      <Eye size={14} /> Publicar
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => toggleExempt(b)}
-                    className={`inline-flex items-center gap-1 text-ate-xs font-semibold bg-transparent border-none cursor-pointer p-0 ${
-                      b.reputation_exempt ? "text-ate-amber" : "text-ate-text-secondary"
-                    }`}
-                  >
-                    <ShieldCheck size={14} />
-                    {b.reputation_exempt ? "Quitar exención" : "Sin límite de reputación"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setToDelete(b)}
-                    className="inline-flex items-center gap-1 text-ate-xs font-semibold text-ate-red bg-transparent border-none cursor-pointer p-0"
-                  >
-                    <Trash2 size={14} /> Eliminar
-                  </button>
                 </div>
               </div>
             </li>
@@ -239,6 +214,24 @@ const BusinessesPage = () => {
       >
         <Plus size={18} /> Nuevo negocio
       </Link>
+
+      {selectedBusiness && (
+        <BusinessActionsModal
+          business={selectedBusiness}
+          onClose={() => setSelectedBusiness(null)}
+          onTogglePublish={togglePublish}
+          onRequestUnpublish={(business) => {
+            setSelectedBusiness(null);
+            setToUnpublish(business);
+          }}
+          onTogglePaused={togglePaused}
+          onToggleExempt={toggleExempt}
+          onRequestDelete={(business) => {
+            setSelectedBusiness(null);
+            setToDelete(business);
+          }}
+        />
+      )}
 
       <ConfirmDialog
         open={Boolean(toDelete)}

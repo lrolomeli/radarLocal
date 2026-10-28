@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
 import PrivateRoute from "./components/PrivateRoute.jsx";
 import RoleRoute from "./components/RoleRoute.jsx";
 import GuestRoute from "./components/GuestRoute.jsx";
@@ -42,7 +42,6 @@ const DriverReturnsPage = lazy(() => import("./pages/driver/ReturnsPage.jsx"));
 const ProductsPage = lazy(() => import("./pages/admin/ProductsPage.jsx"));
 const ProductListPage = lazy(() => import("./pages/admin/ProductListPage.jsx"));
 const ProductOrderPage = lazy(() => import("./pages/admin/ProductOrderPage.jsx"));
-const ImportPage = lazy(() => import("./pages/admin/ImportPage.jsx"));
 const BrandPage = lazy(() => import("./pages/admin/BrandPage.jsx"));
 const SchedulePage = lazy(() => import("./pages/admin/SchedulePage.jsx"));
 const StorePage = lazy(() => import("./pages/admin/StorePage.jsx"));
@@ -60,7 +59,6 @@ const SuperOrderDetailPage = lazy(() => import("./pages/super/OrderDetailPage.js
 const UsersPage = lazy(() => import("./pages/super/UsersPage.jsx"));
 const TotpPage = lazy(() => import("./pages/super/TotpPage.jsx"));
 const UnitsPage = lazy(() => import("./pages/super/UnitsPage.jsx"));
-const CatalogPage = lazy(() => import("./pages/super/CatalogPage.jsx"));
 const SettingsPage = lazy(() => import("./pages/super/SettingsPage.jsx"));
 const SuperCouponsPage = lazy(() => import("./pages/super/CouponsPage.jsx"));
 
@@ -76,12 +74,30 @@ const PageFallback = () => (
   </div>
 );
 
+const AdminProductsRedirect = () => {
+  const { businessId } = useParams();
+  return <Navigate to={`/admin/${businessId}/productos`} replace />;
+};
+
+const AdminBusinessRedirect = () => {
+  const { businessId } = useParams();
+  return <Navigate to={`/admin/${businessId}/pedidos`} replace />;
+};
+
+const AdminOrdersRedirect = () => {
+  const { businessId } = useParams();
+  const { search } = useLocation();
+  return <Navigate to={`/admin/${businessId}/pedidos${search}`} replace />;
+};
+
 function DeliveryApp() {
   return (
     <Suspense fallback={<PageFallback />}>
       <OfflineBanner />
       <AppDrawer />
       <Routes>
+        <Route path="/ingresar" element={<Navigate to="/auth/login" replace />} />
+        <Route path="/registro" element={<Navigate to="/auth/register" replace />} />
         <Route path="/auth/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
         <Route path="/auth/register" element={<GuestRoute><RegisterPage /></GuestRoute>} />
         <Route path="/terminos" element={<LegalPage document="terms" />} />
@@ -198,7 +214,7 @@ function DeliveryApp() {
           <Route path="negocios/nuevo" element={<BusinessForm />} />
           <Route path="oficinas" element={<OfficesPage />} />
           <Route path="unidades" element={<UnitsPage />} />
-          <Route path="catalogo" element={<CatalogPage />} />
+          <Route path="catalogo" element={<Navigate to="/super/negocios" replace />} />
           <Route path="cupones" element={<SuperCouponsPage />} />
           <Route path="ajustes" element={<SettingsPage />} />
         </Route>
@@ -211,11 +227,13 @@ function DeliveryApp() {
             </RoleRoute>
           }
         >
-          <Route path=":businessId/ordenes" element={<AdminOrdersPage />} />
+          <Route path=":businessId" element={<AdminBusinessRedirect />} />
+          <Route path=":businessId/pedidos" element={<AdminOrdersPage />} />
+          <Route path=":businessId/ordenes" element={<AdminOrdersRedirect />} />
           <Route path=":businessId/productos" element={<ProductsPage />} />
           <Route path=":businessId/lista" element={<ProductListPage />} />
           <Route path=":businessId/orden" element={<ProductOrderPage />} />
-          <Route path=":businessId/importar" element={<ImportPage />} />
+          <Route path=":businessId/importar" element={<AdminProductsRedirect />} />
           <Route path=":businessId/marca" element={<BrandPage />} />
           <Route path=":businessId/horarios" element={<SchedulePage />} />
           <Route path=":businessId/tienda" element={<StorePage />} />

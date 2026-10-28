@@ -84,7 +84,11 @@ const AdminOrdersPage = () => {
         <ul className="list-none p-0 m-0 space-y-3">
           {orders.map((order) => (
             <li key={order.id} id={`order-${order.id}`} className="rounded-ate-lg">
-              <OrderCard order={order} showAddress>
+              <OrderCard
+                order={order}
+                showAddress
+                highlight={order.status === "pending" && order.fulfillment_channel === "store"}
+              >
                 {order.fulfillment_channel === "store" && order.status === "pending" && (
                   <button
                     type="button"

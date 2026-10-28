@@ -95,6 +95,9 @@ export default () => {
     if (req.body.reputation_exempt !== undefined) {
       fields.reputation_exempt = req.body.reputation_exempt === true;
     }
+    if (req.body.orders_paused !== undefined) {
+      fields.orders_paused = req.body.orders_paused === true;
+    }
     if (req.body.category !== undefined) fields.category = cleanCategory(req.body.category);
     if (req.body.hours !== undefined) fields.hours = normalizeHours(req.body.hours);
     if (req.body.delivery_max_distance_km !== undefined) {

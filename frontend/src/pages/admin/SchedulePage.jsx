@@ -6,21 +6,31 @@ import { useToast } from "../../contexts/ToastContext.jsx";
 import HoursEditor from "../../components/hours/HoursEditor.jsx";
 import Toggle from "../../ui/Toggle.jsx";
 import { EMPTY_HOURS } from "../../utils/days.js";
+import ApplyChangesBar from "../../ui/ApplyChangesBar.jsx";
 
 const SchedulePage = () => {
   const { business } = useOutletContext();
   const queryClient = useQueryClient();
   const { push } = useToast();
 
-  const [hours, setHours] = useState({ ...EMPTY_HOURS, ...(business.hours || {}) });
-  const [timezone, setTimezone] = useState(business.timezone || "America/Mexico_City");
+  const initialHours = { ...EMPTY_HOURS, ...(business.hours || {}) };
+  const initialTimezone = business.timezone || "America/Mexico_City";
+  const [hours, setHours] = useState(initialHours);
+  const [timezone, setTimezone] = useState(initialTimezone);
   const [saving, setSaving] = useState(false);
+  const [baseline, setBaseline] = useState(() => ({
+    hours: initialHours,
+    timezone: initialTimezone,
+  }));
+
+  const hasChanges = JSON.stringify({ hours, timezone }) !== JSON.stringify(baseline);
 
   const save = async () => {
     setSaving(true);
     try {
       await adminService.updateBusiness(business.id, { hours, timezone });
       queryClient.invalidateQueries({ queryKey: ["admin", "businesses"] });
+      setBaseline({ hours, timezone });
       push("Horario actualizado", "success");
     } catch (err) {
       push(err.message, "error");
@@ -53,14 +63,7 @@ const SchedulePage = () => {
         )}
       </div>
 
-      <button
-        type="button"
-        onClick={save}
-        disabled={saving}
-        className="w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold disabled:opacity-50"
-      >
-        {saving ? "Guardando…" : "Guardar cambios"}
-      </button>
+      <ApplyChangesBar visible={hasChanges} saving={saving} onApply={save} />
     </div>
   );
 };

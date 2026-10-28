@@ -95,7 +95,7 @@ const MyBusinessesPage = () => {
                 className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-3"
               >
                 <Link
-                  to={`/admin/${business.id}/productos`}
+                  to={`/admin/${business.id}/pedidos`}
                   className="flex items-center gap-3 no-underline"
                 >
                   <BusinessLogo logo={business.logo} className="w-11 h-11 rounded-ate-md" />

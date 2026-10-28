@@ -102,6 +102,26 @@ describe("super: despublicar negocio", () => {
   });
 });
 
+describe("super: pausar pedidos", () => {
+  it("pausa y reanuda los pedidos sin despublicar el negocio", async () => {
+    const paused = await http
+      .put(`/api/_super/businesses/${business.id}`, { orders_paused: true })
+      .set(bearer(superAdmin.token));
+
+    expect(paused.status).toBe(200);
+    expect(paused.body.orders_paused).toBe(true);
+    expect(paused.body.active).toBe(true);
+
+    const storefront = await http.get(`/api/businesses/${business.slug}`);
+    expect(storefront.body.business.orders_paused).toBe(true);
+
+    const resumed = await http
+      .put(`/api/_super/businesses/${business.id}`, { orders_paused: false })
+      .set(bearer(superAdmin.token));
+    expect(resumed.body.orders_paused).toBe(false);
+  });
+});
+
 describe("super: alta de negocio", () => {
   const payload = (overrides = {}) => ({
     name: "Negocio del super",

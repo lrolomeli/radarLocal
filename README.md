@@ -19,7 +19,7 @@ cd backend && npm run dev      # NODE_ENV=development node --watch index.js
 cd frontend && npm run dev     # vite
 ```
 
-El backend aplica migraciones y siembra el catálogo global al arrancar.
+El backend aplica las migraciones al arrancar.
 
 ## Super admin
 
@@ -38,12 +38,12 @@ No se ejecuta en cada deploy. En producción, si editaste el `.env` con el stack
 cd backend
 npm run make:superadmin -- 3312345678               # teléfono, email o uid
 npm run make:superadmin -- user@mail.com --revoke   # quitar el flag
-npm run make:superadmin -- user@mail.com --reset-totp  # recuperar acceso si se perdió el dispositivo
+npm run make:superadmin -- user@mail.com --reset-second-factor  # recuperar acceso si se perdió el factor
 ```
 
 Luego entra a `/super` (Órdenes, Usuarios, Negocios, Unidades, Catálogo, Ajustes): se pedirá la
 `SUPER_ADMIN_SECURITY_KEY` una vez y se recordará en el dispositivo hasta cerrar sesión. Configura
-su **TOTP** en `/super/seguridad`; a partir de entonces el login pedirá el código de 6 dígitos.
+su segundo factor en `/super/seguridad`. Cualquier usuario puede activar TOTP o código por email desde `/cuenta/seguridad`; ambos empiezan apagados y el login solo pide código si el usuario los activa. En escritorio, `/super` usa sidebar y dashboard; en móvil conserva las tabs. Las oficinas de devolución se administran en `/super/oficinas`.
 
 En `/super/ajustes` se definen dos comisiones globales: **Aytencargo** (default 15%, configurable
 con la env var `DEFAULT_COMMISSION_RATE`) y **venta directa** (default 5%). Los productos se muestran
@@ -109,8 +109,7 @@ la ruta y el query string (`deploy/nginx/ecomdelivery.conf`). También hay un
 Cada server block principal (`aytencargo.com` y el fallback por IP):
 
 - `/api/` → proxy al backend (con `proxy_buffering off` y timeouts largos para **SSE**).
-- `/images/` → volumen `uploads` (logos y fotos de productos) con fallback a las
-  imágenes del catálogo sembrado, que van dentro del build.
+- `/images/` → volumen `uploads` (logos y fotos de productos).
 - `/` → SPA con fallback a `index.html`.
 - `/healthz` → 200 para healthchecks.
 
@@ -155,7 +154,7 @@ docker compose exec backend node scripts/make-super-admin.js 3312345678
 - Node.js + Express (ES modules, cluster mode)
 - PostgreSQL 16 (una sola base, todo en `public`)
 - JWT (teléfono + contraseña), OTP por SMS (Twilio Verify)
-- TOTP (`otplib` + `qrcode`) como segundo factor del login de super admins y clave `SUPER_ADMIN_SECURITY_KEY` para el panel y sus mutaciones
+- TOTP (`otplib` + `qrcode`) y código por email opcionales como segundo factor del login de cualquier cuenta, y clave `SUPER_ADMIN_SECURITY_KEY` para el panel y sus mutaciones
 - SSE para eventos de órdenes en vivo (bus local por worker + relé IPC entre workers del cluster)
 - Nodemailer (email) + Twilio WhatsApp + Telegram (alertas al operador)
 - Google Maps (geocoding, mapas)

@@ -9,7 +9,6 @@ const PRODUCT_FIELDS = [
   "images",
   "available",
   "is_featured",
-  "catalog_id",
   "stock",
   "display_order",
 ];
@@ -249,14 +248,6 @@ async function bulkDelete(db, businessId, ids) {
   return rows.length;
 }
 
-async function listCatalogIds(db, businessId) {
-  const { rows } = await db(
-    "SELECT catalog_id FROM products WHERE business_id = $1 AND catalog_id IS NOT NULL",
-    [businessId]
-  );
-  return new Set(rows.map((r) => r.catalog_id));
-}
-
 async function decrementStock(q, businessId, id, quantity) {
   const { rows } = await q(
     `UPDATE products
@@ -285,7 +276,6 @@ export {
   remove,
   bulkSetAvailability,
   bulkDelete,
-  listCatalogIds,
   decrementStock,
   restoreStock,
   findOptionsByProductId,
@@ -302,7 +292,6 @@ export default {
   remove,
   bulkSetAvailability,
   bulkDelete,
-  listCatalogIds,
   decrementStock,
   restoreStock,
   findOptionsByProductId,

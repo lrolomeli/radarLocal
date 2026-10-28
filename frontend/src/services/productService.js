@@ -23,8 +23,6 @@ export const productService = {
   remove: (businessId, id) => apiClient.delete(`${base(businessId)}/products/${id}`),
   bulk: (businessId, payload) => apiClient.post(`${base(businessId)}/products/bulk`, payload),
   reorder: (businessId, ids) => apiClient.put(`${base(businessId)}/products/order`, { ids }),
-  importFromCatalog: (businessId, items) =>
-    apiClient.post(`${base(businessId)}/products/import-from-catalog`, { items }),
   importCsv: (businessId, file) => uploadFile(`${base(businessId)}/products/csv`, file, "file"),
   csvPath: (businessId) => `${base(businessId)}/products/csv`,
 };

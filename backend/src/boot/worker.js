@@ -8,7 +8,6 @@ import path from "path";
 import { fileURLToPath } from "url";
 
 import runSetup from "../../db/setup.js";
-import seedCatalog from "../../db/catalog-seed.js";
 import { apiLimiter, buildAll, shutdownRateLimitStore } from "../../middleware/rateLimiter.js";
 import { channelCount, publishLocal, shutdownEvents } from "../../src/services/eventsService.js";
 import { alertUnacceptedOrders } from "../../src/services/orderAlerts.js";
@@ -54,7 +53,6 @@ export async function runPrimary() {
   console.log("Starting DB setup...");
   console.time("db-setup");
   await runSetup(adminPool);
-  await seedCatalog(adminPool);
   console.timeEnd("db-setup");
   console.log("Setup complete. Starting workers...");
 

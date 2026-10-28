@@ -1,45 +1,58 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowDown,
-  ArrowUp,
-  Download,
-  EyeOff,
-  ImagePlus,
-  Loader2,
-  Trash2,
-  UtensilsCrossed,
-} from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { EyeOff } from "lucide-react";
 import { adminService } from "../../services/adminService.js";
-import { downloadImage } from "../../services/upload.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import Toggle from "../../ui/Toggle.jsx";
+import ApplyChangesBar from "../../ui/ApplyChangesBar.jsx";
 
-const MAX_MENU_PAGES = 20;
-const MENU_QUERY_KEY = (businessId) => ["admin", businessId, "menu"];
+const inputClass =
+  "w-full h-12 px-4 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-sm text-ate-text-primary placeholder:text-ate-text-hint focus:outline-none focus:border-ate-border-strong";
 
 const StorePage = () => {
   const { business } = useOutletContext();
   const queryClient = useQueryClient();
   const { push } = useToast();
-  const menuFileRef = useRef(null);
 
   const published = business.active !== false;
   const publicationPending = published === false && Boolean(business.publication_requested_at);
   const [paused, setPaused] = useState(business.orders_paused === true);
   const [saving, setSaving] = useState(false);
-  const [uploadingMenu, setUploadingMenu] = useState(false);
-  const [workingId, setWorkingId] = useState(null);
-  const [reordering, setReordering] = useState(false);
 
-  const { data: menuImages = [], isLoading: loadingMenu } = useQuery({
-    queryKey: MENU_QUERY_KEY(business.id),
-    queryFn: () => adminService.listMenu(business.id),
-  });
+  const initialDirect = {
+    enabled: business.direct_sales_enabled === true,
+    mode: business.direct_delivery_mode || "fixed",
+    fixedFee: String(business.direct_delivery_fixed_fee ?? 0),
+    blockMeters: String(business.direct_delivery_block_meters ?? 100),
+    blockPrice: String(business.direct_delivery_block_price ?? 4),
+    maxDistance:
+      business.direct_delivery_max_distance_km === null ||
+      business.direct_delivery_max_distance_km === undefined
+        ? ""
+        : String(business.direct_delivery_max_distance_km),
+    estimate: business.direct_delivery_time_estimate || "",
+  };
+  const [directEnabled, setDirectEnabled] = useState(initialDirect.enabled);
+  const [directMode, setDirectMode] = useState(initialDirect.mode);
+  const [directFixedFee, setDirectFixedFee] = useState(initialDirect.fixedFee);
+  const [directBlockMeters, setDirectBlockMeters] = useState(initialDirect.blockMeters);
+  const [directBlockPrice, setDirectBlockPrice] = useState(initialDirect.blockPrice);
+  const [directMaxDistance, setDirectMaxDistance] = useState(initialDirect.maxDistance);
+  const [directEstimate, setDirectEstimate] = useState(initialDirect.estimate);
+  const [savingDirect, setSavingDirect] = useState(false);
+  const [baseline, setBaseline] = useState(initialDirect);
 
-  const setMenuImages = (images) =>
-    queryClient.setQueryData(MENU_QUERY_KEY(business.id), images);
+  const directValues = {
+    enabled: directEnabled,
+    mode: directMode,
+    fixedFee: directFixedFee,
+    blockMeters: directBlockMeters,
+    blockPrice: directBlockPrice,
+    maxDistance: directMaxDistance,
+    estimate: directEstimate,
+  };
+  const hasChanges = JSON.stringify(directValues) !== JSON.stringify(baseline);
 
   const setActive = async (active) => {
     const nextPaused = !active;
@@ -61,73 +74,50 @@ const StorePage = () => {
     }
   };
 
-  const uploadMenu = async (event) => {
-    const files = Array.from(event.target.files || []);
-    event.target.value = "";
-    if (!files.length) return;
-
-    if (menuImages.length + files.length > MAX_MENU_PAGES) {
-      return push(`El menú permite hasta ${MAX_MENU_PAGES} páginas`, "error");
+  const saveDirectSales = async () => {
+    const parsedFixedFee = Number(directFixedFee);
+    if (!Number.isFinite(parsedFixedFee) || parsedFixedFee < 0 || parsedFixedFee > 10000) {
+      return push("La tarifa fija de la tienda debe estar entre 0 y 10000", "error");
+    }
+    const parsedBlockMeters = Number(directBlockMeters);
+    if (
+      !Number.isInteger(parsedBlockMeters) ||
+      parsedBlockMeters < 1 ||
+      parsedBlockMeters > 10000
+    ) {
+      return push("El tamaño del bloque de la tienda debe ser un entero entre 1 y 10000", "error");
+    }
+    const parsedBlockPrice = Number(directBlockPrice);
+    if (!Number.isFinite(parsedBlockPrice) || parsedBlockPrice < 0 || parsedBlockPrice > 10000) {
+      return push("El precio del bloque de la tienda debe estar entre 0 y 10000", "error");
+    }
+    const parsedDirectMax = directMaxDistance === "" ? null : Number(directMaxDistance);
+    if (
+      parsedDirectMax !== null &&
+      (!Number.isFinite(parsedDirectMax) || parsedDirectMax < 0 || parsedDirectMax > 999)
+    ) {
+      return push("El rango de entrega de la tienda debe estar entre 0 y 999 km", "error");
     }
 
-    setUploadingMenu(true);
+    const applied = { ...directValues };
+    setSavingDirect(true);
     try {
-      const updated = await adminService.uploadMenuImages(business.id, files);
-      setMenuImages(updated);
-      push(
-        files.length === 1 ? "Página agregada al menú" : `${files.length} páginas agregadas al menú`,
-        "success"
-      );
+      await adminService.updateBusiness(business.id, {
+        direct_sales_enabled: directEnabled,
+        direct_delivery_mode: directMode,
+        direct_delivery_fixed_fee: parsedFixedFee,
+        direct_delivery_block_meters: parsedBlockMeters,
+        direct_delivery_block_price: parsedBlockPrice,
+        direct_delivery_max_distance_km: parsedDirectMax,
+        direct_delivery_time_estimate: directEstimate,
+      });
+      queryClient.invalidateQueries({ queryKey: ["admin", "businesses"] });
+      setBaseline(applied);
+      push("Venta directa actualizada", "success");
     } catch (err) {
       push(err.message, "error");
     } finally {
-      setUploadingMenu(false);
-    }
-  };
-
-  const downloadMenuImage = async (image, index) => {
-    try {
-      await downloadImage(image.image, `${business.slug}-menu-${index + 1}`);
-    } catch (err) {
-      push(err.message, "error");
-    }
-  };
-
-  const deleteMenuImage = async (image) => {
-    if (!window.confirm("¿Eliminar esta página del menú?")) return;
-    setWorkingId(image.id);
-    try {
-      const updated = await adminService.deleteMenuImage(business.id, image.id);
-      setMenuImages(updated);
-      push("Página eliminada del menú", "success");
-    } catch (err) {
-      push(err.message, "error");
-    } finally {
-      setWorkingId(null);
-    }
-  };
-
-  const moveMenuImage = async (index, delta) => {
-    const target = index + delta;
-    if (reordering || target < 0 || target >= menuImages.length) return;
-
-    const previous = menuImages;
-    const next = [...menuImages];
-    [next[index], next[target]] = [next[target], next[index]];
-    setMenuImages(next);
-    setReordering(true);
-
-    try {
-      const updated = await adminService.reorderMenu(
-        business.id,
-        next.map((image) => image.id)
-      );
-      setMenuImages(updated);
-    } catch (err) {
-      setMenuImages(previous);
-      push(err.message, "error");
-    } finally {
-      setReordering(false);
+      setSavingDirect(false);
     }
   };
 
@@ -168,127 +158,143 @@ const StorePage = () => {
         </div>
       )}
 
-      <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mt-4">
+      <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mt-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-ate-md font-semibold text-ate-text-primary m-0">Menú del negocio</h2>
+            <h2 className="text-ate-md font-semibold text-ate-text-primary m-0">
+              Venta directa
+            </h2>
             <p className="text-ate-xs text-ate-text-hint m-0 mt-0.5">
-              Sube una imagen por página. Tus clientes podrán consultarlo y descargar cada página.
+              El cliente podrá elegir entre la entrega de Aytencargo o la entrega directa de la
+              tienda. La tienda gestiona la entrega y la comisión baja a la tarifa de venta
+              directa.
             </p>
           </div>
-          <span className="shrink-0 rounded-ate-pill bg-ate-bg-badge px-2 py-0.5 text-ate-2xs font-semibold text-ate-text-secondary">
-            {menuImages.length}/{MAX_MENU_PAGES}
-          </span>
+          <Toggle
+            active={directEnabled}
+            onToggle={setDirectEnabled}
+            label="Venta directa activa"
+          />
         </div>
 
-        <button
-          type="button"
-          onClick={() => menuFileRef.current?.click()}
-          disabled={uploadingMenu || menuImages.length >= MAX_MENU_PAGES}
-          className="mt-3 flex w-full ue-touch-target items-center justify-center gap-2 rounded-ate-lg border border-dashed border-ate-border bg-ate-bg-badge px-3 py-3 text-ate-xs font-semibold text-ate-text-secondary disabled:opacity-50"
-        >
-          {uploadingMenu ? <Loader2 size={16} className="animate-spin" /> : <ImagePlus size={16} />}
-          {uploadingMenu ? "Subiendo páginas…" : "Subir páginas del menú"}
-        </button>
-        <input
-          ref={menuFileRef}
-          type="file"
-          accept="image/*"
-          multiple
-          onChange={uploadMenu}
-          className="hidden"
-        />
-        <p className="text-ate-2xs text-ate-text-hint m-0 mt-1.5">
-          JPG, PNG o WebP. Se optimizan automáticamente.
-        </p>
+        {directEnabled && (
+          <>
+            <div className="mt-4 mb-3">
+              <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
+                Forma de cobrar el envío
+              </span>
+              <div className="flex gap-2">
+                {[
+                  { value: "fixed", label: "Monto fijo" },
+                  { value: "blocks", label: "Bloques de distancia" },
+                ].map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => setDirectMode(option.value)}
+                    className={`px-3 py-2 rounded-ate-pill text-ate-2xs font-semibold border ${
+                      directMode === option.value
+                        ? "bg-ate-ink text-white border-ate-black"
+                        : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-        {loadingMenu ? (
-          <div className="mt-3 space-y-2">
-            {[0, 1].map((i) => (
-              <div
-                key={i}
-                className="h-24 rounded-ate-lg bg-ate-bg-badge animate-skeleton-pulse"
-              />
-            ))}
-          </div>
-        ) : menuImages.length ? (
-          <ul className="list-none p-0 m-0 mt-3 space-y-2">
-            {menuImages.map((image, index) => (
-              <li
-                key={image.id}
-                className="flex items-center gap-3 rounded-ate-lg border border-ate-border p-2"
-              >
-                <img
-                  src={image.image}
-                  alt=""
-                  className="h-20 w-14 shrink-0 rounded-ate-md border border-ate-border object-cover object-top"
-                  loading="lazy"
-                  decoding="async"
+            {directMode === "fixed" ? (
+              <label className="block mb-3">
+                <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
+                  Precio de envío ($)
+                </span>
+                <input
+                  className={inputClass}
+                  type="number"
+                  min="0"
+                  max="10000"
+                  step="0.5"
+                  inputMode="decimal"
+                  value={directFixedFee}
+                  onChange={(e) => setDirectFixedFee(e.target.value)}
                 />
-                <div className="flex-1 min-w-0">
-                  <p className="m-0 text-ate-sm font-semibold text-ate-text-primary">
-                    Página {index + 1}
-                  </p>
-                  <p className="m-0 text-ate-2xs text-ate-text-hint">
-                    {index === 0 ? "Vista previa en tu tienda" : "Página del menú"}
-                  </p>
-                </div>
-                <div className="shrink-0 grid grid-cols-2 gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => moveMenuImage(index, -1)}
-                    disabled={reordering || index === 0}
-                    aria-label={`Subir página ${index + 1}`}
-                    className="grid place-items-center w-10 h-10 ue-touch-target rounded-ate-md border border-ate-border bg-ate-bg-card text-ate-text-secondary disabled:opacity-30 disabled:cursor-not-allowed"
-                  >
-                    <ArrowUp size={16} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => moveMenuImage(index, 1)}
-                    disabled={reordering || index === menuImages.length - 1}
-                    aria-label={`Bajar página ${index + 1}`}
-                    className="grid place-items-center w-10 h-10 ue-touch-target rounded-ate-md border border-ate-border bg-ate-bg-card text-ate-text-secondary disabled:opacity-30 disabled:cursor-not-allowed"
-                  >
-                    <ArrowDown size={16} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => downloadMenuImage(image, index)}
-                    aria-label={`Descargar página ${index + 1}`}
-                    className="grid place-items-center w-10 h-10 ue-touch-target rounded-ate-md border border-ate-border bg-ate-bg-card text-ate-text-secondary"
-                  >
-                    <Download size={16} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => deleteMenuImage(image)}
-                    disabled={workingId !== null}
-                    aria-label={`Eliminar página ${index + 1}`}
-                    className="grid place-items-center w-10 h-10 ue-touch-target rounded-ate-md border border-ate-border bg-ate-bg-card text-ate-red disabled:opacity-30"
-                  >
-                    {workingId === image.id ? (
-                      <Loader2 size={16} className="animate-spin" />
-                    ) : (
-                      <Trash2 size={16} />
-                    )}
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div className="mt-3 rounded-ate-lg border border-ate-border bg-ate-bg-badge px-4 py-5 text-center">
-            <UtensilsCrossed size={24} className="mx-auto mb-2 text-ate-text-hint" />
-            <p className="text-ate-sm text-ate-text-secondary m-0">
-              Todavía no has subido el menú.
-            </p>
-            <p className="text-ate-2xs text-ate-text-hint m-0 mt-1">
-              Agrega al menos una página para que aparezca en tu tienda.
-            </p>
-          </div>
+              </label>
+            ) : (
+              <div className="grid grid-cols-2 gap-3 mb-3">
+                <label className="block">
+                  <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
+                    Tamaño del bloque (m)
+                  </span>
+                  <input
+                    className={inputClass}
+                    type="number"
+                    min="1"
+                    max="10000"
+                    step="1"
+                    inputMode="numeric"
+                    value={directBlockMeters}
+                    onChange={(e) => setDirectBlockMeters(e.target.value)}
+                  />
+                </label>
+                <label className="block">
+                  <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
+                    Precio por bloque ($)
+                  </span>
+                  <input
+                    className={inputClass}
+                    type="number"
+                    min="0"
+                    max="10000"
+                    step="0.5"
+                    inputMode="decimal"
+                    value={directBlockPrice}
+                    onChange={(e) => setDirectBlockPrice(e.target.value)}
+                  />
+                </label>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block">
+                <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
+                  Rango de entrega (km)
+                </span>
+                <input
+                  className={inputClass}
+                  type="number"
+                  min="0"
+                  max="999"
+                  step="0.1"
+                  inputMode="decimal"
+                  value={directMaxDistance}
+                  onChange={(e) => setDirectMaxDistance(e.target.value)}
+                  placeholder={`${business.delivery_max_distance_km ?? 0.5}`}
+                />
+                <span className="block text-ate-2xs text-ate-text-hint mt-1">
+                  Vacío = usa el rango de Aytencargo.
+                </span>
+              </label>
+              <label className="block">
+                <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
+                  Tiempo estimado
+                </span>
+                <input
+                  className={inputClass}
+                  type="text"
+                  maxLength={120}
+                  value={directEstimate}
+                  onChange={(e) => setDirectEstimate(e.target.value)}
+                  placeholder="Ej. 20-30 min"
+                />
+              </label>
+            </div>
+          </>
         )}
-      </div>
+
+      </section>
+
+      <ApplyChangesBar visible={hasChanges} saving={savingDirect} onApply={saveDirectSales} />
     </div>
   );
 };

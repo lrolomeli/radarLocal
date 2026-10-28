@@ -18,6 +18,17 @@ export default () => {
     })
   );
 
+  router.get(
+    "/businesses/:id/orders/pending-store-count",
+    asyncHandler(async (req, res) => {
+      const count = await orderRepo.countForBusiness(req.db, req.businessId, {
+        status: "pending",
+        fulfillmentChannel: "store",
+      });
+      res.json({ count });
+    })
+  );
+
   router.post(
     "/businesses/:id/orders/:orderId/status",
     asyncHandler(async (req, res) => {

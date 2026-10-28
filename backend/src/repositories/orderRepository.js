@@ -243,6 +243,25 @@ async function countForSuper(db, filters = {}) {
   return Number(rows[0]?.total) || 0;
 }
 
+async function countForBusiness(db, businessId, { status, fulfillmentChannel } = {}) {
+  const clauses = ["business_id = $1"];
+  const values = [businessId];
+  let i = 2;
+  if (status) {
+    clauses.push(`status = $${i++}`);
+    values.push(status);
+  }
+  if (fulfillmentChannel) {
+    clauses.push(`fulfillment_channel = $${i++}`);
+    values.push(fulfillmentChannel);
+  }
+  const { rows } = await db(
+    `SELECT COUNT(*)::int AS total FROM orders WHERE ${clauses.join(" AND ")}`,
+    values
+  );
+  return Number(rows[0]?.total) || 0;
+}
+
 const STATUS_FIELDS = {
   status: "status",
   driver_id: "driver_id",
@@ -328,6 +347,7 @@ export {
   findAll,
   findForSuper,
   countForSuper,
+  countForBusiness,
   updateStatus,
   updateTotals,
 };
@@ -342,6 +362,7 @@ export default {
   findAll,
   findForSuper,
   countForSuper,
+  countForBusiness,
   updateStatus,
   updateTotals,
 };

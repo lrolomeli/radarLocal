@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search, Plus, Pencil, Tag, Layers, CheckSquare, X, Trash2, Star, Package, Download } from "lucide-react";
+import { Search, Plus, Pencil, Tag, Layers, CheckSquare, X, Trash2, Star, Package, Download, Upload, Sparkles } from "lucide-react";
 import { productService } from "../../services/productService.js";
-import { downloadImage } from "../../services/upload.js";
+import { downloadFile, downloadImage } from "../../services/upload.js";
 import { slugify } from "../../utils/slug.js";
 import { categoryService } from "../../services/categoryService.js";
 import { groupingService } from "../../services/groupingService.js";
@@ -15,6 +15,7 @@ import ProductForm from "../../components/products/ProductForm.jsx";
 import QuickEditModal from "../../components/products/QuickEditModal.jsx";
 import CategoryManagerModal from "../../components/products/CategoryManagerModal.jsx";
 import GroupingFormModal from "../../components/products/GroupingFormModal.jsx";
+import AiImportModal from "../../components/products/AiImportModal.jsx";
 
 const ProductsPage = () => {
   const { business } = useOutletContext();
@@ -32,6 +33,10 @@ const ProductsPage = () => {
   const [quickEdit, setQuickEdit] = useState(null);
   const [showCategories, setShowCategories] = useState(false);
   const [showGroupings, setShowGroupings] = useState(false);
+  const [showAi, setShowAi] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const csvFileRef = useRef(null);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebounced(search), 250);
@@ -120,6 +125,37 @@ const ProductsPage = () => {
     }
   };
 
+  const importCsv = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    setImporting(true);
+    try {
+      const result = await productService.importCsv(businessId, file);
+      const errors = result.errors?.length ? ` (${result.errors.length} con error)` : "";
+      push(`${result.created} creados, ${result.updated} actualizados${errors}`, "success", 5000);
+      if (result.errors?.length) console.warn("[CSV] errores:", result.errors);
+      refreshProducts();
+      refreshCategories();
+    } catch (err) {
+      push(err.message, "error");
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const exportCsv = async () => {
+    setExporting(true);
+    try {
+      await downloadFile(productService.csvPath(businessId), `productos-${business.slug}.csv`);
+    } catch (err) {
+      push(err.message, "error");
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <div className="pb-[calc(6rem+env(safe-area-inset-bottom,0px))]">
       <div className="flex gap-2 mb-3">
@@ -185,6 +221,39 @@ const ProductsPage = () => {
           </button>
         ))}
       </div>
+
+      <div className="grid grid-cols-3 gap-1.5 mb-3">
+        <button
+          type="button"
+          onClick={() => csvFileRef.current?.click()}
+          disabled={importing}
+          className="ue-touch-target inline-flex items-center justify-center gap-1 rounded-ate-lg border border-ate-border bg-ate-bg-card px-2 text-ate-3xs font-semibold text-ate-text-secondary disabled:opacity-50"
+        >
+          <Upload size={14} /> {importing ? "Importando…" : "Importar CSV"}
+        </button>
+        <button
+          type="button"
+          onClick={exportCsv}
+          disabled={exporting}
+          className="ue-touch-target inline-flex items-center justify-center gap-1 rounded-ate-lg border border-ate-border bg-ate-bg-card px-2 text-ate-3xs font-semibold text-ate-text-secondary disabled:opacity-50"
+        >
+          <Download size={14} /> {exporting ? "Exportando…" : "Exportar CSV"}
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowAi(true)}
+          className="ue-touch-target inline-flex items-center justify-center gap-1 rounded-ate-lg border border-ate-border bg-ate-bg-card px-2 text-ate-3xs font-semibold text-ate-text-secondary"
+        >
+          <Sparkles size={14} /> Importar con IA
+        </button>
+      </div>
+      <input
+        ref={csvFileRef}
+        type="file"
+        accept=".csv,text/csv"
+        className="hidden"
+        onChange={importCsv}
+      />
 
       <p className="text-ate-xs text-ate-text-hint mt-1 mb-3">{products?.length ?? 0} productos</p>
 
@@ -390,6 +459,19 @@ const ProductsPage = () => {
           groupings={groupings}
           onClose={() => setShowGroupings(false)}
           onChange={refreshGroupings}
+        />
+      )}
+
+      {showAi && (
+        <AiImportModal
+          businessId={businessId}
+          units={units}
+          categories={categories || []}
+          onClose={() => setShowAi(false)}
+          onImported={() => {
+            refreshProducts();
+            refreshCategories();
+          }}
         />
       )}
     </div>

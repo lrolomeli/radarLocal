@@ -2,7 +2,6 @@ import { parse } from "csv-parse/sync";
 import productRepo from "../repositories/productRepository.js";
 import categoryRepo from "../repositories/categoryRepository.js";
 import unitRepo from "../repositories/unitRepository.js";
-import catalogRepo from "../repositories/catalogRepository.js";
 import { saveImageFile } from "../../helpers/images.js";
 
 const MAX_NAME = 150;
@@ -129,53 +128,11 @@ async function updateProduct(db, business, id, body, file) {
 
   const fields = cleanFields(body);
   if (file) fields.image = await saveImageFile(file, business.slug, "productos");
-  delete fields.catalog_id;
-
   const product = await productRepo.update(db, id, business.id, fields);
   if (body.options !== undefined) {
     await productRepo.replaceOptions(db, id, parseOptions(body.options));
   }
   return { product };
-}
-
-async function importFromCatalog(db, business, items) {
-  if (!Array.isArray(items) || !items.length) return { error: "No se enviaron productos" };
-
-  const already = await productRepo.listCatalogIds(db, business.id);
-  const created = [];
-  const skipped = [];
-
-  for (const item of items) {
-    const catalogId = parseInt(item.catalog_product_id ?? item.id, 10);
-    if (!catalogId || already.has(catalogId)) {
-      skipped.push(catalogId || null);
-      continue;
-    }
-    const template = await catalogRepo.findById(db, catalogId);
-    if (!template || template.active === false) {
-      skipped.push(catalogId);
-      continue;
-    }
-    const category = template.category_name
-      ? await categoryRepo.ensure(db, business.id, template.category_name)
-      : null;
-    const price = toPrice(item.price ?? template.suggested_price) ?? 0;
-
-    const product = await productRepo.create(db, business.id, {
-      name: template.name,
-      description: template.description || "",
-      price,
-      unit_key: template.unit_key || "pieces",
-      image: template.image || null,
-      category_id: category ? category.id : null,
-      available: true,
-      catalog_id: template.id,
-    });
-    already.add(template.id);
-    created.push(product);
-  }
-
-  return { count: created.length, skipped: skipped.length, products: created };
 }
 
 async function createBatch(db, business, items) {
@@ -354,7 +311,6 @@ export {
   validatePayload,
   createProduct,
   updateProduct,
-  importFromCatalog,
   createBatch,
   parseCsvBuffer,
   importCsvRows,
@@ -366,7 +322,6 @@ export default {
   validatePayload,
   createProduct,
   updateProduct,
-  importFromCatalog,
   createBatch,
   parseCsvBuffer,
   importCsvRows,

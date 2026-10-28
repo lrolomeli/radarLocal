@@ -19,7 +19,7 @@ describe("appLinks", () => {
 
   it("construye el enlace del pedido para admin de negocio", () => {
     expect(links.adminOrdersLink(order)).toBe(
-      "https://delivery.aytencargo.com/admin/7/ordenes?order=42"
+      "https://delivery.aytencargo.com/admin/7/pedidos?order=42"
     );
   });
 

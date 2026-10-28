@@ -24,6 +24,7 @@ const OrderCard = ({
   showDeliveryCode = false,
   showProgress = false,
   customerView = false,
+  highlight = false,
   children,
 }) => {
   const delivery = customerView
@@ -34,7 +35,11 @@ const OrderCard = ({
   const driverDigits = String(order.driver_phone || "").replace(/\D/g, "");
 
   return (
-    <article className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
+    <article
+      className={`rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 ${
+        highlight ? "animate-breathe-border" : ""
+      }`}
+    >
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <span className="block text-ate-sm font-bold text-ate-text-primary tracking-tight">

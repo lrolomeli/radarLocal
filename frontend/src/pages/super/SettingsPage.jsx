@@ -1,8 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Percent, Truck, Save, Route, Star, Gift } from "lucide-react";
+import { Percent, Truck, Route, Star, Gift } from "lucide-react";
 import { superSettingsService } from "../../services/superSettingsService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
+import ApplyChangesBar from "../../ui/ApplyChangesBar.jsx";
+
+const settingsToValues = (settings) => ({
+  rate: String(settings.commission_rate ?? ""),
+  storeRate: String(settings.store_commission_rate ?? "5"),
+  maxActive: String(settings.driver_max_active_orders ?? "3"),
+  stallTimeout: String(settings.driver_stall_timeout_minutes ?? "30"),
+  orderMaxItems: String(settings.order_max_items ?? "10"),
+  blockMeters: String(settings.delivery_block_meters ?? "100"),
+  blockPrice: String(settings.delivery_block_price ?? "4"),
+  baseLimit: String(settings.reputation?.base_limit ?? 125),
+  maxOrder: String(settings.reputation?.max_order ?? 1000),
+  loyaltyOrders: String(settings.loyalty_coupon_orders ?? "5"),
+});
 
 const SettingsPage = () => {
   const queryClient = useQueryClient();
@@ -17,6 +31,8 @@ const SettingsPage = () => {
   const [reputation, setReputation] = useState({ baseLimit: "125", maxOrder: "1000" });
   const [loyaltyOrders, setLoyaltyOrders] = useState("5");
   const [saving, setSaving] = useState(false);
+  const [baseline, setBaseline] = useState(null);
+  const initializedRef = useRef(false);
 
   const { data: settings, isLoading } = useQuery({
     queryKey: ["super", "settings"],
@@ -24,37 +40,35 @@ const SettingsPage = () => {
   });
 
   useEffect(() => {
-    if (settings?.commission_rate !== undefined) {
-      setRate(String(settings.commission_rate));
-    }
-    if (settings?.store_commission_rate !== undefined) {
-      setStoreRate(String(settings.store_commission_rate));
-    }
-    if (settings?.driver_max_active_orders !== undefined) {
-      setMaxActive(String(settings.driver_max_active_orders));
-    }
-    if (settings?.driver_stall_timeout_minutes !== undefined) {
-      setStallTimeout(String(settings.driver_stall_timeout_minutes));
-    }
-    if (settings?.order_max_items !== undefined) {
-      setOrderMaxItems(String(settings.order_max_items));
-    }
-    if (settings?.delivery_block_meters !== undefined) {
-      setBlockMeters(String(settings.delivery_block_meters));
-    }
-    if (settings?.delivery_block_price !== undefined) {
-      setBlockPrice(String(settings.delivery_block_price));
-    }
-    if (settings?.reputation) {
-      setReputation({
-        baseLimit: String(settings.reputation.base_limit ?? 125),
-        maxOrder: String(settings.reputation.max_order ?? 1000),
-      });
-    }
-    if (settings?.loyalty_coupon_orders !== undefined) {
-      setLoyaltyOrders(String(settings.loyalty_coupon_orders));
-    }
+    if (!settings || initializedRef.current) return;
+    initializedRef.current = true;
+    const values = settingsToValues(settings);
+    setRate(values.rate);
+    setStoreRate(values.storeRate);
+    setMaxActive(values.maxActive);
+    setStallTimeout(values.stallTimeout);
+    setOrderMaxItems(values.orderMaxItems);
+    setBlockMeters(values.blockMeters);
+    setBlockPrice(values.blockPrice);
+    setReputation({ baseLimit: values.baseLimit, maxOrder: values.maxOrder });
+    setLoyaltyOrders(values.loyaltyOrders);
+    setBaseline(values);
   }, [settings]);
+
+  const currentValues = {
+    rate,
+    storeRate,
+    maxActive,
+    stallTimeout,
+    orderMaxItems,
+    blockMeters,
+    blockPrice,
+    baseLimit: reputation.baseLimit,
+    maxOrder: reputation.maxOrder,
+    loyaltyOrders,
+  };
+  const hasChanges =
+    baseline !== null && JSON.stringify(currentValues) !== JSON.stringify(baseline);
 
   const save = async () => {
     const parsedRate = parseFloat(rate);
@@ -101,6 +115,7 @@ const SettingsPage = () => {
       return push("El cupón de lealtad debe otorgarse cada 1 a 1000 entregas", "error");
     }
 
+    const applied = { ...currentValues };
     setSaving(true);
     try {
       await superSettingsService.update({
@@ -119,6 +134,7 @@ const SettingsPage = () => {
       queryClient.invalidateQueries({ queryKey: ["config"] });
       queryClient.invalidateQueries({ queryKey: ["driver"] });
       queryClient.invalidateQueries({ queryKey: ["me"] });
+      setBaseline(applied);
       push("Ajustes actualizados", "success");
     } catch (err) {
       push(err.message, "error");
@@ -135,7 +151,7 @@ const SettingsPage = () => {
     "w-full px-3 py-2 rounded-ate-sm border border-ate-border bg-ate-bg-badge text-ate-sm text-ate-text-primary outline-none focus:border-ate-border-strong";
 
   return (
-    <div className="pb-20 space-y-4 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start lg:space-y-0">
+    <div className="pb-24 lg:pb-28 space-y-4 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start lg:space-y-0">
       <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
         <div className="flex items-center gap-2 mb-3">
           <Percent size={16} className="text-ate-text-secondary" />
@@ -360,14 +376,7 @@ const SettingsPage = () => {
         </p>
       </section>
 
-      <button
-        type="button"
-        onClick={save}
-        disabled={saving}
-        className="w-full ue-touch-target inline-flex items-center justify-center gap-1.5 rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold disabled:opacity-50"
-      >
-        <Save size={14} /> {saving ? "Guardando…" : "Guardar ajustes"}
-      </button>
+      <ApplyChangesBar visible={hasChanges} saving={saving} onApply={save} />
     </div>
   );
 };

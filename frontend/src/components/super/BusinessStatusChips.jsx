@@ -1,0 +1,29 @@
+const chipClass = "text-ate-2xs font-semibold rounded-ate-pill px-2 py-0.5 border";
+
+const BusinessStatusChips = ({ business, className = "" }) => (
+  <div className={`flex flex-wrap items-center gap-1.5 ${className}`}>
+    <span
+      className={`${chipClass} ${
+        business.active ? "text-ate-green border-ate-green/40" : "text-ate-text-hint border-ate-border"
+      }`}
+    >
+      {business.active ? "Activo" : "Inactivo"}
+    </span>
+    {business.publication_pending && (
+      <span className={`${chipClass} text-ate-amber border-ate-amber/40`}>Por publicar</span>
+    )}
+    {business.orders_paused && (
+      <span className={`${chipClass} text-ate-amber border-ate-amber/40`}>Pausado</span>
+    )}
+    {business.reputation_exempt && (
+      <span className={`${chipClass} text-ate-amber border-ate-amber/40`}>Sin límite</span>
+    )}
+    {business.direct_sales_enabled && (
+      <span className={`${chipClass} text-ate-text-link border-ate-text-link/40`}>
+        Venta directa
+      </span>
+    )}
+  </div>
+);
+
+export default BusinessStatusChips;

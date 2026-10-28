@@ -104,8 +104,8 @@ Leyenda de responsable: **F** = Fundador · **S** = Socio · **V** = Vacante fut
 - **KPIs:** tableros al día, decisiones sustentadas en datos, precisión de métricas.
 - **Fase:** F0–F2.
 
-### 4.11 Operación interna (super admin, settings, catálogo)
-- **Responsabilidades:** super admin, comisión, unidades, catálogo global, configuraciones,
+### 4.11 Operación interna (super admin, settings)
+- **Responsabilidades:** super admin, comisión, unidades, configuraciones,
   gestión de usuarios/roles.
 - **Responsable:** F; S con acceso limitado cuando se requiera.
 - **KPIs:** configuraciones al día, errores de operación, tiempos de resolución interna.

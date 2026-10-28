@@ -54,16 +54,16 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/driver-panel-batching-and-timeout.md` | Implementado — multi-orden por negocio, timeout de pedidos estancados y oficina de Aytencargo (commit `d51e06e`) |
 | `done/pedidos-vivo-y-panel-repartidor.md` | Implementado — SSE multi-worker, distancias, super admin y claridad de la orden del repartidor (commit `fc06aa2`) |
 | `done/super-admin-security-key.md` | Implementado — clave `SUPER_ADMIN_SECURITY_KEY` para el panel y TOTP como segundo factor del login (commit `abb322e`) |
-| `done/totp-all-users.md` | Implementado — TOTP opcional para todas las cuentas y reset por super admin (commit `65c81a7`) |
-| `done/email-otp-factor.md` | Implementado — código por email opcional, elección de método y factores apagados por defecto (commit `65c81a7`) |
-| `done/super-admin-desktop-layout.md` | Implementado — sidebar, dashboard y páginas adaptadas a desktop (commit `65c81a7`) |
-| `done/oficinas-multiples.md` | Implementado — CRUD de oficinas y oficina más cercana al repartidor (commit `65c81a7`) |
 | `pending/location-onboarding-modal.md` | Parcialmente descartado — modal de ubicación solo para acciones explícitas; sin onboarding automático |
 | `pending/ios-safari-geolocation-fix.md` | En implementación — diagnóstico y ayuda de permisos de geolocalización (Fases 1-2 hechas; falta verificación manual) |
 | `pending/terminos-condiciones.md` | En implementación — Términos y Condiciones, Aviso de Privacidad y aceptación en el registro |
 | `pending/address-location-first.md` | En implementación — código completo; pendiente verificación manual con Places API |
 | `done/pin-bloqueado-mapa.md` | Implementado — commit `d13f3b0`; pin bloqueado con “Editar pin”/“Listo” en mapas de domicilio |
 | `pending/home-landing-unificado.md` | En implementación — home + landing en aytencargo.com, mapa con logos, ubicación explícita y registro/domicilio express |
+| `pending/totp-all-users.md` | En implementación — TOTP opcional para todas las cuentas y reset por super admin |
+| `pending/email-otp-factor.md` | En implementación — código por email opcional, elección de método y factores apagados por defecto |
+| `pending/super-admin-desktop-layout.md` | En implementación — sidebar, dashboard y páginas adaptadas a desktop |
+| `pending/oficinas-multiples.md` | En implementación — CRUD de oficinas y oficina más cercana al repartidor |
 | `pending/order-address-required.md` | En implementación — código y pruebas completas; pendiente verificación manual en navegador |
 | `pending/logout-clear-session.md` | En implementación — limpieza de pedidos cacheados, carrito y ubicación al cerrar sesión |
 | `pending/reputation-limit-cumulative.md` | En implementación — límite de reputación sobre el saldo pendiente acumulado |
@@ -105,3 +105,7 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/profesionalizacion-ui.md` | Implementado — accesibilidad AA, sistema visual, SEO/PWA y pulido UX (commit `3a14014`) |
 | `done/menu-negocio.md` | Implementado — menú del negocio con varias imágenes ordenables, visor público y descarga por página (commits `4aa7fdd`, `e4c6a8a`) |
 | `done/descarga-imagenes-admin.md` | Implementado — descarga de logo, banner, imágenes de producto y páginas del menú desde el panel del negocio (commits `4aa7fdd`, `e4c6a8a`) |
+| `pending/panel-admin-productos-catalogo.md` | En implementación — CSV/IA en Productos, menú en Marca, venta directa en Tienda y eliminación del catálogo global |
+| `pending/pedidos-primero-notificaciones.md` | En implementación — Pedidos como vista principal, punto rojo y borde animado para venta directa pendiente |
+| `pending/boton-aplicar-cambios.md` | En implementación — CTA flotante “Aplicar cambios” solo cuando hay ajustes sin guardar |
+| `pending/super-negocios-modal.md` | En implementación — cards de negocios clickeables y modal de gestión en super admin |

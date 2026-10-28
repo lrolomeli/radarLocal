@@ -21,7 +21,7 @@ cd backend && npm run dev      # NODE_ENV=development node --watch index.js
 cd frontend && npm run dev     # vite
 ```
 
-El backend aplica migraciones y siembra el catálogo global al arrancar (proceso primario del cluster).
+El backend aplica las migraciones al arrancar (proceso primario del cluster).
 
 ### Super admin (primer arranque)
 
@@ -47,10 +47,10 @@ Para promover/revocar a un usuario ya registrado:
 cd backend
 npm run make:superadmin -- 3312345678               # teléfono, email o uid
 npm run make:superadmin -- user@mail.com --revoke   # quitar el flag
-npm run make:superadmin -- user@mail.com --reset-totp  # recuperar acceso si se perdió el dispositivo
+npm run make:superadmin -- user@mail.com --reset-second-factor  # recuperar acceso si se perdió el factor
 ```
 
-Define también `SUPER_ADMIN_SECURITY_KEY` (genera una con `openssl rand -hex 32`). Después entra a `/super`: la clave se pide una vez y se recuerda en el dispositivo hasta cerrar sesión. Configura el **TOTP** en `/super/seguridad`; desde entonces el login de super admin pedirá el código de 6 dígitos.
+Define también `SUPER_ADMIN_SECURITY_KEY` (genera una con `openssl rand -hex 32`). Después entra a `/super`: la clave se pide una vez y se recuerda en el dispositivo hasta cerrar sesión. Configura el segundo factor en `/super/seguridad`. Cualquier usuario puede activar TOTP o código por email desde `/cuenta/seguridad` (sin contraseña, solo sesión); ambos empiezan apagados. El super admin puede restablecer ambos factores desde `/super/usuarios`. El panel `/super` usa sidebar y dashboard en escritorio; en móvil mantiene las tabs. Las oficinas de devolución se administran en `/super/oficinas`.
 
 ## Tests y linter
 

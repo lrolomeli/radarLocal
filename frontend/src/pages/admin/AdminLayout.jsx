@@ -1,27 +1,30 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NavLink, Navigate, Outlet, useParams, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Store, ChevronDown, ChevronLeft, ShoppingBag, ListOrdered, ArrowUpDown, Palette, Wand2, Inbox, Menu, Clock, MapPin, Link2, Truck, EyeOff } from "lucide-react";
+import { Store, ChevronDown, ChevronLeft, ChevronRight, ShoppingBag, ListOrdered, ArrowUpDown, Palette, Inbox, Menu, Clock, MapPin, Link2, Truck, EyeOff } from "lucide-react";
 import { adminService } from "../../services/adminService.js";
+import { orderService } from "../../services/orderService.js";
 import { useBack } from "../../hooks/useBack.js";
+import { useOrderEvents } from "../../hooks/useOrderEvents.js";
 import { useMobileMenu } from "../../contexts/MobileMenuContext.jsx";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import BusinessLogo from "../../ui/BusinessLogo.jsx";
 import { usePageMeta } from "../../hooks/usePageMeta.js";
 
 const TABS = [
+  { to: "pedidos", label: "Pedidos", icon: Inbox },
   { to: "productos", label: "Productos", icon: ShoppingBag },
   { to: "lista", label: "Lista", icon: ListOrdered },
   { to: "orden", label: "Orden", icon: ArrowUpDown },
-  { to: "ordenes", label: "Pedidos", icon: Inbox },
   { to: "tienda", label: "Tienda", icon: Store },
-  { to: "importar", label: "Importar", icon: Wand2 },
   { to: "marca", label: "Marca", icon: Palette },
   { to: "horarios", label: "Horarios", icon: Clock },
   { to: "ubicacion", label: "Ubicación", icon: MapPin },
   { to: "url", label: "URL", icon: Link2 },
   { to: "envios", label: "Envíos", icon: Truck },
 ];
+
+const TABS_PER_PAGE = 3;
 
 const AdminSkeleton = () => (
   <div className="min-h-screen bg-ate-bg-page p-4 space-y-3">
@@ -38,9 +41,22 @@ const AdminLayout = () => {
   const { push } = useToast();
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [requesting, setRequesting] = useState(false);
+  const [tabPage, setTabPage] = useState(0);
 
   const tab = pathname.split("/")[3];
   const tabLabel = TABS.find((item) => item.to === tab)?.label;
+  const pageCount = Math.ceil(TABS.length / TABS_PER_PAGE);
+  const visibleTabs = TABS.slice(
+    tabPage * TABS_PER_PAGE,
+    tabPage * TABS_PER_PAGE + TABS_PER_PAGE
+  );
+  const ordersVisible = visibleTabs.some((item) => item.to === "pedidos");
+
+  useEffect(() => {
+    const index = TABS.findIndex((item) => item.to === tab);
+    if (index >= 0) setTabPage(Math.floor(index / TABS_PER_PAGE));
+  }, [tab]);
+
   usePageMeta({
     title: tabLabel || "Panel del negocio",
     description: "Administra tu negocio en Aytencargo.",
@@ -52,6 +68,17 @@ const AdminLayout = () => {
     queryKey: ["admin", "businesses"],
     queryFn: () => adminService.listBusinesses(),
   });
+
+  const business = businesses?.find((b) => b.id === Number(businessId));
+
+  const { data: pendingStoreCount = 0 } = useQuery({
+    queryKey: ["orders", "admin", business?.id, "pending-store-count"],
+    queryFn: () => orderService.businessPendingStoreCount(business.id),
+    enabled: Boolean(business?.id),
+    select: (data) => Number(data?.count) || 0,
+  });
+
+  useOrderEvents({ enabled: Boolean(business?.id) && tab !== "pedidos" });
 
   if (isLoading) {
     return <AdminSkeleton />;
@@ -78,10 +105,9 @@ const AdminLayout = () => {
     );
   }
 
-  const business = businesses.find((b) => b.id === Number(businessId));
   if (!business) {
     if (isFetching) return <AdminSkeleton />;
-    return <Navigate to={`/admin/${businesses[0].id}/productos`} replace />;
+    return <Navigate to={`/admin/${businesses[0].id}/pedidos`} replace />;
   }
 
   const publicationPending =
@@ -147,7 +173,7 @@ const AdminLayout = () => {
             {businesses.map((b) => (
               <li key={b.id} className="border-b border-ate-border last:border-b-0">
                 <NavLink
-                  to={`/admin/${b.id}/productos`}
+                  to={`/admin/${b.id}/pedidos`}
                   replace
                   onClick={() => setSwitcherOpen(false)}
                   className={({ isActive }) =>
@@ -165,24 +191,71 @@ const AdminLayout = () => {
           </ul>
         )}
 
-        <nav className="flex gap-1 mt-3 -mb-px overflow-x-auto">
-          {TABS.map(({ to, label, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={`/admin/${business.id}/${to}`}
-              replace
-              className={({ isActive }) =>
-                `flex items-center gap-1.5 px-3 py-2.5 text-ate-xs font-semibold no-underline border-b-2 whitespace-nowrap ${
-                  isActive
-                    ? "border-ate-black text-ate-text-primary"
-                    : "border-transparent text-ate-text-hint"
-                }`
-              }
-            >
-              <Icon size={14} /> {label}
-            </NavLink>
-          ))}
+        <nav className="flex items-stretch gap-1.5 mt-3 -mb-px" aria-label="Secciones del negocio">
+          <button
+            type="button"
+            onClick={() => setTabPage((page) => Math.max(0, page - 1))}
+            disabled={tabPage === 0}
+            aria-label={
+              pendingStoreCount > 0 && !ordersVisible
+                ? "Ver secciones anteriores, hay pedidos nuevos"
+                : "Ver secciones anteriores"
+            }
+            className="relative ue-touch-target grid w-11 shrink-0 place-items-center rounded-ate-md border border-ate-border bg-ate-bg-card text-ate-text-secondary disabled:opacity-30 disabled:cursor-not-allowed"
+          >
+            <ChevronLeft size={18} />
+            {pendingStoreCount > 0 && !ordersVisible && (
+              <span
+                aria-hidden="true"
+                className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-ate-red ring-2 ring-ate-bg-card"
+              />
+            )}
+          </button>
+
+          <div className="flex flex-1 min-w-0">
+            {visibleTabs.map(({ to, label, icon: Icon }) => (
+              <NavLink
+                key={to}
+                to={`/admin/${business.id}/${to}`}
+                replace
+                className={({ isActive }) =>
+                  `flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 border-b-2 px-1 py-2 text-ate-2xs font-semibold no-underline whitespace-nowrap ${
+                    isActive
+                      ? "border-ate-black text-ate-text-primary"
+                      : "border-transparent text-ate-text-hint"
+                  }`
+                }
+              >
+                <span className="relative inline-flex">
+                  <Icon size={14} />
+                  {to === "pedidos" && pendingStoreCount > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -right-1.5 -top-1.5 h-2 w-2 rounded-full bg-ate-red ring-2 ring-ate-bg-card"
+                    />
+                  )}
+                </span>
+                {label}
+                {to === "pedidos" && pendingStoreCount > 0 && (
+                  <span className="sr-only">, {pendingStoreCount} pedidos nuevos</span>
+                )}
+              </NavLink>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setTabPage((page) => Math.min(pageCount - 1, page + 1))}
+            disabled={tabPage >= pageCount - 1}
+            aria-label="Ver más secciones"
+            className="ue-touch-target grid w-11 shrink-0 place-items-center rounded-ate-md border border-ate-border bg-ate-bg-card text-ate-text-secondary disabled:opacity-30 disabled:cursor-not-allowed"
+          >
+            <ChevronRight size={18} />
+          </button>
         </nav>
+        <span className="sr-only" aria-live="polite">
+          Página {tabPage + 1} de {pageCount}
+        </span>
       </header>
 
       {showPublicationBanner && (

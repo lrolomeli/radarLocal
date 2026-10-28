@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { adminService } from "../../services/adminService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { slugify } from "../../utils/slug.js";
+import ApplyChangesBar from "../../ui/ApplyChangesBar.jsx";
 
 const inputClass =
   "w-full h-12 px-4 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-sm text-ate-text-primary placeholder:text-ate-text-hint focus:outline-none focus:border-ate-border-strong";
@@ -14,8 +15,11 @@ const UrlPage = () => {
   const { push } = useToast();
 
   const [slug, setSlug] = useState(business.slug || "");
+  const [baseline, setBaseline] = useState(business.slug || "");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+
+  const hasChanges = slug !== baseline;
 
   const save = async () => {
     setError("");
@@ -23,6 +27,7 @@ const UrlPage = () => {
     try {
       await adminService.updateBusiness(business.id, { slug });
       queryClient.invalidateQueries({ queryKey: ["admin", "businesses"] });
+      setBaseline(slug);
       push("URL actualizada", "success");
     } catch (err) {
       setError(err.message);
@@ -49,14 +54,12 @@ const UrlPage = () => {
         {error && <p className="text-ate-sm text-ate-red mt-3 mb-0">{error}</p>}
       </div>
 
-      <button
-        type="button"
-        onClick={save}
-        disabled={saving || !slug}
-        className="w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold disabled:opacity-50"
-      >
-        {saving ? "Guardando…" : "Guardar cambios"}
-      </button>
+      <ApplyChangesBar
+        visible={hasChanges}
+        saving={saving}
+        disabled={!slug}
+        onApply={save}
+      />
     </div>
   );
 };

@@ -7,6 +7,7 @@ import { useToast } from "../../contexts/ToastContext.jsx";
 import AddressFields from "../../shared/AddressFields.jsx";
 import AddressSearch from "../../shared/AddressSearch.jsx";
 import { BUSINESS_ADDRESS_FIELDS } from "../../utils/addressFields.js";
+import ApplyChangesBar from "../../ui/ApplyChangesBar.jsx";
 
 const MapSection = lazy(() => import("../../shared/MapSection.jsx"));
 
@@ -15,14 +16,16 @@ const LocationPage = () => {
   const queryClient = useQueryClient();
   const { push } = useToast();
 
-  const [address, setAddress] = useState({
+  const initialAddress = {
     street: "",
     ext_num: "",
     colonia: "",
     city: "",
     zip: "",
     ...(business.address || {}),
-  });
+  };
+  const [address, setAddress] = useState(initialAddress);
+  const [baseline, setBaseline] = useState(initialAddress);
   const [colonias, setColonias] = useState([]);
   const [cpLoading, setCpLoading] = useState(false);
   const [mapCenter, setMapCenter] = useState(
@@ -33,6 +36,8 @@ const LocationPage = () => {
   const [geoLoading, setGeoLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [pinEditing, setPinEditing] = useState(false);
+
+  const hasChanges = JSON.stringify(address) !== JSON.stringify(baseline);
 
   const hasPin = Boolean(
     address.latitude !== null &&
@@ -109,6 +114,7 @@ const LocationPage = () => {
     try {
       await adminService.updateBusiness(business.id, { address });
       setPinEditing(false);
+      setBaseline(address);
       queryClient.invalidateQueries({ queryKey: ["admin", "businesses"] });
       push("Ubicación actualizada", "success");
     } catch (err) {
@@ -159,14 +165,7 @@ const LocationPage = () => {
         </Suspense>
       </div>
 
-      <button
-        type="button"
-        onClick={save}
-        disabled={saving}
-        className="w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold disabled:opacity-50"
-      >
-        {saving ? "Guardando…" : "Guardar cambios"}
-      </button>
+      <ApplyChangesBar visible={hasChanges} saving={saving} onApply={save} />
     </div>
   );
 };

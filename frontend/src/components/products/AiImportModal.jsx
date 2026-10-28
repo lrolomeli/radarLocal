@@ -1,7 +1,7 @@
 import { useState, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Sparkles, Camera, Trash2, AlertTriangle } from "lucide-react";
-import { adminCatalogService } from "../../services/adminCatalogService.js";
+import { adminAiService } from "../../services/adminAiService.js";
 import { productService } from "../../services/productService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import Sheet from "../../ui/Sheet.jsx";
@@ -20,7 +20,7 @@ const AiImportModal = ({ businessId, units, categories, onClose, onImported }) =
 
   const { data: status } = useQuery({
     queryKey: ["admin", businessId, "ai-status"],
-    queryFn: () => adminCatalogService.aiStatus(businessId),
+    queryFn: () => adminAiService.aiStatus(businessId),
   });
 
   const handleImage = async (event) => {
@@ -28,7 +28,7 @@ const AiImportModal = ({ businessId, units, categories, onClose, onImported }) =
     if (!file) return;
     setDetecting(true);
     try {
-      const result = await adminCatalogService.extractText(businessId, file);
+      const result = await adminAiService.extractText(businessId, file);
       if (!result.detected || !result.text) {
         push("No se detectó texto legible en la imagen", "error");
       } else {
@@ -47,7 +47,7 @@ const AiImportModal = ({ businessId, units, categories, onClose, onImported }) =
     if (!text.trim()) return push("Escribe o escanea una lista de productos", "error");
     setParsing(true);
     try {
-      const result = await adminCatalogService.parseCatalog(businessId, text);
+      const result = await adminAiService.parseCatalog(businessId, text);
       if (!result.products?.length) {
         push("La IA no encontró productos en el texto", "error");
       } else {
@@ -111,7 +111,7 @@ const AiImportModal = ({ businessId, units, categories, onClose, onImported }) =
               <AlertTriangle size={18} className="text-ate-amber shrink-0 mt-0.5" />
               <p className="text-ate-xs text-ate-text-secondary m-0">
                 La IA no está configurada en el servidor (falta <code>GEMINI_API_KEY</code>). Puedes
-                seguir capturando productos manualmente o importarlos del catálogo global.
+                seguir capturando productos manualmente o importarlos desde un CSV.
               </p>
             </div>
           ) : (

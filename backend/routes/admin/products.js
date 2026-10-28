@@ -108,18 +108,6 @@ export default () => {
   );
 
   router.post(
-    "/businesses/:id/products/import-from-catalog",
-    asyncHandler(async (req, res) => {
-      const business = await findBusiness(req, res);
-      if (!business) return;
-      const items = Array.isArray(req.body.items) ? req.body.items : req.body.products;
-      const result = await productService.importFromCatalog(req.db, business, items);
-      if (result.error) return res.status(400).json({ error: result.error });
-      res.status(201).json(result);
-    })
-  );
-
-  router.post(
     "/businesses/:id/products",
     imageUpload.single("image"),
     asyncHandler(async (req, res) => {

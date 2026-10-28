@@ -15,7 +15,7 @@ Guía paso a paso para levantar `ecomdelivery` por primera vez en desarrollo loc
 psql -U postgres -c "CREATE DATABASE ecomdelivery;"
 ```
 
-El esquema, las migraciones y el catálogo global se crean/siembran automáticamente al arrancar el backend por primera vez (proceso primario del cluster).
+El esquema y las migraciones se crean/aplican automáticamente al arrancar el backend por primera vez (proceso primario del cluster).
 
 ## 2. Configurar variables de entorno
 

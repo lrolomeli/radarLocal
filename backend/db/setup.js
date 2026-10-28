@@ -46,6 +46,7 @@ const MIGRATIONS = [
   { name: "business-direct-sales", file: "migrations/business-direct-sales.sql" },
   { name: "order-fulfillment-channel", file: "migrations/order-fulfillment-channel.sql" },
   { name: "business-menu-images", file: "migrations/business-menu-images.sql" },
+  { name: "drop-global-catalog", file: "migrations/drop-global-catalog.sql" },
   { name: "email-otp", file: "migrations/email-otp.sql" },
   { name: "reset-second-factors", file: "migrations/reset-second-factors.sql" },
   { name: "offices", file: "migrations/offices.sql" },

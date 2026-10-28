@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   Store,
   Ruler,
-  Boxes,
   ShieldCheck,
   ShieldAlert,
   Inbox,
@@ -32,7 +31,6 @@ const TABS = [
   { to: "/super/negocios", label: "Negocios", icon: Store },
   { to: "/super/oficinas", label: "Oficinas", icon: MapPin },
   { to: "/super/unidades", label: "Unidades", icon: Ruler },
-  { to: "/super/catalogo", label: "Catálogo", icon: Boxes },
   { to: "/super/cupones", label: "Cupones", icon: Ticket },
   { to: "/super/ajustes", label: "Ajustes", icon: Settings },
 ];

@@ -6,7 +6,7 @@ const appUrl = () => {
 const customerOrderLink = (order) => `${appUrl()}/mis-ordenes/${order.id}`;
 
 const adminOrdersLink = (order) =>
-  `${appUrl()}/admin/${order.business_id}/ordenes?order=${order.id}`;
+  `${appUrl()}/admin/${order.business_id}/pedidos?order=${order.id}`;
 
 const superOrdersLink = (order) => `${appUrl()}/super/ordenes/${order.id}`;
 
