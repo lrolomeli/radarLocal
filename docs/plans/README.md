@@ -53,12 +53,12 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/commission-rate-10.md` | Implementado — comisión default 10% (env var) y `public_price` calculado al vuelo (commit `674f9b4`) |
 | `done/driver-panel-batching-and-timeout.md` | Implementado — multi-orden por negocio, timeout de pedidos estancados y oficina de Aytencargo (commit `d51e06e`) |
 | `done/pedidos-vivo-y-panel-repartidor.md` | Implementado — SSE multi-worker, distancias, super admin y claridad de la orden del repartidor (commit `fc06aa2`) |
+| `done/super-admin-security-key.md` | Implementado — clave `SUPER_ADMIN_SECURITY_KEY` para el panel y TOTP como segundo factor del login (commit `abb322e`) |
 | `pending/location-onboarding-modal.md` | Parcialmente descartado — modal de ubicación solo para acciones explícitas; sin onboarding automático |
 | `pending/ios-safari-geolocation-fix.md` | En implementación — diagnóstico y ayuda de permisos de geolocalización (Fases 1-2 hechas; falta verificación manual) |
 | `pending/terminos-condiciones.md` | En implementación — Términos y Condiciones, Aviso de Privacidad y aceptación en el registro |
 | `pending/address-location-first.md` | En implementación — código completo; pendiente verificación manual con Places API |
 | `pending/home-landing-unificado.md` | En implementación — home + landing en aytencargo.com, mapa con logos, ubicación explícita y registro/domicilio express |
-| `pending/super-admin-security-key.md` | En implementación — clave `SUPER_ADMIN_SECURITY_KEY` para el panel y TOTP como segundo factor del login |
 | `pending/order-address-required.md` | En implementación — código y pruebas completas; pendiente verificación manual en navegador |
 | `pending/logout-clear-session.md` | En implementación — limpieza de pedidos cacheados, carrito y ubicación al cerrar sesión |
 | `pending/reputation-limit-cumulative.md` | En implementación — límite de reputación sobre el saldo pendiente acumulado |

@@ -1,6 +1,6 @@
 # Plan: clave de seguridad del super admin + TOTP en login
 
-> **Estado:** Implementado — pendiente commit.
+> **Estado:** Implementado — commit `abb322e`.
 
 ## 1. Contexto
 
