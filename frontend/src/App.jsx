@@ -40,14 +40,10 @@ const DriverReputationPage = lazy(() => import("./pages/driver/ReputationPage.js
 const DriverReturnsPage = lazy(() => import("./pages/driver/ReturnsPage.jsx"));
 
 const ProductsPage = lazy(() => import("./pages/admin/ProductsPage.jsx"));
-const ProductListPage = lazy(() => import("./pages/admin/ProductListPage.jsx"));
-const ProductOrderPage = lazy(() => import("./pages/admin/ProductOrderPage.jsx"));
-const BrandPage = lazy(() => import("./pages/admin/BrandPage.jsx"));
+const MenuPage = lazy(() => import("./pages/admin/MenuPage.jsx"));
 const SchedulePage = lazy(() => import("./pages/admin/SchedulePage.jsx"));
 const StorePage = lazy(() => import("./pages/admin/StorePage.jsx"));
 const LocationPage = lazy(() => import("./pages/admin/LocationPage.jsx"));
-const UrlPage = lazy(() => import("./pages/admin/UrlPage.jsx"));
-const ShippingPage = lazy(() => import("./pages/admin/ShippingPage.jsx"));
 const AdminOrdersPage = lazy(() => import("./pages/admin/OrdersPage.jsx"));
 
 const BusinessesPage = lazy(() => import("./pages/super/BusinessesPage.jsx"));
@@ -88,6 +84,11 @@ const AdminOrdersRedirect = () => {
   const { businessId } = useParams();
   const { search } = useLocation();
   return <Navigate to={`/admin/${businessId}/pedidos${search}`} replace />;
+};
+
+const AdminStoreRedirect = () => {
+  const { businessId } = useParams();
+  return <Navigate to={`/admin/${businessId}/tienda`} replace />;
 };
 
 function DeliveryApp() {
@@ -231,15 +232,16 @@ function DeliveryApp() {
           <Route path=":businessId/pedidos" element={<AdminOrdersPage />} />
           <Route path=":businessId/ordenes" element={<AdminOrdersRedirect />} />
           <Route path=":businessId/productos" element={<ProductsPage />} />
-          <Route path=":businessId/lista" element={<ProductListPage />} />
-          <Route path=":businessId/orden" element={<ProductOrderPage />} />
+          <Route path=":businessId/lista" element={<AdminProductsRedirect />} />
+          <Route path=":businessId/orden" element={<AdminProductsRedirect />} />
           <Route path=":businessId/importar" element={<AdminProductsRedirect />} />
-          <Route path=":businessId/marca" element={<BrandPage />} />
+          <Route path=":businessId/menu" element={<MenuPage />} />
+          <Route path=":businessId/marca" element={<AdminStoreRedirect />} />
           <Route path=":businessId/horarios" element={<SchedulePage />} />
           <Route path=":businessId/tienda" element={<StorePage />} />
           <Route path=":businessId/ubicacion" element={<LocationPage />} />
-          <Route path=":businessId/url" element={<UrlPage />} />
-          <Route path=":businessId/envios" element={<ShippingPage />} />
+          <Route path=":businessId/url" element={<AdminStoreRedirect />} />
+          <Route path=":businessId/envios" element={<AdminStoreRedirect />} />
         </Route>
 
         <Route

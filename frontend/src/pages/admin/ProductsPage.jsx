@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search, Plus, Pencil, Tag, Layers, CheckSquare, X, Trash2, Star, Package, Download, Upload, Sparkles } from "lucide-react";
+import { Search, Plus, Pencil, Tag, Layers, CheckSquare, X, Trash2, Star, Package, Download, Upload, Sparkles, ArrowUp, ArrowDown, ArrowUpDown, Check, Copy, Loader2 } from "lucide-react";
 import { productService } from "../../services/productService.js";
 import { downloadFile, downloadImage } from "../../services/upload.js";
 import { slugify } from "../../utils/slug.js";
@@ -10,12 +10,15 @@ import { groupingService } from "../../services/groupingService.js";
 import { adminService } from "../../services/adminService.js";
 import EmptyState from "../../ui/EmptyState.jsx";
 import { useToast } from "../../contexts/ToastContext.jsx";
-import { formatPrice, unitShort } from "../../utils/units.js";
+import { formatPrice, priceWithUnit, unitShort } from "../../utils/units.js";
 import ProductForm from "../../components/products/ProductForm.jsx";
 import QuickEditModal from "../../components/products/QuickEditModal.jsx";
 import CategoryManagerModal from "../../components/products/CategoryManagerModal.jsx";
 import GroupingFormModal from "../../components/products/GroupingFormModal.jsx";
 import AiImportModal from "../../components/products/AiImportModal.jsx";
+
+const isSoldOut = (product) =>
+  product.stock !== null && product.stock !== undefined && Number(product.stock) <= 0;
 
 const ProductsPage = () => {
   const { business } = useOutletContext();
@@ -36,6 +39,10 @@ const ProductsPage = () => {
   const [showAi, setShowAi] = useState(false);
   const [importing, setImporting] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [reorderMode, setReorderMode] = useState(false);
+  const [order, setOrder] = useState([]);
+  const [savingOrder, setSavingOrder] = useState(false);
+  const [copyingList, setCopyingList] = useState(false);
   const csvFileRef = useRef(null);
 
   useEffect(() => {
@@ -59,6 +66,15 @@ const ProductsPage = () => {
     queryKey: ["admin", businessId, "groupings"],
     queryFn: () => groupingService.list(businessId),
   });
+  const { data: reorderProducts, isLoading: loadingReorder } = useQuery({
+    queryKey: ["admin", businessId, "products", "reorder"],
+    queryFn: () => productService.list(businessId),
+    enabled: reorderMode,
+  });
+
+  useEffect(() => {
+    if (reorderProducts) setOrder(reorderProducts);
+  }, [reorderProducts]);
 
   const refreshProducts = () => queryClient.invalidateQueries({ queryKey: ["admin", businessId, "products"] });
   const refreshCategories = () => queryClient.invalidateQueries({ queryKey: ["admin", businessId, "categories"] });
@@ -156,8 +172,166 @@ const ProductsPage = () => {
     }
   };
 
+  const enterReorder = () => {
+    setSelectMode(false);
+    setSelected([]);
+    setReorderMode(true);
+  };
+
+  const moveProduct = async (index, delta) => {
+    const target = index + delta;
+    if (savingOrder || target < 0 || target >= order.length) return;
+
+    const previous = order;
+    const next = [...order];
+    [next[index], next[target]] = [next[target], next[index]];
+    setOrder(next);
+    setSavingOrder(true);
+
+    try {
+      await productService.reorder(businessId, next.map((product) => product.id));
+      queryClient.invalidateQueries({ queryKey: ["admin", businessId, "products"] });
+    } catch (err) {
+      setOrder(previous);
+      push(err.message, "error");
+    } finally {
+      setSavingOrder(false);
+    }
+  };
+
+  const copyList = async () => {
+    setCopyingList(true);
+    try {
+      const available = await productService.list(businessId, { available: true });
+      const items = (available || []).filter((product) => !isSoldOut(product));
+      if (!items.length) {
+        push("No hay productos disponibles", "info");
+        return;
+      }
+      const text = items
+        .map((product, index) => `${index + 1}. ${product.name} — ${priceWithUnit(product, units)}`)
+        .join("\n");
+      await navigator.clipboard.writeText(text);
+      push("Lista copiada", "success");
+    } catch {
+      push("No se pudo copiar la lista", "error");
+    } finally {
+      setCopyingList(false);
+    }
+  };
+
   return (
     <div className="pb-[calc(6rem+env(safe-area-inset-bottom,0px))]">
+      {reorderMode && (
+        <div>
+          <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mb-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-ate-md font-semibold text-ate-text-primary m-0">
+                  Ordenar productos
+                </h2>
+                <p className="text-ate-xs text-ate-text-hint m-0 mt-0.5">
+                  Mueve con las flechas. Este orden se refleja en tu tienda.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReorderMode(false)}
+                className="shrink-0 rounded-ate-lg border border-ate-border bg-ate-bg-card px-3 py-2 text-ate-2xs font-semibold text-ate-text-primary"
+              >
+                Listo
+              </button>
+            </div>
+            <div className="flex items-center justify-between gap-3 mt-3">
+              <p className="text-ate-xs text-ate-text-hint m-0">{order.length} productos</p>
+              {savingOrder ? (
+                <span className="inline-flex items-center gap-1 text-ate-2xs text-ate-text-hint">
+                  <Loader2 size={14} className="animate-spin" /> Guardando…
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 text-ate-2xs text-ate-text-hint">
+                  <Check size={14} /> Guardado
+                </span>
+              )}
+            </div>
+          </div>
+
+          {loadingReorder ? (
+            <div className="space-y-3">
+              {[0, 1, 2, 3].map((i) => (
+                <div
+                  key={i}
+                  className="h-16 rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse"
+                />
+              ))}
+            </div>
+          ) : order.length ? (
+            <ul className="list-none p-0 m-0 space-y-2">
+              {order.map((product, index) => (
+                <li
+                  key={product.id}
+                  className="flex items-center gap-3 rounded-ate-lg bg-ate-bg-card border border-ate-border p-2.5"
+                >
+                  <span className="w-6 shrink-0 text-right text-ate-sm font-bold text-ate-text-hint tabular-nums">
+                    {index + 1}.
+                  </span>
+                  <div className="shrink-0 w-12 h-12 rounded-ate-md overflow-hidden border border-ate-border bg-ate-bg-badge">
+                    {product.image ? (
+                      <img
+                        src={product.image}
+                        alt=""
+                        className="w-full h-full object-cover"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : (
+                      <span className="grid place-items-center w-full h-full text-ate-text-hint text-ate-2xs">
+                        —
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="m-0 text-ate-sm text-ate-text-primary truncate">{product.name}</p>
+                    <p className="m-0 text-ate-2xs text-ate-text-hint truncate">
+                      {categoryMap[product.category_id] || "Sin categoría"} ·{" "}
+                      {priceWithUnit(product, units)}
+                    </p>
+                  </div>
+                  <div className="shrink-0 flex flex-col gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => moveProduct(index, -1)}
+                      disabled={savingOrder || index === 0}
+                      aria-label={`Subir ${product.name}`}
+                      className="grid place-items-center w-10 h-10 ue-touch-target rounded-ate-md border border-ate-border bg-ate-bg-card text-ate-text-secondary disabled:opacity-30 disabled:cursor-not-allowed"
+                    >
+                      <ArrowUp size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => moveProduct(index, 1)}
+                      disabled={savingOrder || index === order.length - 1}
+                      aria-label={`Bajar ${product.name}`}
+                      className="grid place-items-center w-10 h-10 ue-touch-target rounded-ate-md border border-ate-border bg-ate-bg-card text-ate-text-secondary disabled:opacity-30 disabled:cursor-not-allowed"
+                    >
+                      <ArrowDown size={16} />
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState
+              icon={Package}
+              title="Aún no tienes productos."
+              description="Agrega el primero desde la vista normal."
+            />
+          )}
+        </div>
+      )}
+
+      {!reorderMode && (
+        <>
       <div className="flex gap-2 mb-3">
         <div className="relative flex-1">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-ate-text-hint" />
@@ -255,7 +429,26 @@ const ProductsPage = () => {
         onChange={importCsv}
       />
 
-      <p className="text-ate-xs text-ate-text-hint mt-1 mb-3">{products?.length ?? 0} productos</p>
+      <div className="flex items-center justify-between gap-2 mt-1 mb-3">
+        <p className="text-ate-xs text-ate-text-hint m-0">{products?.length ?? 0} productos</p>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={enterReorder}
+            className="ue-touch-target inline-flex items-center gap-1 bg-transparent p-0 text-ate-2xs font-semibold text-ate-text-link"
+          >
+            <ArrowUpDown size={14} /> Reordenar
+          </button>
+          <button
+            type="button"
+            onClick={copyList}
+            disabled={copyingList}
+            className="ue-touch-target inline-flex items-center gap-1 bg-transparent p-0 text-ate-2xs font-semibold text-ate-text-link disabled:opacity-50"
+          >
+            <Copy size={14} /> {copyingList ? "Copiando…" : "Copiar lista"}
+          </button>
+        </div>
+      </div>
 
       {isLoading ? (
         <div className="grid grid-cols-2 gap-3">
@@ -416,6 +609,9 @@ const ProductsPage = () => {
             <Trash2 size={16} />
           </button>
         </div>
+      )}
+
+        </>
       )}
 
       {showForm && (

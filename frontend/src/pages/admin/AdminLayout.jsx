@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { NavLink, Navigate, Outlet, useParams, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Store, ChevronDown, ChevronLeft, ChevronRight, ShoppingBag, ListOrdered, ArrowUpDown, Palette, Inbox, Menu, Clock, MapPin, Link2, Truck, EyeOff } from "lucide-react";
+import { Store, ChevronDown, ChevronLeft, ChevronRight, ShoppingBag, Inbox, Menu, Clock, MapPin, UtensilsCrossed, EyeOff } from "lucide-react";
 import { adminService } from "../../services/adminService.js";
 import { orderService } from "../../services/orderService.js";
 import { useBack } from "../../hooks/useBack.js";
@@ -14,14 +14,10 @@ import { usePageMeta } from "../../hooks/usePageMeta.js";
 const TABS = [
   { to: "pedidos", label: "Pedidos", icon: Inbox },
   { to: "productos", label: "Productos", icon: ShoppingBag },
-  { to: "lista", label: "Lista", icon: ListOrdered },
-  { to: "orden", label: "Orden", icon: ArrowUpDown },
+  { to: "menu", label: "Menú", icon: UtensilsCrossed },
   { to: "tienda", label: "Tienda", icon: Store },
-  { to: "marca", label: "Marca", icon: Palette },
   { to: "horarios", label: "Horarios", icon: Clock },
   { to: "ubicacion", label: "Ubicación", icon: MapPin },
-  { to: "url", label: "URL", icon: Link2 },
-  { to: "envios", label: "Envíos", icon: Truck },
 ];
 
 const TABS_PER_PAGE = 3;
@@ -192,25 +188,28 @@ const AdminLayout = () => {
         )}
 
         <nav className="flex items-stretch gap-1.5 mt-3 -mb-px" aria-label="Secciones del negocio">
-          <button
-            type="button"
-            onClick={() => setTabPage((page) => Math.max(0, page - 1))}
-            disabled={tabPage === 0}
-            aria-label={
-              pendingStoreCount > 0 && !ordersVisible
-                ? "Ver secciones anteriores, hay pedidos nuevos"
-                : "Ver secciones anteriores"
-            }
-            className="relative ue-touch-target grid w-11 shrink-0 place-items-center rounded-ate-md border border-ate-border bg-ate-bg-card text-ate-text-secondary disabled:opacity-30 disabled:cursor-not-allowed"
-          >
-            <ChevronLeft size={18} />
-            {pendingStoreCount > 0 && !ordersVisible && (
-              <span
-                aria-hidden="true"
-                className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-ate-red ring-2 ring-ate-bg-card"
-              />
-            )}
-          </button>
+          {tabPage > 0 && (
+            <button
+              type="button"
+              onClick={() => setTabPage((page) => Math.max(0, page - 1))}
+              aria-label={
+                pendingStoreCount > 0 && !ordersVisible
+                  ? "Ver secciones anteriores, hay pedidos nuevos"
+                  : "Ver secciones anteriores"
+              }
+              className="ue-touch-target grid w-11 shrink-0 place-items-center border-none bg-transparent p-0 text-ate-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ate-border-strong"
+            >
+              <span className="relative inline-flex">
+                <ChevronLeft size={20} />
+                {pendingStoreCount > 0 && !ordersVisible && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -right-1.5 -top-1.5 h-2 w-2 rounded-full bg-ate-red ring-2 ring-ate-bg-card"
+                  />
+                )}
+              </span>
+            </button>
+          )}
 
           <div className="flex flex-1 min-w-0">
             {visibleTabs.map(({ to, label, icon: Icon }) => (
@@ -243,15 +242,16 @@ const AdminLayout = () => {
             ))}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setTabPage((page) => Math.min(pageCount - 1, page + 1))}
-            disabled={tabPage >= pageCount - 1}
-            aria-label="Ver más secciones"
-            className="ue-touch-target grid w-11 shrink-0 place-items-center rounded-ate-md border border-ate-border bg-ate-bg-card text-ate-text-secondary disabled:opacity-30 disabled:cursor-not-allowed"
-          >
-            <ChevronRight size={18} />
-          </button>
+          {tabPage < pageCount - 1 && (
+            <button
+              type="button"
+              onClick={() => setTabPage((page) => Math.min(pageCount - 1, page + 1))}
+              aria-label="Ver más secciones"
+              className="ue-touch-target grid w-11 shrink-0 place-items-center border-none bg-transparent p-0 text-ate-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ate-border-strong"
+            >
+              <ChevronRight size={20} />
+            </button>
+          )}
         </nav>
         <span className="sr-only" aria-live="polite">
           Página {tabPage + 1} de {pageCount}

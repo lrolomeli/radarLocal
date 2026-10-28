@@ -1,11 +1,15 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { EyeOff } from "lucide-react";
+import { Download, EyeOff, ImagePlus } from "lucide-react";
 import { adminService } from "../../services/adminService.js";
+import { downloadImage } from "../../services/upload.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import Toggle from "../../ui/Toggle.jsx";
 import ApplyChangesBar from "../../ui/ApplyChangesBar.jsx";
+import BusinessLogo from "../../ui/BusinessLogo.jsx";
+import { BUSINESS_CATEGORIES } from "../../utils/businessCategories.js";
+import { slugify } from "../../utils/slug.js";
 
 const inputClass =
   "w-full h-12 px-4 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-sm text-ate-text-primary placeholder:text-ate-text-hint focus:outline-none focus:border-ate-border-strong";
@@ -14,11 +18,38 @@ const StorePage = () => {
   const { business } = useOutletContext();
   const queryClient = useQueryClient();
   const { push } = useToast();
+  const logoRef = useRef(null);
+  const bannerRef = useRef(null);
 
   const published = business.active !== false;
   const publicationPending = published === false && Boolean(business.publication_requested_at);
   const [paused, setPaused] = useState(business.orders_paused === true);
   const [saving, setSaving] = useState(false);
+
+  const initialBrand = {
+    name: business.name || "",
+    description: business.description || "",
+    category: business.category || "",
+  };
+  const [name, setName] = useState(initialBrand.name);
+  const [description, setDescription] = useState(initialBrand.description);
+  const [category, setCategory] = useState(initialBrand.category);
+  const [brandBaseline, setBrandBaseline] = useState(initialBrand);
+  const [logo, setLogo] = useState(business.logo || "");
+  const [banner, setBanner] = useState(business.banner || "");
+  const [uploadingBrand, setUploadingBrand] = useState("");
+
+  const [slug, setSlug] = useState(business.slug || "");
+  const [urlBaseline, setUrlBaseline] = useState(business.slug || "");
+  const [urlError, setUrlError] = useState("");
+
+  const initialShipping = {
+    range: String(business.delivery_max_distance_km ?? 0.5),
+    estimate: business.delivery_time_estimate || "",
+  };
+  const [shippingRange, setShippingRange] = useState(initialShipping.range);
+  const [shippingEstimate, setShippingEstimate] = useState(initialShipping.estimate);
+  const [shippingBaseline, setShippingBaseline] = useState(initialShipping);
 
   const initialDirect = {
     enabled: business.direct_sales_enabled === true,
@@ -40,8 +71,11 @@ const StorePage = () => {
   const [directBlockPrice, setDirectBlockPrice] = useState(initialDirect.blockPrice);
   const [directMaxDistance, setDirectMaxDistance] = useState(initialDirect.maxDistance);
   const [directEstimate, setDirectEstimate] = useState(initialDirect.estimate);
-  const [savingDirect, setSavingDirect] = useState(false);
-  const [baseline, setBaseline] = useState(initialDirect);
+  const [savingChanges, setSavingChanges] = useState(false);
+  const [directBaseline, setDirectBaseline] = useState(initialDirect);
+
+  const brandValues = { name, description, category };
+  const brandHasChanges = JSON.stringify(brandValues) !== JSON.stringify(brandBaseline);
 
   const directValues = {
     enabled: directEnabled,
@@ -52,7 +86,45 @@ const StorePage = () => {
     maxDistance: directMaxDistance,
     estimate: directEstimate,
   };
-  const hasChanges = JSON.stringify(directValues) !== JSON.stringify(baseline);
+  const directHasChanges = JSON.stringify(directValues) !== JSON.stringify(directBaseline);
+  const shippingValues = { range: String(shippingRange), estimate: shippingEstimate };
+  const shippingHasChanges =
+    JSON.stringify(shippingValues) !== JSON.stringify(shippingBaseline);
+  const urlHasChanges = slug !== urlBaseline;
+  const hasChanges = brandHasChanges || directHasChanges || shippingHasChanges || urlHasChanges;
+  const canApply =
+    (!brandHasChanges || Boolean(name.trim())) && (!urlHasChanges || Boolean(slug));
+
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["admin", "businesses"] });
+
+  const uploadBrand = async (type, file) => {
+    if (!file) return;
+    setUploadingBrand(type);
+    try {
+      const result =
+        type === "logo"
+          ? await adminService.uploadLogo(business.id, file)
+          : await adminService.uploadBanner(business.id, file);
+      if (type === "logo") setLogo(result.url);
+      else setBanner(result.url);
+      refresh();
+      push("Imagen actualizada", "success");
+    } catch (err) {
+      push(err.message, "error");
+    } finally {
+      setUploadingBrand("");
+    }
+  };
+
+  const downloadBrand = async (type) => {
+    const url = type === "logo" ? logo : banner;
+    if (!url) return;
+    try {
+      await downloadImage(url, `${business.slug}-${type}`);
+    } catch (err) {
+      push(err.message, "error");
+    }
+  };
 
   const setActive = async (active) => {
     const nextPaused = !active;
@@ -60,7 +132,7 @@ const StorePage = () => {
     try {
       await adminService.updateBusiness(business.id, { orders_paused: nextPaused });
       setPaused(nextPaused);
-      queryClient.invalidateQueries({ queryKey: ["admin", "businesses"] });
+      refresh();
       push(
         nextPaused
           ? "Tienda pausada: no recibirá pedidos"
@@ -74,50 +146,116 @@ const StorePage = () => {
     }
   };
 
-  const saveDirectSales = async () => {
-    const parsedFixedFee = Number(directFixedFee);
-    if (!Number.isFinite(parsedFixedFee) || parsedFixedFee < 0 || parsedFixedFee > 10000) {
-      return push("La tarifa fija de la tienda debe estar entre 0 y 10000", "error");
-    }
-    const parsedBlockMeters = Number(directBlockMeters);
-    if (
-      !Number.isInteger(parsedBlockMeters) ||
-      parsedBlockMeters < 1 ||
-      parsedBlockMeters > 10000
-    ) {
-      return push("El tamaño del bloque de la tienda debe ser un entero entre 1 y 10000", "error");
-    }
-    const parsedBlockPrice = Number(directBlockPrice);
-    if (!Number.isFinite(parsedBlockPrice) || parsedBlockPrice < 0 || parsedBlockPrice > 10000) {
-      return push("El precio del bloque de la tienda debe estar entre 0 y 10000", "error");
-    }
-    const parsedDirectMax = directMaxDistance === "" ? null : Number(directMaxDistance);
-    if (
-      parsedDirectMax !== null &&
-      (!Number.isFinite(parsedDirectMax) || parsedDirectMax < 0 || parsedDirectMax > 999)
-    ) {
-      return push("El rango de entrega de la tienda debe estar entre 0 y 999 km", "error");
+  const applyChanges = async () => {
+    const payload = {};
+
+    let appliedBrand = null;
+    if (brandHasChanges) {
+      if (!name.trim()) {
+        push("El nombre es requerido", "error");
+        return;
+      }
+      appliedBrand = {
+        name: name.trim(),
+        description,
+        category: category || "",
+      };
+      payload.name = appliedBrand.name;
+      payload.description = appliedBrand.description;
+      payload.category = appliedBrand.category || null;
     }
 
-    const applied = { ...directValues };
-    setSavingDirect(true);
+    if (urlHasChanges) {
+      if (!slug) {
+        setUrlError("La URL es requerida");
+        return;
+      }
+      payload.slug = slug;
+    }
+
+    let appliedShipping = null;
+    if (shippingHasChanges) {
+      const parsedRange = Number(shippingRange);
+      if (!Number.isFinite(parsedRange) || parsedRange < 0 || parsedRange > 999) {
+        return push("El rango de entrega debe estar entre 0 y 999 km", "error");
+      }
+      payload.delivery_max_distance_km = parsedRange;
+      payload.delivery_time_estimate = shippingEstimate;
+      appliedShipping = { range: String(shippingRange), estimate: shippingEstimate };
+    }
+
+    let appliedDirect = null;
+    if (directHasChanges) {
+      const parsedFixedFee = Number(directFixedFee);
+      if (!Number.isFinite(parsedFixedFee) || parsedFixedFee < 0 || parsedFixedFee > 10000) {
+        return push("La tarifa fija de la tienda debe estar entre 0 y 10000", "error");
+      }
+      const parsedBlockMeters = Number(directBlockMeters);
+      if (
+        !Number.isInteger(parsedBlockMeters) ||
+        parsedBlockMeters < 1 ||
+        parsedBlockMeters > 10000
+      ) {
+        return push("El tamaño del bloque de la tienda debe ser un entero entre 1 y 10000", "error");
+      }
+      const parsedBlockPrice = Number(directBlockPrice);
+      if (!Number.isFinite(parsedBlockPrice) || parsedBlockPrice < 0 || parsedBlockPrice > 10000) {
+        return push("El precio del bloque de la tienda debe estar entre 0 y 10000", "error");
+      }
+      const parsedDirectMax = directMaxDistance === "" ? null : Number(directMaxDistance);
+      if (
+        parsedDirectMax !== null &&
+        (!Number.isFinite(parsedDirectMax) || parsedDirectMax < 0 || parsedDirectMax > 999)
+      ) {
+        return push("El rango de entrega de la tienda debe estar entre 0 y 999 km", "error");
+      }
+
+      payload.direct_sales_enabled = directEnabled;
+      payload.direct_delivery_mode = directMode;
+      payload.direct_delivery_fixed_fee = parsedFixedFee;
+      payload.direct_delivery_block_meters = parsedBlockMeters;
+      payload.direct_delivery_block_price = parsedBlockPrice;
+      payload.direct_delivery_max_distance_km = parsedDirectMax;
+      payload.direct_delivery_time_estimate = directEstimate;
+      appliedDirect = { ...directValues };
+    }
+
+    setUrlError("");
+    setSavingChanges(true);
     try {
-      await adminService.updateBusiness(business.id, {
-        direct_sales_enabled: directEnabled,
-        direct_delivery_mode: directMode,
-        direct_delivery_fixed_fee: parsedFixedFee,
-        direct_delivery_block_meters: parsedBlockMeters,
-        direct_delivery_block_price: parsedBlockPrice,
-        direct_delivery_max_distance_km: parsedDirectMax,
-        direct_delivery_time_estimate: directEstimate,
-      });
-      queryClient.invalidateQueries({ queryKey: ["admin", "businesses"] });
-      setBaseline(applied);
-      push("Venta directa actualizada", "success");
+      await adminService.updateBusiness(business.id, payload);
+      refresh();
+      if (appliedBrand) {
+        setName(appliedBrand.name);
+        setDescription(appliedBrand.description);
+        setCategory(appliedBrand.category);
+        setBrandBaseline(appliedBrand);
+      }
+      if (urlHasChanges) setUrlBaseline(slug);
+      if (appliedShipping) setShippingBaseline(appliedShipping);
+      if (appliedDirect) setDirectBaseline(appliedDirect);
+      const changed = [
+        brandHasChanges,
+        urlHasChanges,
+        shippingHasChanges,
+        directHasChanges,
+      ].filter(Boolean).length;
+      push(
+        changed > 1
+          ? "Tienda actualizada"
+          : brandHasChanges
+          ? "Marca actualizada"
+          : urlHasChanges
+          ? "URL actualizada"
+          : shippingHasChanges
+          ? "Envíos actualizados"
+          : "Venta directa actualizada",
+        "success"
+      );
     } catch (err) {
       push(err.message, "error");
     } finally {
-      setSavingDirect(false);
+      setSavingChanges(false);
     }
   };
 
@@ -157,6 +295,195 @@ const StorePage = () => {
           </p>
         </div>
       )}
+
+      <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mt-4">
+        <h2 className="text-ate-md font-semibold text-ate-text-primary m-0">Marca</h2>
+        <p className="text-ate-xs text-ate-text-hint m-0 mt-0.5">
+          Así se presenta tu negocio ante los clientes.
+        </p>
+
+        <button
+          type="button"
+          onClick={() => bannerRef.current?.click()}
+          className="relative block w-full h-32 rounded-ate-lg overflow-hidden border border-dashed border-ate-border bg-ate-bg-badge mt-4"
+          aria-label="Subir banner"
+        >
+          {banner ? (
+            <img src={banner} alt="" className="w-full h-full object-cover" decoding="async" />
+          ) : (
+            <span className="grid place-items-center h-full text-ate-text-hint">
+              <ImagePlus size={24} />
+            </span>
+          )}
+          {uploadingBrand === "banner" && (
+            <span className="absolute inset-0 grid place-items-center bg-ate-overlay text-white text-ate-xs">
+              Subiendo…
+            </span>
+          )}
+        </button>
+        <input
+          ref={bannerRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => uploadBrand("banner", e.target.files?.[0])}
+        />
+        <div className="flex items-center justify-between gap-3 mt-1.5 mb-4">
+          <p className="text-ate-2xs text-ate-text-hint m-0">
+            Banner (cualquier resolución, se optimiza)
+          </p>
+          {banner && (
+            <button
+              type="button"
+              onClick={() => downloadBrand("banner")}
+              className="shrink-0 inline-flex items-center gap-1 text-ate-2xs font-semibold text-ate-text-link bg-transparent border-none p-0 cursor-pointer ue-touch-target"
+            >
+              <Download size={14} /> Descargar
+            </button>
+          )}
+        </div>
+
+        <div className="flex items-center gap-4 mb-5">
+          <button
+            type="button"
+            onClick={() => logoRef.current?.click()}
+            className="relative grid place-items-center w-20 h-20 shrink-0 rounded-full overflow-hidden border border-dashed border-ate-border"
+            aria-label="Subir logo"
+          >
+            <BusinessLogo
+              logo={logo}
+              className="w-full h-full"
+              iconSize={20}
+              iconClassName="text-ate-text-hint"
+            />
+            {uploadingBrand === "logo" && (
+              <span className="absolute inset-0 grid place-items-center bg-ate-overlay text-white text-ate-2xs">
+                …
+              </span>
+            )}
+          </button>
+          <input
+            ref={logoRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => uploadBrand("logo", e.target.files?.[0])}
+          />
+          <div>
+            <span className="block text-ate-sm font-semibold text-ate-text-primary">Logo</span>
+            <span className="block text-ate-2xs text-ate-text-hint">
+              Toca para {logo ? "cambiar" : "subir"} el logo del negocio.
+            </span>
+            {logo && (
+              <button
+                type="button"
+                onClick={() => downloadBrand("logo")}
+                className="mt-1 inline-flex items-center gap-1 text-ate-2xs font-semibold text-ate-text-link bg-transparent border-none p-0 cursor-pointer ue-touch-target"
+              >
+                <Download size={12} /> Descargar logo
+              </button>
+            )}
+          </div>
+        </div>
+
+        <label className="block mb-4">
+          <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">Nombre</span>
+          <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+
+        <label className="block mb-5">
+          <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">Descripción</span>
+          <textarea
+            className={`${inputClass} h-24 py-2 resize-none`}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Cuéntale a tus clientes qué ofreces…"
+          />
+        </label>
+
+        <label className="block">
+          <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">Categoría</span>
+          <select
+            className={inputClass}
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            <option value="">Sin categoría</option>
+            {BUSINESS_CATEGORIES.map((option) => (
+              <option key={option.key} value={option.key}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </section>
+
+      <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mt-4">
+        <label className="block">
+          <span className="block text-ate-sm font-semibold text-ate-text-primary mb-1.5">
+            URL de la tienda
+          </span>
+          <input
+            className={inputClass}
+            value={slug}
+            onChange={(e) => {
+              setSlug(slugify(e.target.value));
+              setUrlError("");
+            }}
+            placeholder="mi-negocio"
+          />
+          <span className="block text-ate-2xs text-ate-text-hint mt-1">
+            aytencargo.com/{slug || "slug"}
+          </span>
+        </label>
+        {urlError && <p className="text-ate-sm text-ate-red mt-2 mb-0">{urlError}</p>}
+      </div>
+
+      <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mt-4">
+        <h2 className="text-ate-md font-semibold text-ate-text-primary m-0">
+          Envíos con Aytencargo
+        </h2>
+        <p className="text-ate-xs text-ate-text-hint m-0 mt-0.5">
+          Configuración de entrega cuando el pedido lo reparte Aytencargo.
+        </p>
+
+        <label className="block mt-4">
+          <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
+            Rango de entrega Aytencargo (km)
+          </span>
+          <input
+            className={inputClass}
+            type="number"
+            min="0"
+            max="999"
+            step="0.1"
+            inputMode="decimal"
+            value={shippingRange}
+            onChange={(e) => setShippingRange(e.target.value)}
+          />
+          <span className="block text-ate-2xs text-ate-text-hint mt-1">
+            Distancia máxima desde el negocio hasta la dirección del cliente cuando entrega
+            Aytencargo.
+          </span>
+        </label>
+
+        <label className="block mt-4">
+          <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
+            Tiempo de entrega estimado
+          </span>
+          <input
+            className={inputClass}
+            type="text"
+            maxLength={120}
+            value={shippingEstimate}
+            onChange={(e) => setShippingEstimate(e.target.value)}
+            placeholder="Ej. 30-45 min o puede tardar más de lo habitual"
+          />
+          <span className="block text-ate-2xs text-ate-text-hint mt-1">
+            Se muestra a tus clientes al pedir para avisarles que la entrega puede tardar.
+          </span>
+        </label>
+      </section>
 
       <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mt-4">
         <div className="flex items-start justify-between gap-3">
@@ -291,10 +618,14 @@ const StorePage = () => {
             </div>
           </>
         )}
-
       </section>
 
-      <ApplyChangesBar visible={hasChanges} saving={savingDirect} onApply={saveDirectSales} />
+      <ApplyChangesBar
+        visible={hasChanges}
+        saving={savingChanges}
+        disabled={!canApply}
+        onApply={applyChanges}
+      />
     </div>
   );
 };

@@ -348,16 +348,12 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `AdminLayout.jsx` | Layout del panel de negocio: abre en Pedidos (`/admin/:businessId/pedidos`), selector de negocio, pestañas en carrusel de 3 con flechas, punto rojo de venta directa pendiente, banner de estado de publicación y guardia de roles con `Outlet`. |
-| `BrandPage.jsx` | Marca del negocio: nombre, descripción, categoría, logo/banner, menú del negocio (subida múltiple, orden, descarga y eliminación) y descarga de las imágenes ya subidas. Los cambios de identidad usan `ApplyChangesBar`. |
 | `LocationPage.jsx` | Ubicación del negocio: dirección y pin en el mapa; el pin inicia bloqueado y se edita con “Editar pin” → “Listo”. Los cambios se aplican con `ApplyChangesBar`. |
 | `OrdersPage.jsx` | Lista de pedidos del negocio con filtros, solo lectura, marcado de "no surtido" y borde animado en pedidos de venta directa pendientes. |
-| `ProductsPage.jsx` | CRUD de productos: búsqueda, filtro por categoría, stock, selección múltiple, agotar/disponer, borrado, descarga de imagen, e importar/exportar CSV e importar con IA. |
-| `ProductListPage.jsx` | Lista enumerada de productos disponibles (nombre + precio/unidad) con botón "Copiar lista" en texto plano para compartir (p. ej. WhatsApp). |
-| `ProductOrderPage.jsx` | Orden manual de productos del negocio: lista con botones subir/bajar que persiste `display_order` y define el orden de la tienda. |
+| `ProductsPage.jsx` | CRUD de productos: búsqueda, filtro por categoría, stock, selección múltiple, agotar/disponer, borrado, descarga de imagen, importar/exportar CSV, importar con IA, modo Reordenar con flechas en una columna y botón Copiar lista. |
 | `SchedulePage.jsx` | Horario del negocio: editor de rangos y zona horaria, con `ApplyChangesBar` cuando hay cambios. |
-| `StorePage.jsx` | Tienda del negocio: toggle "Tienda activa" (pausa `orders_paused`) que impide nuevas órdenes sin ocultar el comercio; distingue entre borrador, solicitud en revisión y negocio despublicado. Incluye la configuración de venta directa (toggle, monto fijo o bloques, rango y tiempo propios) con `ApplyChangesBar`. |
-| `ShippingPage.jsx` | Envíos con Aytencargo: rango y tiempo de entrega, con `ApplyChangesBar` cuando hay cambios. |
-| `UrlPage.jsx` | URL del negocio: edición del slug con validación de disponibilidad y `ApplyChangesBar`. |
+| `StorePage.jsx` | Tienda del negocio: toggle "Tienda activa" (pausa `orders_paused`), marca (logo, banner, nombre, descripción, categoría), URL/slug, envíos con Aytencargo (rango y tiempo estimado) y venta directa (toggle, monto fijo o bloques, rango y tiempo propios) con un único `ApplyChangesBar`; logo/banner se auto-guardan. |
+| `MenuPage.jsx` | Menú del negocio: subida múltiple de imágenes (hasta 20), miniaturas, orden con flechas, descarga y eliminación por página. |
 
 ### `frontend/src/pages/driver/`
 

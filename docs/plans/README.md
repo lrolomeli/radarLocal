@@ -109,3 +109,7 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/pedidos-primero-notificaciones.md` | Implementado — Pedidos como vista principal, punto rojo y borde animado para venta directa pendiente (commit `78acc0c`) |
 | `done/boton-aplicar-cambios.md` | Implementado — CTA flotante “Aplicar cambios” solo cuando hay ajustes sin guardar (commit `78acc0c`) |
 | `done/super-negocios-modal.md` | Implementado — cards de negocios clickeables y modal de gestión en super admin (commit `78acc0c`) |
+| `pending/tienda-url-menu-tab.md` | En implementación — URL dentro de Tienda y Menú como tab propio |
+| `pending/productos-reordenar-copiar-lista.md` | En implementación — reordenar y copiar lista dentro de Productos |
+| `pending/tienda-marca-unificada.md` | En implementación — marca, URL y venta directa unificadas en Tienda |
+| `pending/envios-en-tienda.md` | En implementación — campos de envío dentro de Tienda |
