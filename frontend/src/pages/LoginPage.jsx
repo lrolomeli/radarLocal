@@ -56,7 +56,12 @@ const LoginPage = () => {
       setResendIn(60);
       if (data?.dev_code) push(`Código de desarrollo: ${data.dev_code}`, "info", 8000);
     } catch (err) {
-      setError(err.message);
+      if (err.code === "second_factor_ticket_invalid") {
+        resetFactor();
+        setError("Tu verificación expiró. Inicia sesión de nuevo.");
+      } else {
+        setError(err.message);
+      }
     } finally {
       setSendingCode(false);
     }
@@ -94,7 +99,12 @@ const LoginPage = () => {
       const data = await apiClient.post("/auth/login/verify", { ticket, method, code });
       finishLogin(data);
     } catch (err) {
-      setError(err.message);
+      if (err.code === "second_factor_ticket_invalid") {
+        resetFactor();
+        setError("Tu verificación expiró. Inicia sesión de nuevo.");
+      } else {
+        setError(err.message);
+      }
     } finally {
       setLoading(false);
     }
@@ -105,6 +115,14 @@ const LoginPage = () => {
     setCode("");
     setError("");
     if (nextMethod === "email") await sendEmailCode(ticket);
+  };
+
+  const backToMethods = () => {
+    setMethod("");
+    setCode("");
+    setError("");
+    setEmailSent(false);
+    setResendIn(0);
   };
 
   const resetFactor = () => {
@@ -125,22 +143,27 @@ const LoginPage = () => {
           title="Verificación en dos pasos"
           subtitle="Elige cómo quieres confirmar tu identidad"
           showBack
+          onBack={resetFactor}
         >
           <div className="space-y-2">
-            <button
-              type="button"
-              onClick={() => chooseMethod("totp")}
-              className={`${primaryBtn} w-full`}
-            >
-              Usar app de autenticación
-            </button>
-            <button
-              type="button"
-              onClick={() => chooseMethod("email")}
-              className={`${secondaryBtn} w-full`}
-            >
-              Recibir código por email
-            </button>
+            {methods.includes("totp") && (
+              <button
+                type="button"
+                onClick={() => chooseMethod("totp")}
+                className={`${primaryBtn} w-full`}
+              >
+                Usar app de autenticación
+              </button>
+            )}
+            {methods.includes("email") && (
+              <button
+                type="button"
+                onClick={() => chooseMethod("email")}
+                className={`${secondaryBtn} w-full`}
+              >
+                Recibir código por email
+              </button>
+            )}
           </div>
           <button
             type="button"
@@ -164,6 +187,7 @@ const LoginPage = () => {
               : "Enviaremos un código a tu correo"
         }
         showBack
+        onBack={backToMethods}
       >
         <form onSubmit={onFactorSubmit} noValidate>
           {method === "email" && !emailSent && (
@@ -210,11 +234,7 @@ const LoginPage = () => {
             <button
               type="button"
               className="w-full mt-3 bg-transparent border-none text-ate-sm text-ate-text-secondary cursor-pointer"
-              onClick={() => {
-                setMethod("");
-                setCode("");
-                setError("");
-              }}
+              onClick={backToMethods}
             >
               Elegir otro método
             </button>
@@ -223,9 +243,9 @@ const LoginPage = () => {
           <button
             type="button"
             className="w-full mt-3 bg-transparent border-none text-ate-sm text-ate-text-secondary cursor-pointer"
-            onClick={resetFactor}
+            onClick={backToMethods}
           >
-            Volver a las credenciales
+            Volver a los métodos
           </button>
         </form>
       </AuthShell>

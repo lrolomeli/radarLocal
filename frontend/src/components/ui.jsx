@@ -4,8 +4,9 @@ import { APP_NAME } from "../config.js";
 import { useBack } from "../hooks/useBack.js";
 import Logo from "./layout/Logo.jsx";
 
-export const AuthShell = ({ children, title, subtitle, showBack }) => {
+export const AuthShell = ({ children, title, subtitle, showBack, onBack }) => {
   const goBack = useBack();
+  const handleBack = onBack || goBack;
 
   return (
     <main className="min-h-screen bg-ate-bg-page flex flex-col px-5 pt-6 pb-10 animate-fade-slide-up">
@@ -13,7 +14,7 @@ export const AuthShell = ({ children, title, subtitle, showBack }) => {
         {showBack && (
           <button
             type="button"
-            onClick={goBack}
+            onClick={handleBack}
             aria-label="Regresar"
             className="ue-touch-target grid place-items-center rounded-full bg-ate-bg-card border border-ate-border text-ate-text-primary"
           >
