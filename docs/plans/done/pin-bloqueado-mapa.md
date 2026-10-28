@@ -1,6 +1,6 @@
 # Plan: pin bloqueado por defecto en mapas de domicilio
 
-> **Estado:** Implementado — pendiente commit.
+> **Estado:** Implementado — commit `d13f3b0`.
 
 ## 1. Contexto
 
