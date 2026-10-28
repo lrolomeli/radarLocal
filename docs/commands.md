@@ -47,9 +47,10 @@ Para promover/revocar a un usuario ya registrado:
 cd backend
 npm run make:superadmin -- 3312345678               # teléfono, email o uid
 npm run make:superadmin -- user@mail.com --revoke   # quitar el flag
+npm run make:superadmin -- user@mail.com --reset-totp  # recuperar acceso si se perdió el dispositivo
 ```
 
-Después entra a `/super` y configura su **TOTP** en `/super/seguridad` (sin TOTP no se pueden cambiar roles).
+Define también `SUPER_ADMIN_SECURITY_KEY` (genera una con `openssl rand -hex 32`). Después entra a `/super`: la clave se pide una vez y se recuerda en el dispositivo hasta cerrar sesión. Configura el **TOTP** en `/super/seguridad`; desde entonces el login de super admin pedirá el código de 6 dígitos.
 
 ## Tests y linter
 
@@ -138,6 +139,7 @@ Las migraciones corren automáticamente al arrancar el backend. Para agregar una
 ## Variables de entorno
 
 - `backend/.env` **no** entra al contenedor automáticamente: cada variable nueva que lea el backend debe mapearse EXPLÍCITAMENTE en `docker-compose.yml` (servicio `backend` → `environment:`).
+- `SUPER_ADMIN_SECURITY_KEY` es obligatoria al arrancar y se usa para entrar al panel `/super` y autorizar sus mutaciones (`X-Super-Key`). Genera una con `openssl rand -hex 32`.
 - Sin SMTP ni Twilio configurados los envíos se **omiten** y se registran en la tabla `notifications` con `status='skipped'`.
 - `WHATSAPP_DISABLED=true` desactiva WhatsApp aunque Twilio esté configurado.
 - Telegram: `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID` (varios por coma) envían alertas al grupo del operador; `TELEGRAM_DISABLED=true` las apaga y `ORDER_PENDING_ALERT_MINUTES` (default 10, `0` desactiva) define cuándo avisar de un pedido sin aceptar.

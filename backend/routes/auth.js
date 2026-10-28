@@ -21,6 +21,11 @@ const loginRules = validate({
   password: { required: true, maxLength: 128 },
 });
 
+const totpLoginRules = validate({
+  ticket: { required: true, maxLength: 2048 },
+  code: { required: true, pattern: /^\d{6}$/ },
+});
+
 export default () => {
   const router = express.Router();
 
@@ -45,6 +50,11 @@ export default () => {
 
   router.post("/auth/login", authLimiter, loginRules, asyncHandler(async (req, res) => {
     const result = await authService.login(req.db, req.body.identifier, req.body.password);
+    res.json(result);
+  }));
+
+  router.post("/auth/login/totp", authLimiter, totpLoginRules, asyncHandler(async (req, res) => {
+    const result = await authService.loginWithTotp(req.db, req.body.ticket, req.body.code);
     res.json(result);
   }));
 

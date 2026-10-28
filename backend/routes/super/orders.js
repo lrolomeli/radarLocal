@@ -1,5 +1,4 @@
 import express from "express";
-import { authenticate, requireSuperAdmin } from "../../middleware/auth.js";
 import { asyncHandler } from "../../src/utils/asyncHandler.js";
 import orderService from "../../src/services/orderService.js";
 import { serializeOrderSummary } from "../../src/services/orderEvents.js";
@@ -19,8 +18,6 @@ const parseDate = (value) => {
 
 export default () => {
   const router = express.Router();
-
-  router.use(authenticate, requireSuperAdmin);
 
   router.get("/orders", asyncHandler(async (req, res) => {
     const active = req.query.active === "1" || req.query.active === "true";

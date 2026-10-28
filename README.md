@@ -23,7 +23,7 @@ El backend aplica migraciones y siembra el catálogo global al arrancar.
 
 ## Super admin
 
-Define los datos en `.env` (`SUPER_ADMIN_FIRST_NAME`, `SUPER_ADMIN_LAST_NAME`, `SUPER_ADMIN_PHONE`, `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD`) y crea la cuenta manualmente (el script la marca ya verificada, sin OTP ni correo; si el usuario ya existe solo avisa):
+Define los datos en `.env` (`SUPER_ADMIN_FIRST_NAME`, `SUPER_ADMIN_LAST_NAME`, `SUPER_ADMIN_PHONE`, `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD`) y la clave compartida del panel (`SUPER_ADMIN_SECURITY_KEY`, genera una con `openssl rand -hex 32`). Crea la cuenta manualmente (el script la marca ya verificada, sin OTP ni correo; si el usuario ya existe solo avisa):
 
 ```bash
 cd backend && npm run create:superadmin
@@ -38,10 +38,12 @@ No se ejecuta en cada deploy. En producción, si editaste el `.env` con el stack
 cd backend
 npm run make:superadmin -- 3312345678               # teléfono, email o uid
 npm run make:superadmin -- user@mail.com --revoke   # quitar el flag
+npm run make:superadmin -- user@mail.com --reset-totp  # recuperar acceso si se perdió el dispositivo
 ```
 
-Luego entra a `/super` (Órdenes, Usuarios, Negocios, Unidades, Catálogo, Ajustes) y configura
-su **TOTP** en `/super/seguridad` — sin TOTP no se pueden cambiar roles.
+Luego entra a `/super` (Órdenes, Usuarios, Negocios, Unidades, Catálogo, Ajustes): se pedirá la
+`SUPER_ADMIN_SECURITY_KEY` una vez y se recordará en el dispositivo hasta cerrar sesión. Configura
+su **TOTP** en `/super/seguridad`; a partir de entonces el login pedirá el código de 6 dígitos.
 
 En `/super/ajustes` se definen dos comisiones globales: **Aytencargo** (default 15%, configurable
 con la env var `DEFAULT_COMMISSION_RATE`) y **venta directa** (default 5%). Los productos se muestran
@@ -153,7 +155,7 @@ docker compose exec backend node scripts/make-super-admin.js 3312345678
 - Node.js + Express (ES modules, cluster mode)
 - PostgreSQL 16 (una sola base, todo en `public`)
 - JWT (teléfono + contraseña), OTP por SMS (Twilio Verify)
-- TOTP (`otplib` + `qrcode`) para acciones sensibles del super admin
+- TOTP (`otplib` + `qrcode`) como segundo factor del login de super admins y clave `SUPER_ADMIN_SECURITY_KEY` para el panel y sus mutaciones
 - SSE para eventos de órdenes en vivo (bus local por worker + relé IPC entre workers del cluster)
 - Nodemailer (email) + Twilio WhatsApp + Telegram (alertas al operador)
 - Google Maps (geocoding, mapas)

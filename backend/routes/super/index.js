@@ -1,4 +1,10 @@
 import express from "express";
+import {
+  authenticate,
+  requireSuperAdmin,
+  requireSuperKey,
+  requireSuperKeyForMutations,
+} from "../../middleware/auth.js";
 import businessesRoutes from "./businesses.js";
 import unitsRoutes from "./units.js";
 import catalogRoutes from "./catalog.js";
@@ -9,6 +15,15 @@ import couponsRoutes from "./coupons.js";
 
 export default () => {
   const router = express.Router();
+
+  router.use(authenticate, requireSuperAdmin);
+
+  router.post("/security/verify", requireSuperKey, (_req, res) => {
+    res.json({ ok: true });
+  });
+
+  router.use(requireSuperKeyForMutations);
+
   router.use(businessesRoutes());
   router.use(unitsRoutes());
   router.use(catalogRoutes());

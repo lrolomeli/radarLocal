@@ -1,5 +1,7 @@
 process.env.NODE_ENV = "test";
 process.env.JWT_SECRET = process.env.JWT_SECRET || "test-secret-key-at-least-32-chars-long";
+process.env.SUPER_ADMIN_SECURITY_KEY =
+  process.env.SUPER_ADMIN_SECURITY_KEY || "test-super-admin-security-key";
 process.env.DB_HOST = process.env.DB_HOST || "localhost";
 process.env.DB_PORT = process.env.DB_PORT || "5432";
 process.env.DB_USER = process.env.DB_USER || "postgres";

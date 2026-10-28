@@ -46,8 +46,10 @@ Reglas específicas del backend (Express + PostgreSQL, ES modules). No aplican a
 
 - **Login**: teléfono + contraseña → bcrypt → JWT (`JWT_SECRET`) → `Authorization: Bearer <token>`. Frontend lo guarda en localStorage.
 - **Usuario global**: `public.users` (un solo rol global `is_super_admin`). Los roles por negocio viven en `public.business_members`; los repartidores en `public.drivers` (`active`).
-- **Middleware** (`middleware/auth.js`): `authenticate`, `requireSuperAdmin`, `requireBusinessAdmin`, `requireBusinessAccess` (super admin **o** admin del negocio), `requireDriver`, `requireNotSuspended`.
-- **Acciones sensibles del super admin exigen TOTP** (promover admin, asignar negocio, convertir en repartidor, activar/desactivar, eliminar usuario): el body debe incluir `totp`; si falla → 403. **Eliminar usuario** es definitivo: borra la cuenta, sus pedidos como cliente o repartidor, cupones, direcciones y reportes de fraude; no permite eliminar super admins ni la propia cuenta.
+- **Middleware** (`middleware/auth.js`): `authenticate`, `requireSuperAdmin`, `requireSuperKey`, `requireSuperKeyForMutations`, `requireBusinessAdmin`, `requireBusinessAccess` (super admin **o** admin del negocio), `requireDriver`, `requireNotSuspended`.
+- **Clave del super admin:** `SUPER_ADMIN_SECURITY_KEY` (env, requerida al arrancar) se envía en el header `X-Super-Key`. `requireSuperKeyForMutations` la exige en toda mutación de `/api/_super`; `GET/HEAD/OPTIONS` solo requieren JWT de super admin. La comparación es timing-safe y nunca se expone al frontend.
+- **Login de super admin con TOTP:** si el usuario tiene `totp_enabled`, `POST /auth/login` responde `{ totp_required: true, ticket }` (JWT con `scope: totp_login`, 5 min) y el cliente completa con `POST /auth/login/totp` (`{ ticket, code }`). Sin TOTP configurado el login sigue siendo solo contraseña hasta que lo active en `/super/seguridad`.
+- **Acciones de usuarios:** ya **no** piden TOTP por operación; quedan protegidas por la clave del panel. **Eliminar usuario** es definitivo: borra la cuenta, sus pedidos como cliente o repartidor, cupones, direcciones y reportes de fraude; no permite eliminar super admins ni la propia cuenta.
 - **Teléfono del repartidor:** solo se expone al cliente en `GET /orders/mine` y `GET /orders/:id` mientras el pedido está en curso (`accepted`, `at_store`, `on_the_way`, `arrived`). `serializeOrder` (`orderEvents.js`) borra `driver_phone` salvo que se pida con `includeDriverPhone` y el status sea activo. El super admin puede verlo en `GET /_super/orders` con `forceDriverPhone`, junto con emails de cliente/repartidor (`includeContacts`); el SSE y los demás roles no reciben emails.
 
 ## Negocios de autoservicio
@@ -118,5 +120,5 @@ Reglas específicas del backend (Express + PostgreSQL, ES modules). No aplican a
 ## Env vars
 
 - `backend/.env` **no** entra al contenedor automáticamente: cada variable nueva que lea el backend debe mapearse EXPLÍCITAMENTE en `docker-compose.yml` (servicio `backend` → `environment:`).
-- Variables requeridas al arrancar: `JWT_SECRET` y `DB_PASSWORD` (el primario aborta si faltan o valen `CHANGE_ME`).
+- Variables requeridas al arrancar: `JWT_SECRET`, `DB_PASSWORD` y `SUPER_ADMIN_SECURITY_KEY` (el primario aborta si faltan o valen `CHANGE_ME`).
 - Lista completa: `.env.example`.

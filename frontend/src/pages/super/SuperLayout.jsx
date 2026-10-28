@@ -1,8 +1,10 @@
-import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { ChevronLeft, Store, Ruler, Boxes, ShieldCheck, Inbox, Users, Lock, Menu, Settings, Ticket } from "lucide-react";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { ChevronLeft, Store, Ruler, Boxes, ShieldCheck, ShieldAlert, Inbox, Users, Lock, Menu, Settings, Ticket } from "lucide-react";
 import { useBack } from "../../hooks/useBack.js";
 import { useMobileMenu } from "../../contexts/MobileMenuContext.jsx";
 import { usePageMeta } from "../../hooks/usePageMeta.js";
+import { totpService } from "../../services/superUserService.js";
 
 const TABS = [
   { to: "/super/ordenes", label: "Órdenes", icon: Inbox },
@@ -21,6 +23,10 @@ const SuperLayout = () => {
   const goBack = useBack("/super/negocios");
   const section = pathname.split("/")[2];
   const sectionLabel = TABS.find((item) => item.to === `/super/${section}`)?.label;
+  const { data: totp } = useQuery({
+    queryKey: ["totp", "status"],
+    queryFn: () => totpService.status(),
+  });
   usePageMeta({
     title: sectionLabel || "Super admin",
     description: "Panel de administración de Aytencargo.",
@@ -69,6 +75,18 @@ const SuperLayout = () => {
         </nav>
       </header>
       <main className="px-5 pt-5 animate-fade-slide-up">
+        {totp && !totp.enabled && pathname !== "/super/seguridad" && (
+          <div className="flex items-start gap-2 rounded-ate-lg bg-ate-amber-bg border border-ate-border p-3 mb-4">
+            <ShieldAlert size={16} className="text-ate-amber shrink-0 mt-0.5" />
+            <p className="text-ate-xs text-ate-text-secondary m-0">
+              Tu login aún no tiene segundo factor.{" "}
+              <Link to="/super/seguridad" className="text-ate-text-link font-semibold">
+                Activa el TOTP
+              </Link>
+              .
+            </p>
+          </div>
+        )}
         <Outlet />
       </main>
     </div>

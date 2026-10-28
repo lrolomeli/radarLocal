@@ -1,13 +1,12 @@
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, Search, ShieldAlert, UserMinus } from "lucide-react";
-import { superUserService, totpService } from "../../services/superUserService.js";
+import { ChevronRight, Search, UserMinus } from "lucide-react";
+import { superUserService } from "../../services/superUserService.js";
 import { businessService } from "../../services/businessService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { useOrderEvents } from "../../hooks/useOrderEvents.js";
 import EmptyState from "../../ui/EmptyState.jsx";
-import TotpPromptModal from "../../components/super/TotpPromptModal.jsx";
 import UserActionsModal from "../../components/super/UserActionsModal.jsx";
 import UserRoleChips from "../../components/super/UserRoleChips.jsx";
 import ConfirmDialog from "../../ui/ConfirmDialog.jsx";
@@ -17,12 +16,10 @@ const UsersPage = () => {
   const { push } = useToast();
   const [searchParams] = useSearchParams();
   const [search, setSearch] = useState(() => searchParams.get("q") || "");
-  const [totpAction, setTotpAction] = useState(null);
   const [selectedUser, setSelectedUser] = useState(null);
   const [toDelete, setToDelete] = useState(null);
   const [view, setView] = useState(() => (searchParams.get("view") === "requests" ? "requests" : "all"));
 
-  const { data: totp } = useQuery({ queryKey: ["totp", "status"], queryFn: () => totpService.status() });
   const { data: businesses } = useQuery({
     queryKey: ["super", "businesses"],
     queryFn: () => businessService.list(),
@@ -52,8 +49,16 @@ const UsersPage = () => {
     },
   });
 
-  const run = (title, description, action, successMessage = "Cambio aplicado") =>
-    setTotpAction({ title, description, action, successMessage });
+  const run = async (action, successMessage = "Cambio aplicado") => {
+    try {
+      await action();
+      push(successMessage, "success");
+      refresh();
+      await refreshSelected(selectedUser?.uid);
+    } catch (err) {
+      push(err.message, "error");
+    }
+  };
 
   const requests = (users || []).filter((user) => user.driver_requested && !user.driver);
   const shownUsers = view === "requests" ? requests : users || [];
@@ -74,28 +79,13 @@ const UsersPage = () => {
     if (!user) return;
     setToDelete(null);
     run(
-      "Eliminar usuario",
-      `${user.first_name} ${user.last_name} y todos sus pedidos, cupones, direcciones y reportes se borrarán definitivamente.`,
-      (totp) => superUserService.remove(user.uid, { totp }),
+      () => superUserService.remove(user.uid),
       "Usuario eliminado"
     );
   };
 
   return (
     <div className="pb-10">
-      {totp && !totp.enabled && (
-        <div className="flex items-start gap-2 rounded-ate-lg bg-ate-amber-bg border border-ate-border p-3 mb-4">
-          <ShieldAlert size={16} className="text-ate-amber shrink-0 mt-0.5" />
-          <p className="text-ate-xs text-ate-text-secondary m-0">
-            Los cambios de rol exigen TOTP.{" "}
-            <Link to="/super/seguridad" className="text-ate-text-link font-semibold">
-              Configúralo ahora
-            </Link>
-            .
-          </p>
-        </div>
-      )}
-
       <div className="relative mb-4">
         <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-ate-text-hint" />
         <input
@@ -199,20 +189,6 @@ const UsersPage = () => {
         onConfirm={handleDelete}
         onCancel={() => setToDelete(null)}
       />
-
-      {totpAction && (
-        <TotpPromptModal
-          title={totpAction.title}
-          description={totpAction.description}
-          onClose={() => setTotpAction(null)}
-          onConfirm={async (code) => {
-            await totpAction.action(code);
-            push(totpAction.successMessage, "success");
-            refresh();
-            await refreshSelected(selectedUser?.uid);
-          }}
-        />
-      )}
     </div>
   );
 };

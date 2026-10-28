@@ -1,4 +1,5 @@
 import { API_BASE_URL } from "../config.js";
+import { superKeyStore, SUPER_KEY_INVALID_EVENT } from "./superKeyStore.js";
 
 const TOKEN_KEY = "ecd_token";
 const TOKEN_USER_KEY = "ecd_user";
@@ -33,6 +34,10 @@ const request = async (method, path, body) => {
   const token = tokenStore.get();
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (!["GET", "HEAD"].includes(method) && path.startsWith("/_super")) {
+    const superKey = superKeyStore.get();
+    if (superKey) headers["X-Super-Key"] = superKey;
+  }
 
   let res;
   try {
@@ -53,6 +58,10 @@ const request = async (method, path, body) => {
   }
 
   if (!res.ok) {
+    if (data?.code === "super_key_required" || data?.code === "super_key_invalid") {
+      superKeyStore.clear();
+      window.dispatchEvent(new Event(SUPER_KEY_INVALID_EVENT));
+    }
     const message = data?.error || data?.message || "Algo salió mal";
     throw new ApiError(message, res.status, data?.code);
   }

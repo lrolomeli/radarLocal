@@ -21,6 +21,8 @@ const LoginPage = () => {
   const from = readFrom(location, items.length ? "/carrito" : "/");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const [totpTicket, setTotpTicket] = useState("");
+  const [totpCode, setTotpCode] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -32,6 +34,11 @@ const LoginPage = () => {
     setLoading(true);
     try {
       const data = await apiClient.post("/auth/login", { identifier, password });
+      if (data.totp_required) {
+        setTotpTicket(data.ticket);
+        setTotpCode("");
+        return;
+      }
       login(data.token, data);
       push("Sesión iniciada", "success");
       navigate(from, { replace: true });
@@ -41,6 +48,66 @@ const LoginPage = () => {
       setLoading(false);
     }
   };
+
+  const onTotpSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      const data = await apiClient.post("/auth/login/totp", {
+        ticket: totpTicket,
+        code: totpCode,
+      });
+      login(data.token, data);
+      push("Sesión iniciada", "success");
+      navigate(from, { replace: true });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (totpTicket) {
+    return (
+      <AuthShell
+        title="Verificación en dos pasos"
+        subtitle="Ingresa el código de tu app de autenticación"
+        showBack
+      >
+        <form onSubmit={onTotpSubmit} noValidate>
+          <Field label="Código de 6 dígitos">
+            <input
+              className={`${inputClass} text-center text-ate-lg tracking-[0.4em] font-bold`}
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              placeholder="000000"
+              value={totpCode}
+              onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ""))}
+              autoFocus
+            />
+          </Field>
+          {error && <p className="text-ate-sm text-ate-red mb-4">{error}</p>}
+          <button className={primaryBtn} disabled={loading || totpCode.length !== 6}>
+            {loading ? "Verificando…" : "Entrar"}
+          </button>
+          <button
+            type="button"
+            className="w-full mt-3 bg-transparent border-none text-ate-sm text-ate-text-secondary cursor-pointer"
+            onClick={() => {
+              setTotpTicket("");
+              setTotpCode("");
+              setError("");
+            }}
+          >
+            Volver a las credenciales
+          </button>
+        </form>
+      </AuthShell>
+    );
+  }
 
   return (
     <AuthShell title="Bienvenido de vuelta" subtitle="Inicia sesión con tu teléfono o correo" showBack>

@@ -58,6 +58,7 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `pending/terminos-condiciones.md` | En implementación — Términos y Condiciones, Aviso de Privacidad y aceptación en el registro |
 | `pending/address-location-first.md` | En implementación — código completo; pendiente verificación manual con Places API |
 | `pending/home-landing-unificado.md` | En implementación — home + landing en aytencargo.com, mapa con logos, ubicación explícita y registro/domicilio express |
+| `pending/super-admin-security-key.md` | En implementación — clave `SUPER_ADMIN_SECURITY_KEY` para el panel y TOTP como segundo factor del login |
 | `pending/order-address-required.md` | En implementación — código y pruebas completas; pendiente verificación manual en navegador |
 | `pending/logout-clear-session.md` | En implementación — limpieza de pedidos cacheados, carrito y ubicación al cerrar sesión |
 | `pending/reputation-limit-cumulative.md` | En implementación — límite de reputación sobre el saldo pendiente acumulado |

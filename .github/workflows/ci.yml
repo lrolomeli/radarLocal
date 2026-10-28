@@ -35,6 +35,7 @@ jobs:
       DB_PASSWORD: postgres
       DB_NAME: ecomdelivery
       JWT_SECRET: ci-secret-key-with-at-least-32-characters
+      SUPER_ADMIN_SECURITY_KEY: ci-super-admin-security-key
       LOAD_TEST_KEY: ci-load-key
       PHONE_VERIFICATION_ENABLED: "false"
       WHATSAPP_DISABLED: "true"
@@ -79,6 +80,7 @@ jobs:
     env:
       DB_PASSWORD: ci-password
       JWT_SECRET: ci-secret-key-with-at-least-32-characters
+      SUPER_ADMIN_SECURITY_KEY: ci-super-admin-security-key
     steps:
       - uses: actions/checkout@v4
       - name: Validate compose file

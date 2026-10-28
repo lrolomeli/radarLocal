@@ -6,6 +6,7 @@ import { createTestPool, ensureTestDatabase, resetData } from "./db.js";
 export { resetData, all } from "./db.js";
 
 const loadTestKey = () => process.env.LOAD_TEST_KEY;
+const superKey = () => process.env.SUPER_ADMIN_SECURITY_KEY;
 
 export async function setupTestApp() {
   await ensureTestDatabase();
@@ -22,10 +23,13 @@ export const api = (app) => {
   const agent = client(app);
   const headers = () => ({ "x-load-test-key": loadTestKey() });
 
-  const send = (method) => (path, body) =>
-    method === "get" || method === "delete"
-      ? agent[method](path).set(headers())
-      : agent[method](path).set(headers()).send(body ?? {});
+  const send = (method) => (path, body) => {
+    const req = agent[method](path).set(headers());
+    if (!["get", "head"].includes(method) && path.startsWith("/api/_super")) {
+      req.set("x-super-key", superKey() || "");
+    }
+    return method === "get" || method === "delete" ? req : req.send(body ?? {});
+  };
 
   return {
     get: send("get"),

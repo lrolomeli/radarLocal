@@ -131,31 +131,27 @@ async function getUser(db, uid) {
   };
 }
 
-async function assignBusiness(db, actorUid, uid, { business_id, totp }) {
-  await requireTotp(db, actorUid, totp);
+async function assignBusiness(db, uid, { business_id }) {
   const business = await businessRepo.findById(db, business_id);
   if (!business) throw new NotFoundError("Negocio no encontrado");
   await businessRepo.addMember(db, business.id, uid, "admin");
   return getUser(db, uid);
 }
 
-async function removeBusiness(db, actorUid, uid, { business_id, totp }) {
-  await requireTotp(db, actorUid, totp);
+async function removeBusiness(db, uid, { business_id }) {
   const removed = await businessRepo.removeMember(db, business_id, uid);
   if (!removed) throw new NotFoundError("El usuario no está asignado a ese negocio");
   return getUser(db, uid);
 }
 
-async function promote(db, actorUid, uid, { business_id, totp }) {
+async function promote(db, uid, { business_id }) {
   if (!business_id) {
     throw new ValidationError("Selecciona el negocio a asignar", "business_required");
   }
-  return assignBusiness(db, actorUid, uid, { business_id, totp });
+  return assignBusiness(db, uid, { business_id });
 }
 
-async function makeDriver(db, actorUid, uid, { totp, active = true, base_latitude, base_longitude }) {
-  await requireTotp(db, actorUid, totp);
-
+async function makeDriver(db, uid, { active = true, base_latitude, base_longitude }) {
   const user = await userRepo.findByUid(db, uid);
   if (!user) throw new NotFoundError("Usuario no encontrado");
 
@@ -185,9 +181,7 @@ async function makeDriver(db, actorUid, uid, { totp, active = true, base_latitud
   return getUser(db, uid);
 }
 
-async function setDriverLevel(db, actorUid, uid, { level, totp }) {
-  await requireTotp(db, actorUid, totp);
-
+async function setDriverLevel(db, uid, { level }) {
   const existing = await driverRepo.findByUserId(db, uid);
   if (!existing) throw new NotFoundError("El usuario no es repartidor", "not_a_driver");
 
@@ -211,9 +205,7 @@ async function dismissDriverRequest(db, uid) {
   return getUser(db, uid);
 }
 
-async function setUserSuspension(db, actorUid, uid, { suspended, reason, permanent, until, totp } = {}) {
-  await requireTotp(db, actorUid, totp);
-
+async function setUserSuspension(db, actorUid, uid, { suspended, reason, permanent, until } = {}) {
   if (uid === actorUid) {
     throw new ForbiddenError("No puedes suspender tu propia cuenta", "cannot_suspend_self");
   }
@@ -261,9 +253,7 @@ async function setUserSuspension(db, actorUid, uid, { suspended, reason, permane
   return getUser(db, uid);
 }
 
-async function deleteUser(db, actorUid, uid, { totp } = {}) {
-  await requireTotp(db, actorUid, totp);
-
+async function deleteUser(db, actorUid, uid) {
   if (uid === actorUid) {
     throw new ForbiddenError("No puedes eliminar tu propia cuenta", "cannot_delete_self");
   }

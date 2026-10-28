@@ -1,6 +1,5 @@
 import express from "express";
 import multer from "multer";
-import { authenticate, requireSuperAdmin } from "../../middleware/auth.js";
 import { asyncHandler } from "../../src/utils/asyncHandler.js";
 import { saveImageFile, MAX_UPLOAD_BYTES, imageFileFilter } from "../../helpers/images.js";
 import { normalizeHours, isWithinHours } from "../../src/services/hoursService.js";
@@ -25,8 +24,6 @@ const upload = multer({
 
 export default () => {
   const router = express.Router();
-
-  router.use(authenticate, requireSuperAdmin);
 
   const withStatus = (b) => ({
     ...b,

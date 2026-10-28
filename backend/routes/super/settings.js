@@ -1,5 +1,4 @@
 import express from "express";
-import { authenticate, requireSuperAdmin } from "../../middleware/auth.js";
 import { asyncHandler } from "../../src/utils/asyncHandler.js";
 import { ValidationError } from "../../src/errors/AppError.js";
 import settingsRepo from "../../src/repositories/settingsRepository.js";
@@ -24,8 +23,6 @@ const parseRate = (value, { min, max, code, label, exclusiveMin = false }) => {
 
 export default () => {
   const router = express.Router();
-
-  router.use(authenticate, requireSuperAdmin);
 
   router.get("/settings", asyncHandler(async (req, res) => {
     const all = await settingsRepo.getAll(req.db);

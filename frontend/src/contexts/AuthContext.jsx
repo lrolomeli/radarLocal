@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect, useCallback } from "rea
 import { useQueryClient } from "@tanstack/react-query";
 import { apiClient, tokenStore, ApiError } from "../services/apiClient.js";
 import { resetSession } from "../services/session.js";
+import { superKeyStore } from "../services/superKeyStore.js";
 
 const AuthContext = createContext(null);
 
@@ -17,6 +18,7 @@ export const AuthProvider = ({ children }) => {
 
   const clearSession = useCallback(() => {
     tokenStore.clear();
+    superKeyStore.clear();
     resetSession();
     queryClient.clear();
     setUser(null);

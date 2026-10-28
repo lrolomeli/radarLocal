@@ -48,8 +48,8 @@ const TotpPage = () => {
   return (
     <div className="pb-10">
       <p className="text-ate-xs text-ate-text-secondary mt-0 mb-4">
-        Protege las acciones sensibles (cambiar roles, asignar negocios, activar repartidores) con
-        códigos de 6 dígitos desde tu app de autenticación.
+        El TOTP se pedirá al iniciar sesión como super admin. La clave de acceso al panel se
+        configura en el archivo <span className="font-mono">.env</span> del servidor.
       </p>
 
       <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mb-4">
@@ -71,8 +71,8 @@ const TotpPage = () => {
             </span>
             <span className="block text-ate-2xs text-ate-text-hint">
               {status?.enabled
-                ? "Se pedirá el código en cada cambio de rol."
-                : "Sin TOTP no podrás cambiar roles."}
+                ? "Se pedirá el código al iniciar sesión."
+                : "Sin TOTP tu inicio de sesión no tendrá segundo factor."}
             </span>
           </div>
           {status?.enabled && (

@@ -1,5 +1,4 @@
 import express from "express";
-import { authenticate, requireSuperAdmin } from "../../middleware/auth.js";
 import { asyncHandler } from "../../src/utils/asyncHandler.js";
 import { ValidationError, NotFoundError } from "../../src/errors/AppError.js";
 import couponRepo from "../../src/repositories/couponRepository.js";
@@ -53,8 +52,6 @@ const parseCouponPayload = (body, { partial = false } = {}) => {
 
 export default () => {
   const router = express.Router();
-  router.use(authenticate, requireSuperAdmin);
-
   router.get(
     "/coupons",
     asyncHandler(async (req, res) => {

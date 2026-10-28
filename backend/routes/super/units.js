@@ -1,12 +1,9 @@
 import express from "express";
-import { authenticate, requireSuperAdmin } from "../../middleware/auth.js";
 import { asyncHandler } from "../../src/utils/asyncHandler.js";
 import unitRepo from "../../src/repositories/unitRepository.js";
 
 export default () => {
   const router = express.Router();
-
-  router.use(authenticate, requireSuperAdmin);
 
   router.get("/units", asyncHandler(async (_req, res) => {
     const rows = await unitRepo.findAll(_req.db);

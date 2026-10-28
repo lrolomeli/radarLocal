@@ -46,12 +46,9 @@ const UserActionsModal = ({ user, businesses = [], onClose, onRun, onDismissRequ
     const business = businesses.find((item) => String(item.id) === String(pickBusiness));
     if (!business) return;
     onRun(
-      "Asignar negocio",
-      `${fullName} será admin de ${business.name}`,
-      (totp) =>
+      () =>
         superUserService.assignBusiness(user.uid, {
           business_id: Number(business.id),
-          totp,
         }),
       "Negocio asignado"
     );
@@ -60,9 +57,7 @@ const UserActionsModal = ({ user, businesses = [], onClose, onRun, onDismissRequ
 
   const removeBusiness = (business) => {
     onRun(
-      "Quitar negocio",
-      `${fullName} dejará de ser admin de ${business.name}`,
-      (totp) => superUserService.removeBusiness(user.uid, { business_id: business.id, totp }),
+      () => superUserService.removeBusiness(user.uid, { business_id: business.id }),
       "Negocio quitado"
     );
   };
@@ -70,18 +65,14 @@ const UserActionsModal = ({ user, businesses = [], onClose, onRun, onDismissRequ
   const toggleDriver = () => {
     const nextActive = !user.driver.active;
     onRun(
-      nextActive ? "Activar repartidor" : "Desactivar repartidor",
-      fullName,
-      (totp) => superUserService.makeDriver(user.uid, { totp, active: nextActive }),
+      () => superUserService.makeDriver(user.uid, { active: nextActive }),
       nextActive ? "Repartidor activado" : "Repartidor desactivado"
     );
   };
 
   const makeDriver = () => {
     onRun(
-      "Hacer repartidor",
-      fullName,
-      (totp) => superUserService.makeDriver(user.uid, { totp, active: true }),
+      () => superUserService.makeDriver(user.uid, { active: true }),
       "Repartidor activado"
     );
   };
@@ -95,9 +86,7 @@ const UserActionsModal = ({ user, businesses = [], onClose, onRun, onDismissRequ
     if (level === current) return;
     setError("");
     onRun(
-      "Cambiar nivel de reputación",
-      `${fullName} · nivel ${current} → ${level}`,
-      (totp) => superUserService.setDriverLevel(user.uid, { level, totp }),
+      () => superUserService.setDriverLevel(user.uid, { level }),
       "Nivel actualizado"
     );
   };
@@ -120,15 +109,12 @@ const UserActionsModal = ({ user, businesses = [], onClose, onRun, onDismissRequ
 
     setError("");
     onRun(
-      "Bloquear usuario",
-      `${fullName} quedará suspendido ${suspendMode === "permanent" ? "de forma permanente" : `por ${days} día(s)`}`,
-      (totp) =>
+      () =>
         superUserService.setSuspension(user.uid, {
           suspended: true,
           reason: reason.trim(),
           permanent: suspendMode === "permanent",
           until,
-          totp,
         }),
       "Usuario suspendido"
     );
@@ -137,9 +123,7 @@ const UserActionsModal = ({ user, businesses = [], onClose, onRun, onDismissRequ
 
   const unlockUser = () => {
     onRun(
-      "Desbloquear usuario",
-      `${fullName} podrá volver a operar con normalidad`,
-      (totp) => superUserService.setSuspension(user.uid, { suspended: false, totp }),
+      () => superUserService.setSuspension(user.uid, { suspended: false }),
       "Usuario desbloqueado"
     );
   };

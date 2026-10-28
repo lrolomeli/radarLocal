@@ -11,6 +11,7 @@ import HomePage from "./pages/HomePage.jsx";
 import AdminLayout from "./pages/admin/AdminLayout.jsx";
 import DriverLayout, { DriverIndex } from "./pages/driver/DriverLayout.jsx";
 import SuperLayout from "./pages/super/SuperLayout.jsx";
+import SuperKeyGate from "./components/super/SuperKeyGate.jsx";
 
 const LoginPage = lazy(() => import("./pages/LoginPage.jsx"));
 const RegisterPage = lazy(() => import("./pages/RegisterPage.jsx"));
@@ -170,7 +171,9 @@ function DeliveryApp() {
           path="/super"
           element={
             <RoleRoute allow="superadmin">
-              <SuperLayout />
+              <SuperKeyGate>
+                <SuperLayout />
+              </SuperKeyGate>
             </RoleRoute>
           }
         >

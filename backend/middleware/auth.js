@@ -1,7 +1,45 @@
+import crypto from "crypto";
 import jwt from "jsonwebtoken";
 import { isSuspended } from "../src/services/suspension.js";
 
 const JWT_SECRET = process.env.JWT_SECRET;
+const SUPER_KEY_HEADER = "x-super-key";
+
+const superKeyMatches = (provided) => {
+  const expected = process.env.SUPER_ADMIN_SECURITY_KEY;
+  if (!expected || typeof provided !== "string" || !provided) return false;
+  const providedHash = crypto.createHash("sha256").update(provided).digest();
+  const expectedHash = crypto.createHash("sha256").update(expected).digest();
+  return crypto.timingSafeEqual(providedHash, expectedHash);
+};
+
+const requireSuperKey = (req, res, next) => {
+  if (!process.env.SUPER_ADMIN_SECURITY_KEY) {
+    return res.status(500).json({
+      error: "La clave de seguridad del super admin no está configurada",
+      code: "super_key_not_configured",
+    });
+  }
+  const provided = req.headers[SUPER_KEY_HEADER];
+  if (!provided) {
+    return res.status(403).json({
+      error: "Clave de seguridad del super admin requerida",
+      code: "super_key_required",
+    });
+  }
+  if (!superKeyMatches(provided)) {
+    return res.status(403).json({
+      error: "Clave de seguridad del super admin inválida",
+      code: "super_key_invalid",
+    });
+  }
+  next();
+};
+
+const requireSuperKeyForMutations = (req, res, next) => {
+  if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
+  return requireSuperKey(req, res, next);
+};
 
 const authenticate = (req, res, next) => {
   const authHeader = req.headers.authorization;
@@ -122,6 +160,8 @@ const requireNotSuspended = async (req, res, next) => {
 export {
   authenticate,
   requireSuperAdmin,
+  requireSuperKey,
+  requireSuperKeyForMutations,
   requireBusinessAdmin,
   requireBusinessAccess,
   requireDriver,
@@ -132,6 +172,8 @@ export {
 export default {
   authenticate,
   requireSuperAdmin,
+  requireSuperKey,
+  requireSuperKeyForMutations,
   requireBusinessAdmin,
   requireBusinessAccess,
   requireDriver,

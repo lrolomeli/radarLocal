@@ -4,26 +4,25 @@ export const superUserService = {
   list: (search) =>
     apiClient.get(`/_super/users${search ? `?search=${encodeURIComponent(search)}` : ""}`),
   get: (uid) => apiClient.get(`/_super/users/${uid}`),
-  promote: (uid, { business_id, totp }) =>
-    apiClient.post(`/_super/users/${uid}/promote`, { business_id, totp }),
-  assignBusiness: (uid, { business_id, totp }) =>
-    apiClient.post(`/_super/users/${uid}/businesses`, { business_id, totp }),
-  removeBusiness: (uid, { business_id, totp }) =>
-    apiClient.post(`/_super/users/${uid}/businesses`, { business_id, action: "remove", totp }),
+  promote: (uid, { business_id }) =>
+    apiClient.post(`/_super/users/${uid}/promote`, { business_id }),
+  assignBusiness: (uid, { business_id }) =>
+    apiClient.post(`/_super/users/${uid}/businesses`, { business_id }),
+  removeBusiness: (uid, { business_id }) =>
+    apiClient.post(`/_super/users/${uid}/businesses`, { business_id, action: "remove" }),
   makeDriver: (uid, payload) => apiClient.post(`/_super/users/${uid}/make-driver`, payload),
-  setDriverLevel: (uid, { level, totp }) =>
-    apiClient.post(`/_super/users/${uid}/driver-level`, { level, totp }),
+  setDriverLevel: (uid, { level }) =>
+    apiClient.post(`/_super/users/${uid}/driver-level`, { level }),
   dismissDriverRequest: (uid) =>
     apiClient.post(`/_super/users/${uid}/driver-request`, { action: "dismiss" }),
-  setSuspension: (uid, { suspended, reason, permanent, until, totp }) =>
+  setSuspension: (uid, { suspended, reason, permanent, until }) =>
     apiClient.post(`/_super/users/${uid}/suspension`, {
       suspended,
       reason,
       permanent,
       until,
-      totp,
     }),
-  remove: (uid, { totp }) => apiClient.post(`/_super/users/${uid}/delete`, { totp }),
+  remove: (uid) => apiClient.post(`/_super/users/${uid}/delete`),
 };
 
 export const totpService = {

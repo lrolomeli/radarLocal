@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "@jest/globals";
-import { authenticator } from "otplib";
 import {
   api,
   bearer,
@@ -8,8 +7,6 @@ import {
   resetData,
   setupTestApp,
 } from "../helpers/api.js";
-
-const TOTP_SECRET = "JBSWY3DPEHPK3PXP";
 
 let app;
 let pool;
@@ -30,10 +27,6 @@ beforeEach(async () => {
   await resetData(pool);
   admin = await registerUser(app, { phone: "3366660001", first: "Super" });
   await makeSuperAdmin(pool, admin.uid);
-  await pool.query(
-    "UPDATE users SET totp_secret = $1, totp_enabled = true WHERE uid = $2",
-    [TOTP_SECRET, admin.uid]
-  );
   user = await registerUser(app, { phone: "3366660002", first: "Cli" });
 });
 
@@ -77,7 +70,6 @@ describe("solicitud para ser repartidor", () => {
 
     const res = await http
       .post(`/api/_super/users/${user.uid}/make-driver`, {
-        totp: authenticator.generate(TOTP_SECRET),
         active: true,
       })
       .set(bearer(admin.token));

@@ -8,9 +8,13 @@ dotenv.config({ path: path.join(_dirname, "../../.env"), quiet: true });
 
 const identifier = process.argv[2];
 const revoke = process.argv.includes("--revoke");
+const resetTotp = process.argv.includes("--reset-totp");
+const explicitGrant = process.argv.includes("--grant");
 
 if (!identifier) {
-  console.error("Usage: node scripts/make-super-admin.js <phone|email|uid> [--revoke]");
+  console.error(
+    "Usage: node scripts/make-super-admin.js <phone|email|uid> [--revoke|--grant] [--reset-totp]"
+  );
   process.exit(1);
 }
 
@@ -40,13 +44,27 @@ const run = async () => {
     }
 
     const user = rows[0];
-    const value = !revoke;
-    await pool.query("UPDATE public.users SET is_super_admin = $1 WHERE uid = $2", [value, user.uid]);
+    const name = `${user.first_name || ""} ${user.last_name || ""}`.trim() || user.uid;
 
-    const name = `${user.first_name || ""} ${user.last_name || ""}`.trim();
-    console.log(
-      `${revoke ? "Revoked" : "Granted"} super admin for ${name || user.uid} <${user.email || user.phone}>`
-    );
+    if (resetTotp) {
+      await pool.query(
+        "UPDATE public.users SET totp_secret = NULL, totp_enabled = false WHERE uid = $1",
+        [user.uid]
+      );
+      console.log(`Reset TOTP for ${name} <${user.email || user.phone}>`);
+    }
+
+    const shouldChangeRole = revoke || explicitGrant || !resetTotp;
+    if (shouldChangeRole) {
+      const value = !revoke;
+      await pool.query("UPDATE public.users SET is_super_admin = $1 WHERE uid = $2", [
+        value,
+        user.uid,
+      ]);
+      console.log(
+        `${revoke ? "Revoked" : "Granted"} super admin for ${name} <${user.email || user.phone}>`
+      );
+    }
   } catch (err) {
     console.error("Error:", err.message);
     process.exit(1);

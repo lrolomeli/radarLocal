@@ -78,6 +78,7 @@ services:
       SUPER_ADMIN_PHONE: ${SUPER_ADMIN_PHONE:-}
       SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-}
       SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD:-}
+      SUPER_ADMIN_SECURITY_KEY: ${SUPER_ADMIN_SECURITY_KEY:?Set SUPER_ADMIN_SECURITY_KEY in .env}
     volumes:
       - uploads:/app/uploads
     healthcheck:

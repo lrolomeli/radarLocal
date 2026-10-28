@@ -32,7 +32,7 @@ let adminPool;
 const SHUTDOWN_TIMEOUT = parseInt(process.env.SHUTDOWN_TIMEOUT_MS) || 10000;
 
 export async function runPrimary() {
-  const REQUIRED_ENV = ["JWT_SECRET", "DB_PASSWORD"];
+  const REQUIRED_ENV = ["JWT_SECRET", "DB_PASSWORD", "SUPER_ADMIN_SECURITY_KEY"];
   for (const key of REQUIRED_ENV) {
     if (!process.env[key] || process.env[key].startsWith("CHANGE_ME")) {
       console.error(`${key} is not set or still has a placeholder value. Set it in .env before starting.`);

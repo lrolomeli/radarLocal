@@ -1,13 +1,10 @@
 import express from "express";
-import { authenticate, requireSuperAdmin } from "../../middleware/auth.js";
 import { asyncHandler } from "../../src/utils/asyncHandler.js";
 import catalogRepo from "../../src/repositories/catalogRepository.js";
 import unitRepo from "../../src/repositories/unitRepository.js";
 
 export default () => {
   const router = express.Router();
-
-  router.use(authenticate, requireSuperAdmin);
 
   router.get("/catalog", asyncHandler(async (req, res) => {
     const rows = await catalogRepo.findAll(req.db, {

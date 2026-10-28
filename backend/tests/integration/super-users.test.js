@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "@jest/globals";
-import { authenticator } from "otplib";
 import {
   api,
   bearer,
@@ -10,8 +9,6 @@ import {
   resetData,
   setupTestApp,
 } from "../helpers/api.js";
-
-const TOTP_SECRET = "JBSWY3DPEHPK3PXP";
 
 let app;
 let pool;
@@ -32,19 +29,12 @@ beforeEach(async () => {
   await resetData(pool);
   admin = await registerUser(app, { phone: "3355550001", first: "Super" });
   await makeSuperAdmin(pool, admin.uid);
-  await pool.query(
-    "UPDATE users SET totp_secret = $1, totp_enabled = true WHERE uid = $2",
-    [TOTP_SECRET, admin.uid]
-  );
   target = await registerUser(app, { phone: "3355550002", first: "Repa" });
 });
 
 const makeDriver = (body) =>
   http
-    .post(`/api/_super/users/${target.uid}/make-driver`, {
-      totp: authenticator.generate(TOTP_SECRET),
-      ...body,
-    })
+    .post(`/api/_super/users/${target.uid}/make-driver`, body)
     .set(bearer(admin.token));
 
 describe("super admin: hacer repartidor", () => {
@@ -73,10 +63,7 @@ describe("super admin: hacer repartidor", () => {
     await makeDriver({ active: true });
 
     const res = await http
-      .post(`/api/_super/users/${target.uid}/driver-level`, {
-        level: 7,
-        totp: authenticator.generate(TOTP_SECRET),
-      })
+      .post(`/api/_super/users/${target.uid}/driver-level`, { level: 7 })
       .set(bearer(admin.token));
 
     expect(res.status).toBe(200);
@@ -88,43 +75,22 @@ describe("super admin: hacer repartidor", () => {
     await makeDriver({ active: true });
 
     const tooHigh = await http
-      .post(`/api/_super/users/${target.uid}/driver-level`, {
-        level: 12,
-        totp: authenticator.generate(TOTP_SECRET),
-      })
+      .post(`/api/_super/users/${target.uid}/driver-level`, { level: 12 })
       .set(bearer(admin.token));
     expect(tooHigh.status).toBe(400);
     expect(tooHigh.body.code).toBe("invalid_level");
 
     const notDriver = await registerUser(app, { phone: "3355550003", first: "Cliente" });
     const res = await http
-      .post(`/api/_super/users/${notDriver.uid}/driver-level`, {
-        level: 3,
-        totp: authenticator.generate(TOTP_SECRET),
-      })
+      .post(`/api/_super/users/${notDriver.uid}/driver-level`, { level: 3 })
       .set(bearer(admin.token));
     expect(res.status).toBe(404);
-  });
-
-  it("exige TOTP para cambiar el nivel", async () => {
-    await makeDriver({ active: true });
-
-    const res = await http
-      .post(`/api/_super/users/${target.uid}/driver-level`, { level: 4, totp: "000000" })
-      .set(bearer(admin.token));
-    expect(res.status).toBe(403);
-    expect(res.body.code).toBe("totp_invalid");
   });
 });
 
 describe("super admin: eliminar usuario", () => {
-  const deleteUser = (uid, body = {}) =>
-    http
-      .post(`/api/_super/users/${uid}/delete`, {
-        totp: authenticator.generate(TOTP_SECRET),
-        ...body,
-      })
-      .set(bearer(admin.token));
+  const deleteUser = (uid) =>
+    http.post(`/api/_super/users/${uid}/delete`).set(bearer(admin.token));
 
   it("borra la cuenta y todas sus dependencias", async () => {
     await makeDriver({ active: true });
@@ -203,18 +169,6 @@ describe("super admin: eliminar usuario", () => {
     expect(remaining).toHaveLength(1);
   });
 
-  it("exige TOTP válido", async () => {
-    const res = await deleteUser(target.uid, { totp: "000000" });
-    expect(res.status).toBe(403);
-    expect(res.body.code).toBe("totp_invalid");
-
-    const missing = await http
-      .post(`/api/_super/users/${target.uid}/delete`)
-      .set(bearer(admin.token));
-    expect(missing.status).toBe(403);
-    expect(missing.body.code).toBe("totp_invalid");
-  });
-
   it("protege a los super admins", async () => {
     const self = await deleteUser(admin.uid);
     expect(self.status).toBe(403);
@@ -229,9 +183,7 @@ describe("super admin: eliminar usuario", () => {
 
   it("rechaza usuarios que no son super admin y usuarios inexistentes", async () => {
     const forbidden = await http
-      .post(`/api/_super/users/${admin.uid}/delete`, {
-        totp: authenticator.generate(TOTP_SECRET),
-      })
+      .post(`/api/_super/users/${admin.uid}/delete`)
       .set(bearer(target.token));
     expect(forbidden.status).toBe(403);
 
@@ -242,12 +194,7 @@ describe("super admin: eliminar usuario", () => {
 
 describe("super admin: suspender usuario", () => {
   const suspend = (uid, body = {}) =>
-    http
-      .post(`/api/_super/users/${uid}/suspension`, {
-        totp: authenticator.generate(TOTP_SECRET),
-        ...body,
-      })
-      .set(bearer(admin.token));
+    http.post(`/api/_super/users/${uid}/suspension`, body).set(bearer(admin.token));
 
   it("suspende temporalmente con motivo y fecha futura", async () => {
     const until = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
@@ -328,17 +275,6 @@ describe("super admin: suspender usuario", () => {
     });
     expect(past.status).toBe(400);
     expect(past.body.code).toBe("invalid_until");
-  });
-
-  it("exige TOTP válido", async () => {
-    const res = await suspend(target.uid, {
-      suspended: true,
-      reason: "Motivo válido",
-      permanent: true,
-      totp: "000000",
-    });
-    expect(res.status).toBe(403);
-    expect(res.body.code).toBe("totp_invalid");
   });
 
   it("bloquea el acceso a las rutas de repartidor", async () => {

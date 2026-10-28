@@ -7,6 +7,7 @@ import userRepo from "../repositories/userRepository.js";
 import phoneVerificationRepo from "../repositories/phoneVerificationRepository.js";
 import settingsRepo from "../repositories/settingsRepository.js";
 import couponService from "./couponService.js";
+import totpService from "./totpService.js";
 import { normalizePhone } from "../utils/phone.js";
 
 import {
@@ -128,6 +129,17 @@ async function login(db, identifier, password) {
     throw new UnauthorizedError("Credenciales incorrectas");
   }
 
+  if (user.is_super_admin && user.totp_enabled && user.totp_secret) {
+    const ticket = jwt.sign({ uid: user.uid, scope: "totp_login" }, JWT_SECRET, {
+      expiresIn: "5m",
+    });
+    return { totp_required: true, ticket };
+  }
+
+  return buildLoginResponse(db, user);
+}
+
+async function buildLoginResponse(db, user) {
   const roles = await getUserRoles(db, user);
 
   const token = jwt.sign({ uid: user.uid, email: user.email }, JWT_SECRET, { expiresIn: "7d" });
@@ -144,6 +156,31 @@ async function login(db, identifier, password) {
     reputation: await buildReputation(db, user),
     roles,
   };
+}
+
+async function loginWithTotp(db, ticket, code) {
+  let decoded;
+  try {
+    decoded = jwt.verify(ticket, JWT_SECRET);
+  } catch {
+    throw new UnauthorizedError("La verificación expiró. Inicia sesión de nuevo", "totp_ticket_invalid");
+  }
+  if (decoded.scope !== "totp_login" || !decoded.uid) {
+    throw new UnauthorizedError("Ticket inválido", "totp_ticket_invalid");
+  }
+
+  const user = await userRepo.findByUid(db, decoded.uid);
+  if (!user || !user.is_super_admin) {
+    throw new UnauthorizedError("Ticket inválido", "totp_ticket_invalid");
+  }
+  if (!user.totp_enabled || !user.totp_secret) {
+    throw new ForbiddenError("El TOTP no está configurado", "totp_not_configured");
+  }
+  if (!totpService.verify(code, user.totp_secret)) {
+    throw new ForbiddenError("Código TOTP inválido", "totp_invalid");
+  }
+
+  return buildLoginResponse(db, user);
 }
 
 async function getUserRoles(db, user) {
@@ -252,5 +289,5 @@ function termsAccepted(payload) {
   return payload.terms_accepted === true;
 }
 
-export { checkPhone, register, login, verifyEmail, resendVerification, getMe };
-export default { checkPhone, register, login, verifyEmail, resendVerification, getMe };
+export { checkPhone, register, login, loginWithTotp, verifyEmail, resendVerification, getMe };
+export default { checkPhone, register, login, loginWithTotp, verifyEmail, resendVerification, getMe };
