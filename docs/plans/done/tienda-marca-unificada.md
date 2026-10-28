@@ -1,5 +1,7 @@
 # Plan: unificar Marca dentro de Tienda
 
+> **Estado:** Implementado — commit `d344370`
+
 ## Contexto
 
 La identidad del negocio (marca) vive en una tab separada de la configuración de la tienda.

@@ -1,5 +1,7 @@
 # Plan: mover Envíos dentro de Tienda
 
+> **Estado:** Implementado — commit `d344370`
+
 ## Contexto
 
 El tab Envíos solo contiene rango y tiempo de entrega de Aytencargo. Se quiere concentrar

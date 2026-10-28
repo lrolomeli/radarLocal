@@ -1,5 +1,7 @@
 # Plan: URL en Tienda y Menú como tab propio
 
+> **Estado:** Implementado — commit `d344370`
+
 ## Contexto
 
 El panel del negocio separa la URL en su propia tab y el menú vive dentro de Marca. Se

@@ -1,5 +1,7 @@
 # Plan: reordenar productos y copiar lista dentro de Productos
 
+> **Estado:** Implementado — commit `d344370`
+
 ## Contexto
 
 El orden de los productos vive en una tab separada y la lista para compartir en otra. Se
