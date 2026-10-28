@@ -66,6 +66,34 @@ async function findAll(db, { activeOnly = false } = {}) {
   return rows;
 }
 
+async function dashboardSummary(db) {
+  const { rows } = await db(
+    `SELECT COUNT(*)::int AS total_businesses,
+            COUNT(*) FILTER (WHERE active = true)::int AS active_businesses,
+            COUNT(*) FILTER (WHERE active = false AND publication_requested_at IS NOT NULL)::int
+              AS pending_businesses
+     FROM businesses`
+  );
+  return rows[0];
+}
+
+async function findPendingForDashboard(db, limit = 5) {
+  const { rows } = await db(
+    `SELECT b.id, b.name, b.slug, b.logo, b.publication_requested_at,
+            u.first_name AS creator_first_name,
+            u.last_name AS creator_last_name,
+            u.phone AS creator_phone,
+            u.email AS creator_email
+     FROM businesses b
+     LEFT JOIN users u ON u.uid = b.created_by
+     WHERE b.active = false AND b.publication_requested_at IS NOT NULL
+     ORDER BY b.publication_requested_at DESC
+     LIMIT $1`,
+    [limit]
+  );
+  return rows;
+}
+
 async function findById(db, id) {
   const { rows } = await db("SELECT * FROM businesses WHERE id = $1", [id]);
   return rows[0] || null;
@@ -194,6 +222,8 @@ async function removeOwnDraft(db, id, uid) {
 export {
   create,
   findAll,
+  dashboardSummary,
+  findPendingForDashboard,
   findById,
   findBySlug,
   slugExists,
@@ -210,6 +240,8 @@ export {
 export default {
   create,
   findAll,
+  dashboardSummary,
+  findPendingForDashboard,
   findById,
   findBySlug,
   slugExists,

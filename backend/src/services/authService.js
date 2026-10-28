@@ -8,6 +8,7 @@ import phoneVerificationRepo from "../repositories/phoneVerificationRepository.j
 import settingsRepo from "../repositories/settingsRepository.js";
 import couponService from "./couponService.js";
 import totpService from "./totpService.js";
+import emailOtpService from "./emailOtpService.js";
 import { normalizePhone } from "../utils/phone.js";
 
 import {
@@ -17,6 +18,23 @@ import {
   NotFoundError,
   ConflictError,
 } from "../errors/AppError.js";
+
+const SECOND_FACTOR_SCOPE = "second_factor";
+const SECOND_FACTOR_TICKET_TTL = "10m";
+
+const maskEmail = (email) => {
+  const value = String(email || "");
+  const at = value.indexOf("@");
+  if (at <= 0) return "";
+  return `${value.slice(0, Math.min(2, at))}***${value.slice(at)}`;
+};
+
+const getSecondFactorMethods = (user) => {
+  const methods = [];
+  if (user.totp_enabled && user.totp_secret) methods.push("totp");
+  if (user.email_otp_enabled && user.email_verified && user.email) methods.push("email");
+  return methods;
+};
 
 const appUrl = () => process.env.APP_URL || `http://localhost:${process.env.PORT || 5000}`;
 
@@ -129,11 +147,17 @@ async function login(db, identifier, password) {
     throw new UnauthorizedError("Credenciales incorrectas");
   }
 
-  if (user.is_super_admin && user.totp_enabled && user.totp_secret) {
-    const ticket = jwt.sign({ uid: user.uid, scope: "totp_login" }, JWT_SECRET, {
-      expiresIn: "5m",
+  const methods = getSecondFactorMethods(user);
+  if (methods.length) {
+    const ticket = jwt.sign({ uid: user.uid, scope: SECOND_FACTOR_SCOPE }, JWT_SECRET, {
+      expiresIn: SECOND_FACTOR_TICKET_TTL,
     });
-    return { totp_required: true, ticket };
+    return {
+      two_factor_required: true,
+      ticket,
+      methods,
+      email_hint: methods.includes("email") ? maskEmail(user.email) : undefined,
+    };
   }
 
   return buildLoginResponse(db, user);
@@ -152,35 +176,65 @@ async function buildLoginResponse(db, user) {
     last_name: user.last_name,
     email_verified: user.email_verified,
     is_super_admin: user.is_super_admin,
+    totp_enabled: Boolean(user.totp_enabled),
+    email_otp_enabled: Boolean(user.email_otp_enabled),
     driver_requested: Boolean(user.driver_requested),
     reputation: await buildReputation(db, user),
     roles,
   };
 }
 
-async function loginWithTotp(db, ticket, code) {
+async function loadSecondFactorTicket(db, ticket) {
   let decoded;
   try {
     decoded = jwt.verify(ticket, JWT_SECRET);
   } catch {
-    throw new UnauthorizedError("La verificación expiró. Inicia sesión de nuevo", "totp_ticket_invalid");
+    throw new UnauthorizedError(
+      "La verificación expiró. Inicia sesión de nuevo",
+      "second_factor_ticket_invalid"
+    );
   }
-  if (decoded.scope !== "totp_login" || !decoded.uid) {
-    throw new UnauthorizedError("Ticket inválido", "totp_ticket_invalid");
+  if (decoded.scope !== SECOND_FACTOR_SCOPE || !decoded.uid) {
+    throw new UnauthorizedError("Ticket inválido", "second_factor_ticket_invalid");
+  }
+  const user = await userRepo.findByUid(db, decoded.uid);
+  if (!user) {
+    throw new UnauthorizedError("Ticket inválido", "second_factor_ticket_invalid");
+  }
+  return user;
+}
+
+async function sendLoginEmailCode(db, ticket) {
+  const user = await loadSecondFactorTicket(db, ticket);
+  const methods = getSecondFactorMethods(user);
+  if (!methods.includes("email")) {
+    throw new ForbiddenError("El código por email no está disponible", "second_factor_method_not_available");
+  }
+  return emailOtpService.issueCode(db, user, "login");
+}
+
+async function loginWithFactor(db, ticket, method, code) {
+  const user = await loadSecondFactorTicket(db, ticket);
+  const methods = getSecondFactorMethods(user);
+  if (!methods.includes(method)) {
+    throw new ForbiddenError("Método de verificación no disponible", "second_factor_method_not_available");
   }
 
-  const user = await userRepo.findByUid(db, decoded.uid);
-  if (!user || !user.is_super_admin) {
-    throw new UnauthorizedError("Ticket inválido", "totp_ticket_invalid");
-  }
-  if (!user.totp_enabled || !user.totp_secret) {
-    throw new ForbiddenError("El TOTP no está configurado", "totp_not_configured");
-  }
-  if (!totpService.verify(code, user.totp_secret)) {
-    throw new ForbiddenError("Código TOTP inválido", "totp_invalid");
+  if (method === "totp") {
+    if (!totpService.verify(code, user.totp_secret)) {
+      throw new ForbiddenError("Código TOTP inválido", "totp_invalid");
+    }
+  } else if (method === "email") {
+    await emailOtpService.verifyCode(db, user.uid, "login", code);
+  } else {
+    throw new UnauthorizedError("Método de verificación inválido", "invalid_second_factor_method");
   }
 
   return buildLoginResponse(db, user);
+}
+
+async function loginWithTotp(db, ticket, code) {
+  return loginWithFactor(db, ticket, "totp", code);
 }
 
 async function getUserRoles(db, user) {
@@ -279,6 +333,8 @@ async function getMe(db, uid) {
     last_name: user.last_name,
     email_verified: user.email_verified,
     is_super_admin: user.is_super_admin,
+    totp_enabled: Boolean(user.totp_enabled),
+    email_otp_enabled: Boolean(user.email_otp_enabled),
     driver_requested: Boolean(user.driver_requested),
     reputation: await buildReputation(db, user),
     roles,
@@ -289,5 +345,25 @@ function termsAccepted(payload) {
   return payload.terms_accepted === true;
 }
 
-export { checkPhone, register, login, loginWithTotp, verifyEmail, resendVerification, getMe };
-export default { checkPhone, register, login, loginWithTotp, verifyEmail, resendVerification, getMe };
+export {
+  checkPhone,
+  register,
+  login,
+  sendLoginEmailCode,
+  loginWithFactor,
+  loginWithTotp,
+  verifyEmail,
+  resendVerification,
+  getMe,
+};
+export default {
+  checkPhone,
+  register,
+  login,
+  sendLoginEmailCode,
+  loginWithFactor,
+  loginWithTotp,
+  verifyEmail,
+  resendVerification,
+  getMe,
+};

@@ -71,8 +71,8 @@ const UnitsPage = () => {
   };
 
   return (
-    <div className="pb-20">
-      <p className="text-ate-xs text-ate-text-secondary mt-0 mb-4">
+    <div className="pb-20 lg:pb-10 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start">
+      <p className="text-ate-xs text-ate-text-secondary mt-0 mb-4 lg:col-span-2">
         Unidades globales de venta. El <strong>step</strong> define el incremento (0.25 = cuartos, 0.5 = medios).
         Las unidades predefinidas no se pueden eliminar.
       </p>
@@ -80,7 +80,7 @@ const UnitsPage = () => {
       {isLoading ? (
         <div className="h-40 rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse" />
       ) : (
-        <ul className="list-none p-0 m-0 space-y-2 mb-5">
+        <ul className="list-none p-0 m-0 space-y-2 mb-5 lg:mb-0">
           {units?.map((u) => (
             <li
               key={u.id}

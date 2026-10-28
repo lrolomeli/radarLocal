@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { PackageOpen, Store } from "lucide-react";
+import { PackageOpen } from "lucide-react";
 import { driverService } from "../../services/driverService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
+import OfficeInfo from "../../components/driver/OfficeInfo.jsx";
 
 const STATUS_LABELS = {
   pending_return: "Pendiente de devolución",
@@ -33,12 +34,6 @@ const ReturnsPage = () => {
     queryKey: ["driver", "me"],
     queryFn: () => driverService.me(),
   });
-
-  const office = profile?.office;
-  const officeMapUrl =
-    office?.latitude != null && office?.longitude != null
-      ? `https://www.google.com/maps/dir/?api=1&destination=${office.latitude},${office.longitude}`
-      : null;
 
   const submit = async (report) => {
     const code = (codes[report.id] || "").trim();
@@ -114,28 +109,15 @@ const ReturnsPage = () => {
 
             {pending && (
               <div className="mt-3 pt-3 border-t border-ate-border">
-                <p className="flex items-start gap-1.5 text-ate-2xs text-ate-text-hint m-0">
-                  <Store size={14} className="mt-0.5 shrink-0" />
-                  Lleva el producto a las oficinas de Aytencargo. Ahí te darán el código del
+                <p className="text-ate-2xs text-ate-text-hint m-0 mb-2">
+                  Lleva el producto a una oficina de Aytencargo. Ahí te darán el código del
                   pedido; ingrésalo para confirmar la devolución y recibir tu pago.
                 </p>
-                {(office?.address || officeMapUrl) && (
-                  <p className="text-ate-2xs text-ate-text-secondary mt-1 mb-0">
-                    Oficina:{" "}
-                    {officeMapUrl ? (
-                      <a
-                        href={officeMapUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-ate-text-link font-semibold no-underline"
-                      >
-                        {office?.address || "Ver ubicación en el mapa"}
-                      </a>
-                    ) : (
-                      office?.address
-                    )}
-                  </p>
-                )}
+                <OfficeInfo
+                  offices={profile?.offices}
+                  baseLatitude={profile?.base_latitude}
+                  baseLongitude={profile?.base_longitude}
+                />
                 <div className="flex gap-2 mt-3">
                   <input
                     value={codes[report.id] || ""}

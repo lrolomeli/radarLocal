@@ -19,6 +19,7 @@ const LegalPage = lazy(() => import("./pages/LegalPage.jsx"));
 const VerifyEmailPage = lazy(() => import("./pages/VerifyEmailPage.jsx"));
 const AccountPage = lazy(() => import("./pages/AccountPage.jsx"));
 const AddressesPage = lazy(() => import("./pages/AddressesPage.jsx"));
+const SecurityPage = lazy(() => import("./pages/account/SecurityPage.jsx"));
 const MyBusinessesPage = lazy(() => import("./pages/account/MyBusinessesPage.jsx"));
 const NewBusinessPage = lazy(() => import("./pages/account/NewBusinessPage.jsx"));
 const DirectoryPage = lazy(() => import("./pages/DirectoryPage.jsx"));
@@ -52,6 +53,8 @@ const AdminOrdersPage = lazy(() => import("./pages/admin/OrdersPage.jsx"));
 
 const BusinessesPage = lazy(() => import("./pages/super/BusinessesPage.jsx"));
 const BusinessForm = lazy(() => import("./pages/super/BusinessForm.jsx"));
+const OfficesPage = lazy(() => import("./pages/super/OfficesPage.jsx"));
+const SuperDashboardPage = lazy(() => import("./pages/super/DashboardPage.jsx"));
 const SuperOrdersPage = lazy(() => import("./pages/super/OrdersPage.jsx"));
 const SuperOrderDetailPage = lazy(() => import("./pages/super/OrderDetailPage.jsx"));
 const UsersPage = lazy(() => import("./pages/super/UsersPage.jsx"));
@@ -103,6 +106,15 @@ function DeliveryApp() {
             element={
               <PrivateRoute>
                 <AddressesPage />
+              </PrivateRoute>
+            }
+          />
+
+          <Route
+            path="/cuenta/seguridad"
+            element={
+              <PrivateRoute>
+                <SecurityPage />
               </PrivateRoute>
             }
           />
@@ -177,13 +189,14 @@ function DeliveryApp() {
             </RoleRoute>
           }
         >
-          <Route index element={<Navigate to="/super/negocios" replace />} />
+          <Route index element={<SuperDashboardPage />} />
           <Route path="ordenes" element={<SuperOrdersPage />} />
           <Route path="ordenes/:id" element={<SuperOrderDetailPage />} />
           <Route path="usuarios" element={<UsersPage />} />
           <Route path="seguridad" element={<TotpPage />} />
           <Route path="negocios" element={<BusinessesPage />} />
           <Route path="negocios/nuevo" element={<BusinessForm />} />
+          <Route path="oficinas" element={<OfficesPage />} />
           <Route path="unidades" element={<UnitsPage />} />
           <Route path="catalogo" element={<CatalogPage />} />
           <Route path="cupones" element={<SuperCouponsPage />} />

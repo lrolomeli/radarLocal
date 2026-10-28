@@ -6,6 +6,8 @@ import {
   requireSuperKeyForMutations,
 } from "../../middleware/auth.js";
 import businessesRoutes from "./businesses.js";
+import dashboardRoutes from "./dashboard.js";
+import officesRoutes from "./offices.js";
 import unitsRoutes from "./units.js";
 import catalogRoutes from "./catalog.js";
 import ordersRoutes from "./orders.js";
@@ -24,7 +26,9 @@ export default () => {
 
   router.use(requireSuperKeyForMutations);
 
+  router.use(dashboardRoutes());
   router.use(businessesRoutes());
+  router.use(officesRoutes());
   router.use(unitsRoutes());
   router.use(catalogRoutes());
   router.use(ordersRoutes());

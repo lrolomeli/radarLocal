@@ -89,21 +89,6 @@ async function getStallTimeoutMinutes(db) {
   return Number.isFinite(value) && value > 0 ? value : DEFAULTS.driver_stall_timeout_minutes;
 }
 
-async function getOfficeConfig(db) {
-  const { rows } = await db(
-    "SELECT key, value FROM settings WHERE key = ANY($1::text[])",
-    [["office_address", "office_latitude", "office_longitude"]]
-  );
-  const values = rows.reduce((acc, row) => ({ ...acc, [row.key]: row.value }), {});
-  const lat = parseFloat(values.office_latitude);
-  const lng = parseFloat(values.office_longitude);
-  return {
-    address: values.office_address || "",
-    latitude: Number.isFinite(lat) ? lat : null,
-    longitude: Number.isFinite(lng) ? lng : null,
-  };
-}
-
 async function getReputationConfig(db) {
   const basePoints = await getNumber(db, "reputation_base_points", DEFAULTS.reputation_base_points);
   const growthFactor = await getNumber(db, "reputation_points_growth", DEFAULTS.reputation_points_growth);
@@ -141,7 +126,6 @@ export {
   getReputationConfig,
   getDriverConfig,
   getStallTimeoutMinutes,
-  getOfficeConfig,
   set,
   DEFAULTS,
 };
@@ -157,7 +141,6 @@ export default {
   getReputationConfig,
   getDriverConfig,
   getStallTimeoutMinutes,
-  getOfficeConfig,
   set,
   DEFAULTS,
 };

@@ -104,8 +104,8 @@ const SuperCouponsPage = () => {
     });
 
   return (
-    <div className="pb-20 space-y-4">
-      <p className="text-ate-xs text-ate-text-secondary m-0">
+    <div className="pb-20 lg:pb-10 space-y-4 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start lg:space-y-0">
+      <p className="text-ate-xs text-ate-text-secondary m-0 lg:col-span-2">
         Los cupones otorgan <strong>envío gratis</strong> (los de bienvenida también la comisión). El
         usuario los canjea o recibe automáticamente y elige cuál aplicar al confirmar su pedido. Los
         cupones <strong>automáticos</strong> no se editan ni se eliminan: solo se activan o desactivan.

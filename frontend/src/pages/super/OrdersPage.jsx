@@ -106,7 +106,7 @@ const SuperOrdersPage = () => {
   });
 
   return (
-    <div className="pb-10">
+    <div className="pb-10 lg:pb-0">
       <p className="text-ate-xs text-ate-text-hint mt-0 mb-3">
         Vista global sin filtro de zona. Toca un pedido para ver el detalle completo.
       </p>
@@ -149,7 +149,7 @@ const SuperOrdersPage = () => {
         ))}
       </div>
 
-      <div className="grid grid-cols-2 gap-2 mb-3">
+      <div className="grid grid-cols-2 gap-2 mb-3 lg:grid-cols-[minmax(180px,240px)_minmax(0,1fr)] lg:items-end">
         <label className="block">
           <span className="block text-ate-3xs font-semibold uppercase tracking-wide text-ate-text-hint mb-1">
             Negocio

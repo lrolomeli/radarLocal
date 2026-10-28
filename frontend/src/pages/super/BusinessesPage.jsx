@@ -75,7 +75,7 @@ const BusinessesPage = () => {
   };
 
   return (
-    <div className="pb-20">
+    <div className="pb-20 lg:pb-10">
       <div className="flex gap-2 mb-4">
         <button
           type="button"
@@ -108,7 +108,7 @@ const BusinessesPage = () => {
           ))}
         </div>
       ) : shownBusinesses.length ? (
-        <ul className="list-none p-0 m-0 space-y-3">
+        <ul className="list-none p-0 m-0 grid gap-3 xl:grid-cols-2 2xl:grid-cols-3">
           {shownBusinesses.map((b) => (
             <li key={b.id} className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 flex gap-3">
               <BusinessLogo logo={b.logo} className="w-10 h-10 rounded-ate-md" />

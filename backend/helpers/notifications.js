@@ -110,12 +110,44 @@ const sendVerificationEmail = async (db, { email, uid, firstName, lastName, reci
   emailTransporter.sendMail(mail).catch((err) => console.error("Error sending verification email:", err.message));
 };
 
+const sendLoginOtpEmail = async ({ email, code, firstName, purpose = "login" }) => {
+  if (!email) return { status: "skipped" };
+  const name = appName();
+  const action = purpose === "disable" ? "desactivar el segundo factor" : "iniciar sesión";
+  const fullName = firstName || "cliente";
+
+  if (!emailTransporter) {
+    if (process.env.NODE_ENV === "production") return { status: "unavailable" };
+    console.log(`[Email OTP] ${email} | Code: ${code} | purpose=${purpose} | (SMTP not configured)`);
+    return { status: "dev", code };
+  }
+
+  const replyTo = mailReplyTo();
+  const mail = {
+    from: `"${name}" <${mailFrom()}>`,
+    to: email,
+    ...(replyTo ? { replyTo } : {}),
+    subject: `Tu código para ${action} en ${name}`,
+    text: `Hola ${fullName}.\n\nTu código para ${action} en ${name} es: ${code}\n\nExpira en 10 minutos y solo puede usarse una vez.\n\nSi no solicitaste este código, ignora este mensaje.\n\n${name}`,
+    html: `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:32px;"><h1 style="color:#16A34A;font-size:24px;">Tu código de acceso</h1><p style="color:#374151;">Hola <strong>${fullName}</strong>,</p><p style="color:#374151;">Usa este código para ${action}:</p><div style="text-align:center;margin:28px 0;padding:16px;background:#F3F4F6;border-radius:12px;"><span style="font-size:32px;letter-spacing:8px;font-weight:700;color:#111827;">${code}</span></div><p style="color:#6b7280;font-size:13px;">Expira en 10 minutos y solo puede usarse una vez.</p><p style="color:#9ca3af;font-size:12px;margin-top:24px;">Si no solicitaste este código, ignora este mensaje.</p><p style="color:#9ca3af;font-size:12px;">— ${name}</p></div>`,
+  };
+
+  try {
+    await emailTransporter.sendMail(mail);
+    return { status: "sent" };
+  } catch (err) {
+    console.error("Error sending login OTP email:", err.message);
+    return { status: "error", error: err.message };
+  }
+};
+
 export {
   getTransporter,
   emailTransporter,
   sendPhoneVerification,
   checkPhoneVerification,
   sendVerificationEmail,
+  sendLoginOtpEmail,
   mailFrom,
   mailReplyTo,
 };
@@ -125,6 +157,7 @@ export default {
   sendPhoneVerification,
   checkPhoneVerification,
   sendVerificationEmail,
+  sendLoginOtpEmail,
   mailFrom,
   mailReplyTo,
 };

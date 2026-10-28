@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { MapPin, ChevronRight, Navigation, Store, Ticket } from "lucide-react";
+import { MapPin, ChevronRight, Navigation, ShieldCheck, Store, Ticket } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { apiClient } from "../services/apiClient.js";
@@ -151,6 +151,22 @@ const AccountPage = () => {
           <span className="flex-1 text-ate-sm font-semibold">Mis direcciones</span>
           <span className="text-ate-xs text-ate-text-hint">
             {gate.hasAddress ? gate.activeAddress.label || "Activa" : "Sin dirección"}
+          </span>
+          <ChevronRight size={18} className="text-ate-text-hint" />
+        </Link>
+      </section>
+
+      <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border mb-4 overflow-hidden">
+        <Link
+          to="/cuenta/seguridad"
+          className="flex items-center gap-3 p-4 text-ate-text-primary no-underline"
+        >
+          <span className="grid place-items-center w-9 h-9 rounded-full bg-ate-bg-badge">
+            <ShieldCheck size={18} />
+          </span>
+          <span className="flex-1 text-ate-sm font-semibold">Seguridad</span>
+          <span className="text-ate-xs text-ate-text-hint">
+            {user?.totp_enabled || user?.email_otp_enabled ? "2FA activo" : "Sin segundo factor"}
           </span>
           <ChevronRight size={18} className="text-ate-text-hint" />
         </Link>

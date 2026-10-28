@@ -21,7 +21,7 @@ const BusinessForm = () => {
   };
 
   return (
-    <div className="pb-24">
+    <div className="pb-24 lg:pb-10 lg:max-w-3xl">
       <button
         type="button"
         onClick={goBack}

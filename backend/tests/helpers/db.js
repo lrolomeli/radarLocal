@@ -31,7 +31,6 @@ const DATA_TABLES = [
   "coupons",
   "products",
   "categories",
-  "catalog_products",
   "business_members",
   "drivers",
   "businesses",
@@ -40,6 +39,8 @@ const DATA_TABLES = [
   "email_verifications",
   "password_reset_tokens",
   "twilio_message_events",
+  "email_otp_codes",
+  "offices",
   "users",
 ];
 
@@ -58,10 +59,7 @@ export async function resetData(pool) {
        ('reputation_max_order','1000'),
        ('driver_max_active_orders','3'),
        ('driver_stall_timeout_minutes','30'),
-       ('loyalty_coupon_orders','5'),
-       ('office_address',''),
-       ('office_latitude',''),
-       ('office_longitude','')
+       ('loyalty_coupon_orders','5')
      ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`
   );
   await pool.query(

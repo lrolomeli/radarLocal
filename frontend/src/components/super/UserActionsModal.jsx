@@ -31,7 +31,15 @@ const formatDate = (value) => {
   );
 };
 
-const UserActionsModal = ({ user, businesses = [], onClose, onRun, onDismissRequest, onRequestDelete }) => {
+const UserActionsModal = ({
+  user,
+  businesses = [],
+  onClose,
+  onRun,
+  onDismissRequest,
+  onRequestDelete,
+  onResetTotp,
+}) => {
   const [pickBusiness, setPickBusiness] = useState("");
   const [level, setLevel] = useState(user.driver?.reputation_level ?? 0);
   const [suspendMode, setSuspendMode] = useState("temporary");
@@ -134,7 +142,7 @@ const UserActionsModal = ({ user, businesses = [], onClose, onRun, onDismissRequ
       onClose={onClose}
       label={`Acciones de ${fullName}`}
       zIndex={650}
-      panelClassName="flex flex-col"
+      panelClassName="flex flex-col lg:max-w-2xl lg:max-h-[85vh]"
     >
         <div className="shrink-0 px-5 pt-5 pb-3 border-b border-ate-border">
           <div className="flex items-start gap-3">
@@ -285,6 +293,21 @@ const UserActionsModal = ({ user, businesses = [], onClose, onRun, onDismissRequ
                 <Lock size={14} /> Cuenta
               </h3>
 
+              {(user.totp_enabled || user.email_otp_enabled) && (
+                <div className="flex items-center justify-between gap-2 mb-2.5 rounded-ate-lg bg-ate-bg-badge p-2.5">
+                  <span className="text-ate-2xs text-ate-text-secondary">
+                    Segundo factor activo
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onResetTotp(user)}
+                    className={`${secondaryBtn} text-ate-red`}
+                  >
+                    Restablecer segundo factor
+                  </button>
+                </div>
+              )}
+
               {suspended ? (
                 <div className="space-y-2.5">
                   <div className="flex items-start gap-2 rounded-ate-lg bg-ate-red/10 p-2.5">
@@ -414,7 +437,7 @@ const UserActionsModal = ({ user, businesses = [], onClose, onRun, onDismissRequ
           {error && <p className="text-ate-xs text-ate-red m-0">{error}</p>}
 
           <p className="text-ate-2xs text-ate-text-hint m-0 flex items-center gap-1.5">
-            <UserRound size={12} /> Las acciones administrativas piden tu código TOTP.
+            <UserRound size={12} /> Las acciones administrativas usan la clave del panel.
           </p>
         </div>
     </Sheet>

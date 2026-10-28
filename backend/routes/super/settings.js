@@ -3,15 +3,6 @@ import { asyncHandler } from "../../src/utils/asyncHandler.js";
 import { ValidationError } from "../../src/errors/AppError.js";
 import settingsRepo from "../../src/repositories/settingsRepository.js";
 
-const parseCoordinate = (value, { min, max, code, label }) => {
-  if (value === "" || value === null || value === undefined) return "";
-  const parsed = parseFloat(value);
-  if (Number.isNaN(parsed) || parsed < min || parsed > max) {
-    throw new ValidationError(`${label} inválida`, code);
-  }
-  return parsed;
-};
-
 const parseRate = (value, { min, max, code, label, exclusiveMin = false }) => {
   const parsed = parseFloat(value);
   const belowMin = exclusiveMin ? parsed <= min : parsed < min;
@@ -30,7 +21,6 @@ export default () => {
     const storeCommissionRate = await settingsRepo.getStoreCommissionRate(req.db);
     const driverConfig = await settingsRepo.getDriverConfig(req.db);
     const stallTimeout = await settingsRepo.getStallTimeoutMinutes(req.db);
-    const office = await settingsRepo.getOfficeConfig(req.db);
     const orderMaxItems = await settingsRepo.getOrderMaxItems(req.db);
     const deliveryBlockMeters = await settingsRepo.getDeliveryBlockMeters(req.db);
     const deliveryBlockPrice = await settingsRepo.getDeliveryBlockPrice(req.db);
@@ -42,7 +32,6 @@ export default () => {
       loyalty_coupon_orders: await settingsRepo.getLoyaltyCouponOrders(req.db),
       driver_max_active_orders: driverConfig.maxActiveOrders,
       driver_stall_timeout_minutes: stallTimeout,
-      office,
       order_max_items: orderMaxItems,
       delivery_block_meters: deliveryBlockMeters,
       delivery_block_price: deliveryBlockPrice,
@@ -141,26 +130,6 @@ export default () => {
         );
       }
       updates.driver_stall_timeout_minutes = value;
-    }
-
-    if (body.office_address !== undefined) {
-      updates.office_address = String(body.office_address).slice(0, 500);
-    }
-    if (body.office_latitude !== undefined) {
-      updates.office_latitude = parseCoordinate(body.office_latitude, {
-        min: -90,
-        max: 90,
-        code: "invalid_office_latitude",
-        label: "Latitud de oficina",
-      });
-    }
-    if (body.office_longitude !== undefined) {
-      updates.office_longitude = parseCoordinate(body.office_longitude, {
-        min: -180,
-        max: 180,
-        code: "invalid_office_longitude",
-        label: "Longitud de oficina",
-      });
     }
 
     if (body.reputation_base_limit !== undefined || body.reputation_max_order !== undefined) {

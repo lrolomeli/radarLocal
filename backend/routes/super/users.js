@@ -1,25 +1,10 @@
 import express from "express";
 import { asyncHandler } from "../../src/utils/asyncHandler.js";
 import superUserService from "../../src/services/superUserService.js";
+import accountSecurityService from "../../src/services/accountSecurityService.js";
 
 export default () => {
   const router = express.Router();
-
-  router.get("/totp/status", asyncHandler(async (req, res) => {
-    res.json(await superUserService.totpStatus(req.db, req.user.uid));
-  }));
-
-  router.post("/totp/setup", asyncHandler(async (req, res) => {
-    res.json(await superUserService.setupTotp(req.db, req.user.uid));
-  }));
-
-  router.post("/totp/verify", asyncHandler(async (req, res) => {
-    res.json(await superUserService.confirmTotp(req.db, req.user.uid, req.body.totp));
-  }));
-
-  router.post("/totp/disable", asyncHandler(async (req, res) => {
-    res.json(await superUserService.disableTotp(req.db, req.user.uid, req.body.totp));
-  }));
 
   router.get("/users", asyncHandler(async (req, res) => {
     res.json(await superUserService.listUsers(req.db, { search: req.query.search }));
@@ -85,6 +70,15 @@ export default () => {
       })
     );
   }));
+
+  const resetSecondFactor = asyncHandler(async (req, res) => {
+    res.json(
+      await accountSecurityService.resetUserSecondFactor(req.db, req.user.uid, req.params.uid)
+    );
+  });
+
+  router.post("/users/:uid/reset-second-factor", resetSecondFactor);
+  router.post("/users/:uid/reset-totp", resetSecondFactor);
 
   router.post("/users/:uid/delete", asyncHandler(async (req, res) => {
     res.json(

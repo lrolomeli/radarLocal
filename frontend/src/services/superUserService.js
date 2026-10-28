@@ -23,11 +23,5 @@ export const superUserService = {
       until,
     }),
   remove: (uid) => apiClient.post(`/_super/users/${uid}/delete`),
-};
-
-export const totpService = {
-  status: () => apiClient.get("/_super/totp/status"),
-  setup: () => apiClient.post("/_super/totp/setup"),
-  verify: (totp) => apiClient.post("/_super/totp/verify", { totp }),
-  disable: (totp) => apiClient.post("/_super/totp/disable", { totp }),
+  resetSecondFactor: (uid) => apiClient.post(`/_super/users/${uid}/reset-second-factor`),
 };

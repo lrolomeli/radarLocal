@@ -18,6 +18,7 @@ const UsersPage = () => {
   const [search, setSearch] = useState(() => searchParams.get("q") || "");
   const [selectedUser, setSelectedUser] = useState(null);
   const [toDelete, setToDelete] = useState(null);
+  const [totpResetUser, setTotpResetUser] = useState(null);
   const [view, setView] = useState(() => (searchParams.get("view") === "requests" ? "requests" : "all"));
 
   const { data: businesses } = useQuery({
@@ -84,6 +85,13 @@ const UsersPage = () => {
     );
   };
 
+  const handleResetTotp = () => {
+    const user = totpResetUser;
+    if (!user) return;
+    setTotpResetUser(null);
+    run(() => superUserService.resetSecondFactor(user.uid), "Segundo factor restablecido");
+  };
+
   return (
     <div className="pb-10">
       <div className="relative mb-4">
@@ -128,7 +136,7 @@ const UsersPage = () => {
           ))}
         </div>
       ) : shownUsers.length ? (
-        <ul className="list-none p-0 m-0 space-y-1.5">
+        <ul className="list-none p-0 m-0 grid gap-1.5 xl:grid-cols-2 2xl:grid-cols-3">
           {shownUsers.map((user) => (
             <li key={user.uid}>
               <button
@@ -177,6 +185,7 @@ const UsersPage = () => {
             setSelectedUser(null);
             setToDelete(user);
           }}
+          onResetTotp={setTotpResetUser}
         />
       )}
 
@@ -188,6 +197,15 @@ const UsersPage = () => {
         destructive
         onConfirm={handleDelete}
         onCancel={() => setToDelete(null)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(totpResetUser)}
+        title="Restablecer segundo factor"
+        message={`¿Restablecer el segundo factor de ${totpResetUser?.first_name} ${totpResetUser?.last_name}? Se desactivarán TOTP y código por email; su próximo inicio de sesión no pedirá código hasta que los configure de nuevo.`}
+        confirmLabel="Restablecer"
+        onConfirm={handleResetTotp}
+        onCancel={() => setTotpResetUser(null)}
       />
     </div>
   );

@@ -26,6 +26,16 @@ const totpLoginRules = validate({
   code: { required: true, pattern: /^\d{6}$/ },
 });
 
+const factorLoginRules = validate({
+  ticket: { required: true, maxLength: 2048 },
+  method: { required: true, oneOf: ["totp", "email"] },
+  code: { required: true, pattern: /^\d{6}$/ },
+});
+
+const emailCodeRules = validate({
+  ticket: { required: true, maxLength: 2048 },
+});
+
 export default () => {
   const router = express.Router();
 
@@ -55,6 +65,21 @@ export default () => {
 
   router.post("/auth/login/totp", authLimiter, totpLoginRules, asyncHandler(async (req, res) => {
     const result = await authService.loginWithTotp(req.db, req.body.ticket, req.body.code);
+    res.json(result);
+  }));
+
+  router.post("/auth/login/email-code", authLimiter, emailCodeRules, asyncHandler(async (req, res) => {
+    const result = await authService.sendLoginEmailCode(req.db, req.body.ticket);
+    res.json(result);
+  }));
+
+  router.post("/auth/login/verify", authLimiter, factorLoginRules, asyncHandler(async (req, res) => {
+    const result = await authService.loginWithFactor(
+      req.db,
+      req.body.ticket,
+      req.body.method,
+      req.body.code
+    );
     res.json(result);
   }));
 

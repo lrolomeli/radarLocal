@@ -86,6 +86,12 @@ body {
   min-height: 100dvh;
 }
 
+@media (min-width: 1024px) {
+  body[data-super-layout="true"] {
+    max-width: none;
+  }
+}
+
 @keyframes toastIn {
   from { opacity: 0; transform: translateX(-50%) translateY(-12px); }
   to { opacity: 1; transform: translateX(-50%) translateY(0); }

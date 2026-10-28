@@ -244,7 +244,9 @@ const ActivePage = () => {
       <FraudReportModal
         open={Boolean(reporting)}
         order={reporting}
-        office={profile?.office}
+        offices={profile?.offices}
+        baseLatitude={profile?.base_latitude}
+        baseLongitude={profile?.base_longitude}
         onClose={() => setReporting(null)}
         onDone={() => {
           push("Reporte enviado. Lleva el producto a las oficinas de Aytencargo.", "success", 8000);

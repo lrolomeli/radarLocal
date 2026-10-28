@@ -33,6 +33,15 @@ async function listCoupons(db, { search } = {}) {
   }));
 }
 
+async function countActive(db) {
+  const { rows } = await db(
+    `SELECT COUNT(*)::int AS active_coupons
+     FROM coupons
+     WHERE active = true AND (expires_at IS NULL OR expires_at > now())`
+  );
+  return rows[0]?.active_coupons || 0;
+}
+
 async function findCouponById(db, id) {
   const { rows } = await db(`${COUPON_SELECT} WHERE c.id = $1`, [id]);
   return rows[0] || null;
@@ -182,6 +191,7 @@ async function restore(q, id) {
 
 export {
   listCoupons,
+  countActive,
   findCouponById,
   findCouponByCode,
   findSystemCoupon,
@@ -198,6 +208,7 @@ export {
 };
 export default {
   listCoupons,
+  countActive,
   findCouponById,
   findCouponByCode,
   findSystemCoupon,

@@ -40,12 +40,14 @@ describe("login del super admin con TOTP", () => {
     });
 
     expect(res.status).toBe(200);
-    expect(res.body.totp_required).toBe(true);
+    expect(res.body.two_factor_required).toBe(true);
+    expect(res.body.methods).toEqual(["totp"]);
     expect(res.body.ticket).toBeTruthy();
     expect(res.body.token).toBeUndefined();
 
-    const verified = await http.post("/api/auth/login/totp", {
+    const verified = await http.post("/api/auth/login/verify", {
       ticket: res.body.ticket,
+      method: "totp",
       code: authenticator.generate(TOTP_SECRET),
     });
 
@@ -61,8 +63,9 @@ describe("login del super admin con TOTP", () => {
       password: admin.password,
     });
 
-    const res = await http.post("/api/auth/login/totp", {
+    const res = await http.post("/api/auth/login/verify", {
       ticket: login.body.ticket,
+      method: "totp",
       code: "000000",
     });
 
@@ -71,13 +74,14 @@ describe("login del super admin con TOTP", () => {
   });
 
   it("rechaza tickets inválidos", async () => {
-    const res = await http.post("/api/auth/login/totp", {
+    const res = await http.post("/api/auth/login/verify", {
       ticket: "no-es-un-ticket",
+      method: "totp",
       code: "123456",
     });
 
     expect(res.status).toBe(401);
-    expect(res.body.code).toBe("totp_ticket_invalid");
+    expect(res.body.code).toBe("second_factor_ticket_invalid");
   });
 
   it("mantiene el login normal si el super admin no configuró TOTP", async () => {
@@ -88,10 +92,10 @@ describe("login del super admin con TOTP", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.token).toBeTruthy();
-    expect(res.body.totp_required).toBeUndefined();
+    expect(res.body.two_factor_required).toBeUndefined();
   });
 
-  it("no exige TOTP a usuarios que no son super admin", async () => {
+  it("exige TOTP a cualquier usuario que lo tenga activo", async () => {
     const user = await registerUser(app, { phone: "3399990002", first: "Cliente" });
     await enableTotp(user.uid);
 
@@ -101,7 +105,8 @@ describe("login del super admin con TOTP", () => {
     });
 
     expect(res.status).toBe(200);
-    expect(res.body.token).toBeTruthy();
-    expect(res.body.totp_required).toBeUndefined();
+    expect(res.body.two_factor_required).toBe(true);
+    expect(res.body.methods).toEqual(["totp"]);
+    expect(res.body.ticket).toBeTruthy();
   });
 });

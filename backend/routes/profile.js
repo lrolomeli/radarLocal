@@ -1,10 +1,12 @@
 import express from "express";
 import { authenticate, requireNotSuspended } from "../middleware/auth.js";
+import { authLimiter } from "../middleware/rateLimiter.js";
 import { asyncHandler } from "../src/utils/asyncHandler.js";
 import addressRepo from "../src/repositories/addressRepository.js";
 import userRepo from "../src/repositories/userRepository.js";
 import notificationService from "../src/services/notificationService.js";
 import superAlerts from "../src/services/superAlerts.js";
+import accountSecurityService from "../src/services/accountSecurityService.js";
 import { publish } from "../src/services/eventsService.js";
 
 const validateAddress = (body) => {
@@ -81,6 +83,38 @@ export default () => {
       await addressRepo.setLatestAsActive(req.db, req.user.uid);
     }
     res.json({ message: "Dirección eliminada" });
+  }));
+
+  router.get("/profile/security/status", authenticate, asyncHandler(async (req, res) => {
+    res.json(await accountSecurityService.securityStatus(req.db, req.user.uid));
+  }));
+
+  router.post("/profile/security/email/enable", authenticate, authLimiter, asyncHandler(async (req, res) => {
+    res.json(await accountSecurityService.enableEmailOtp(req.db, req.user.uid));
+  }));
+
+  router.post("/profile/security/email/disable/code", authenticate, authLimiter, asyncHandler(async (req, res) => {
+    res.json(await accountSecurityService.sendEmailOtpDisableCode(req.db, req.user.uid));
+  }));
+
+  router.post("/profile/security/email/disable", authenticate, authLimiter, asyncHandler(async (req, res) => {
+    res.json(await accountSecurityService.disableEmailOtp(req.db, req.user.uid, req.body.code));
+  }));
+
+  router.get("/profile/security/totp/status", authenticate, asyncHandler(async (req, res) => {
+    res.json(await accountSecurityService.totpStatus(req.db, req.user.uid));
+  }));
+
+  router.post("/profile/security/totp/setup", authenticate, authLimiter, asyncHandler(async (req, res) => {
+    res.json(await accountSecurityService.setupTotp(req.db, req.user.uid));
+  }));
+
+  router.post("/profile/security/totp/verify", authenticate, authLimiter, asyncHandler(async (req, res) => {
+    res.json(await accountSecurityService.confirmTotp(req.db, req.user.uid, req.body.totp));
+  }));
+
+  router.post("/profile/security/totp/disable", authenticate, authLimiter, asyncHandler(async (req, res) => {
+    res.json(await accountSecurityService.disableTotp(req.db, req.user.uid, req.body.totp));
   }));
 
   router.post("/profile/become-driver", authenticate, requireNotSuspended, asyncHandler(async (req, res) => {

@@ -1,6 +1,5 @@
-import totpService from "./totpService.js";
 import { levelFromPoints } from "../../helpers/driverReputation.js";
-import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors/AppError.js";
+import { ForbiddenError, NotFoundError, ValidationError } from "../errors/AppError.js";
 import userRepo from "../repositories/userRepository.js";
 import businessRepo from "../repositories/businessRepository.js";
 import driverRepo from "../repositories/driverRepository.js";
@@ -25,60 +24,11 @@ const publicUser = (user) => ({
   suspended_permanent: user.suspended_permanent,
   email_verified: user.email_verified,
   totp_enabled: user.totp_enabled,
+  email_otp_enabled: Boolean(user.email_otp_enabled),
   created_at: user.created_at,
   driver_requested: Boolean(user.driver_requested),
   driver_requested_at: user.driver_requested_at,
 });
-
-async function requireTotp(db, actorUid, token) {
-  const actor = await userRepo.findByUid(db, actorUid);
-  if (!actor) throw new NotFoundError("Usuario no encontrado");
-  if (!actor.totp_enabled || !actor.totp_secret) {
-    throw new ForbiddenError(
-      "Configura tu TOTP antes de cambiar roles",
-      "totp_not_configured"
-    );
-  }
-  if (!totpService.verify(token, actor.totp_secret)) {
-    throw new ForbiddenError("Código TOTP inválido", "totp_invalid");
-  }
-}
-
-async function totpStatus(db, actorUid) {
-  const user = await userRepo.findByUid(db, actorUid);
-  return {
-    enabled: Boolean(user?.totp_enabled),
-    pending: Boolean(user?.totp_secret && !user?.totp_enabled),
-  };
-}
-
-async function setupTotp(db, actorUid) {
-  const user = await userRepo.findByUid(db, actorUid);
-  if (!user) throw new NotFoundError("Usuario no encontrado");
-  if (user.totp_enabled) throw new ConflictError("El TOTP ya está activo", "totp_already_enabled");
-
-  const secret = totpService.generateSecret();
-  await userRepo.setTotp(db, actorUid, { secret, enabled: false });
-  const otpauthUrl = totpService.keyUri(secret, user.email || user.phone);
-  const qr = await totpService.qrDataUrl(otpauthUrl);
-  return { otpauth_url: otpauthUrl, qr, secret };
-}
-
-async function confirmTotp(db, actorUid, token) {
-  const user = await userRepo.findByUid(db, actorUid);
-  if (!user?.totp_secret) throw new ValidationError("Primero genera tu TOTP", "totp_not_setup");
-  if (!totpService.verify(token, user.totp_secret)) {
-    throw new ForbiddenError("Código TOTP inválido", "totp_invalid");
-  }
-  await userRepo.setTotp(db, actorUid, { enabled: true });
-  return { enabled: true };
-}
-
-async function disableTotp(db, actorUid, token) {
-  await requireTotp(db, actorUid, token);
-  await userRepo.setTotp(db, actorUid, { secret: null, enabled: false });
-  return { enabled: false };
-}
 
 async function listUsers(db, { search } = {}) {
   const rows = await userRepo.listAll(db, { search });
@@ -277,11 +227,6 @@ async function deleteUser(db, actorUid, uid) {
 }
 
 export {
-  requireTotp,
-  totpStatus,
-  setupTotp,
-  confirmTotp,
-  disableTotp,
   listUsers,
   getUser,
   assignBusiness,
@@ -294,11 +239,6 @@ export {
   deleteUser,
 };
 export default {
-  requireTotp,
-  totpStatus,
-  setupTotp,
-  confirmTotp,
-  disableTotp,
   listUsers,
   getUser,
   assignBusiness,

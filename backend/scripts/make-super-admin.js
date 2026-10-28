@@ -8,12 +8,13 @@ dotenv.config({ path: path.join(_dirname, "../../.env"), quiet: true });
 
 const identifier = process.argv[2];
 const revoke = process.argv.includes("--revoke");
-const resetTotp = process.argv.includes("--reset-totp");
+const resetFactors =
+  process.argv.includes("--reset-totp") || process.argv.includes("--reset-second-factor");
 const explicitGrant = process.argv.includes("--grant");
 
 if (!identifier) {
   console.error(
-    "Usage: node scripts/make-super-admin.js <phone|email|uid> [--revoke|--grant] [--reset-totp]"
+    "Usage: node scripts/make-super-admin.js <phone|email|uid> [--revoke|--grant] [--reset-totp|--reset-second-factor]"
   );
   process.exit(1);
 }
@@ -46,15 +47,18 @@ const run = async () => {
     const user = rows[0];
     const name = `${user.first_name || ""} ${user.last_name || ""}`.trim() || user.uid;
 
-    if (resetTotp) {
+    if (resetFactors) {
       await pool.query(
-        "UPDATE public.users SET totp_secret = NULL, totp_enabled = false WHERE uid = $1",
+        `UPDATE public.users
+         SET totp_secret = NULL, totp_enabled = false, email_otp_enabled = false
+         WHERE uid = $1`,
         [user.uid]
       );
-      console.log(`Reset TOTP for ${name} <${user.email || user.phone}>`);
+      await pool.query("DELETE FROM public.email_otp_codes WHERE uid = $1", [user.uid]);
+      console.log(`Reset second factor for ${name} <${user.email || user.phone}>`);
     }
 
-    const shouldChangeRole = revoke || explicitGrant || !resetTotp;
+    const shouldChangeRole = revoke || explicitGrant || !resetFactors;
     if (shouldChangeRole) {
       const value = !revoke;
       await pool.query("UPDATE public.users SET is_super_admin = $1 WHERE uid = $2", [

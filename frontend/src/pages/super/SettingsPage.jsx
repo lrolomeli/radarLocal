@@ -1,10 +1,8 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Percent, Truck, Store, Save, Route, Star, Gift } from "lucide-react";
+import { Percent, Truck, Save, Route, Star, Gift } from "lucide-react";
 import { superSettingsService } from "../../services/superSettingsService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
-
-const MapSection = lazy(() => import("../../shared/MapSection.jsx"));
 
 const SettingsPage = () => {
   const queryClient = useQueryClient();
@@ -17,7 +15,6 @@ const SettingsPage = () => {
   const [blockMeters, setBlockMeters] = useState("100");
   const [blockPrice, setBlockPrice] = useState("4");
   const [reputation, setReputation] = useState({ baseLimit: "125", maxOrder: "1000" });
-  const [office, setOffice] = useState({ address: "", latitude: "", longitude: "" });
   const [loyaltyOrders, setLoyaltyOrders] = useState("5");
   const [saving, setSaving] = useState(false);
 
@@ -38,13 +35,6 @@ const SettingsPage = () => {
     }
     if (settings?.driver_stall_timeout_minutes !== undefined) {
       setStallTimeout(String(settings.driver_stall_timeout_minutes));
-    }
-    if (settings?.office) {
-      setOffice({
-        address: settings.office.address || "",
-        latitude: settings.office.latitude ?? "",
-        longitude: settings.office.longitude ?? "",
-      });
     }
     if (settings?.order_max_items !== undefined) {
       setOrderMaxItems(String(settings.order_max_items));
@@ -124,9 +114,6 @@ const SettingsPage = () => {
         reputation_base_limit: parsedBaseLimit,
         reputation_max_order: parsedMaxOrder,
         loyalty_coupon_orders: parsedLoyalty,
-        office_address: office.address,
-        office_latitude: office.latitude,
-        office_longitude: office.longitude,
       });
       queryClient.invalidateQueries({ queryKey: ["super", "settings"] });
       queryClient.invalidateQueries({ queryKey: ["config"] });
@@ -148,7 +135,7 @@ const SettingsPage = () => {
     "w-full px-3 py-2 rounded-ate-sm border border-ate-border bg-ate-bg-badge text-ate-sm text-ate-text-primary outline-none focus:border-ate-border-strong";
 
   return (
-    <div className="pb-20 space-y-4">
+    <div className="pb-20 space-y-4 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start lg:space-y-0">
       <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
         <div className="flex items-center gap-2 mb-3">
           <Percent size={16} className="text-ate-text-secondary" />
@@ -371,68 +358,6 @@ const SettingsPage = () => {
           Un pedido aceptado, en tienda o en camino que no cambie de estado en ese tiempo se
           libera y el repartidor pierde 1 punto. Los pedidos ya en el domicilio no cuentan.
         </p>
-      </section>
-
-      <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
-        <div className="flex items-center gap-2 mb-3">
-          <Store size={16} className="text-ate-text-secondary" />
-          <h2 className="text-ate-sm font-bold text-ate-text-primary m-0">
-            Oficina de Aytencargo
-          </h2>
-        </div>
-        <p className="text-ate-2xs text-ate-text-hint mt-0 mb-3">
-          Dónde se llevan los productos de devolución. Se muestra al repartidor con enlace al mapa.
-        </p>
-        <label className="block">
-          <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
-            Dirección
-          </span>
-          <input
-            type="text"
-            value={office.address}
-            onChange={(e) => setOffice((prev) => ({ ...prev, address: e.target.value }))}
-            placeholder="Calle, número, colonia"
-            className={inputClass}
-          />
-        </label>
-        <div className="grid grid-cols-2 gap-3 mt-3">
-          <label className="block">
-            <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
-              Latitud
-            </span>
-            <input
-              type="number"
-              step="any"
-              inputMode="decimal"
-              value={office.latitude}
-              onChange={(e) => setOffice((prev) => ({ ...prev, latitude: e.target.value }))}
-              className={inputClass}
-            />
-          </label>
-          <label className="block">
-            <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
-              Longitud
-            </span>
-            <input
-              type="number"
-              step="any"
-              inputMode="decimal"
-              value={office.longitude}
-              onChange={(e) => setOffice((prev) => ({ ...prev, longitude: e.target.value }))}
-              className={inputClass}
-            />
-          </label>
-        </div>
-        <Suspense
-          fallback={
-            <div className="h-[300px] rounded-ate-lg bg-ate-bg-badge animate-skeleton-pulse" />
-          }
-        >
-          <MapSection
-            values={office}
-            onChange={(key, value) => setOffice((prev) => ({ ...prev, [key]: value }))}
-          />
-        </Suspense>
       </section>
 
       <button

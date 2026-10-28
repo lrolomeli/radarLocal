@@ -18,10 +18,10 @@ import {
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors/AppError.js";
 import driverRepo from "../repositories/driverRepository.js";
 import orderRepo from "../repositories/orderRepository.js";
+import officeRepo from "../repositories/officeRepository.js";
 import productRepo from "../repositories/productRepository.js";
 import settingsRepo from "../repositories/settingsRepository.js";
 import userRepo from "../repositories/userRepository.js";
-
 const toNum = (value) => {
   if (value === null || value === undefined || value === "") return null;
   const n = Number(value);
@@ -82,7 +82,7 @@ async function getProfile(db, uid) {
     max_earnings: higherDrivers.length ? maxEarningsForLevel(level) : null,
     max_active_orders: config.maxActiveOrders,
     active_orders_count: await countActiveOrders(db, uid),
-    office: await settingsRepo.getOfficeConfig(db),
+    offices: await officeRepo.findActive(db),
     blocked,
     blocked_until: blocked ? blockedUntil : null,
   };

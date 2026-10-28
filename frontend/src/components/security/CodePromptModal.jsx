@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { ShieldCheck, X } from "lucide-react";
 import Dialog from "../../ui/Dialog.jsx";
 
-const TotpPromptModal = ({ title = "Confirma con TOTP", description, onConfirm, onClose }) => {
+const CodePromptModal = ({ title, description, onConfirm, onClose }) => {
   const inputRef = useRef(null);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -86,4 +86,4 @@ const TotpPromptModal = ({ title = "Confirma con TOTP", description, onConfirm, 
   );
 };
 
-export default TotpPromptModal;
+export default CodePromptModal;
