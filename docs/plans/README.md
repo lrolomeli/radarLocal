@@ -105,7 +105,7 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/profesionalizacion-ui.md` | Implementado — accesibilidad AA, sistema visual, SEO/PWA y pulido UX (commit `3a14014`) |
 | `done/menu-negocio.md` | Implementado — menú del negocio con varias imágenes ordenables, visor público y descarga por página (commits `4aa7fdd`, `e4c6a8a`) |
 | `done/descarga-imagenes-admin.md` | Implementado — descarga de logo, banner, imágenes de producto y páginas del menú desde el panel del negocio (commits `4aa7fdd`, `e4c6a8a`) |
-| `pending/panel-admin-productos-catalogo.md` | En implementación — CSV/IA en Productos, menú en Marca, venta directa en Tienda y eliminación del catálogo global |
-| `pending/pedidos-primero-notificaciones.md` | En implementación — Pedidos como vista principal, punto rojo y borde animado para venta directa pendiente |
-| `pending/boton-aplicar-cambios.md` | En implementación — CTA flotante “Aplicar cambios” solo cuando hay ajustes sin guardar |
-| `pending/super-negocios-modal.md` | En implementación — cards de negocios clickeables y modal de gestión en super admin |
+| `done/panel-admin-productos-catalogo.md` | Implementado — CSV/IA en Productos, menú en Marca, venta directa en Tienda y eliminación del catálogo global (commit `78acc0c`) |
+| `done/pedidos-primero-notificaciones.md` | Implementado — Pedidos como vista principal, punto rojo y borde animado para venta directa pendiente (commit `78acc0c`) |
+| `done/boton-aplicar-cambios.md` | Implementado — CTA flotante “Aplicar cambios” solo cuando hay ajustes sin guardar (commit `78acc0c`) |
+| `done/super-negocios-modal.md` | Implementado — cards de negocios clickeables y modal de gestión en super admin (commit `78acc0c`) |

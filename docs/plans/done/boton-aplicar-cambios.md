@@ -1,5 +1,7 @@
 # Plan: botón flotante “Aplicar cambios” solo con cambios pendientes
 
+> **Estado:** Implementado — commit `78acc0c`
+
 ## Contexto
 
 Los formularios de ajustes muestran siempre un botón de guardado al final. En móvil ocupa

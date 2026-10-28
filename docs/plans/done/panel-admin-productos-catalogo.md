@@ -1,5 +1,7 @@
 # Plan: simplificación del panel del negocio (productos, tienda y marca)
 
+> **Estado:** Implementado — commit `78acc0c`
+
 ## Contexto
 
 El panel del negocio acumula 11 tabs horizontales en móvil. Varias operaciones no están

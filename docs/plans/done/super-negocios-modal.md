@@ -1,5 +1,7 @@
 # Plan: modal de gestión de negocios en el super admin
 
+> **Estado:** Implementado — commit `78acc0c`
+
 ## Contexto
 
 Las cards de `/super/negocios` muestran enlaces y acciones inline (catálogo, publicar,

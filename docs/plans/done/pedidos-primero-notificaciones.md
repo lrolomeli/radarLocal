@@ -1,5 +1,7 @@
 # Plan: Pedidos como vista principal y notificaciones de venta directa
 
+> **Estado:** Implementado — commit `78acc0c`
+
 ## Contexto
 
 El panel del negocio abre en Productos, aunque la operación diaria empieza en Pedidos.
