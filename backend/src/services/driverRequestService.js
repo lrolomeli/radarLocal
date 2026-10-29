@@ -4,6 +4,7 @@ import {
   driverRouteDistances,
 } from "../../helpers/driverPricing.js";
 import { reputationLevel } from "../../helpers/reputation.js";
+import { waitBonusPoints } from "../../helpers/driverReputation.js";
 import { publish } from "./eventsService.js";
 import { driverOrderSummary } from "./orderEvents.js";
 import { expireDriverOffers } from "./driverExpiryService.js";
@@ -83,6 +84,7 @@ async function buildSummaries(db, uid, { onlyRequested = false } = {}) {
     summaries.push({
       ...summary,
       requested_to_me: order.requested_driver_id === uid,
+      wait_bonus_points: waitBonusPoints(order.created_at),
       from_current_business: batchBusinesses.has(order.business_id),
       offer_expires_at: order.driver_offer_expires_at || null,
     });

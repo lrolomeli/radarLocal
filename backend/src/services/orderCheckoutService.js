@@ -5,6 +5,7 @@ import {
   computeServiceCommission,
   normalizeCommissionMode,
 } from "../../helpers/pricing.js";
+import { estimateDriverFeeBreakdown } from "../../helpers/driverPricing.js";
 import { isWithinHours } from "./hoursService.js";
 import { assertWithinReputationLimit, getReputation } from "./orderReputation.js";
 import { resolveDiscount } from "./discountService.js";
@@ -189,6 +190,7 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null, exis
     : null;
   let commissionRate = null;
   let deliveryFee = 0;
+  let deliveryFeeEstimated = false;
   let riskFeeRate = null;
   let riskFeeAmount = 0;
   let selectedDriver = null;
@@ -224,6 +226,16 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null, exis
       deliveryFee = resolved.deliveryFee;
     }
   }
+  if (!selfFulfilled && !requestedDriverId && autoAssign) {
+    const estimate = estimateDriverFeeBreakdown(distanceKm, {
+      subtotal,
+      mode: commissionMode,
+    });
+    deliveryFee = estimate.total;
+    deliveryFeeEstimated = true;
+    riskFeeRate = estimate.risk_rate;
+    riskFeeAmount = estimate.risk_fee;
+  }
   const commissionAmount = selfFulfilled
     ? 0
     : commissionMode === COMMISSION_MODES.DRIVER_RISK
@@ -257,6 +269,7 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null, exis
     itemsCount,
     subtotal,
     deliveryFee,
+    deliveryFeeEstimated,
     total,
     commissionAmount,
     commissionRate,

@@ -38,7 +38,6 @@ const OrderSummary = ({
   subtotal,
   storeChannel,
   pickupChannel,
-  waitingForDriver,
   deliveryBreakdown,
   total,
 }) => {
@@ -63,20 +62,22 @@ const OrderSummary = ({
       {!pickupChannel && (
         <div className="flex justify-between">
           <dt className="text-ate-text-secondary">
-            Envío {storeChannel ? "(tienda)" : "(Aytencargo)"}{" "}
+            Envío {storeChannel ? "(tienda)" : "(Aytencargo)"}
+            {quote?.delivery_fee_estimated ? " estimado" : ""}{" "}
             {quote?.items_count ? (
               <span className="text-ate-text-hint">({quote.items_count} artículos)</span>
             ) : null}
           </dt>
-          <dd className="text-ate-text-primary m-0">
+          <dd className="text-ate-text-primary m-0 text-right">
             {quoting ? (
               "…"
-            ) : waitingForDriver ? (
-              <span className="text-ate-text-hint font-semibold">Por asignar</span>
             ) : deliveryBreakdown.isFree ? (
               <span className="text-ate-text-savings font-semibold">GRATIS</span>
             ) : (
               formatPrice(deliveryBreakdown.effectiveFee)
+            )}
+            {!quoting && quote?.delivery_fee_estimated && (
+              <span className="block text-ate-2xs text-ate-text-hint">estimado</span>
             )}
           </dd>
         </div>
@@ -96,6 +97,11 @@ const OrderSummary = ({
         </dd>
       </div>
     </dl>
+    {!quoting && quote?.delivery_fee_estimated && (
+      <p className="text-ate-2xs text-ate-text-hint mt-2 mb-0">
+        El envío es estimado y se ajustará cuando un repartidor acepte tu pedido.
+      </p>
+    )}
     <p className="text-ate-2xs text-ate-text-hint mt-2 mb-0">
       Pedido para <strong>{business.name}</strong>.
     </p>
@@ -235,7 +241,6 @@ const CheckoutPage = () => {
   const availableCoupons = quote?.available_coupons || [];
   const deliveryBreakdown = getDeliveryBreakdown(quote);
   const hasDiscountOptions = availableCoupons.length > 0;
-  const waitingForDriver = effectiveChannel === "aytencargo" && autoMode;
   const optionClass =
     "flex items-center gap-2.5 rounded-ate-md border border-ate-border bg-ate-bg-input p-2.5 cursor-pointer";
 
@@ -513,7 +518,6 @@ const CheckoutPage = () => {
           subtotal={subtotal}
           storeChannel={storeChannel}
           pickupChannel={pickupChannel}
-          waitingForDriver={waitingForDriver}
           deliveryBreakdown={deliveryBreakdown}
           total={total}
         />

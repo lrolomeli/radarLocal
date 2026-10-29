@@ -327,7 +327,7 @@ const DeliveryStepPage = () => {
                     </p>
                     <p className="text-ate-2xs text-ate-text-secondary mt-1 mb-0">
                       Tu pedido quedará esperando y se enviará la solicitud en cuanto un
-                      repartidor de tu zona se conecte.
+                      repartidor de tu zona se conecte. En el resumen verás un envío estimado.
                     </p>
                   </div>
                 )}

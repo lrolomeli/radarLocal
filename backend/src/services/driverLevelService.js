@@ -24,7 +24,8 @@ async function penalizeLevelPoints(db, uid, points) {
 async function awardDeliveryPoints(db, order, { stars = 5 } = {}) {
   if (!order?.driver_id) return null;
   const minutes = deliveryMinutes(order);
-  const points = deliveryPoints({ stars, minutes });
+  const waitBonus = Number(order.driver_wait_bonus_points) || 0;
+  const points = deliveryPoints({ stars, minutes }) + waitBonus;
   const progress = await awardLevelPoints(db, order.driver_id, points);
   await orderRepo.setDriverPoints(db, order.id, { points, finalized: false });
   return { points, minutes, ...progress };

@@ -98,7 +98,7 @@ const BusinessesPage = () => {
   };
 
   return (
-    <div className="pb-20 lg:pb-10">
+    <div className="pb-24">
       <div className="flex gap-2 mb-4">
         <button
           type="button"
@@ -215,7 +215,7 @@ const BusinessesPage = () => {
 
       <Link
         to="/super/negocios/nuevo"
-        className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 w-[calc(100%-2.5rem)] max-w-[440px] ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold inline-flex items-center justify-center gap-2 no-underline shadow-ate-modal"
+        className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2.5rem)] max-w-[440px] ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold inline-flex items-center justify-center gap-2 no-underline shadow-ate-modal"
       >
         <Plus size={18} /> Nuevo negocio
       </Link>

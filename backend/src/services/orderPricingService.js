@@ -1,4 +1,6 @@
 import { COMMISSION_MODES, normalizeCommissionMode } from "../../helpers/pricing.js";
+import { haversine } from "../../helpers/distance.js";
+import { estimateDriverFeeBreakdown } from "../../helpers/driverPricing.js";
 import orderRepo from "../repositories/orderRepository.js";
 
 const round2 = (value) => Math.round(value * 100) / 100;
@@ -17,10 +19,30 @@ async function couponDiscount(db, order, deliveryFee, commissionAmount) {
   return round2(rows[0].covers_service ? commission + deliveryFee : deliveryFee);
 }
 
+function estimateOrderDelivery(order) {
+  const storeLat = Number(order?.business_address?.latitude);
+  const storeLng = Number(order?.business_address?.longitude);
+  const customerLat = Number(order?.latitude);
+  const customerLng = Number(order?.longitude);
+  if (
+    !Number.isFinite(storeLat) ||
+    !Number.isFinite(storeLng) ||
+    !Number.isFinite(customerLat) ||
+    !Number.isFinite(customerLng)
+  ) {
+    return { total: 0, risk_fee: 0, risk_rate: null };
+  }
+  const distanceKm = haversine(storeLat, storeLng, customerLat, customerLng);
+  return estimateDriverFeeBreakdown(distanceKm, {
+    subtotal: order.subtotal,
+    mode: order.commission_mode,
+  });
+}
+
 async function recalculateOrderTotals(
   db,
   order,
-  { deliveryFee, riskFeeRate, riskFeeAmount } = {}
+  { deliveryFee, riskFeeRate, riskFeeAmount, estimated, driverWaitBonusPoints } = {}
 ) {
   const mode = normalizeCommissionMode(order.commission_mode);
   const isDriverRisk = mode === COMMISSION_MODES.DRIVER_RISK;
@@ -55,6 +77,11 @@ async function recalculateOrderTotals(
     commission_mode: mode,
     risk_fee_rate: riskRate,
     risk_fee_amount: risk,
+    delivery_fee_estimated: estimated === true,
+    driver_wait_bonus_points:
+      driverWaitBonusPoints === undefined
+        ? Number(order.driver_wait_bonus_points) || 0
+        : Number(driverWaitBonusPoints) || 0,
     business_commission_rate: order.business_commission_rate ?? null,
     business_commission_amount: Number(order.business_commission_amount) || 0,
     reputation_amount: order.reputation_amount,
@@ -66,5 +93,5 @@ async function recalculateOrderTotals(
   });
 }
 
-export { recalculateOrderTotals, couponDiscount };
-export default { recalculateOrderTotals, couponDiscount };
+export { recalculateOrderTotals, couponDiscount, estimateOrderDelivery };
+export default { recalculateOrderTotals, couponDiscount, estimateOrderDelivery };

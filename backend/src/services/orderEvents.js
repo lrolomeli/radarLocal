@@ -11,6 +11,8 @@ function serializeOrder(
     ...order,
     subtotal: Number(order.subtotal),
     delivery_fee: Number(order.delivery_fee),
+    delivery_fee_estimated: order.delivery_fee_estimated === true,
+    driver_wait_bonus_points: Number(order.driver_wait_bonus_points) || 0,
     total: Number(order.total),
     commission_amount: Number(order.commission_amount) || 0,
     commission_rate:

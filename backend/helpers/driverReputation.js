@@ -1,4 +1,5 @@
 export const DRIVER_MAX_LEVEL = 150;
+export const WAIT_BONUS_MINUTES = 5;
 
 export const DRIVER_POINT_PENALTIES = {
   rejection: 20,
@@ -50,6 +51,13 @@ export const levelProgress = (points) => {
   };
 };
 
+export const waitBonusPoints = (createdAt, now = Date.now()) => {
+  const start = new Date(createdAt).getTime();
+  if (!Number.isFinite(start) || start >= now) return 0;
+  const minutes = (now - start) / 60000;
+  return Math.max(0, Math.floor(minutes / WAIT_BONUS_MINUTES));
+};
+
 export const deliverySpeedFactor = (minutes) => {
   const value = Number(minutes);
   if (!Number.isFinite(value) || value <= 20) return 1.5;
@@ -84,6 +92,8 @@ export const commissionShare = (commissionAmount, sharePct = 50) => {
 export default {
   DRIVER_MAX_LEVEL,
   DRIVER_POINT_PENALTIES,
+  WAIT_BONUS_MINUTES,
+  waitBonusPoints,
   clampDriverLevel,
   pointsForLevel,
   levelFromPoints,

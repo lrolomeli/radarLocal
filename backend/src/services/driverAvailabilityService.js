@@ -45,13 +45,17 @@ function loadAllows(load, businessId, maxActive) {
   return load.businesses.size === 0 || load.businesses.has(businessId);
 }
 
-async function availableDrivers(db, { business, address, subtotal = 0, mode } = {}) {
+async function availableDrivers(
+  db,
+  { business, address, subtotal = 0, mode, excludeDriverId = null } = {}
+) {
   const drivers = await driverRepo.listNotifiable(db);
   const config = await settingsRepo.getDriverConfig(db);
   const loads = await activeLoads(db);
   const target = orderLike(business, address);
 
   return drivers
+    .filter((driver) => driver.user_id !== excludeDriverId)
     .filter((driver) => driverCoversOrder(driver, target))
     .filter((driver) => loadAllows(loads.get(driver.user_id), business.id, config.maxActiveOrders))
     .map((driver) => {

@@ -59,6 +59,7 @@ const MIGRATIONS = [
   { name: "commission-mode", file: "migrations/commission-mode.sql" },
   { name: "business-commissions-pickup", file: "migrations/business-commissions-pickup.sql" },
   { name: "commission-mode-default-driver-risk", file: "migrations/commission-mode-default-driver-risk.sql" },
+  { name: "pending-order-estimate-wait-bonus", file: "migrations/pending-order-estimate-wait-bonus.sql" },
 ];
 
 const runSetup = async (pool) => {

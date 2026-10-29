@@ -91,6 +91,10 @@ function computeDriverFeeBreakdown(driver, distanceKm, { subtotal = 0, mode } = 
   };
 }
 
+function estimateDriverFeeBreakdown(distanceKm, { subtotal = 0, mode } = {}) {
+  return computeDriverFeeBreakdown(DEFAULT_PRICING, distanceKm, { subtotal, mode });
+}
+
 function driverRouteDistances(driver, order) {
   const driverLat = toNum(driver?.base_latitude);
   const driverLng = toNum(driver?.base_longitude);
@@ -136,6 +140,7 @@ export {
   validateDriverPricing,
   computeDriverFee,
   computeDriverFeeBreakdown,
+  estimateDriverFeeBreakdown,
   driverRouteDistances,
   driverCoversOrder,
 };
@@ -146,6 +151,7 @@ export default {
   validateDriverPricing,
   computeDriverFee,
   computeDriverFeeBreakdown,
+  estimateDriverFeeBreakdown,
   driverRouteDistances,
   driverCoversOrder,
 };

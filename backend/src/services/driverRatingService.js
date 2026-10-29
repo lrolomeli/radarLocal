@@ -51,10 +51,11 @@ async function rateOrder(db, tx, user, orderId, payload = {}) {
     let levelProgress = null;
     const provisional = Number(order.driver_points_awarded) || 0;
     if (provisional > 0 && order.driver_points_finalized !== true) {
-      const finalPoints = deliveryPoints({
-        stars: rating,
-        minutes: deliveryMinutes(order),
-      });
+      const finalPoints =
+        deliveryPoints({
+          stars: rating,
+          minutes: deliveryMinutes(order),
+        }) + (Number(order.driver_wait_bonus_points) || 0);
       const delta = finalPoints - provisional;
       levelProgress = await awardLevelPoints(q, order.driver_id, delta);
       await orderRepo.setDriverPoints(q, order.id, { points: finalPoints, finalized: true });

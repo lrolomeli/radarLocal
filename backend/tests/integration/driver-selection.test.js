@@ -132,7 +132,7 @@ describe("selección de repartidor", () => {
     expect(accepted.body.delivery_fee).toBe(selected.delivery_fee);
   });
 
-  it("rechazar una solicitud directa la devuelve al pool sin penalizar", async () => {
+  it("rechazar una solicitud directa la devuelve al pool con penalización y envío estimado", async () => {
     const driver = await registerUser(app, { phone: "3334440007", first: "Repa" });
     await createDriver(pool, driver.uid);
     const created = await createSelectedOrder(driver.uid);
@@ -143,17 +143,22 @@ describe("selección de repartidor", () => {
       .set(bearer(driver.token));
     expect(rejected.status).toBe(200);
     expect(rejected.body.requested_driver_id).toBeNull();
-    expect(rejected.body.delivery_fee).toBe(0);
+    expect(rejected.body.delivery_fee).toBeGreaterThan(0);
+    expect(rejected.body.delivery_fee_estimated).toBe(true);
 
     const me = await http.get("/api/driver/me").set(bearer(driver.token));
     expect(me.body.level).toBe(0);
     expect(me.body.level_points).toBe(0);
 
-    const { rows } = await pool.query("SELECT total FROM orders WHERE id = $1", [created.body.id]);
-    expect(Number(rows[0].total)).toBe(created.body.subtotal);
+    const { rows } = await pool.query(
+      "SELECT total, delivery_fee_estimated FROM orders WHERE id = $1",
+      [created.body.id]
+    );
+    expect(rows[0].delivery_fee_estimated).toBe(true);
+    expect(Number(rows[0].total)).toBeGreaterThan(created.body.subtotal);
   });
 
-  it("expira la solicitud y deja el pedido sin asignar con envío 0", async () => {
+  it("expira la solicitud y deja el pedido sin asignar con envío estimado", async () => {
     const driver = await registerUser(app, { phone: "3334440008", first: "Repa" });
     await createDriver(pool, driver.uid);
     const created = await createSelectedOrder(driver.uid);
@@ -169,8 +174,8 @@ describe("selección de repartidor", () => {
       [created.body.id]
     );
     expect(rows[0].requested_driver_id).toBeNull();
-    expect(Number(rows[0].delivery_fee)).toBe(0);
-    expect(Number(rows[0].total)).toBe(created.body.subtotal);
+    expect(Number(rows[0].delivery_fee)).toBeGreaterThan(0);
+    expect(Number(rows[0].total)).toBeGreaterThan(created.body.subtotal);
   });
 
   it("crea un pedido sin asignar con envío 0 cuando no hay repartidores", async () => {

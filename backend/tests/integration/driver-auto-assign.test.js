@@ -56,7 +56,9 @@ describe("autoasignación de repartidor", () => {
     expect(res.body.auto_assign).toBe(true);
     expect(res.body.requested_driver_id).toBeNull();
     expect(res.body.driver_id).toBeNull();
-    expect(res.body.delivery_fee).toBe(0);
+    expect(res.body.delivery_fee).toBeGreaterThan(0);
+    expect(res.body.delivery_fee_estimated).toBe(true);
+    expect(res.body.total).toBe(res.body.subtotal + res.body.delivery_fee);
   });
 
   it("ofrece la orden al repartidor disponible al crearla", async () => {

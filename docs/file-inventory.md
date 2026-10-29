@@ -229,6 +229,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/order-auto-assign.sql` | Agrega `orders.auto_assign` e índice parcial para pedidos pendientes autoasignables. |
 | `migrations/commission-mode.sql` | Agrega `commission_mode` y snapshots de riesgo en `orders`, tarifa por bloques y `risk_fee_pct` en `drivers` (defaults 250 m, $5 y 10%), y el setting `commission_mode`. |
 | `migrations/business-commissions-pickup.sql` | Agrega permiso de tienda independiente y pickup en `businesses`, snapshots de comisión de negocio en `orders`, tablas de cargos/pagos y settings del 5%. |
+| `migrations/pending-order-estimate-wait-bonus.sql` | Agrega `orders.delivery_fee_estimated` y `orders.driver_wait_bonus_points`. |
 | `migrations/pricing-commission.sql` | (Superada) Antes creaba el setting `commission_rate` y `products.public_price`; ahora es no-op. La comisión sale de `DEFAULT_COMMISSION_RATE` y el precio público se calcula al vuelo. |
 | `migrations/delivery-fee.sql` | (Superada) Creaba los settings del envío compuesto; `delivery-flat-rate.sql` los elimina al pasar el envío a tarifa fija por bloques de 100 m. |
 | `migrations/delivery-flat-rate.sql` | Elimina los settings `delivery_meters_per_peso`, `delivery_peso_per_product` y `delivery_peso_per_kg`. |
@@ -301,6 +302,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `integration/settings.test.js` | Settings del super admin: actualización de la comisión y precio con comisión calculado al vuelo en el storefront público. |
 | `integration/commission-mode.test.js` | Modo `platform`/`driver_risk`, bloques, redondeo del riesgo, aceptación, autoasignación, venta directa y snapshots. |
 | `integration/business-commission.test.js` | Tienda independiente: solicitud/aprobación, cargo del 5%, cancelación, pagos, mora y suspensión/restauración. |
+| `integration/pending-order-estimate.test.js` | Envío estimado en autoasignación, bono por espera, declinar con −20 y reoferta, y cancelación. |
 | `integration/twilioWebhook.test.js` | Webhook de Event Streams de Twilio Verify: firma obligatoria, persistencia de delivered/undelivered, idempotencia y 503 sin configurar. |
 | `integration/telegram-alerts.test.js` | Canal Telegram: pedido nuevo, sin repartidor en zona, cancelación, solicitud de repartidor y alerta idempotente de pendientes sin aceptar. |
 | `integration/business-self-service.test.js` | Alta de negocio inactivo, roles, solicitud pendiente única, cancelación, publicación por super admin y storefront público. |

@@ -4,6 +4,7 @@ import { notifyDriverSelected } from "./driverRequestService.js";
 import { broadcastDrivers } from "./orderEvents.js";
 import { toNum } from "./driverShared.js";
 import orderRepo from "../repositories/orderRepository.js";
+import businessRepo from "../repositories/businessRepository.js";
 import settingsRepo from "../repositories/settingsRepository.js";
 
 async function reserveOrderForDriver(db, orderId, driverId, offerTimeout) {
@@ -33,12 +34,13 @@ async function offerOrder(db, order, driverId) {
   return full;
 }
 
-async function offerAutoOrder(db, { order, business, address }) {
+async function offerAutoOrder(db, { order, business, address, excludeDriverId = null }) {
   const drivers = await availableDrivers(db, {
     business,
     address,
     subtotal: order.subtotal,
     mode: order.commission_mode,
+    excludeDriverId,
   });
   for (const driver of drivers) {
     const offered = await offerOrder(db, order, driver.id);
@@ -81,5 +83,16 @@ async function offerPendingOrderToDriver(db, driver) {
   return null;
 }
 
-export { offerAutoOrder, offerPendingOrderToDriver };
-export default { offerAutoOrder, offerPendingOrderToDriver };
+async function offerOrderToNextDriver(db, order, { excludeDriverId = null } = {}) {
+  const business = await businessRepo.findById(db, order.business_id);
+  if (!business) return null;
+  return offerAutoOrder(db, {
+    order,
+    business,
+    address: { latitude: order.latitude, longitude: order.longitude },
+    excludeDriverId,
+  });
+}
+
+export { offerAutoOrder, offerPendingOrderToDriver, offerOrderToNextDriver };
+export default { offerAutoOrder, offerPendingOrderToDriver, offerOrderToNextDriver };

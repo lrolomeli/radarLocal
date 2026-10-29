@@ -1,4 +1,5 @@
 import { reputationLevel } from "../../helpers/reputation.js";
+import { DRIVER_POINT_PENALTIES, waitBonusPoints } from "../../helpers/driverReputation.js";
 import {
   computeDriverFeeBreakdown,
   driverCoversOrder,
@@ -7,7 +8,8 @@ import {
 import { emitOrder, broadcastDrivers, serializeOrder } from "./orderEvents.js";
 import { earningsBreakdown } from "./driverSummary.js";
 import { expireStalledOrders } from "./driverExpiryService.js";
-import { recalculateOrderTotals } from "./orderPricingService.js";
+import { estimateOrderDelivery, recalculateOrderTotals } from "./orderPricingService.js";
+import driverAutoAssignService from "./driverAutoAssignService.js";
 import notificationService from "./notificationService.js";
 import superAlerts from "./superAlerts.js";
 import couponService from "./couponService.js";
@@ -110,6 +112,7 @@ async function acceptOrder(db, tx, user, orderId) {
       })
     : { total: 0, risk_fee: 0, risk_rate: null };
   const deliveryFee = fee.total;
+  const waitBonus = waitBonusPoints(order.created_at);
   const config = await settingsRepo.getDriverConfig(db);
   const maxActive = config.maxActiveOrders;
 
@@ -150,6 +153,8 @@ async function acceptOrder(db, tx, user, orderId) {
       deliveryFee,
       riskFeeRate: fee.risk_rate,
       riskFeeAmount: fee.risk_fee,
+      estimated: false,
+      driverWaitBonusPoints: waitBonus,
     });
     const updated = await orderRepo.updateStatus(q, id, {
       status: "accepted",
@@ -185,10 +190,14 @@ async function releaseOrder(db, tx, user, orderId) {
     if (!rows.length) {
       throw new ConflictError("No tienes este pedido asignado", "not_your_delivery");
     }
-    await recalculateOrderTotals(q, rows[0], {
-      deliveryFee: 0,
-      riskFeeRate: null,
-      riskFeeAmount: 0,
+    const current = await orderRepo.findById(q, id);
+    const estimate = estimateOrderDelivery(current);
+    await recalculateOrderTotals(q, current, {
+      deliveryFee: estimate.total,
+      riskFeeRate: estimate.risk_rate,
+      riskFeeAmount: estimate.risk_fee,
+      estimated: true,
+      driverWaitBonusPoints: 0,
     });
     await orderRepo.updateStatus(q, id, {
       driver_id: null,
@@ -199,16 +208,24 @@ async function releaseOrder(db, tx, user, orderId) {
       at_store_at: null,
       on_the_way_at: null,
       arrived_at: null,
+      auto_assign: true,
     });
   });
 
-  await penalizeLevelPoints(db, user.uid, 20);
+  await penalizeLevelPoints(db, user.uid, DRIVER_POINT_PENALTIES.rejection);
 
-  const full = await orderRepo.findById(db, id);
+  let full = await orderRepo.findById(db, id);
   emitOrder(full, "order_status_changed");
   broadcastDrivers();
   await safeNotify(notificationService.notifyOrderWaitingDriver(db, full));
   await safeNotify(superAlerts.notifyNoDriverAvailable(db, full));
+  const offered = await driverAutoAssignService.offerOrderToNextDriver(db, full, {
+    excludeDriverId: user.uid,
+  });
+  if (offered) {
+    full = offered;
+    emitOrder(full, "order_status_changed");
+  }
   return serializeDriverOrder(db, full);
 }
 
@@ -230,22 +247,36 @@ async function rejectOrder(db, tx, user, orderId) {
         "not_requested_driver"
       );
     }
-    await recalculateOrderTotals(q, rows[0], {
-      deliveryFee: 0,
-      riskFeeRate: null,
-      riskFeeAmount: 0,
+    const current = await orderRepo.findById(q, id);
+    const estimate = estimateOrderDelivery(current);
+    await recalculateOrderTotals(q, current, {
+      deliveryFee: estimate.total,
+      riskFeeRate: estimate.risk_rate,
+      riskFeeAmount: estimate.risk_fee,
+      estimated: true,
+      driverWaitBonusPoints: 0,
     });
     await orderRepo.updateStatus(q, id, {
       requested_driver_id: null,
       driver_offer_expires_at: null,
+      auto_assign: true,
     });
   });
 
-  const full = await orderRepo.findById(db, id);
+  await penalizeLevelPoints(db, user.uid, DRIVER_POINT_PENALTIES.rejection);
+
+  let full = await orderRepo.findById(db, id);
   emitOrder(full, "order_status_changed");
   broadcastDrivers();
   await safeNotify(notificationService.notifyOrderWaitingDriver(db, full));
   await safeNotify(superAlerts.notifyNoDriverAvailable(db, full));
+  const offered = await driverAutoAssignService.offerOrderToNextDriver(db, full, {
+    excludeDriverId: user.uid,
+  });
+  if (offered) {
+    full = offered;
+    emitOrder(full, "order_status_changed");
+  }
   return serializeDriverOrder(db, full);
 }
 

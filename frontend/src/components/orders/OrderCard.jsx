@@ -170,9 +170,11 @@ const OrderCard = ({
         )}
         {order.fulfillment_channel !== "pickup" && (
           <div className="flex justify-between">
-            <dt className="text-ate-text-secondary">Envío ({order.items_count} artículos)</dt>
+            <dt className="text-ate-text-secondary">
+              Envío {order.delivery_fee_estimated ? "estimado " : ""}({order.items_count} artículos)
+            </dt>
             <dd className="text-ate-text-primary m-0">
-              {unassignedDelivery ? (
+              {unassignedDelivery && !order.delivery_fee_estimated ? (
                 <span className="text-ate-text-hint font-semibold">Por asignar</span>
               ) : delivery.isFree ? (
                 <span className="text-ate-text-savings font-semibold">GRATIS</span>

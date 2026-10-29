@@ -225,6 +225,11 @@ const RequestsPage = () => {
                     <Wallet size={14} /> {formatPrice(order.earnings ?? order.delivery_fee)}
                   </span>
                 </div>
+                {Number(order.wait_bonus_points) > 0 && (
+                  <span className="mt-1 inline-flex rounded-ate-pill bg-ate-amber-bg px-2 py-0.5 text-ate-2xs font-semibold text-ate-amber">
+                    +{order.wait_bonus_points} pts por espera
+                  </span>
+                )}
 
                 <div className="mt-3 flex items-center justify-between gap-3 border-t border-ate-border pt-3">
                   <span className="text-ate-2xs text-ate-text-hint">

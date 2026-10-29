@@ -1,0 +1,3 @@
+ALTER TABLE orders
+  ADD COLUMN IF NOT EXISTS delivery_fee_estimated BOOLEAN NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS driver_wait_bonus_points NUMERIC(10,2) NOT NULL DEFAULT 0;

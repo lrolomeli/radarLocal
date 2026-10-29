@@ -64,6 +64,10 @@ la entrega propia/pickup; los pedidos con repartidor de Aytencargo siguen dispon
 Los pedidos de tienda y pickup no entran al pool de repartidores y los cierra el admin del negocio.
 El pickup no requiere dirección ni envío y se paga al recoger.
 
+Si el cliente elige **asignación automática** y no hay repartidores, el pedido se crea con un
+**envío estimado** (bloques por defecto 250 m / $5 más 10% de servicio en modo `driver_risk`) y se
+ajusta cuando un repartidor acepta. Mientras espera, el repartidor acumula puntos extra de nivel.
+
 El **envío de Aytencargo** depende solo de la distancia en línea recta (Haversine) y del precio
 definido por cada repartidor: `ceil(distancia_total_m / delivery_block_meters) × delivery_block_price`.
 Cada repartidor inicia con **250 m por bloque y $5 por bloque** y puede editar ambos valores en

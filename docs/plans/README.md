@@ -71,6 +71,7 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `pending/account-driver-reputation.md` | En implementación — reputación del cliente en Mi cuenta y pestaña de reputación del repartidor |
 | `done/modo-comision-repartidor.md` | Implementado — modo `platform`/`driver_risk`, tarifa por bloques del repartidor y riesgo sobre subtotal (commit `27d6e73`) |
 | `done/tienda-independiente-pickup.md` | Implementado — permiso de tienda independiente, pickup y comisión configurable al negocio (commit `27d6e73`) |
+| `pending/envio-estimado-espera-reasignacion.md` | En implementación — envío estimado en autoasignación, bono por espera y reoferta al declinar |
 | `done/lista-productos-negocio.md` | Implementado — lista enumerada de productos disponibles con botón copiar para compartir (commit `c026329`) |
 | `done/product-groupings-and-variants.md` | Implementado — agrupadores y variantes/opciones de producto (commit `6b75dea`) |
 | `done/drag-drop-product-image.md` | Implementado — arrastrar imagen al formulario de producto (HTML5 nativo) (commit `1e40f05`) |

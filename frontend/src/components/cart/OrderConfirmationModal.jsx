@@ -32,7 +32,7 @@ const OrderConfirmationModal = ({ order }) => {
             : order.fulfillment_channel === "store"
             ? ". La tienda gestiona la entrega."
             : unassigned
-            ? ". Estamos buscando un repartidor; el envío se calculará cuando acepte."
+            ? ". Tu pedido se ha registrado y estamos buscando un repartidor para que pueda atenderlo. El envío mostrado es estimado y puede ajustarse cuando acepte."
             : order.requested_driver_id
             ? ". El repartidor debe aceptar tu pedido; te avisaremos del total final."
             : " y el código de entrega para el repartidor."}
@@ -89,13 +89,16 @@ const OrderConfirmationModal = ({ order }) => {
           {!pickup && (
             <div className="flex justify-between">
               <dt className="text-ate-text-secondary">Envío</dt>
-              <dd className="text-ate-text-primary m-0">
-                {unassigned ? (
+              <dd className="text-ate-text-primary m-0 text-right">
+                {unassigned && !order.delivery_fee_estimated ? (
                   <span className="text-ate-text-hint font-semibold">Por asignar</span>
                 ) : delivery.isFree ? (
                   <span className="text-ate-text-savings font-semibold">GRATIS</span>
                 ) : (
                   formatPrice(delivery.effectiveFee)
+                )}
+                {order.delivery_fee_estimated && (
+                  <span className="block text-ate-2xs text-ate-text-hint">estimado</span>
                 )}
               </dd>
             </div>
