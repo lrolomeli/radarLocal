@@ -42,8 +42,8 @@ npm run make:superadmin -- user@mail.com --reset-second-factor  # recuperar acce
 ```
 
 Luego entra a `/super` (Órdenes, Usuarios, Negocios, Unidades, Catálogo, Ajustes): se pedirá la
-`SUPER_ADMIN_SECURITY_KEY` una vez y se recordará en el dispositivo hasta cerrar sesión. Configura
-su segundo factor en `/super/seguridad`. Cualquier usuario puede activar TOTP o código por email desde `/cuenta/seguridad`; ambos empiezan apagados y el login solo pide código si el usuario los activa. En escritorio, `/super` usa sidebar y dashboard; en móvil conserva las tabs. Las oficinas de devolución se administran en `/super/oficinas`.
+`SUPER_ADMIN_SECURITY_KEY` una vez y se recordará en el dispositivo hasta cerrar sesión. El super admin
+puede activar TOTP o código por email desde `/cuenta/seguridad`; ambos empiezan apagados y el login solo pide código si el usuario los activa. En escritorio, `/super` usa sidebar y dashboard; en móvil conserva las tabs. Las oficinas de devolución se administran en `/super/oficinas`.
 
 En `/super/ajustes` se definen dos comisiones globales: **Aytencargo** (default 15%, configurable
 con la env var `DEFAULT_COMMISSION_RATE`) y **venta directa** (default 5%). Los productos se muestran

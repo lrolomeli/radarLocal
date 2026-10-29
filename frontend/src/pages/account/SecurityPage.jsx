@@ -1,5 +1,5 @@
 import SecuritySettings from "../../components/security/SecuritySettings.jsx";
 
-const SecurityPage = () => <SecuritySettings variant="user" />;
+const SecurityPage = () => <SecuritySettings />;
 
 export default SecurityPage;

@@ -11,12 +11,8 @@ import {
   Ticket,
   Ruler,
   MapPin,
-  Lock,
-  ShieldCheck,
-  ShieldAlert,
 } from "lucide-react";
 import { superDashboardService } from "../../services/superDashboardService.js";
-import { securityService } from "../../services/securityService.js";
 import { useOrderEvents } from "../../hooks/useOrderEvents.js";
 import OrderStatusBadge from "../../components/orders/OrderStatusBadge.jsx";
 import { formatPrice } from "../../utils/units.js";
@@ -82,10 +78,6 @@ const DashboardPage = () => {
     queryFn: () => superDashboardService.get(),
     refetchInterval: 30000,
   });
-  const { data: security } = useQuery({
-    queryKey: ["security", "status"],
-    queryFn: () => securityService.status(),
-  });
 
   useOrderEvents({
     onEvent: (event) => {
@@ -109,7 +101,6 @@ const DashboardPage = () => {
   }
 
   const counts = data?.counts || {};
-  const hasFactor = Boolean(security?.totp?.enabled || security?.email?.enabled);
 
   return (
     <div className="space-y-4">
@@ -276,7 +267,7 @@ const DashboardPage = () => {
           )}
         </Panel>
 
-        <Panel title="Accesos rápidos" className="xl:col-span-4">
+        <Panel title="Accesos rápidos" className="xl:col-span-7">
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {QUICK_ACTIONS.map(({ to, label, icon: Icon }) => (
               <Link
@@ -292,34 +283,6 @@ const DashboardPage = () => {
               className="flex items-center gap-2 rounded-ate-lg bg-ate-ink px-3 py-2.5 text-ate-xs font-semibold text-white no-underline"
             >
               <Plus size={15} /> Nuevo negocio
-            </Link>
-          </div>
-        </Panel>
-
-        <Panel title="Seguridad" className="xl:col-span-3">
-          <div className="flex flex-col items-start gap-2">
-            <span
-              className={`grid place-items-center w-9 h-9 rounded-full ${
-                hasFactor ? "bg-ate-green/10" : "bg-ate-amber-bg"
-              }`}
-            >
-              {hasFactor ? (
-                <ShieldCheck size={18} className="text-ate-green" />
-              ) : (
-                <ShieldAlert size={18} className="text-ate-amber" />
-              )}
-            </span>
-            <p className="text-ate-xs font-semibold text-ate-text-primary m-0">
-              {hasFactor ? "Segundo factor activo" : "Sin segundo factor"}
-            </p>
-            <p className="text-ate-2xs text-ate-text-hint m-0">
-              {hasFactor ? "Tu login pide código." : "Actívalo para proteger tu cuenta."}
-            </p>
-            <Link
-              to="/super/seguridad"
-              className="inline-flex items-center gap-1 text-ate-2xs font-semibold text-ate-text-link no-underline"
-            >
-              Configurar <Lock size={12} />
             </Link>
           </div>
         </Panel>

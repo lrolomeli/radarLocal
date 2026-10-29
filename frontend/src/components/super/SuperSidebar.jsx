@@ -1,5 +1,4 @@
 import { NavLink, Link, useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
 import {
   LayoutDashboard,
   Inbox,
@@ -9,14 +8,10 @@ import {
   MapPin,
   Ticket,
   Settings,
-  Lock,
   LogOut,
   ExternalLink,
-  ShieldCheck,
-  ShieldAlert,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext.jsx";
-import { securityService } from "../../services/securityService.js";
 import Logo from "../layout/Logo.jsx";
 
 const GROUPS = [
@@ -41,7 +36,6 @@ const GROUPS = [
     label: "Sistema",
     items: [
       { to: "/super/ajustes", label: "Ajustes", icon: Settings },
-      { to: "/super/seguridad", label: "Seguridad", icon: Lock },
     ],
   },
 ];
@@ -49,11 +43,6 @@ const GROUPS = [
 const SuperSidebar = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const { data: security } = useQuery({
-    queryKey: ["security", "status"],
-    queryFn: () => securityService.status(),
-  });
-  const hasFactor = Boolean(security?.totp?.enabled || security?.email?.enabled);
   const name = `${user?.first_name || ""} ${user?.last_name || ""}`.trim() || "Super admin";
 
   const handleLogout = () => {
@@ -102,19 +91,6 @@ const SuperSidebar = () => {
       </nav>
 
       <div className="p-3 border-t border-ate-border space-y-2">
-        <Link
-          to="/super/seguridad"
-          className="flex items-center gap-2 rounded-ate-md bg-ate-bg-badge px-2.5 py-2 no-underline"
-        >
-          {hasFactor ? (
-            <ShieldCheck size={15} className="text-ate-green shrink-0" />
-          ) : (
-            <ShieldAlert size={15} className="text-ate-amber shrink-0" />
-          )}
-          <span className="flex-1 text-ate-2xs font-semibold text-ate-text-secondary">
-            {hasFactor ? "2FA activo" : "Sin segundo factor"}
-          </span>
-        </Link>
         <Link
           to="/"
           className="flex items-center gap-2 px-2.5 py-2 rounded-ate-md text-ate-xs font-semibold text-ate-text-secondary no-underline hover:bg-ate-bg-badge"

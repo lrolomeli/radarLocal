@@ -1,15 +1,12 @@
 import { useEffect } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
 import {
   ChevronLeft,
   Store,
   Ruler,
   ShieldCheck,
-  ShieldAlert,
   Inbox,
   Users,
-  Lock,
   Menu,
   Settings,
   Ticket,
@@ -20,14 +17,12 @@ import {
 import { useBack } from "../../hooks/useBack.js";
 import { useMobileMenu } from "../../contexts/MobileMenuContext.jsx";
 import { usePageMeta } from "../../hooks/usePageMeta.js";
-import { securityService } from "../../services/securityService.js";
 import SuperSidebar from "../../components/super/SuperSidebar.jsx";
 
 const TABS = [
   { to: "/super", label: "Inicio", icon: LayoutDashboard },
   { to: "/super/ordenes", label: "Órdenes", icon: Inbox },
   { to: "/super/usuarios", label: "Usuarios", icon: Users },
-  { to: "/super/seguridad", label: "Seguridad", icon: Lock },
   { to: "/super/negocios", label: "Negocios", icon: Store },
   { to: "/super/oficinas", label: "Oficinas", icon: MapPin },
   { to: "/super/unidades", label: "Unidades", icon: Ruler },
@@ -42,10 +37,6 @@ const SuperLayout = () => {
   const section = pathname.split("/")[2];
   const sectionLabel =
     pathname === "/super" ? "Dashboard" : TABS.find((item) => item.to === `/super/${section}`)?.label;
-  const { data: security } = useQuery({
-    queryKey: ["security", "status"],
-    queryFn: () => securityService.status(),
-  });
 
   useEffect(() => {
     document.body.dataset.superLayout = "true";
@@ -135,21 +126,6 @@ const SuperLayout = () => {
         </header>
 
         <main className="px-5 pt-5 pb-24 lg:px-8 lg:pt-6 lg:pb-10 lg:max-w-[1600px] lg:mx-auto animate-fade-slide-up">
-          {security &&
-            !security.totp?.enabled &&
-            !security.email?.enabled &&
-            pathname !== "/super/seguridad" && (
-              <div className="flex items-start gap-2 rounded-ate-lg bg-ate-amber-bg border border-ate-border p-3 mb-4">
-                <ShieldAlert size={16} className="text-ate-amber shrink-0 mt-0.5" />
-                <p className="text-ate-xs text-ate-text-secondary m-0">
-                  Tu login aún no tiene segundo factor.{" "}
-                  <Link to="/super/seguridad" className="text-ate-text-link font-semibold">
-                    Activa un método
-                  </Link>
-                  .
-                </p>
-              </div>
-            )}
           <Outlet />
         </main>
       </div>

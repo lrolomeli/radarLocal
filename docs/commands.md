@@ -50,7 +50,7 @@ npm run make:superadmin -- user@mail.com --revoke   # quitar el flag
 npm run make:superadmin -- user@mail.com --reset-second-factor  # recuperar acceso si se perdió el factor
 ```
 
-Define también `SUPER_ADMIN_SECURITY_KEY` (genera una con `openssl rand -hex 32`). Después entra a `/super`: la clave se pide una vez y se recuerda en el dispositivo hasta cerrar sesión. Configura el segundo factor en `/super/seguridad`. Cualquier usuario puede activar TOTP o código por email desde `/cuenta/seguridad` (sin contraseña, solo sesión); ambos empiezan apagados. El super admin puede restablecer ambos factores desde `/super/usuarios`. El panel `/super` usa sidebar y dashboard en escritorio; en móvil mantiene las tabs. Las oficinas de devolución se administran en `/super/oficinas`.
+Define también `SUPER_ADMIN_SECURITY_KEY` (genera una con `openssl rand -hex 32`). Después entra a `/super`: la clave se pide una vez y se recuerda en el dispositivo hasta cerrar sesión. Cualquier usuario, incluido el super admin, puede activar TOTP o código por email desde `/cuenta/seguridad` (sin contraseña, solo sesión); ambos empiezan apagados. El super admin puede restablecer ambos factores desde `/super/usuarios`. El panel `/super` usa sidebar y dashboard en escritorio; en móvil mantiene las tabs. Las oficinas de devolución se administran en `/super/oficinas`.
 
 ## Tests y linter
 

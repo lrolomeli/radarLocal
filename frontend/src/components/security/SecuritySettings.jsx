@@ -13,15 +13,11 @@ import { useAuth } from "../../contexts/AuthContext.jsx";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import CodePromptModal from "./CodePromptModal.jsx";
 
-const introByVariant = {
-  super:
-    "El segundo factor es opcional y solo se pedirá al iniciar sesión si lo activas. La clave de acceso al panel se configura en el archivo .env del servidor.",
-  user: "El segundo factor es opcional. Actívalo para que tu inicio de sesión pida un código adicional.",
-};
+const intro = "El segundo factor es opcional. Actívalo para que tu inicio de sesión pida un código adicional.";
 
 const cardClass = "rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mb-4";
 
-const SecuritySettings = ({ variant = "user" }) => {
+const SecuritySettings = () => {
   const queryClient = useQueryClient();
   const { refreshUser } = useAuth();
   const { push } = useToast();
@@ -108,7 +104,7 @@ const SecuritySettings = ({ variant = "user" }) => {
 
   return (
     <div className="pb-10 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start">
-      <p className="text-ate-xs text-ate-text-secondary mt-0 mb-4 lg:col-span-2">{introByVariant[variant]}</p>
+      <p className="text-ate-xs text-ate-text-secondary mt-0 mb-4 lg:col-span-2">{intro}</p>
 
       <section className={cardClass}>
         <div className="flex items-center gap-3">

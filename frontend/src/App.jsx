@@ -53,7 +53,6 @@ const SuperDashboardPage = lazy(() => import("./pages/super/DashboardPage.jsx"))
 const SuperOrdersPage = lazy(() => import("./pages/super/OrdersPage.jsx"));
 const SuperOrderDetailPage = lazy(() => import("./pages/super/OrderDetailPage.jsx"));
 const UsersPage = lazy(() => import("./pages/super/UsersPage.jsx"));
-const TotpPage = lazy(() => import("./pages/super/TotpPage.jsx"));
 const UnitsPage = lazy(() => import("./pages/super/UnitsPage.jsx"));
 const SettingsPage = lazy(() => import("./pages/super/SettingsPage.jsx"));
 const SuperCouponsPage = lazy(() => import("./pages/super/CouponsPage.jsx"));
@@ -210,7 +209,6 @@ function DeliveryApp() {
           <Route path="ordenes" element={<SuperOrdersPage />} />
           <Route path="ordenes/:id" element={<SuperOrderDetailPage />} />
           <Route path="usuarios" element={<UsersPage />} />
-          <Route path="seguridad" element={<TotpPage />} />
           <Route path="negocios" element={<BusinessesPage />} />
           <Route path="negocios/nuevo" element={<BusinessForm />} />
           <Route path="oficinas" element={<OfficesPage />} />
@@ -218,6 +216,7 @@ function DeliveryApp() {
           <Route path="catalogo" element={<Navigate to="/super/negocios" replace />} />
           <Route path="cupones" element={<SuperCouponsPage />} />
           <Route path="ajustes" element={<SettingsPage />} />
+          <Route path="*" element={<Navigate to="/super" replace />} />
         </Route>
 
         <Route

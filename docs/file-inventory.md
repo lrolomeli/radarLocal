@@ -352,7 +352,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `MyBusinessesPage.jsx` | Panel de negocios para todo usuario logueado: lista con buscador, estado (`Publicado`/`En revisión`/`Borrador`), CTA para crear negocio y cancelación de solicitudes propias. |
 | `NewBusinessPage.jsx` | Wrapper de autoservicio sobre `BusinessCreateForm`: aviso de solicitud pendiente, alta inactiva y aviso al super admin. |
-| `SecurityPage.jsx` | Página `/cuenta/seguridad` con el componente compartido `SecuritySettings` en variante de usuario. |
+| `SecurityPage.jsx` | Página `/cuenta/seguridad` con el componente compartido `SecuritySettings`. |
 
 ### `frontend/src/pages/admin/`
 
@@ -388,9 +388,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `OrdersPage.jsx` | Lista global de pedidos con vista Activas por defecto, sin filtro de zona: filas resumidas tipo tabla, búsqueda server-side, filtros de negocio/fechas y paginación “Cargar más”. Muestra el canal de cumplimiento. |
 | `OrderDetailPage.jsx` | Detalle de pedido del super admin (`/super/ordenes/:id`): `SuperOrderCard` completo y acciones aceptar, entregar y no surtido. |
 | `SuperLayout.jsx` | Layout del super admin: header/tabs en móvil y sidebar + topbar en desktop; excepción de ancho completo solo en `/super`. |
-| `DashboardPage.jsx` | Dashboard de escritorio con KPIs, pedidos activos, negocios por publicar, solicitudes de repartidor, usuarios recientes, accesos rápidos y seguridad. |
+| `DashboardPage.jsx` | Dashboard de escritorio con KPIs, pedidos activos, negocios por publicar, solicitudes de repartidor, usuarios recientes y accesos rápidos. |
 | `OfficesPage.jsx` | CRUD de oficinas en `/super/oficinas`: formulario con mapa, teléfono, horario, activa y listado en grid. |
-| `TotpPage.jsx` | Wrapper del componente compartido `SecuritySettings` para el super admin. |
 | `UnitsPage.jsx` | Gestión de unidades globales de venta: crear, editar step/visibilidad, eliminar y restablecer. |
 | `SettingsPage.jsx` | Ajustes globales en grid de dos columnas: comisión Aytencargo, venta directa, cupón de lealtad, reputación, envío por bloques, máximo de artículos, repartidores y timeout. Usa `ApplyChangesBar`; sin datos de oficina. |
 | `BusinessActionsModal.jsx` | Modal de gestión de negocio: usuarios asignados, publicar/despublicar, pausar/reanudar pedidos, exención de reputación, entrar al panel, ver página y eliminar. |
@@ -462,9 +461,9 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `storefront/GroupingPicker.jsx` | Modal "Elige una presentación" con los productos de un agrupador. |
 | `storefront/ProductStack.jsx` | Pila de la home: encabezado del negocio + fila de hasta 5 productos y tarjeta "Ver más"; al tocar un producto agrega 1 al carrito. |
 | `storefront/ProductSearchModal.jsx` | Modal de búsqueda de productos: input con debounce y resultados de distintos negocios; al tocar agrega 1 al carrito y abre el negocio. |
-| `security/SecuritySettings.jsx` | Pantalla compartida de segundo factor: TOTP (QR, clave manual, verificación) y código por email, con variante `user`/`super`. |
+| `security/SecuritySettings.jsx` | Pantalla de segundo factor: TOTP (QR, clave manual, verificación) y código por email. |
 | `security/CodePromptModal.jsx` | Modal que solicita un código de 6 dígitos para desactivar un factor. |
-| `super/SuperSidebar.jsx` | Sidebar de escritorio del super admin con navegación por grupos, estado del segundo factor, volver al sitio y cerrar sesión. |
+| `super/SuperSidebar.jsx` | Sidebar de escritorio del super admin con navegación por grupos, volver al sitio y cerrar sesión. |
 | `driver/OfficeInfo.jsx` | Muestra la oficina más cercana a la base del repartidor y despliega las demás oficinas activas. |
 | `super/SuperKeyGate.jsx` | Puerta de `/super`: pide y valida `X-Super-Key` antes de renderizar el panel y reacciona si la clave deja de ser válida. |
 | `super/UserActionsModal.jsx` | Bottom-sheet con las acciones de un usuario: asignar/quitar negocio, hacer/activar repartidor, nivel, descartar solicitud, WhatsApp, bloquear/desbloquear, restablecer segundo factor y eliminar. |

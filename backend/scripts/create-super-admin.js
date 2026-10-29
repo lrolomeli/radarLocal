@@ -80,7 +80,7 @@ const run = async () => {
 
   const name = `${config.firstName} ${config.lastName}`.trim();
   console.log(`Super admin creado: ${name} <${config.email}> (${config.phone})`);
-  console.log("Inicia sesión con teléfono + contraseña y configura el TOTP en /super/seguridad.");
+  console.log("Inicia sesión con teléfono + contraseña y configura el TOTP en /cuenta/seguridad.");
 };
 
 run()

@@ -85,7 +85,7 @@ cd backend
 npm run make:superadmin -- 3312345678
 ```
 
-Entra a `/super` y configura el **TOTP** en `/super/seguridad` (sin TOTP no se pueden cambiar roles).
+Entra a `/super` y configura el **TOTP** desde `/cuenta/seguridad`.
 
 ## 6. Acceso
 
@@ -126,7 +126,7 @@ docker compose exec backend node scripts/create-super-admin.js
 
 > Si editaste el `.env` con el stack ya corriendo, recrea el backend antes (`docker compose up -d backend`); un `restart` no recarga las variables.
 
-Luego inicia sesión y configura el TOTP en `/super/seguridad`. Para promover a un usuario ya registrado:
+Luego inicia sesión y configura el TOTP desde `/cuenta/seguridad`. Para promover a un usuario ya registrado:
 `docker compose exec backend node scripts/make-super-admin.js <teléfono|email|uid>`.
 
 ## Troubleshooting
