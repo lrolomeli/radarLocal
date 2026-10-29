@@ -1,8 +1,10 @@
 # Plan: app centrada en repartidores — zona, precio y selección de repartidor
 
-> **Estado:** Fase 1 implementada en el árbol de trabajo (sin commit). Fases 2–5 pendientes.
+> **Estado:** Implementado — zona, radio, precio y selección de repartidor (commit `12ce780`).
 
 ## Contexto
+
+> Nota: el tab **Disponibles** descrito en este plan fue reemplazado por **Solicitudes** en el commit `12ce780`. El flujo de zona, precio y selección de repartidor quedó implementado.
 
 El proyecto se reorienta a los repartidores. El negocio ya no define el rango de entrega de
 Aytencargo: el repartidor configura su zona, su radio y su precio, y el cliente elige entre
@@ -23,7 +25,7 @@ los repartidores disponibles.
 - El checkout no permite elegir repartidor.
 - La tab **Disponibles** del repartidor muestra pedidos pendientes dentro del radio global.
 
-### Fase 1 ya implementada (sin commit)
+### Fase 1 implementada
 
 - Eliminado `businesses.delivery_max_distance_km` de UI, backend, DB y tests.
 - Eliminado `in_range` / “fuera de rango” del storefront.

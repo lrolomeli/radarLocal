@@ -1,5 +1,7 @@
 # Plan: panel de solicitudes y entregas del repartidor
 
+> **Estado:** Implementado — tab Solicitudes, header compacto y detalle en bottom sheet (commit `12ce780`).
+
 ## Contexto
 
 El repartidor trabaja en la calle y necesita una interfaz directa: recibir solicitudes del
