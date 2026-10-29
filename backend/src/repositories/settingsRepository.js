@@ -18,6 +18,7 @@ const DEFAULTS = {
   driver_return_timeout_days: 3,
   driver_max_active_orders: 3,
   driver_stall_timeout_minutes: 30,
+  driver_offer_timeout_minutes: 10,
   loyalty_coupon_orders: 5,
 };
 
@@ -89,6 +90,15 @@ async function getStallTimeoutMinutes(db) {
   return Number.isFinite(value) && value > 0 ? value : DEFAULTS.driver_stall_timeout_minutes;
 }
 
+async function getDriverOfferTimeoutMinutes(db) {
+  const value = await getNumber(
+    db,
+    "driver_offer_timeout_minutes",
+    DEFAULTS.driver_offer_timeout_minutes
+  );
+  return Number.isFinite(value) && value > 0 ? value : DEFAULTS.driver_offer_timeout_minutes;
+}
+
 async function getReputationConfig(db) {
   const basePoints = await getNumber(db, "reputation_base_points", DEFAULTS.reputation_base_points);
   const growthFactor = await getNumber(db, "reputation_points_growth", DEFAULTS.reputation_points_growth);
@@ -126,6 +136,7 @@ export {
   getReputationConfig,
   getDriverConfig,
   getStallTimeoutMinutes,
+  getDriverOfferTimeoutMinutes,
   set,
   DEFAULTS,
 };
@@ -141,6 +152,7 @@ export default {
   getReputationConfig,
   getDriverConfig,
   getStallTimeoutMinutes,
+  getDriverOfferTimeoutMinutes,
   set,
   DEFAULTS,
 };

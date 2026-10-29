@@ -41,7 +41,7 @@ beforeEach(async () => {
   process.env.TELEGRAM_CHAT_ID = "999";
   process.env.ORDER_PENDING_ALERT_MINUTES = "0";
   customer = await registerUser(app, { phone: "3377770001", first: "Cli" });
-  business = await createBusiness(pool, { maxKm: 5 });
+  business = await createBusiness(pool);
   product = await createProduct(pool, business.id, { price: 5 });
   address = await createAddress(pool, customer.uid);
 });

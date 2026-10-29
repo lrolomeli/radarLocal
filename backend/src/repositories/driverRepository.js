@@ -49,11 +49,42 @@ async function updateAvailability(db, uid, { is_available, base_latitude, base_l
   return rows[0] || null;
 }
 
+async function updateZone(db, uid, fields) {
+  const columns = {
+    base_latitude: "base_latitude",
+    base_longitude: "base_longitude",
+    service_radius_km: "service_radius_km",
+    delivery_base_fee: "delivery_base_fee",
+    delivery_price_per_km: "delivery_price_per_km",
+    delivery_distance_factor: "delivery_distance_factor",
+    delivery_min_fee: "delivery_min_fee",
+    delivery_max_fee: "delivery_max_fee",
+  };
+  const setClauses = [];
+  const values = [];
+  let i = 1;
+  for (const [key, column] of Object.entries(columns)) {
+    if (fields[key] !== undefined) {
+      setClauses.push(`${column} = $${i++}`);
+      values.push(fields[key]);
+    }
+  }
+  if (!setClauses.length) return findByUserId(db, uid);
+  values.push(uid);
+  const { rows } = await db(
+    `UPDATE drivers SET ${setClauses.join(", ")} WHERE user_id = $${i} RETURNING *`,
+    values
+  );
+  return rows[0] || null;
+}
+
 async function listNotifiable(db) {
   const { rows } = await db(
     `SELECT d.user_id, d.base_latitude, d.base_longitude,
-            d.reputation_points, d.blocked_until,
-            u.email, u.first_name
+            d.service_radius_km, d.delivery_base_fee, d.delivery_price_per_km,
+            d.delivery_distance_factor, d.delivery_min_fee, d.delivery_max_fee,
+            d.reputation_points, d.reputation_level, d.blocked_until,
+            u.email, u.first_name, u.last_name
      FROM drivers d
      JOIN users u ON u.uid = d.user_id
      WHERE d.active = true AND d.is_available = true
@@ -104,6 +135,7 @@ export {
   findByUserId,
   upsert,
   updateAvailability,
+  updateZone,
   listNotifiable,
   setReputation,
   setActive,
@@ -113,6 +145,7 @@ export default {
   findByUserId,
   upsert,
   updateAvailability,
+  updateZone,
   listNotifiable,
   setReputation,
   setActive,

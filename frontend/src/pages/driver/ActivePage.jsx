@@ -1,22 +1,24 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, PackageCheck, Route, XCircle } from "lucide-react";
+import { Route } from "lucide-react";
 import { driverService } from "../../services/driverService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { useOrderEvents } from "../../hooks/useOrderEvents.js";
-import { useHighlightOrder } from "../../hooks/useHighlightOrder.js";
 import ConfirmDialog from "../../ui/ConfirmDialog.jsx";
 import FraudReportModal from "../../components/driver/FraudReportModal.jsx";
 import DeliveryEarningsModal from "../../components/driver/DeliveryEarningsModal.jsx";
-import DriverOrderCard, { DriverBusinessCard } from "../../components/driver/DriverOrderCard.jsx";
+import { DriverBusinessCard } from "../../components/driver/DriverOrderCard.jsx";
+import DriverDeliverySummaryCard from "../../components/driver/DriverDeliverySummaryCard.jsx";
+import DriverDeliverySheet from "../../components/driver/DriverDeliverySheet.jsx";
 
 const ActivePage = () => {
   const queryClient = useQueryClient();
   const { push } = useToast();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const [selectedId, setSelectedId] = useState(null);
   const [rejecting, setRejecting] = useState(null);
   const [reporting, setReporting] = useState(null);
   const [completed, setCompleted] = useState(null);
@@ -33,7 +35,13 @@ const ActivePage = () => {
   });
 
   useOrderEvents();
-  useHighlightOrder(searchParams.get("order"), { ready: Boolean(orders) });
+
+  const requestedOrderId = searchParams.get("order");
+  useEffect(() => {
+    if (!requestedOrderId || !orders?.length) return;
+    const exists = orders.some((order) => String(order.id) === String(requestedOrderId));
+    if (exists) setSelectedId(Number(requestedOrderId));
+  }, [orders, requestedOrderId]);
 
   const groups = useMemo(() => {
     const map = new Map();
@@ -52,9 +60,17 @@ const ActivePage = () => {
     return [...map.values()];
   }, [orders]);
 
+  const selectedOrder = orders?.find((order) => order.id === selectedId) || null;
+
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["driver"] });
     queryClient.invalidateQueries({ queryKey: ["orders"] });
+  };
+
+  const closeSheet = () => {
+    setSelectedId(null);
+    setCode("");
+    if (requestedOrderId) setSearchParams({}, { replace: true });
   };
 
   const run = async (action, successMessage) => {
@@ -70,23 +86,41 @@ const ActivePage = () => {
     }
   };
 
-  const reject = (order) =>
-    run(async () => {
+  const atStoreGroup = (businessId) =>
+    run(
+      () => driverService.atStoreBatch(businessId),
+      "Marcaste la recolección en la tienda"
+    );
+
+  const reject = async (order) => {
+    setBusy(true);
+    try {
       await driverService.release(order.id);
       push("Rechazaste el pedido", "info");
       setRejecting(null);
-    });
+      closeSheet();
+      refresh();
+    } catch (err) {
+      push(err.message, "error", 6000);
+    } finally {
+      setBusy(false);
+    }
+  };
 
-  const unfulfill = (order) =>
-    run(async () => {
+  const unfulfill = async (order) => {
+    setBusy(true);
+    try {
       await driverService.unfulfill(order.id);
-    }, "Pedido marcado como no disponible");
+      push("Pedido marcado como no disponible", "success");
+      closeSheet();
+      refresh();
+    } catch (err) {
+      push(err.message, "error", 6000);
+    } finally {
+      setBusy(false);
+    }
+  };
 
-  const atStoreGroup = (group) =>
-    run(
-      () => driverService.atStoreBatch(group.business_id),
-      "Marcaste la recolección en la tienda"
-    );
   const onTheWay = (order) => run(() => driverService.onTheWay(order.id));
   const arrived = (order) => run(() => driverService.arrived(order.id));
 
@@ -98,6 +132,7 @@ const ActivePage = () => {
       setCompleted({ ...order, ...delivered });
       push("Pedido entregado", "success");
       setCode("");
+      closeSheet();
       refresh();
     } catch (err) {
       push(err.message, "error", 6000);
@@ -107,19 +142,23 @@ const ActivePage = () => {
   };
 
   if (isLoading) {
-    return <div className="h-40 rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse" />;
+    return (
+      <div className="h-40 rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse" />
+    );
   }
 
   if (!orders?.length) {
     return (
       <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-8 text-center">
         <Route size={24} className="mx-auto mb-2 text-ate-text-hint" />
-        <p className="text-ate-sm text-ate-text-secondary m-0">No tienes una entrega activa.</p>
+        <p className="text-ate-sm text-ate-text-secondary m-0">
+          No tienes una entrega activa.
+        </p>
         <Link
-          to="/repartidor/disponibles"
+          to="/repartidor/solicitudes"
           className="inline-block mt-4 rounded-ate-lg bg-ate-ink text-white text-ate-sm font-semibold px-4 ue-touch-target leading-[3rem] no-underline"
         >
-          Ver pedidos disponibles
+          Ver solicitudes
         </Link>
       </div>
     );
@@ -138,7 +177,7 @@ const ActivePage = () => {
               {acceptedCount > 0 && (
                 <button
                   type="button"
-                  onClick={() => atStoreGroup(group)}
+                  onClick={() => atStoreGroup(group.business_id)}
                   disabled={busy}
                   className="mt-3 w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold disabled:opacity-50"
                 >
@@ -150,85 +189,31 @@ const ActivePage = () => {
             </DriverBusinessCard>
 
             {group.orders.map((order) => (
-              <DriverOrderCard key={order.id} order={order}>
-                {order.status === "accepted" && (
-                  <button
-                    type="button"
-                    onClick={() => unfulfill(order)}
-                    disabled={busy}
-                    className="w-full ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-red text-ate-xs font-semibold disabled:opacity-50"
-                  >
-                    Lo siento, el producto no estaba disponible
-                  </button>
-                )}
-
-                {order.status === "at_store" && (
-                  <button
-                    type="button"
-                    onClick={() => onTheWay(order)}
-                    disabled={busy}
-                    className="w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold disabled:opacity-50"
-                  >
-                    Estoy en camino a tu domicilio
-                  </button>
-                )}
-
-                {order.status === "on_the_way" && (
-                  <button
-                    type="button"
-                    onClick={() => arrived(order)}
-                    disabled={busy}
-                    className="w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold disabled:opacity-50"
-                  >
-                    Estoy afuera de tu domicilio
-                  </button>
-                )}
-
-                {order.status === "arrived" && (
-                  <>
-                    <div className="flex gap-2">
-                      <input
-                        value={code}
-                        onChange={(e) => setCode(e.target.value)}
-                        inputMode="numeric"
-                        maxLength={6}
-                        placeholder="Código del cliente"
-                        aria-label="Código de entrega"
-                        className="h-12 flex-1 rounded-ate-lg border border-ate-border bg-ate-bg-input px-3 text-ate-sm tracking-[0.2em] text-ate-text-primary focus:border-ate-border-strong focus:outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => complete(order)}
-                        disabled={busy}
-                        className="inline-flex ue-touch-target items-center gap-1.5 rounded-ate-lg bg-ate-green px-4 text-ate-sm font-bold text-white disabled:opacity-50"
-                      >
-                        <PackageCheck size={16} /> Entregar
-                      </button>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setReporting(order)}
-                      disabled={busy}
-                      className="inline-flex w-full ue-touch-target items-center justify-center gap-1.5 rounded-ate-lg border border-ate-red/40 bg-ate-bg-card text-ate-xs font-semibold text-ate-red disabled:opacity-50"
-                    >
-                      <AlertTriangle size={14} /> Reportar pedido fraudulento
-                    </button>
-                  </>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => setRejecting(order)}
-                  disabled={busy}
-                  className="inline-flex w-full ue-touch-target items-center justify-center gap-1.5 rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-xs font-semibold text-ate-red disabled:opacity-50"
-                >
-                  <XCircle size={14} /> Rechazar
-                </button>
-              </DriverOrderCard>
+              <DriverDeliverySummaryCard
+                key={order.id}
+                order={order}
+                onOpen={(value) => setSelectedId(value.id)}
+              />
             ))}
           </section>
         );
       })}
+
+      <DriverDeliverySheet
+        order={selectedOrder}
+        open={Boolean(selectedOrder)}
+        code={code}
+        onCodeChange={setCode}
+        busy={busy}
+        onClose={closeSheet}
+        onAtStore={atStoreGroup}
+        onTheWay={onTheWay}
+        onArrived={arrived}
+        onDeliver={complete}
+        onUnfulfill={unfulfill}
+        onReport={setReporting}
+        onReject={setRejecting}
+      />
 
       <ConfirmDialog
         open={Boolean(rejecting)}
@@ -251,6 +236,7 @@ const ActivePage = () => {
         onDone={() => {
           push("Reporte enviado. Lleva el producto a las oficinas de Aytencargo.", "success", 8000);
           setReporting(null);
+          closeSheet();
           refresh();
         }}
       />

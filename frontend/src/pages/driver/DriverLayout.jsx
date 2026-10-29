@@ -1,6 +1,6 @@
 import { NavLink, Navigate, Outlet, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, Truck, Inbox, Route, History, Navigation, Menu, Star, PackageOpen } from "lucide-react";
+import { ChevronLeft, Truck, Bell, Route, History, Navigation, Menu, Star, PackageOpen } from "lucide-react";
 import DriverHeader from "./DriverHeader.jsx";
 import { useBack } from "../../hooks/useBack.js";
 import { useMobileMenu } from "../../contexts/MobileMenuContext.jsx";
@@ -8,7 +8,7 @@ import { driverService } from "../../services/driverService.js";
 import { usePageMeta } from "../../hooks/usePageMeta.js";
 
 const TABS = [
-  { to: "/repartidor/disponibles", label: "Disponibles", icon: Inbox },
+  { to: "/repartidor/solicitudes", label: "Solicitudes", icon: Bell },
   { to: "/repartidor/activo", label: "Mi entrega", icon: Route },
   { to: "/repartidor/devoluciones", label: "Devoluciones", icon: PackageOpen },
   { to: "/repartidor/historial", label: "Historial", icon: History },
@@ -30,7 +30,13 @@ const DriverLayout = () => {
     queryKey: ["driver", "active"],
     queryFn: () => driverService.active(),
   });
+  const { data: requests } = useQuery({
+    queryKey: ["driver", "requests"],
+    queryFn: () => driverService.requests(),
+    refetchInterval: 15000,
+  });
   const activeCount = activeOrders?.length || 0;
+  const requestCount = requests?.length || 0;
 
   return (
     <div className="min-h-screen bg-ate-bg-page pb-24">
@@ -75,6 +81,11 @@ const DriverLayout = () => {
               }
             >
               <Icon size={14} /> {label}
+              {label === "Solicitudes" && requestCount > 0 && (
+                <span className="min-w-5 rounded-ate-pill bg-ate-red px-1.5 py-0.5 text-center text-ate-3xs font-bold text-white">
+                  {requestCount}
+                </span>
+              )}
               {label === "Mi entrega" && activeCount > 0 && (
                 <span className="rounded-ate-pill px-1.5 py-0.5 text-ate-3xs font-bold bg-ate-amber-bg text-ate-amber">
                   {activeCount}
@@ -92,6 +103,6 @@ const DriverLayout = () => {
   );
 };
 
-export const DriverIndex = () => <Navigate to="/repartidor/disponibles" replace />;
+export const DriverIndex = () => <Navigate to="/repartidor/solicitudes" replace />;
 
 export default DriverLayout;

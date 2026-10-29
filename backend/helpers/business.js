@@ -94,10 +94,6 @@ const cleanDeliveryTime = (value) => {
 };
 
 const validateBusinessPayload = (body) => {
-  const radius = parseFloat(String(body.delivery_max_distance_km ?? "0.5"));
-  if (Number.isNaN(radius) || radius < 0 || radius > 999) {
-    return "El rango de entrega debe ser un número entre 0 y 999 km";
-  }
   if (body.hours !== undefined && (typeof body.hours !== "object" || body.hours === null)) {
     return "Horario inválido";
   }
@@ -164,7 +160,6 @@ const buildBusinessCreateData = (body, overrides = {}) => ({
   address: body.address || {},
   hours: normalizeHours(body.hours),
   timezone: body.timezone || "America/Mexico_City",
-  delivery_max_distance_km: parseFloat(body.delivery_max_distance_km ?? 0.5),
   delivery_time_estimate: cleanDeliveryTime(body.delivery_time_estimate),
   ...parseDirectSalesFields(body).fields,
   ...overrides,

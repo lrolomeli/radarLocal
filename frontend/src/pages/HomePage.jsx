@@ -69,7 +69,6 @@ const HomePage = () => {
       storefrontService.productStacks({
         lat: location?.lat,
         lng: location?.lng,
-        inRange: hasLocation,
       }),
   });
 

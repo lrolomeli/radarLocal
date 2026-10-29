@@ -1,4 +1,5 @@
 import { haversine } from "../../helpers/distance.js";
+import { driverRouteDistances } from "../../helpers/driverPricing.js";
 import { commissionShare } from "../../helpers/driverReputation.js";
 import settingsRepo from "../repositories/settingsRepository.js";
 
@@ -19,9 +20,12 @@ export const distanceFromBase = (driver, order) => {
   return haversine(lat, lng, orderLat, orderLng);
 };
 
-export async function earningsBreakdown(db, order) {
+export async function earningsBreakdown(db, order, deliveryFeeOverride) {
   const config = await settingsRepo.getDriverConfig(db);
-  const deliveryFee = Number(order.delivery_fee) || 0;
+  const deliveryFee =
+    deliveryFeeOverride === undefined
+      ? Number(order.delivery_fee) || 0
+      : Number(deliveryFeeOverride) || 0;
   const commission = commissionShare(order.commission_amount, config.commissionShare);
   return {
     delivery_fee: deliveryFee,
@@ -30,23 +34,23 @@ export async function earningsBreakdown(db, order) {
   };
 }
 
-export async function toSummary(db, order, driver, reputation) {
-  const storeLat = toNum(order.business_address?.latitude);
-  const storeLng = toNum(order.business_address?.longitude);
-  const customerLat = toNum(order.latitude);
-  const customerLng = toNum(order.longitude);
-  const driverLat = toNum(driver?.base_latitude);
-  const driverLng = toNum(driver?.base_longitude);
-
+export async function toSummary(db, order, driver, reputation, { deliveryFeeOverride } = {}) {
+  const route = driverRouteDistances(driver, order);
   const distanceToStore =
-    driverLat === null || driverLng === null || storeLat === null || storeLng === null
-      ? null
-      : haversine(driverLat, driverLng, storeLat, storeLng);
-  const distanceToCustomer =
-    storeLat === null || storeLng === null || customerLat === null || customerLng === null
-      ? null
-      : haversine(storeLat, storeLng, customerLat, customerLng);
-  const earnings = await earningsBreakdown(db, order);
+    route?.base_to_store_km ??
+    (() => {
+      const storeLat = toNum(order.business_address?.latitude);
+      const storeLng = toNum(order.business_address?.longitude);
+      const driverLat = toNum(driver?.base_latitude);
+      const driverLng = toNum(driver?.base_longitude);
+      if (driverLat === null || driverLng === null || storeLat === null || storeLng === null) {
+        return null;
+      }
+      return haversine(driverLat, driverLng, storeLat, storeLng);
+    })();
+  const distanceToCustomer = route?.store_to_customer_km ?? null;
+  const earnings = await earningsBreakdown(db, order, deliveryFeeOverride);
+  const deliveryFee = earnings.delivery_fee;
 
   return {
     id: order.id,
@@ -59,7 +63,7 @@ export async function toSummary(db, order, driver, reputation) {
     business_address: order.business_address || {},
     items_count: order.items_count,
     subtotal: Number(order.subtotal),
-    delivery_fee: Number(order.delivery_fee),
+    delivery_fee: deliveryFee,
     total: Number(order.total),
     earnings: earnings.total,
     earnings_breakdown: earnings,
@@ -70,5 +74,6 @@ export async function toSummary(db, order, driver, reputation) {
       : null,
     distance_to_store_km: distanceToStore === null ? null : round2(distanceToStore),
     distance_to_customer_km: distanceToCustomer === null ? null : round2(distanceToCustomer),
+    route_distance_km: route?.total_km ?? null,
   };
 }

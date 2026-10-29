@@ -27,7 +27,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetData(pool);
   admin = await registerUser(app, { phone: "3367770001", first: "Admin" });
-  business = await createBusiness(pool, { maxKm: 5 });
+  business = await createBusiness(pool);
   await pool.query(
     "INSERT INTO business_members (user_id, business_id, role) VALUES ($1, $2, 'admin')",
     [admin.uid, business.id]
@@ -60,7 +60,7 @@ describe("orden manual de productos", () => {
 
   it("rechaza ids que no pertenecen al negocio", async () => {
     const own = await createProduct(pool, business.id, { name: "Propio" });
-    const other = await createBusiness(pool, { maxKm: 5 });
+    const other = await createBusiness(pool);
     const foreign = await createProduct(pool, other.id, { name: "Ajeno" });
 
     const res = await http

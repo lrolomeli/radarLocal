@@ -92,7 +92,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `auth.js` | `/api/auth/*` y `/api/me`: registro, login con segundo factor (TOTP o email), envío de código por email, verificación de email, reenvío y perfil con roles. |
 | `businesses.js` | `/api/config` (tarifas de envío y `commission_rate`), `POST /api/businesses` (alta de negocio por autoservicio), `/api/businesses`, `/api/businesses/featured`, `/api/businesses/product-stacks`, `/api/businesses/products` (búsqueda), `/api/map/businesses` y detalle por slug. |
-| `driver.js` | `/api/driver/*`: perfil, disponibilidad, pedidos disponibles/activos/historial, accept/release, transiciones `at-store`/`on-the-way`/`arrived`, `delivered` con código, `unfulfilled`, recolección en bloque (`at-store-batch`), `report-fraud` (multipart) y devoluciones (`fraud-reports`, `complete`). |
+| `driver.js` | `/api/driver/*`: perfil, disponibilidad, zona/precio, solicitudes directas (`orders/requests`), disponibles (compatibilidad), activos, historial, accept/reject/release, transiciones `at-store`/`on-the-way`/`arrived`, `delivered` con código, `unfulfilled`, recolección en bloque (`at-store-batch`), `report-fraud` (multipart) y devoluciones (`fraud-reports`, `complete`). |
 | `orders.js` | `/api/orders/*`: cotización, creación, listado, detalle, edición, cancelación y SSE `/events`. |
 | `coupons.js` | `/api/coupons/mine` (mis créditos) y `/api/coupons/redeem` (canje de código). |
 | `phone.js` | `/api/phone/send-code` y `/api/phone/verify-code`: OTP por Twilio o fallback local, devuelve token. `/api/phone/twilio-events`: webhook de Event Streams con el estado de entrega de los SMS (firma validada, persistido). |
@@ -106,7 +106,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `ai.js` | IA del negocio: estado, parseo de catálogo desde texto y extracción de texto desde imagen (multer). |
 | `brand.js` | Marca del negocio: sube logo o banner. |
 | `menu.js` | Menú del negocio: lista, sube (multipart, hasta 20), reordena y elimina páginas de `business_menu_images`. |
-| `business.js` | `PUT /businesses/:id`: ajustes del negocio (nombre, slug, categoría, pausa de pedidos `orders_paused`, ubicación, horario, rango y configuración de venta directa `direct_*`); `POST /businesses/:id/publication-request` (re-solicitar activación) y `DELETE /businesses/:id` (cancelar solicitud propia). |
+| `business.js` | `PUT /businesses/:id`: ajustes del negocio (nombre, slug, categoría, pausa de pedidos `orders_paused`, ubicación, horario y configuración de venta directa `direct_*`); `POST /businesses/:id/publication-request` (re-solicitar activación) y `DELETE /businesses/:id` (cancelar solicitud propia). |
 | `businesses.js` | `GET /businesses`: lista todos si es super admin, o solo los que administra el usuario (con campos completos); `?mine=1` fuerza solo membresías, incluyendo negocios inactivos. |
 | `categories.js` | CRUD de categorías del negocio: listar, crear, renombrar y eliminar. |
 | `orders.js` | Lista pedidos del negocio, expone el conteo de venta directa pendiente (`pending-store-count`), marca un pedido como no surtido (`unfulfilled`) con motivo y avanza pedidos de venta directa (`pending → accepted → on_the_way → delivered`) con `POST /businesses/:id/orders/:orderId/status`. |
@@ -121,7 +121,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `index.js` | Router `/api/_super`: centraliza `authenticate` + `requireSuperAdmin`, expone `POST /security/verify`, `GET /dashboard` y exige `X-Super-Key` en las mutaciones antes de montar dashboard, businesses, offices, units, orders, users, settings y coupons. |
 | `dashboard.js` | `GET /dashboard`: conteos y listas cortas para el dashboard de escritorio (pedidos activos, negocios por publicar, usuarios recientes y solicitudes de repartidor). |
 | `offices.js` | CRUD de oficinas de Aytencargo (`GET/POST/PUT/DELETE /offices`) con nombre, dirección, lat/lng, teléfono, horario y activa. |
-| `businesses.js` | CRUD de negocios (slug, horario, radio, `reputation_exempt`, `orders_paused`, configuración `direct_*`), publicación/despublicación con `publication_pending`, datos del solicitante, miembros y subida de logo/banner; requiere super admin. |
+| `businesses.js` | CRUD de negocios (slug, horario, `reputation_exempt`, `orders_paused`, configuración `direct_*`), publicación/despublicación con `publication_pending`, datos del solicitante, miembros y subida de logo/banner; requiere super admin. |
 | `orders.js` | Lista paginada de pedidos globales con búsqueda (`q`), filtros `active`/`status`/`business_id`/`driver_id`/`from`/`to`, `limit`/`offset` y envelope `{ orders, total, limit, offset, has_more }`; el detalle (`/:id`) devuelve contactos completos. Ejecuta `accept`, `delivered` y `unfulfilled`. |
 | `units.js` | CRUD de unidades de venta, con reset de presets y validación de key/step. |
 | `users.js` | Listado y consulta de usuarios, `promote`, asignar/quitar negocio, `make-driver`, `driver-level` (nivel de reputación), suspensión manual (`suspension`), reset de segundo factor (`reset-second-factor`, alias `reset-totp`) y eliminación definitiva. |
@@ -149,7 +149,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `groupingRepository.js` | CRUD de agrupadores por negocio y asignación/reemplazo de sus productos vía `grouping_products` (many-to-many). |
 | `officeRepository.js` | CRUD de `offices`: todas, activas, por id, crear, actualizar y eliminar. |
 | `menuImageRepository.js` | CRUD de `business_menu_images`: listar ordenado, crear lote, eliminar y persistir el orden de las páginas del menú. |
-| `settingsRepository.js` | Lee settings globales (comisión, máximo de artículos por pedido `getOrderMaxItems`, radio de notificación, config del repartidor con `maxActiveOrders`, timeout de estancados y `getLoyaltyCouponOrders`) y hace upsert de valores. |
+| `settingsRepository.js` | Lee settings globales (comisión, máximo de artículos por pedido `getOrderMaxItems`, config del repartidor con `maxActiveOrders`, timeout de estancados, timeout de ofertas `getDriverOfferTimeoutMinutes` y `getLoyaltyCouponOrders`) y hace upsert de valores. |
 | `couponRepository.js` | CRUD de `coupons` (con conteo de canjes y cupones de sistema `system_kind`/`covers_service`, `findSystemCoupon`) y de `coupon_redemptions`: crear, buscar por código, listar por usuario, créditos disponibles por negocio (deduplicados por código), contar por cupón/usuario, marcar usado y restaurar. |
 | `unitRepository.js` | CRUD de `unit_definitions`, presets y generación de key a partir del nombre. |
 | `userRepository.js` | Búsquedas por uid/email/teléfono, alta, verificación, password, listado admin, TOTP/email OTP/super admin, puntos de reputación y `setSuspension` (estado de suspensión del cliente). |
@@ -160,13 +160,20 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `aiService.js` | Integración con Gemini: parsea catálogos de texto a JSON y extrae texto de imágenes. |
 | `authService.js` | Registro/login con bcrypt+JWT, segundo factor multi-método (TOTP/email) con ticket de 10 min, roles del usuario, verificación de email y perfil (`getMe` con `reputation` y factores). |
-| `driverService.js` | Perfil/disponibilidad del repartidor, listados por zona (sin datos del cliente) con tope de ganancia efectivo (se relaja sin repartidores de mayor nivel en la zona), multi-orden por negocio con tope `driver_max_active_orders`, recolección en bloque (`atStoreBatch`), expiración de pedidos estancados (`expireStalledOrders`), transiciones `at_store`/`on_the_way`/`arrived`, entrega con código, aviso por proximidad (SSE + correo) y `earnings`/`earnings_breakdown` en las órdenes activas; `getProfile` incluye las oficinas activas para devoluciones. |
+| `driverService.js` | Fachada del repartidor: reexporta perfil, solicitudes, disponibles, activos, transiciones, entregas, expiraciones y reputación. |
+| `driverProfileService.js` | Perfil, disponibilidad, zona base y fórmula de precio del repartidor. |
+| `driverRequestService.js` | Solicitudes directas (`listRequests`), disponibles (`listAvailable`), resúmenes con distancias/ganancia y notificación al repartidor elegido. |
+| `driverDeliveryService.js` | Aceptar, rechazar, liberar, avanzar estados, entregar con código y marcar no surtido; calcula envío al aceptar y expone `earnings`. |
+| `driverExpiryService.js` | Expira ofertas directas y libera pedidos estancados, con recálculo de totales, penalizaciones y alertas. |
+| `driverShared.js` | Constantes y helpers compartidos del repartidor (estados activos, bloqueo, conteos y `safeNotify`). |
+| `driverNotificationService.js` | Correos/notificaciones propias del repartidor (`order_available` al elegido y bloqueo temporal). |
 | `driverReputationService.js` | Reputación del repartidor: `higherLevelDrivers`, `hasHigherInZone`, `awardDriverPoint` (+1) y `penalizeDriver` (−1 con bloqueo en nivel 0). |
 | `driverBatchService.js` | Recolección en bloque de pedidos de un mismo negocio (`atStoreBatch`: mueve a `at_store` todos los `accepted` del repartidor en esa tienda). |
 | `driverSummary.js` | Resumen de pedido para el repartidor: distancia base↔comercio, comercio↔cliente y desglose de ganancia (envío + comisión). |
 | `eventsService.js` | Pub/sub SSE local con canales, heartbeat y `publishLocal`; `publish` reenvía eventos entre workers del cluster por IPC. |
 | `hoursService.js` | Normaliza y evalúa horarios de negocio por timezone; valida apertura con `validateBusinessHours`. |
-| `notificationService.js` | Envía y registra notificaciones por email (SMTP), WhatsApp (Twilio) y Telegram: pedidos, solicitudes de repartidor, pedidos disponibles y pedido estancado (`driver_order_expired`). Los correos de suspensión/devolución viven en `suspensionNotifications.js`; los de negocio en `businessNotifications.js`. |
+| `notificationService.js` | Envía y registra notificaciones por email (SMTP), WhatsApp (Twilio) y Telegram: pedidos, estados, modificaciones, espera de repartidor y solicitudes de repartidor. Los correos de suspensión/devolución viven en `suspensionNotifications.js`; los de negocio en `businessNotifications.js`; los del repartidor en `driverNotificationService.js`. |
+| `orderCheckoutService.js` | `validateAndPrice` (cotización, stock, cupones, reputación y envío) y `listAvailableDrivers` para el checkout. |
 | `businessNotifications.js` | Avisos de negocios: solicitud de alta/activación al super admin y publicación a los admins del negocio. |
 | `superAlerts.js` | Alertas inmediatas al grupo del operador por Telegram (mensaje corto + enlace): pedido nuevo, cancelación del cliente, no surtido, solicitud de repartidor o de negocio, fraude, sin repartidor en zona, liberado por inactividad, devolución fallida, cliente suspendido y pendiente sin aceptar. |
 | `orderAlerts.js` | `alertUnacceptedOrders`: avisa al grupo cuando un pedido pendiente supera `ORDER_PENDING_ALERT_MINUTES` sin repartidor; idempotente por `orders.alerted_pending_at`. |
@@ -210,6 +217,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/business-category.sql` | Agrega la columna `businesses.category` (giro del negocio) usada por las pills de `/negocios`. |
 | `migrations/address-int-num-notes.sql` | Agrega `addresses.int_num` (número interior) y `addresses.notes` (referencias de entrega). |
 | `migrations/users-driver-request.sql` | Agrega `users.driver_requested` y `users.driver_requested_at` (solicitudes para ser repartidor). |
+| `migrations/driver-zone-pricing.sql` | Agrega radio de cobertura y fórmula de precio a `drivers`, y `driver_offer_timeout_minutes`. |
+| `migrations/order-driver-offer.sql` | Agrega `orders.requested_driver_id`, `driver_offer_expires_at` e índice para solicitudes directas. |
 | `migrations/pricing-commission.sql` | (Superada) Antes creaba el setting `commission_rate` y `products.public_price`; ahora es no-op. La comisión sale de `DEFAULT_COMMISSION_RATE` y el precio público se calcula al vuelo. |
 | `migrations/delivery-fee.sql` | (Superada) Creaba los settings del envío compuesto; `delivery-flat-rate.sql` los elimina al pasar el envío a tarifa fija por bloques de 100 m. |
 | `migrations/delivery-flat-rate.sql` | Elimina los settings `delivery_meters_per_peso`, `delivery_peso_per_product` y `delivery_peso_per_kg`. |
@@ -246,6 +255,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/reset-second-factors.sql` | Apaga y limpia TOTP/email OTP en todas las cuentas existentes (migración única). |
 | `migrations/offices.sql` | Crea `offices` y migra la oficina única de `settings.office_*` como “Oficina principal”. |
 | `migrations/drop-global-catalog.sql` | Elimina el catálogo global: índice y columna `products.catalog_id`, tabla `catalog_products` y el marcador del seed. |
+| `migrations/drop-business-delivery-range.sql` | Elimina `businesses.delivery_max_distance_km`; el rango de Aytencargo deja de depender del negocio. |
 
 ### `backend/scripts/`
 
@@ -272,9 +282,10 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `unit/whatsapp.test.js` | Pruebas de `driverTrainingLink` con link, query existente, teléfono alterno y sin datos. |
 | `unit/telegram.test.js` | Pruebas de `helpers/telegram.js`: envío con HTML y enlace, multi chat, deshabilitado/sin config y entradas de auditoría. |
 | `integration/auth.test.js` | Flujo teléfono→registro→login (email/teléfono), duplicados, token inválido y `GET /me` con roles. |
-| `integration/driver-accept.test.js` | Aceptación atómica, validaciones de repartidor/zona, distancias comercio/cliente, listados con ganancia, release/delivered e historial. |
+| `integration/driver-accept.test.js` | Aceptación atómica, validaciones de repartidor/zona, distancias comercio/cliente, listados con ganancia, release/delivered, historial y notificación solo al repartidor elegido. |
+| `integration/driver-selection.test.js` | Zona/precio, repartidores disponibles, solicitudes directas, aceptación/rechazo, expiración de oferta y pedidos sin asignar. |
 | `integration/super-orders.test.js` | Super admin: órdenes activas sin filtro de zona, filtros por estado y contactos completos de cliente/repartidor. |
-| `integration/orders.test.js` | Cotización con envío compuesto, creación con totales del servidor, rango, productos, edición/cancelación y notificaciones. |
+| `integration/orders.test.js` | Cotización con envío compuesto, creación con totales del servidor, productos, edición/cancelación y notificaciones. |
 | `integration/settings.test.js` | Settings del super admin: actualización de la comisión y precio con comisión calculado al vuelo en el storefront público. |
 | `integration/twilioWebhook.test.js` | Webhook de Event Streams de Twilio Verify: firma obligatoria, persistencia de delivered/undelivered, idempotencia y 503 sin configurar. |
 | `integration/telegram-alerts.test.js` | Canal Telegram: pedido nuevo, sin repartidor en zona, cancelación, solicitud de repartidor y alerta idempotente de pendientes sin aceptar. |
@@ -327,7 +338,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `HomePage.jsx` | Home + landing: hero de marca o saludo, buscador, ubicación explícita, previsualización del mapa con logos, carrusel “Cerca de ti”, pedidos en curso, pilas de productos y secciones de marca para invitados. |
 | `LegalPage.jsx` | Página pública de documentos legales (`/terminos`, `/aviso-de-privacidad`): renderiza las secciones de `content/legal/` con tokens `ate-*`. |
 | `LoginPage.jsx` | Inicio de sesión por teléfono/correo y contraseña, con elección de segundo factor (TOTP o email) y aviso de email verificado. |
-| `MapPage.jsx` | Mapa de negocios a pantalla completa (ocupa todo el alto bajo el header, sin card de conteo) con pines de logos y filtro "en mi rango"; al entrar sin ubicación abre automáticamente el modal de ubicación (sin botones manuales en la vista) y la tarjeta del negocio seleccionado se superpone abajo al tocar un pin. |
+| `MapPage.jsx` | Mapa de negocios a pantalla completa (ocupa todo el alto bajo el header, sin card de conteo) con pines de logos; al entrar sin ubicación abre automáticamente el modal de ubicación (sin botones manuales en la vista) y la tarjeta del negocio seleccionado se superpone abajo al tocar un pin. |
 | `MyOrdersPage.jsx` | Lista los pedidos del cliente con tabs `En curso` / `Finalizados` (entregados, no surtidos y cancelados), estado, repartidor en curso, modificación y cancelación, escuchando SSE y con refresco de respaldo. |
 | `OrderDetailPage.jsx` | Detalle de un pedido (`/mis-ordenes/:id`): `OrderCard` con checkpoint (`showProgress`), datos completos, repartidor y acciones de modificar/cancelar si está pendiente. |
 | `RegisterPage.jsx` | Registro en una sola pantalla: teléfono, código SMS, nombre, apellidos, correo y contraseña con toggle de visibilidad; aviso de Términos y Aviso de Privacidad. Conserva el flujo por pasos detrás de `SINGLE_SCREEN` para reactivarlo después. |
@@ -352,7 +363,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `OrdersPage.jsx` | Lista de pedidos del negocio con filtros, solo lectura, marcado de "no surtido" y borde animado en pedidos de venta directa pendientes. |
 | `ProductsPage.jsx` | CRUD de productos: búsqueda, filtro por categoría, stock, selección múltiple, agotar/disponer, borrado, descarga de imagen, importar/exportar CSV, importar con IA, modo Reordenar con flechas en una columna y botón Copiar lista. |
 | `SchedulePage.jsx` | Horario del negocio: editor de rangos y zona horaria, con `ApplyChangesBar` cuando hay cambios. |
-| `StorePage.jsx` | Tienda del negocio: toggle "Tienda activa" (pausa `orders_paused`), marca (logo, banner, nombre, descripción, categoría), URL/slug, envíos con Aytencargo (rango y tiempo estimado) y venta directa (toggle, monto fijo o bloques, rango y tiempo propios) con un único `ApplyChangesBar`; logo/banner se auto-guardan. |
+| `StorePage.jsx` | Tienda del negocio: toggle "Tienda activa" (pausa `orders_paused`), marca (logo, banner, nombre, descripción, categoría), URL/slug, tiempo estimado de entrega de Aytencargo y venta directa (toggle, monto fijo o bloques, rango y tiempo propios) con un único `ApplyChangesBar`; logo/banner se auto-guardan. |
 | `MenuPage.jsx` | Menú del negocio: subida múltiple de imágenes (hasta 20), miniaturas, orden con flechas, descarga y eliminación por página. |
 
 ### `frontend/src/pages/driver/`
@@ -360,13 +371,13 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `ActivePage.jsx` | Entregas activas agrupadas por negocio: card Comercio y Domicilio con botón Mapa, productos con imagen y subtotal en tienda, total a cobrar destacado, ganancia desglosada, recolección en bloque, flujo progresivo, modal de ganancia al entregar, rechazo con confirmación y reporte de fraude. |
-| `AvailablePage.jsx` | Pedidos disponibles en la zona: reputación del cliente, distancias correctas comercio/cliente, ganancia desglosada, nivel/bloqueo, cupo de entregas activas y aceptar (resalta "Mismo negocio"; al aceptar navega a la orden activa y resaltada). |
-| `DriverHeader.jsx` | Encabezado del repartidor con switch de disponibilidad que llama a `driverService`. |
-| `DriverLayout.jsx` | Layout del panel repartidor: navegación por pestañas (Disponibles, Mi entrega —con conteo de activas—, Devoluciones, Historial, Mi zona, Reputación) y redirección inicial; exporta `DriverIndex`. |
+| `RequestsPage.jsx` | Solicitudes directas del repartidor: toggle de disponibilidad, cuenta regresiva, distancias, ganancia, aceptar/declinar y estado vacío. |
+| `DriverHeader.jsx` | Header compacto: estrella + nivel y botón circular `Power` verde/rojo para disponibilidad; sin etiquetas. |
+| `DriverLayout.jsx` | Layout del panel repartidor: navegación por pestañas (Solicitudes con badge, Mi entrega con conteo de activas, Devoluciones, Historial, Mi zona, Reputación) y redirección inicial; exporta `DriverIndex`. |
 | `HistoryPage.jsx` | Historial de entregas del repartidor (número de pedido y fecha). |
 | `ReputationPage.jsx` | Reputación del repartidor: nivel (de 11), puntos, ganancia máxima por entrega y estado de bloqueo. |
 | `ReturnsPage.jsx` | Devoluciones del repartidor: tareas `pending_return` pendientes de entregar en oficinas, con la ubicación de la oficina, el campo del código y estado/pago de las completadas. |
-| `ZonePage.jsx` | Zona base del repartidor: disponibilidad y actualización por geolocalización (autoguardado); mapa estático ilustrativo. |
+| `ZonePage.jsx` | Zona base del repartidor: disponibilidad, radio, fórmula de precio y vista previa; mapa estático y `ApplyChangesBar`. |
 
 ### `frontend/src/pages/super/`
 
@@ -415,7 +426,9 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `cart/OrderConfirmationModal.jsx` | Modal post-pedido con número, resumen y accesos a "mis pedidos" o seguir comprando. |
 | `cart/ReputationLimitModal.jsx` | Modal de límite de reputación: estrellas del nivel (0–5), nivel, mensaje para subir de nivel y límite actual. |
 | `driver/FraudReportModal.jsx` | Modal para reportar un pedido fraudulento: contacto WhatsApp, descripción, hasta 5 capturas de evidencia y la ubicación de la oficina de Aytencargo. |
-| `driver/DriverOrderCard.jsx` | Card de la entrega activa del repartidor: `DriverBusinessCard` para el comercio, domicilio del cliente con botón Mapa, productos con imagen y cantidad, subtotal en tienda, total a cobrar grande y ganancia por entregar. |
+| `driver/DriverOrderCard.jsx` | Card completo de la entrega: `DriverBusinessCard`, domicilio con Mapa, contacto, productos, subtotal, total a cobrar y ganancia. Se usa dentro del bottom sheet. |
+| `driver/DriverDeliverySummaryCard.jsx` | Tarjeta compacta de entrega activa que abre el detalle en bottom sheet. |
+| `driver/DriverDeliverySheet.jsx` | Bottom sheet de detalle con `DriverOrderCard` y acciones por estado (tienda, en camino, llegada, código, fraude, rechazo). |
 | `driver/DeliveryEarningsModal.jsx` | Modal posterior a la entrega con la ganancia obtenida y el desglose envío + comisión. |
 | `hours/HoursEditor.jsx` | Editor de horarios: zona horaria, rangos apertura/cierre y asignación de horario por día. |
 | `layout/AppHeader.jsx` | Header global: atrás por historial/logo, título, slot de acciones y botón hamburguesa. |
@@ -477,7 +490,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `useEffectiveLocation.js` | Ubicación efectiva del cliente: dirección activa de la cuenta (con coordenadas) > `localStorage`; expone `isLoading` de auth/direcciones. |
 | `useOrderEvents.js` | Conexión SSE a `/events` que invalida queries de pedidos/solicitudes y dispara callbacks por evento (`business_request` incluido). |
 | `useHighlightOrder.js` | Lee `?order=` y hace scroll + resaltado temporal de la tarjeta del pedido en las listas de admin/super. |
-| `useAddProductToCart.js` | Agrega 1 producto al carrito (home/buscador) sin bloquear por horario/rango; bloquea si el negocio está pausado (`orders_paused`) y avisa con toast si está cerrado o fuera de rango; navega al negocio. |
+| `useAddProductToCart.js` | Agrega 1 producto al carrito (home/buscador) sin bloquear por horario; bloquea si el negocio está pausado (`orders_paused`) y avisa con toast si está cerrado; navega al negocio. |
 | `useModalA11y.js` | Accesibilidad compartida de modales: `Escape`, focus trap, bloqueo de scroll con pila de modales, foco inicial y retorno de foco. |
 | `usePageMeta.js` | Título, description, canonical, Open Graph y Twitter Card por ruta. |
 
@@ -491,7 +504,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `apiClient.js` | Cliente fetch con token Bearer, JSON, `ApiError` y `tokenStore` para localStorage; adjunta `X-Super-Key` en mutaciones `/_super` y limpia la clave ante 403 de clave inválida. |
 | `businessService.js` | API super de negocios (`/_super/businesses`), alta propia (`POST /businesses`), uploads de imagen y endpoints públicos; `uploadBusinessImages` comparte la subida de logo/banner entre ambas altas. |
 | `categoryService.js` | API admin de categorías de productos de un negocio. |
-| `driverService.js` | API de repartidor: perfil, pedidos disponibles/activo/historial, disponibilidad, acciones, recolección en bloque (`atStoreBatch`) y `requestDriver`. |
+| `driverService.js` | API de repartidor: perfil, solicitudes, disponibles (compatibilidad), activo/historial, disponibilidad, zona/precio, acciones, recolección en bloque (`atStoreBatch`) y `requestDriver`. |
 | `orderService.js` | API de pedidos (cotización, crear, míos, modificar, cancelar), flujos super/admin, conteo de venta directa pendiente y cálculo de envío. |
 | `productService.js` | API admin de productos: CRUD, bulk, importación/exportación CSV, soporte de imagen y opciones. |
 | `groupingService.js` | API admin de agrupadores por negocio (CRUD, imagen y asignación de productos). |

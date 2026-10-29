@@ -63,7 +63,7 @@ beforeEach(async () => {
   customer = await registerUser(app, { phone: "3355550001", first: "Cliente" });
   admin = await registerUser(app, { phone: "3355550002", first: "Admin" });
   driverUser = await registerUser(app, { phone: "3355550003", first: "Driver" });
-  business = await createBusiness(pool, { maxKm: 5 });
+  business = await createBusiness(pool);
   product = await createProduct(pool, business.id, { price: 5 });
   address = await createAddress(pool, customer.uid);
   await pool.query(
@@ -83,7 +83,7 @@ describe("canal de venta directa por tienda", () => {
     expect(res.body.fulfillment_channel).toBe("aytencargo");
     expect(res.body.commission_rate).toBe(15);
     expect(res.body.commission_amount).toBe(1);
-    expect(res.body.delivery_fee).toBe(36);
+    expect(res.body.delivery_fee).toBe(0);
   });
 
   it("cotiza la tienda con 5% y envío fijo", async () => {
@@ -120,18 +120,28 @@ describe("canal de venta directa por tienda", () => {
     expect(res.body.code).toBe("direct_sales_disabled");
   });
 
-  it("permite el canal tienda fuera del rango de Aytencargo si su rango propio lo cubre", async () => {
-    await pool.query("UPDATE businesses SET delivery_max_distance_km = 0.1 WHERE id = $1", [business.id]);
-    await enableDirect({ direct_delivery_max_distance_km: 5 });
+  it("deja Aytencargo sin límite y respeta el rango propio de la tienda", async () => {
+    const far = await createAddress(pool, customer.uid, { lat: 20.75, lng: -103.4 });
+    await enableDirect({ direct_delivery_max_distance_km: 0.1 });
 
     const aytencargo = await http
-      .post("/api/orders/quote", orderPayload())
+      .post("/api/orders/quote", orderPayload({ address_id: far.id }))
       .set(bearer(customer.token));
-    expect(aytencargo.status).toBe(403);
-    expect(aytencargo.body.code).toBe("delivery_out_of_range");
+    expect(aytencargo.status).toBe(200);
 
     const store = await http
-      .post("/api/orders/quote", orderPayload({ fulfillment_channel: "store" }))
+      .post("/api/orders/quote", orderPayload({ address_id: far.id, fulfillment_channel: "store" }))
+      .set(bearer(customer.token));
+    expect(store.status).toBe(403);
+    expect(store.body.code).toBe("delivery_out_of_range");
+  });
+
+  it("permite venta directa sin límite cuando no configura rango", async () => {
+    const far = await createAddress(pool, customer.uid, { lat: 20.75, lng: -103.4 });
+    await enableDirect({ direct_delivery_max_distance_km: null });
+
+    const store = await http
+      .post("/api/orders/quote", orderPayload({ address_id: far.id, fulfillment_channel: "store" }))
       .set(bearer(customer.token));
     expect(store.status).toBe(200);
     expect(store.body.fulfillment_channel).toBe("store");

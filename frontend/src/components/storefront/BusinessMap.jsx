@@ -17,7 +17,6 @@ const SQUARE_PATH = "M -1 -1 H 1 V 1 H -1 Z";
 const MAP_COLORS = {
   open: "#2e7d32",
   closed: "#6b6b6b",
-  outOfRange: "#d0d0d0",
   selected: "#a35400",
   card: "#fffcf8",
   user: "#2f6fed",
@@ -92,25 +91,18 @@ const logoMarkerIcon = (pin, selected, circularUrl) => {
 const pinIcon = (pin, selected) => ({
   path: pin.is_open ? CIRCLE_PATH : SQUARE_PATH,
   scale: selected ? 9 : 7,
-  fillColor:
-    pin.in_range === false ? MAP_COLORS.outOfRange : pin.is_open ? MAP_COLORS.open : MAP_COLORS.closed,
+  fillColor: pin.is_open ? MAP_COLORS.open : MAP_COLORS.closed,
   fillOpacity: 1,
   strokeColor: MAP_COLORS.white,
   strokeWeight: 2,
 });
 
-const badgeIcon = (selected, outOfRange, isOpen) => ({
+const badgeIcon = (selected, isOpen) => ({
   path: isOpen ? CIRCLE_PATH : SQUARE_PATH,
   scale: selected ? 24 : 20,
   fillColor: MAP_COLORS.card,
   fillOpacity: 1,
-  strokeColor: selected
-    ? MAP_COLORS.selected
-    : outOfRange
-      ? MAP_COLORS.outOfRange
-      : isOpen
-        ? MAP_COLORS.open
-        : MAP_COLORS.closed,
+  strokeColor: selected ? MAP_COLORS.selected : isOpen ? MAP_COLORS.open : MAP_COLORS.closed,
   strokeWeight: selected ? 3 : 2,
 });
 
@@ -254,7 +246,7 @@ const MapContent = ({
               title={pin.name}
               zIndex={selected ? 20 : 10}
               opacity={pin.is_open ? 1 : 0.65}
-              icon={logoIcon ? badgeIcon(selected, pin.in_range === false, pin.is_open) : pinIcon(pin, selected)}
+              icon={logoIcon ? badgeIcon(selected, pin.is_open) : pinIcon(pin, selected)}
               onClick={() => onSelect?.(pin)}
             />
             {logoIcon && (

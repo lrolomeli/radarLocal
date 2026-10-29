@@ -22,7 +22,13 @@ const OrderProgress = ({ order, className = "" }) => {
   const tracking =
     order.fulfillment_channel === "store" ? STORE_TRACKING[order.status] : TRACKING[order.status];
   if (!tracking) return null;
-  const { done, note } = tracking;
+  const { done } = tracking;
+  let note = tracking.note;
+  if (order.fulfillment_channel !== "store" && order.status === "pending") {
+    note = order.requested_driver_id
+      ? "Esperando que el repartidor acepte tu pedido."
+      : "Estamos buscando un repartidor para tu pedido.";
+  }
 
   return (
     <div className={className}>

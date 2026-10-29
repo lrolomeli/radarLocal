@@ -170,7 +170,7 @@ const BusinessesPage = () => {
                     <ChevronRight size={16} className="mt-1 shrink-0 text-ate-text-hint" />
                   </div>
                   <p className="text-ate-xs text-ate-text-hint m-0 mt-1">
-                    /{b.slug} · {b.products_count} productos · radio {b.delivery_max_distance_km} km
+                    /{b.slug} · {b.products_count} productos
                   </p>
                   {b.publication_pending && (
                     <p className="text-ate-2xs text-ate-text-secondary m-0 mt-1 inline-flex items-center gap-1">

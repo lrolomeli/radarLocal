@@ -22,10 +22,13 @@ const resolveFulfillmentChannel = (requested, existingOrder) => {
   return isStoreChannel(requested) ? STORE : AYTENCARGO;
 };
 
-const maxDistanceForChannel = (business, channel) =>
-  isStoreChannel(channel)
-    ? Number(business.direct_delivery_max_distance_km ?? business.delivery_max_distance_km)
-    : Number(business.delivery_max_distance_km);
+const maxDistanceForChannel = (business, channel) => {
+  if (!isStoreChannel(channel)) return null;
+  const value = business.direct_delivery_max_distance_km;
+  if (value === null || value === undefined || value === "") return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+};
 
 async function resolveChannelPricing(db, business, channel, distanceKm) {
   const commissionRate = isStoreChannel(channel)

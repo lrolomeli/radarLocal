@@ -101,7 +101,7 @@ const DirectoryPage = () => {
               <span className="block text-ate-2xs text-ate-text-hint">
                 {status === "denied"
                   ? "No pudimos obtener tu ubicación. Puedes ver todos los negocios."
-                  : "Para mostrarte los negocios dentro de tu rango de entrega."}
+                  : "Para mostrarte los negocios más cercanos."}
               </span>
             </span>
             <ChevronRight size={16} className="text-ate-text-hint" />

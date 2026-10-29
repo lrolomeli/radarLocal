@@ -32,7 +32,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetData(pool);
   customer = await registerUser(app, { phone: "3322220001", first: "Cliente" });
-  business = await createBusiness(pool, { maxKm: 5 });
+  business = await createBusiness(pool);
   product = await createProduct(pool, business.id, { price: 5 });
   address = await createAddress(pool, customer.uid);
 });
@@ -49,21 +49,20 @@ describe("orders", () => {
     expect((await http.post("/api/orders", orderPayload())).status).toBe(401);
   });
 
-  it("cotiza el envío solo por distancia", async () => {
+  it("no cobra envío si no hay repartidor seleccionado", async () => {
     const res = await http
       .post("/api/orders/quote", orderPayload({ items: [{ product_id: product.id, quantity: 8 }] }))
       .set(bearer(customer.token));
 
     expect(res.status).toBe(200);
     expect(res.body.subtotal).toBe(40);
-    // Distancia por defecto del helper ≈ 814 m → ceil(814/100) × 4 = 36 (no depende de la cantidad).
-    expect(res.body.delivery_fee).toBe(36);
-    expect(res.body.total).toBe(76);
+    expect(res.body.delivery_fee).toBe(0);
+    expect(res.body.total).toBe(40);
     expect(res.body.items_count).toBe(8);
     expect(res.body.distance_km).toBeGreaterThan(0);
   });
 
-  it("no cobra envío por cantidad ni por unidad (solo distancia)", async () => {
+  it("no cobra envío por cantidad ni por unidad sin repartidor", async () => {
     const one = await http
       .post("/api/orders/quote", orderPayload({ items: [{ product_id: product.id, quantity: 1 }] }))
       .set(bearer(customer.token));
@@ -71,15 +70,15 @@ describe("orders", () => {
       .post("/api/orders/quote", orderPayload({ items: [{ product_id: product.id, quantity: 7 }] }))
       .set(bearer(customer.token));
 
-    expect(one.body.delivery_fee).toBe(36);
-    expect(many.body.delivery_fee).toBe(36);
+    expect(one.body.delivery_fee).toBe(0);
+    expect(many.body.delivery_fee).toBe(0);
 
     const kg = await createProduct(pool, business.id, { name: "Pechuga", price: 27, unit: "kg" });
     const kilos = await http
       .post("/api/orders/quote", orderPayload({ items: [{ product_id: kg.id, quantity: 2 }] }))
       .set(bearer(customer.token));
 
-    expect(kilos.body.delivery_fee).toBe(36);
+    expect(kilos.body.delivery_fee).toBe(0);
   });
 
   it("crea la orden pendiente con número legible y totales del servidor", async () => {
@@ -98,8 +97,8 @@ describe("orders", () => {
     expect(res.body.status).toBe("pending");
     expect(res.body.order_number).toMatch(/^AYT-\d{6}$/);
     expect(res.body.subtotal).toBe(40);
-    expect(res.body.delivery_fee).toBe(36);
-    expect(res.body.total).toBe(40 + 36);
+    expect(res.body.delivery_fee).toBe(0);
+    expect(res.body.total).toBe(40);
     expect(res.body.payment_method).toBe("cash");
     expect(res.body.items[0].note).toBe("sin bolsa");
     expect(res.body.business.slug).toBe(business.slug);
@@ -114,16 +113,14 @@ describe("orders", () => {
     expect(res.body.items[0].price).toBe(5);
   });
 
-  it("rechaza direcciones fuera del rango de entrega", async () => {
+  it("acepta direcciones lejanas porque el rango ya no depende del negocio", async () => {
     const far = await createAddress(pool, customer.uid, { lat: 20.75, lng: -103.4 });
 
     const res = await http
       .post("/api/orders", orderPayload({ address_id: far.id }))
       .set(bearer(customer.token));
 
-    expect(res.status).toBe(403);
-    expect(res.body.code).toBe("delivery_out_of_range");
-    expect(res.body.error).toContain("Tu ubicación supera la distancia de reparto");
+    expect(res.status).toBe(201);
   });
 
   it("rechaza direcciones sin ubicación", async () => {
@@ -295,8 +292,8 @@ describe("orders", () => {
       .set(bearer(customer.token));
     expect(modified.status).toBe(200);
     expect(modified.body.items_count).toBe(8);
-    expect(modified.body.delivery_fee).toBe(36);
-    expect(modified.body.total).toBe(40 + 36);
+    expect(modified.body.delivery_fee).toBe(0);
+    expect(modified.body.total).toBe(40);
   });
 
   it("impide modificar o cancelar órdenes ajenas", async () => {
@@ -399,7 +396,7 @@ describe("orders", () => {
   });
 
   it("omite el límite de reputación en negocios exentos (autorizados por super admin)", async () => {
-    const exemptBusiness = await createBusiness(pool, { name: "Exento", maxKm: 5, reputationExempt: true });
+    const exemptBusiness = await createBusiness(pool, { name: "Exento", reputationExempt: true });
     const exemptProduct = await createProduct(pool, exemptBusiness.id, { price: 5 });
 
     const quote = await http
@@ -507,7 +504,7 @@ describe("comisión de servicio", () => {
   });
 
   it("cotiza a precio base con línea de servicio redondeada", async () => {
-    // price 5 × 8 = 40 base; servicio ceil(40 × 0.10) = 4; envío (distancia) 36; total 80.
+    // price 5 × 8 = 40 base; servicio ceil(40 × 0.10) = 4; sin repartidor, envío 0.
     const res = await http
       .post("/api/orders/quote", orderPayload({ items: [{ product_id: product.id, quantity: 8 }] }))
       .set(bearer(customer.token));
@@ -516,12 +513,12 @@ describe("comisión de servicio", () => {
     expect(res.body.items[0].price).toBe(5);
     expect(res.body.subtotal).toBe(40);
     expect(res.body.commission_amount).toBe(4);
-    expect(res.body.delivery_fee).toBe(36);
-    expect(res.body.total).toBe(80);
+    expect(res.body.delivery_fee).toBe(0);
+    expect(res.body.total).toBe(44);
   });
 
   it("redondea la comisión hacia arriba sin decimales", async () => {
-    // price 5 × 3 = 15 base; servicio ceil(1.5) = 2; envío (distancia) 36.
+    // price 5 × 3 = 15 base; servicio ceil(1.5) = 2; sin repartidor, envío 0.
     const res = await http
       .post("/api/orders/quote", orderPayload({ items: [{ product_id: product.id, quantity: 3 }] }))
       .set(bearer(customer.token));
@@ -539,7 +536,7 @@ describe("comisión de servicio", () => {
     expect(res.body.pricing_mode).toBe("order_service");
     expect(res.body.subtotal).toBe(40);
     expect(res.body.commission_amount).toBe(4);
-    expect(res.body.total).toBe(80);
+    expect(res.body.total).toBe(44);
     expect(res.body.reputation_amount).toBe(40);
   });
 });

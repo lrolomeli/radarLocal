@@ -22,11 +22,6 @@ const BusinessCard = ({ business }) => (
       >
         {business.is_open ? "Abierto" : "Cerrado"}
       </span>
-      {business.in_range === false && (
-        <span className="absolute top-2 left-2 rounded-ate-pill px-2 py-0.5 text-ate-2xs font-semibold bg-ate-red text-white">
-          Fuera de rango
-        </span>
-      )}
     </div>
     <div className="p-3 flex gap-3">
       <BusinessLogo

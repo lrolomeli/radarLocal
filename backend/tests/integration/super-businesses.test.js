@@ -139,7 +139,6 @@ describe("super: alta de negocio", () => {
     },
     hours: { enabled: false, schedules: [], dayScheduleIds: {} },
     timezone: "America/Mexico_City",
-    delivery_max_distance_km: 3,
     delivery_time_estimate: "20-30 min",
     ...overrides,
   });

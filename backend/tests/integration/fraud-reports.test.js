@@ -39,7 +39,7 @@ beforeEach(async () => {
   await resetData(pool);
   customer = await registerUser(app, { phone: "3337770001", first: "Cliente" });
   driver = await registerUser(app, { phone: "3337770002", first: "Repa" });
-  business = await createBusiness(pool, { maxKm: 20 });
+  business = await createBusiness(pool);
   product = await createProduct(pool, business.id, { price: 5, stock: 10 });
   address = await createAddress(pool, customer.uid);
   await createDriver(pool, driver.uid);

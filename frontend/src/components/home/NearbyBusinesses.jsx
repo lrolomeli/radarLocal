@@ -13,7 +13,6 @@ const statusLine = (business) => {
   if (business.distance_km !== null && business.distance_km !== undefined) {
     parts.push(`a ${business.distance_km} km`);
   }
-  if (business.in_range === false) parts.push("fuera de rango");
   return parts.join(" · ");
 };
 

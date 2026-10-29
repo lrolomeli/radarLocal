@@ -25,19 +25,17 @@ function decorate(business, origin) {
   const coords = coordsOf(business.address);
   const distance =
     origin && coords ? haversine(origin.lat, origin.lng, coords.lat, coords.lng) : null;
-  const maxDistance = Number(business.delivery_max_distance_km);
   const ordersPaused = business.orders_paused === true;
   return {
     lat: coords?.lat ?? null,
     lng: coords?.lng ?? null,
     distance_km: distance === null ? null : Math.round(distance * 100) / 100,
-    in_range: distance === null ? null : distance <= maxDistance,
     is_open: !ordersPaused && isWithinHours(business.hours, business.timezone).open,
     orders_paused: ordersPaused,
   };
 }
 
-async function listDirectory(db, { lat, lng, search, inRange } = {}) {
+async function listDirectory(db, { lat, lng, search } = {}) {
   const origin = lat !== undefined && lng !== undefined && lat !== null && lng !== null
     ? { lat: toNum(lat), lng: toNum(lng) }
     : null;
@@ -60,7 +58,6 @@ async function listDirectory(db, { lat, lng, search, inRange } = {}) {
       zip: business.address?.zip || "",
     },
     timezone: business.timezone,
-    delivery_max_distance_km: Number(business.delivery_max_distance_km),
     products_count: business.products_count,
     reputation_exempt: business.reputation_exempt === true,
     ...decorate(business, validOrigin),
@@ -70,9 +67,6 @@ async function listDirectory(db, { lat, lng, search, inRange } = {}) {
     const term = String(search).trim().toLowerCase();
     rows = rows.filter((b) => b.name.toLowerCase().includes(term));
   }
-  if (inRange && validOrigin) {
-    rows = rows.filter((b) => b.in_range === true);
-  }
   return rows.sort((a, b) => {
     if (a.is_open !== b.is_open) return a.is_open ? -1 : 1;
     if (a.distance_km !== null && b.distance_km !== null) return a.distance_km - b.distance_km;
@@ -80,8 +74,8 @@ async function listDirectory(db, { lat, lng, search, inRange } = {}) {
   });
 }
 
-async function listMapPins(db, { lat, lng, inRange } = {}) {
-  const rows = await listDirectory(db, { lat, lng, inRange });
+async function listMapPins(db, { lat, lng } = {}) {
+  const rows = await listDirectory(db, { lat, lng });
   return rows
     .filter((b) => b.lat !== null && b.lng !== null)
     .map((b) => ({
@@ -92,7 +86,6 @@ async function listMapPins(db, { lat, lng, inRange } = {}) {
       lat: b.lat,
       lng: b.lng,
       is_open: b.is_open,
-      in_range: b.in_range,
       distance_km: b.distance_km,
     }));
 }
@@ -119,14 +112,14 @@ async function listFeatured(db, { limit = 12 } = {}) {
   return withOptions.map((row) => ({ ...row, price: toPrice(row.price) }));
 }
 
-async function listProductStacks(db, { businesses = 6, perBusiness = 5, lat, lng, inRange } = {}) {
+async function listProductStacks(db, { businesses = 6, perBusiness = 5, lat, lng } = {}) {
   const businessLimit = Math.min(Math.max(parseInt(businesses, 10) || 6, 1), 6);
   const productLimit = Math.min(Math.max(parseInt(perBusiness, 10) || 5, 1), 5);
 
   const origin = toNum(lat) !== null && toNum(lng) !== null ? { lat: toNum(lat), lng: toNum(lng) } : null;
 
   const { rows: candidates } = await db(
-    `SELECT DISTINCT b.id, b.slug, b.name, b.logo, b.address, b.hours, b.timezone, b.delivery_max_distance_km, b.orders_paused, b.reputation_exempt
+    `SELECT DISTINCT b.id, b.slug, b.name, b.logo, b.address, b.hours, b.timezone, b.orders_paused, b.reputation_exempt
      FROM businesses b
      JOIN products p ON p.business_id = b.id AND p.available = true
        AND (p.stock IS NULL OR p.stock > 0)
@@ -141,8 +134,7 @@ async function listProductStacks(db, { businesses = 6, perBusiness = 5, lat, lng
       return a.name.localeCompare(b.name);
     });
 
-  const eligible = inRange && origin ? ordered.filter((business) => business.in_range === true) : ordered;
-  const selected = eligible.slice(0, businessLimit);
+  const selected = ordered.slice(0, businessLimit);
 
   if (!selected.length) return [];
 
@@ -179,7 +171,6 @@ async function listProductStacks(db, { businesses = 6, perBusiness = 5, lat, lng
         name: business.name,
         logo: business.logo,
         is_open: business.is_open,
-        in_range: business.in_range,
         distance_km: business.distance_km,
         orders_paused: business.orders_paused === true,
         reputation_exempt: business.reputation_exempt === true,
@@ -189,7 +180,7 @@ async function listProductStacks(db, { businesses = 6, perBusiness = 5, lat, lng
     .filter((stack) => stack.products.length > 0);
 }
 
-async function searchProducts(db, { search, lat, lng, inRange, limit } = {}) {
+async function searchProducts(db, { search, lat, lng, limit } = {}) {
   const term = String(search ?? "").trim();
   if (!term) return [];
 
@@ -201,7 +192,7 @@ async function searchProducts(db, { search, lat, lng, inRange, limit } = {}) {
             p.is_featured, p.unit_key, p.stock,
             u.short_label AS unit_short, u.step AS unit_step, u.decimals AS unit_decimals,
             b.id AS business_id, b.slug AS business_slug, b.name AS business_name, b.logo AS business_logo,
-            b.address, b.hours, b.timezone, b.delivery_max_distance_km,
+            b.address, b.hours, b.timezone,
             b.orders_paused AS business_orders_paused,
             b.reputation_exempt AS business_reputation_exempt
      FROM products p
@@ -226,7 +217,6 @@ async function searchProducts(db, { search, lat, lng, inRange, limit } = {}) {
         address: row.address,
         hours: row.hours,
         timezone: row.timezone,
-        delivery_max_distance_km: row.delivery_max_distance_km,
         orders_paused: row.business_orders_paused,
       },
       origin
@@ -250,7 +240,6 @@ async function searchProducts(db, { search, lat, lng, inRange, limit } = {}) {
         name: row.business_name,
         logo: row.business_logo,
         is_open: meta.is_open,
-        in_range: meta.in_range,
         distance_km: meta.distance_km,
         orders_paused: meta.orders_paused === true,
         reputation_exempt: row.business_reputation_exempt === true,
@@ -258,7 +247,7 @@ async function searchProducts(db, { search, lat, lng, inRange, limit } = {}) {
     };
   });
 
-  return inRange && origin ? results.filter((row) => row.business.in_range === true) : results;
+  return results;
 }
 
 async function getStorefront(db, slug, { lat, lng } = {}) {
@@ -323,7 +312,6 @@ async function getStorefront(db, slug, { lat, lng } = {}) {
       address: business.address || {},
       timezone: business.timezone,
       hours: normalizeHours(business.hours),
-      delivery_max_distance_km: Number(business.delivery_max_distance_km),
       delivery_time_estimate: business.delivery_time_estimate || null,
       reputation_exempt: business.reputation_exempt === true,
       direct_sales_enabled: business.direct_sales_enabled === true,
@@ -334,7 +322,7 @@ async function getStorefront(db, slug, { lat, lng } = {}) {
       direct_delivery_max_distance_km:
         business.direct_delivery_max_distance_km === null ||
         business.direct_delivery_max_distance_km === undefined
-          ? Number(business.delivery_max_distance_km)
+          ? null
           : Number(business.direct_delivery_max_distance_km),
       direct_delivery_time_estimate: business.direct_delivery_time_estimate || null,
       ...decorate(business, origin),

@@ -44,10 +44,8 @@ const StorePage = () => {
   const [urlError, setUrlError] = useState("");
 
   const initialShipping = {
-    range: String(business.delivery_max_distance_km ?? 0.5),
     estimate: business.delivery_time_estimate || "",
   };
-  const [shippingRange, setShippingRange] = useState(initialShipping.range);
   const [shippingEstimate, setShippingEstimate] = useState(initialShipping.estimate);
   const [shippingBaseline, setShippingBaseline] = useState(initialShipping);
 
@@ -87,9 +85,7 @@ const StorePage = () => {
     estimate: directEstimate,
   };
   const directHasChanges = JSON.stringify(directValues) !== JSON.stringify(directBaseline);
-  const shippingValues = { range: String(shippingRange), estimate: shippingEstimate };
-  const shippingHasChanges =
-    JSON.stringify(shippingValues) !== JSON.stringify(shippingBaseline);
+  const shippingHasChanges = shippingEstimate !== shippingBaseline.estimate;
   const urlHasChanges = slug !== urlBaseline;
   const hasChanges = brandHasChanges || directHasChanges || shippingHasChanges || urlHasChanges;
   const canApply =
@@ -175,13 +171,8 @@ const StorePage = () => {
 
     let appliedShipping = null;
     if (shippingHasChanges) {
-      const parsedRange = Number(shippingRange);
-      if (!Number.isFinite(parsedRange) || parsedRange < 0 || parsedRange > 999) {
-        return push("El rango de entrega debe estar entre 0 y 999 km", "error");
-      }
-      payload.delivery_max_distance_km = parsedRange;
       payload.delivery_time_estimate = shippingEstimate;
-      appliedShipping = { range: String(shippingRange), estimate: shippingEstimate };
+      appliedShipping = { estimate: shippingEstimate };
     }
 
     let appliedDirect = null;
@@ -449,26 +440,6 @@ const StorePage = () => {
 
         <label className="block mt-4">
           <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
-            Rango de entrega Aytencargo (km)
-          </span>
-          <input
-            className={inputClass}
-            type="number"
-            min="0"
-            max="999"
-            step="0.1"
-            inputMode="decimal"
-            value={shippingRange}
-            onChange={(e) => setShippingRange(e.target.value)}
-          />
-          <span className="block text-ate-2xs text-ate-text-hint mt-1">
-            Distancia máxima desde el negocio hasta la dirección del cliente cuando entrega
-            Aytencargo.
-          </span>
-        </label>
-
-        <label className="block mt-4">
-          <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
             Tiempo de entrega estimado
           </span>
           <input
@@ -596,10 +567,10 @@ const StorePage = () => {
                   inputMode="decimal"
                   value={directMaxDistance}
                   onChange={(e) => setDirectMaxDistance(e.target.value)}
-                  placeholder={`${business.delivery_max_distance_km ?? 0.5}`}
+                  placeholder="Sin límite"
                 />
                 <span className="block text-ate-2xs text-ate-text-hint mt-1">
-                  Vacío = usa el rango de Aytencargo.
+                  Vacío = sin límite de distancia.
                 </span>
               </label>
               <label className="block">

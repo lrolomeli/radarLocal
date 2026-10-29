@@ -59,6 +59,7 @@ export async function resetData(pool) {
        ('reputation_max_order','1000'),
        ('driver_max_active_orders','3'),
        ('driver_stall_timeout_minutes','30'),
+       ('driver_offer_timeout_minutes','10'),
        ('loyalty_coupon_orders','5')
      ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`
   );

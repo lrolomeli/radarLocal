@@ -113,3 +113,5 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/productos-reordenar-copiar-lista.md` | Implementado — reordenar y copiar lista dentro de Productos (commit `d344370`) |
 | `done/tienda-marca-unificada.md` | Implementado — marca, URL, envíos y venta directa unificadas en Tienda (commit `d344370`) |
 | `done/envios-en-tienda.md` | Implementado — campos de envío dentro de Tienda (commit `d344370`) |
+| `pending/repartidor-distancia-precio.md` | En implementación — zona, precio y selección de repartidor implementados |
+| `pending/repartidor-solicitudes-ui.md` | En implementación — panel de solicitudes, header compacto y detalle de entrega en bottom sheet |

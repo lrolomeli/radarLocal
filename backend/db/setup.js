@@ -50,6 +50,9 @@ const MIGRATIONS = [
   { name: "email-otp", file: "migrations/email-otp.sql" },
   { name: "reset-second-factors", file: "migrations/reset-second-factors.sql" },
   { name: "offices", file: "migrations/offices.sql" },
+  { name: "drop-business-delivery-range", file: "migrations/drop-business-delivery-range.sql" },
+  { name: "driver-zone-pricing", file: "migrations/driver-zone-pricing.sql" },
+  { name: "order-driver-offer", file: "migrations/order-driver-offer.sql" },
 ];
 
 const runSetup = async (pool) => {

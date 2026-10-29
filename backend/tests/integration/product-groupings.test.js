@@ -31,7 +31,7 @@ beforeEach(async () => {
   await resetData(pool);
   admin = await registerUser(app, { phone: "3366660001", first: "Admin" });
   customer = await registerUser(app, { phone: "3366660002", first: "Cliente" });
-  business = await createBusiness(pool, { maxKm: 5 });
+  business = await createBusiness(pool);
   await pool.query(
     "INSERT INTO business_members (user_id, business_id, role) VALUES ($1, $2, 'admin')",
     [admin.uid, business.id]

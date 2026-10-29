@@ -66,9 +66,6 @@ export default () => {
       if (req.body.timezone !== undefined) {
         fields.timezone = String(req.body.timezone || "America/Mexico_City");
       }
-      if (req.body.delivery_max_distance_km !== undefined) {
-        fields.delivery_max_distance_km = parseFloat(req.body.delivery_max_distance_km);
-      }
       if (req.body.delivery_time_estimate !== undefined) {
         fields.delivery_time_estimate = cleanDeliveryTime(req.body.delivery_time_estimate);
       }

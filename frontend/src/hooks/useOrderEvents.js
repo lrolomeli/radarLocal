@@ -8,6 +8,7 @@ const EVENT_QUERY_KEYS = [
   ["orders", "detail"],
   ["orders", "super"],
   ["orders", "admin"],
+  ["driver", "requests"],
   ["driver", "available"],
   ["driver", "active"],
   ["driver", "history"],

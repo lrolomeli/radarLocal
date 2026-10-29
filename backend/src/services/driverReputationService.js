@@ -1,13 +1,7 @@
-import { haversine } from "../../helpers/distance.js";
+import { driverCoversOrder } from "../../helpers/driverPricing.js";
 import { levelFromPoints } from "../../helpers/driverReputation.js";
 import driverRepo from "../repositories/driverRepository.js";
 import settingsRepo from "../repositories/settingsRepository.js";
-
-const toNum = (value) => {
-  if (value === null || value === undefined || value === "") return null;
-  const n = Number(value);
-  return Number.isNaN(n) ? null : n;
-};
 
 const isBlockedRow = (driver) =>
   Boolean(driver.blocked_until && new Date(driver.blocked_until) > new Date());
@@ -24,17 +18,8 @@ async function higherLevelDrivers(db, uid, level, driverConfig) {
     .filter((driver) => driver.level > level);
 }
 
-const hasHigherInZone = (higherDrivers, order, radiusKm) => {
-  const orderLat = toNum(order.latitude);
-  const orderLng = toNum(order.longitude);
-  if (orderLat === null || orderLng === null) return false;
-  return higherDrivers.some((driver) => {
-    const lat = toNum(driver.base_latitude);
-    const lng = toNum(driver.base_longitude);
-    if (lat === null || lng === null) return false;
-    return haversine(orderLat, orderLng, lat, lng) <= radiusKm;
-  });
-};
+const hasHigherInZone = (higherDrivers, order) =>
+  higherDrivers.some((driver) => driverCoversOrder(driver, order));
 
 async function awardDriverPoint(db, uid) {
   const driverConfig = await settingsRepo.getDriverConfig(db);

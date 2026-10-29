@@ -1,11 +1,9 @@
 import { emailTransporter, mailFrom, mailReplyTo } from "../../helpers/notifications.js";
 import { sendTelegram } from "../../helpers/telegram.js";
-import { itemsSummary, money, orderText } from "../../helpers/orderText.js";
+import { money, orderText } from "../../helpers/orderText.js";
 import {
   customerOrderLink,
   staffOrderLink,
-  driverAvailableLink,
-  driverReputationLink,
   superDriverRequestsLink,
 } from "../../helpers/appLinks.js";
 
@@ -186,7 +184,13 @@ async function notifyOrderCreated(db, order) {
   const entries = [];
 
   if (customer) {
-    const text = `¡Hola ${customer.first_name || ""}!\n\nRecibimos tu pedido en ${businessName}.\n\n${orderText(order, businessName)}\n\nTe avisaremos cuando el negocio lo acepte.`;
+    const isStore = (order.fulfillment_channel || "aytencargo") === "store";
+    const nextStep = isStore
+      ? "Te avisaremos cuando la tienda lo acepte."
+      : order.requested_driver_id
+      ? "Te avisaremos cuando el repartidor acepte."
+      : "Estamos buscando un repartidor para tu pedido.";
+    const text = `¡Hola ${customer.first_name || ""}!\n\nRecibimos tu pedido en ${businessName}.\n\n${orderText(order, businessName)}\n\n${nextStep}`;
     entries.push({
       channel: "email",
       recipient: customer.email,
@@ -359,32 +363,30 @@ async function notifyOrderModified(db, order) {
   return dispatch(db, { event: "order_modified", orderId: order.id, entries });
 }
 
-async function notifyDriversOrderAvailable(db, order, drivers) {
-  const entries = [];
-  for (const driver of drivers) {
-    if (!driver.email) continue;
-    entries.push({
+async function notifyOrderWaitingDriver(db, order) {
+  const { customer, businessName } = await resolveRecipients(db, order);
+  if (!customer) return [];
+  const link = customerOrderLink(order);
+  const message = `El repartidor no pudo aceptar tu pedido ${order.order_number} de ${businessName}. Estamos buscando otro repartidor. Total actual: ${money(order.total)}.`;
+  const entries = [
+    {
       channel: "email",
-      recipient: driver.email,
-      role: "driver",
-      subject: `Nuevo pedido disponible · ${order.order_number}`,
-      body: [
-        `Hola ${driver.first_name || ""}.`,
-        "",
-        `Hay un nuevo pedido disponible cerca de ti en ${order.business_name}.`,
-        "",
-        itemsSummary(order) || "• (sin productos)",
-        "",
-        `Total del pedido: ${money(order.total)}`,
-        "",
-        `Entra a ${appName()} para aceptarlo antes que otro repartidor.`,
-      ].join("\n"),
-      link: driverAvailableLink(),
-      linkLabel: "Ver pedidos disponibles",
-    });
-  }
-  if (!entries.length) return [];
-  return dispatch(db, { event: "order_available", orderId: order.id, entries });
+      recipient: customer.email,
+      role: "customer",
+      subject: `Buscando repartidor · ${order.order_number}`,
+      body: `Hola ${customer.first_name || ""}.\n\n${message}`,
+      link,
+      linkLabel: "Ver mi pedido",
+    },
+    {
+      channel: "whatsapp",
+      recipient: customer.phone,
+      role: "customer",
+      body: message,
+      link,
+    },
+  ];
+  return dispatch(db, { event: "order_status_changed", orderId: order.id, entries });
 }
 
 async function resolveSuperAdmins(db) {
@@ -421,51 +423,13 @@ async function notifyDriverRequest(db, user) {
   return dispatch(db, { event: "driver_request", orderId: null, entries });
 }
 
-async function notifyDriverBlocked(db, driverUid, { blockedUntil, order } = {}) {
-  const { rows } = await db(
-    "SELECT first_name, email, phone FROM users WHERE uid = $1",
-    [driverUid]
-  );
-  const driver = rows[0];
-  if (!driver?.email) return [];
-
-  const until = blockedUntil ? new Date(blockedUntil) : null;
-  const dateText = until
-    ? new Intl.DateTimeFormat("es-MX", { dateStyle: "long", timeStyle: "short" }).format(until)
-    : "";
-  const body = [
-    `Hola ${driver.first_name || ""}.`,
-    "",
-    `Rechazaste el pedido ${order?.order_number || ""} estando en nivel 0.`,
-    `Por eso tu cuenta quedó bloqueada para recibir pedidos hasta el ${dateText}.`,
-    "",
-    "Recuerda: cada entrega suma 1 punto y cada rechazo resta 1 punto. Entrega pedidos para recuperar tu nivel.",
-  ].join("\n");
-
-  return dispatch(db, {
-    event: "driver_blocked",
-    orderId: order?.id || null,
-    entries: [
-      {
-        channel: "email",
-        recipient: driver.email,
-        role: "driver",
-        subject: "Bloqueo temporal por rechazar un pedido",
-        body,
-        link: driverReputationLink(),
-        linkLabel: "Ver mi reputación",
-      },
-    ],
-  });
-}
 
 export {
   notifyOrderCreated,
   notifyOrderStatusChanged,
   notifyOrderModified,
   notifyDriverRequest,
-  notifyDriverBlocked,
-  notifyDriversOrderAvailable,
+  notifyOrderWaitingDriver,
   resolveRecipients,
   sendEmail,
   e164,
@@ -478,7 +442,6 @@ export default {
   notifyOrderStatusChanged,
   notifyOrderModified,
   notifyDriverRequest,
-  notifyDriverBlocked,
-  notifyDriversOrderAvailable,
+  notifyOrderWaitingDriver,
   resolveRecipients,
 };

@@ -21,7 +21,7 @@ Se implementó un **modal intermedio** que pregunta cómo ubicarse, con tres opc
 | D3 | Precedencia de ubicación | Dirección activa de la cuenta (si tiene lat/lng) > `localStorage` `ecd_location` > ninguna |
 | D4 | Persistencia | Se guarda en `localStorage` (`ecd_location`) con `source`: `"gps" \| "map" \| "default"`. Retrocompatible con el formato `{lat,lng}` actual |
 | D5 | Ubicación por defecto | Hardcode en `config.js` (`DEFAULT_LOCATION`), Estadio Jalisco |
-| D6 | Validación de rango | Mapa y default validan `in_range` igual que GPS (backend autoritativo) |
+| D6 | Uso de la ubicación | Mapa y default solo definen el punto de referencia para ordenar por cercanía; no validan rango de negocio. |
 | D7 | Home + landing | Solo abre el modal con el botón explícito “Ver negocios cerca de mí”; nunca automático |
 | D8 | Cancelar | Permite navegar sin ubicación. Cancelar **no** muestra toast/error; solo los fallos reales de método/verificación muestran error |
 
@@ -40,7 +40,7 @@ Se implementó un **modal intermedio** que pregunta cómo ubicarse, con tres opc
 
 - [x] iPhone Safari: "Usar mi ubicación" desde `/negocios` o el modal de `/mapa` lanza el prompt nativo desde un tap directo. El modal ya no aparece automáticamente al abrir la app, salvo en `/mapa` sin ubicación.
 - [x] `/mapa` abre el modal automáticamente si no hay ubicación efectiva y no muestra botones manuales de ubicación.
-- [x] Mapa y default guardan en `localStorage` y validan rango igual que GPS; fuera de rango bloquea con el mensaje actual.
+- [x] Mapa y default guardan en `localStorage` como punto de referencia; ya no existe validación de rango de negocio.
 - [x] Con sesión y dirección activa con coordenadas, no aparece el modal y el browsing usa esas coordenadas.
 - [x] Cancelar deja navegar sin ubicación; al agregar al carrito vuelve a pedirla.
 - [x] Cancelar el modal no dispara toast/error; el error de un método (p. ej. GPS) se muestra dentro del modal.

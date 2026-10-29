@@ -9,6 +9,8 @@ const OrderConfirmationModal = ({ order }) => {
   if (!order) return null;
 
   const delivery = getDeliveryBreakdown(order);
+  const unassigned =
+    order.fulfillment_channel !== "store" && !order.requested_driver_id && !order.driver_id;
 
   return (
     <Sheet
@@ -26,6 +28,10 @@ const OrderConfirmationModal = ({ order }) => {
           Revisa <button type="button" onClick={() => navigate("/mis-ordenes", { replace: true })} className="text-ate-text-link font-semibold bg-transparent border-none cursor-pointer p-0">Tus pedidos</button> para ver el estado
           {order.fulfillment_channel === "store"
             ? ". La tienda gestiona la entrega."
+            : unassigned
+            ? ". Estamos buscando un repartidor; el envío se calculará cuando acepte."
+            : order.requested_driver_id
+            ? ". El repartidor debe aceptar tu pedido; te avisaremos del total final."
             : " y el código de entrega para el repartidor."}
         </p>
 
@@ -76,7 +82,9 @@ const OrderConfirmationModal = ({ order }) => {
           <div className="flex justify-between">
             <dt className="text-ate-text-secondary">Envío</dt>
             <dd className="text-ate-text-primary m-0">
-              {delivery.isFree ? (
+              {unassigned ? (
+                <span className="text-ate-text-hint font-semibold">Por asignar</span>
+              ) : delivery.isFree ? (
                 <span className="text-ate-text-savings font-semibold">GRATIS</span>
               ) : (
                 formatPrice(delivery.effectiveFee)

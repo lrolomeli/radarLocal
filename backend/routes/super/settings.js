@@ -21,6 +21,7 @@ export default () => {
     const storeCommissionRate = await settingsRepo.getStoreCommissionRate(req.db);
     const driverConfig = await settingsRepo.getDriverConfig(req.db);
     const stallTimeout = await settingsRepo.getStallTimeoutMinutes(req.db);
+    const offerTimeout = await settingsRepo.getDriverOfferTimeoutMinutes(req.db);
     const orderMaxItems = await settingsRepo.getOrderMaxItems(req.db);
     const deliveryBlockMeters = await settingsRepo.getDeliveryBlockMeters(req.db);
     const deliveryBlockPrice = await settingsRepo.getDeliveryBlockPrice(req.db);
@@ -32,6 +33,7 @@ export default () => {
       loyalty_coupon_orders: await settingsRepo.getLoyaltyCouponOrders(req.db),
       driver_max_active_orders: driverConfig.maxActiveOrders,
       driver_stall_timeout_minutes: stallTimeout,
+      driver_offer_timeout_minutes: offerTimeout,
       order_max_items: orderMaxItems,
       delivery_block_meters: deliveryBlockMeters,
       delivery_block_price: deliveryBlockPrice,
@@ -130,6 +132,17 @@ export default () => {
         );
       }
       updates.driver_stall_timeout_minutes = value;
+    }
+
+    if (body.driver_offer_timeout_minutes !== undefined) {
+      const value = parseInt(body.driver_offer_timeout_minutes, 10);
+      if (!Number.isInteger(value) || value < 1 || value > 1440) {
+        throw new ValidationError(
+          "El tiempo para aceptar una solicitud debe estar entre 1 y 1440 minutos",
+          "invalid_offer_timeout"
+        );
+      }
+      updates.driver_offer_timeout_minutes = value;
     }
 
     if (body.reputation_base_limit !== undefined || body.reputation_max_order !== undefined) {

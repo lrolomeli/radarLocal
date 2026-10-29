@@ -37,6 +37,14 @@ export default () => {
   );
 
   router.get(
+    "/orders/available-drivers",
+    authenticate,
+    asyncHandler(async (req, res) => {
+      res.json(await orderService.listAvailableDrivers(req.db, req.user, req.query));
+    })
+  );
+
+  router.get(
     "/orders/:id",
     authenticate,
     asyncHandler(async (req, res) => {

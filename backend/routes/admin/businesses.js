@@ -25,7 +25,6 @@ export default () => {
             address: b.address,
             hours: b.hours,
             timezone: b.timezone,
-            delivery_max_distance_km: b.delivery_max_distance_km,
             delivery_time_estimate: b.delivery_time_estimate,
             direct_sales_enabled: b.direct_sales_enabled,
             direct_delivery_mode: b.direct_delivery_mode,

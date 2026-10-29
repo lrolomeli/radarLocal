@@ -60,7 +60,7 @@ const newOrderFor = async (businessId, productId) => {
 beforeEach(async () => {
   await resetData(pool);
   customer = await registerUser(app, { phone: "3333330001", first: "Cliente" });
-  business = await createBusiness(pool, { maxKm: 20 });
+  business = await createBusiness(pool);
   product = await createProduct(pool, business.id, { price: 5 });
   address = await createAddress(pool, customer.uid);
 });
@@ -148,7 +148,8 @@ describe("repartidores", () => {
     expect(nearList.body[0]).not.toHaveProperty("items");
     expect(nearList.body[0]).not.toHaveProperty("client_phone");
     expect(nearList.body[0].client_reputation).toEqual({ level: 0, stars: 0 });
-    expect(nearList.body[0].earnings).toBe(order.delivery_fee);
+    expect(nearList.body[0].earnings).toBeGreaterThan(0);
+    expect(nearList.body[0].earnings).toBe(nearList.body[0].earnings_breakdown.delivery_fee);
     expect(nearList.body[0].business_address.street).toBe("Av. Hidalgo");
     expect(nearList.body[0].distance_to_store_km).toBeCloseTo(0.74, 2);
     expect(nearList.body[0].distance_to_customer_km).toBeCloseTo(0.81, 2);
@@ -181,7 +182,7 @@ describe("repartidores", () => {
     const active = await http.get("/api/driver/orders/active").set(bearer(driver.token));
     expect(active.body).toHaveLength(1);
     expect(active.body[0].earnings).toBeGreaterThan(0);
-    expect(active.body[0].earnings_breakdown.delivery_fee).toBe(order.delivery_fee);
+    expect(active.body[0].earnings_breakdown.delivery_fee).toBeGreaterThan(0);
 
     const released = await http.post(`/api/driver/orders/${order.id}/release`).set(bearer(driver.token));
     expect(released.status).toBe(200);
@@ -342,9 +343,9 @@ describe("repartidores", () => {
     const driver = await registerUser(app, { phone: "3333330024", first: "Repa" });
     await createDriver(pool, driver.uid);
 
-    expect(order.delivery_fee).toBeGreaterThan(20);
     const uncapped = await http.get("/api/driver/orders/available").set(bearer(driver.token));
     expect(uncapped.body).toHaveLength(1);
+    expect(uncapped.body[0].earnings).toBeGreaterThan(20);
 
     const senior = await registerUser(app, { phone: "3333330028", first: "Senior" });
     await createDriver(pool, senior.uid);
@@ -383,7 +384,7 @@ describe("repartidores", () => {
     const list = await http.get("/api/driver/orders/available").set(bearer(driver.token));
     expect(list.body).toHaveLength(1);
     const summary = list.body[0];
-    expect(summary.earnings_breakdown.delivery_fee).toBe(order.delivery_fee);
+    expect(summary.earnings_breakdown.delivery_fee).toBeGreaterThan(0);
     expect(summary.earnings_breakdown.commission).toBeGreaterThan(0);
     expect(summary.earnings).toBe(
       Math.round((summary.earnings_breakdown.delivery_fee + summary.earnings_breakdown.commission) * 100) / 100
@@ -429,7 +430,7 @@ describe("repartidores", () => {
 
   it("no permite aceptar pedidos de otro negocio con un lote activo", async () => {
     const first = await newOrder();
-    const otherBusiness = await createBusiness(pool, { name: "Otra Tienda", maxKm: 20 });
+    const otherBusiness = await createBusiness(pool, { name: "Otra Tienda" });
     const otherProduct = await createProduct(pool, otherBusiness.id, { price: 5 });
     const second = await newOrderFor(otherBusiness.id, otherProduct.id);
 
@@ -506,7 +507,7 @@ describe("repartidores", () => {
     const active = await http.get("/api/driver/orders/active").set(bearer(driver.token));
     expect(active.body).toHaveLength(1);
     expect(active.body[0].earnings).toBeGreaterThan(0);
-    expect(active.body[0].earnings_breakdown.delivery_fee).toBe(order.delivery_fee);
+    expect(active.body[0].earnings_breakdown.delivery_fee).toBeGreaterThan(0);
     expect(active.body[0].status).toBe("arrived");
   });
 
@@ -551,26 +552,9 @@ describe("repartidores", () => {
     expect(delivered.body.status).toBe("delivered");
   });
 
-  it("envía correo a los repartidores en zona cuando hay un pedido disponible", async () => {
+  it("no notifica al pool de repartidores si el cliente no eligió a nadie", async () => {
     const driver = await registerUser(app, { phone: "3333330030", first: "Repa" });
     await createDriver(pool, driver.uid);
-
-    const order = await newOrder();
-
-    const { rows } = await pool.query(
-      "SELECT channel, recipient, recipient_role, status FROM notifications WHERE order_id = $1 AND event = 'order_available'",
-      [order.id]
-    );
-    expect(rows).toHaveLength(1);
-    expect(rows[0].channel).toBe("email");
-    expect(rows[0].recipient).toBe(driver.email);
-    expect(rows[0].recipient_role).toBe("driver");
-    expect(rows[0].status).not.toBe("error");
-  });
-
-  it("no envía correo a repartidores fuera de la zona del pedido", async () => {
-    const far = await registerUser(app, { phone: "3333330031", first: "Lejos" });
-    await createDriver(pool, far.uid, { lat: 20.75, lng: -103.4 });
 
     const order = await newOrder();
 
@@ -579,5 +563,28 @@ describe("repartidores", () => {
       [order.id]
     );
     expect(rows).toHaveLength(0);
+  });
+
+  it("solo notifica al repartidor elegido por el cliente", async () => {
+    const chosen = await registerUser(app, { phone: "3333330031", first: "Elegido" });
+    const other = await registerUser(app, { phone: "3333330037", first: "Otro" });
+    await createDriver(pool, chosen.uid);
+    await createDriver(pool, other.uid);
+
+    const res = await http
+      .post("/api/orders", {
+        business_id: business.id,
+        address_id: address.id,
+        driver_id: chosen.uid,
+        items: [{ product_id: product.id, quantity: 1 }],
+      })
+      .set(bearer(customer.token));
+
+    const { rows } = await pool.query(
+      "SELECT recipient FROM notifications WHERE order_id = $1 AND event = 'order_available'",
+      [res.body.id]
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0].recipient).toBe(chosen.email);
   });
 });

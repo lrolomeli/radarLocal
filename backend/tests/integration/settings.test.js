@@ -190,8 +190,8 @@ describe("super: comisión y precios públicos", () => {
       })
       .set(bearer(customer.token));
 
-    // Distancia ≈ 814 m → ceil(814/100) × $3 = 27.
+    // El envío de Aytencargo ya no usa las tarifas globales por bloque.
     expect(quote.status).toBe(200);
-    expect(quote.body.delivery_fee).toBe(27);
+    expect(quote.body.delivery_fee).toBe(0);
   });
 });

@@ -36,11 +36,10 @@ beforeEach(async () => {
 });
 
 describe("admin: ajustes del negocio", () => {
-  it("actualiza horario, ubicación, rango y categoría", async () => {
+  it("actualiza horario, ubicación y categoría", async () => {
     const res = await http
       .put(`/api/admin/businesses/${business.id}`, {
         category: "frutas-verduras",
-        delivery_max_distance_km: 3.5,
         timezone: "America/Mexico_City",
         hours: {
           enabled: true,
@@ -53,7 +52,6 @@ describe("admin: ajustes del negocio", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.category).toBe("frutas-verduras");
-    expect(Number(res.body.delivery_max_distance_km)).toBe(3.5);
     expect(res.body.address.street).toBe("Nueva");
     expect(res.body.hours.enabled).toBe(true);
   });

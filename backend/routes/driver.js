@@ -21,6 +21,10 @@ export default () => {
     res.json(await driverService.getProfile(req.db, req.user.uid));
   }));
 
+  router.get("/driver/orders/requests", asyncHandler(async (req, res) => {
+    res.json(await driverService.listRequests(req.db, req.user.uid));
+  }));
+
   router.get("/driver/orders/available", asyncHandler(async (req, res) => {
     res.json(await driverService.listAvailable(req.db, req.user.uid));
   }));
@@ -37,6 +41,10 @@ export default () => {
     res.json(await driverService.setAvailability(req.db, req.user.uid, req.body));
   }));
 
+  router.put("/driver/zone", asyncHandler(async (req, res) => {
+    res.json(await driverService.setZone(req.db, req.user.uid, req.body));
+  }));
+
   router.post("/driver/orders/:id/accept", asyncHandler(async (req, res) => {
     res.json(await driverService.acceptOrder(req.db, req.tx, req.user, req.params.id));
   }));
@@ -45,8 +53,12 @@ export default () => {
     res.json(await driverService.atStoreBatch(req.db, req.user, req.body?.business_id));
   }));
 
+  router.post("/driver/orders/:id/reject", asyncHandler(async (req, res) => {
+    res.json(await driverService.rejectOrder(req.db, req.tx, req.user, req.params.id));
+  }));
+
   router.post("/driver/orders/:id/release", asyncHandler(async (req, res) => {
-    res.json(await driverService.releaseOrder(req.db, req.user, req.params.id));
+    res.json(await driverService.releaseOrder(req.db, req.tx, req.user, req.params.id));
   }));
 
   router.post("/driver/orders/:id/at-store", asyncHandler(async (req, res) => {

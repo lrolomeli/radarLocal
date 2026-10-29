@@ -53,24 +53,26 @@ describe("storefront product search", () => {
     expect(names).not.toContain("Producto inactivo");
   });
 
-  it("respeta el rango de entrega cuando se envía ubicación", async () => {
-    const near = await createBusiness(pool, { name: "Cerca", maxKm: 5 });
+  it("muestra productos de negocios cercanos y lejanos con su distancia", async () => {
+    const near = await createBusiness(pool, { name: "Cerca" });
     await createProduct(pool, near.id, { name: "Producto cercano", price: 5 });
 
-    const far = await createBusiness(pool, { name: "Lejos", maxKm: 0.1 });
+    const far = await createBusiness(pool, { name: "Lejos" });
     await createProduct(pool, far.id, { name: "Producto lejano", price: 5 });
     await pool.query(
       "UPDATE businesses SET address = jsonb_set(address, '{latitude}', '21.5') WHERE id = $1",
       [far.id]
     );
 
-    const res = await http.get(
-      "/api/businesses/products?search=producto&lat=20.6597&lng=-103.3496&in_range=1"
-    );
+    const res = await http.get("/api/businesses/products?search=producto&lat=20.6597&lng=-103.3496");
     const names = res.body.map((row) => row.name);
 
     expect(names).toContain("Producto cercano");
-    expect(names).not.toContain("Producto lejano");
+    expect(names).toContain("Producto lejano");
+    const byName = Object.fromEntries(res.body.map((row) => [row.name, row]));
+    expect(byName["Producto cercano"].business.distance_km).toBeLessThan(
+      byName["Producto lejano"].business.distance_km
+    );
   });
 
   it("devuelve vacío sin término de búsqueda", async () => {

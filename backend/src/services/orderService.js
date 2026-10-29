@@ -1,199 +1,20 @@
-import { haversine } from "../../helpers/distance.js";
-import { computeServiceCommission } from "../../helpers/pricing.js";
 import { reputationLevel } from "../../helpers/reputation.js";
-import { isWithinHours } from "./hoursService.js";
 import { emitOrder, broadcastDrivers, serializeOrder } from "./orderEvents.js";
-import { assertWithinReputationLimit, getReputation } from "./orderReputation.js";
+import { getReputation } from "./orderReputation.js";
 import notificationService from "./notificationService.js";
 import superAlerts from "./superAlerts.js";
 import driverService from "./driverService.js";
+import { validateAndPrice, listAvailableDrivers, OUT_OF_RANGE_MESSAGE } from "./orderCheckoutService.js";
 import couponService from "./couponService.js";
-import { resolveDiscount } from "./discountService.js";
 import { isBusinessAdmin, loadOrderForUser, applyStock } from "./orderAccess.js";
-import { isStoreChannel, resolveFulfillmentChannel, maxDistanceForChannel, resolveChannelPricing } from "./storeFulfillmentService.js";
 import { lockAndAssertNotSuspended } from "./suspension.js";
-import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors/AppError.js";
-import businessRepo from "../repositories/businessRepository.js";
-import addressRepo from "../repositories/addressRepository.js";
+import { ConflictError, ForbiddenError } from "../errors/AppError.js";
 import settingsRepo from "../repositories/settingsRepository.js";
 import orderRepo from "../repositories/orderRepository.js";
 import userRepo from "../repositories/userRepository.js";
 
-const OUT_OF_RANGE_MESSAGE = "Tu ubicación supera la distancia de reparto del negocio";
-
-const toNum = (value) => {
-  if (value === null || value === undefined || value === "") return null;
-  const n = Number(value);
-  return Number.isNaN(n) ? null : n;
-};
-
 const safeNotify = (promise) =>
   promise.catch((err) => console.error(`[notify] ${err.message}`));
-
-async function validateAndPrice(db, user, payload, { excludeOrderId = null, existingOrder = null } = {}) {
-  const businessId = parseInt(payload.business_id, 10);
-  if (!businessId) throw new ValidationError("El negocio es requerido", "business_required");
-
-  const items = Array.isArray(payload.items) ? payload.items : [];
-  if (!items.length) throw new ValidationError("El carrito está vacío", "empty_cart");
-
-  const business = await businessRepo.findById(db, businessId);
-  if (!business || !business.active) throw new NotFoundError("Negocio no encontrado");
-  if (business.orders_paused) {
-    throw new ForbiddenError(
-      "El negocio no está aceptando pedidos por ahora. Pronto estaremos de vuelta.",
-      "orders_paused"
-    );
-  }
-
-  const fulfillmentChannel = resolveFulfillmentChannel(payload.fulfillment_channel, existingOrder);
-  if (!existingOrder && isStoreChannel(fulfillmentChannel) && business.direct_sales_enabled !== true) {
-    throw new ForbiddenError(
-      "Este negocio no tiene habilitada la venta directa",
-      "direct_sales_disabled"
-    );
-  }
-
-  const addressId = parseInt(payload.address_id, 10);
-  const address = addressId
-    ? await addressRepo.findByIdAndUserId(db, addressId, user.uid)
-    : await addressRepo.findActiveByUserId(db, user.uid);
-  if (!address) throw new ValidationError("La dirección de entrega no es válida", "address_invalid");
-
-  const hours = isWithinHours(business.hours, business.timezone);
-  if (!hours.open) {
-    throw new ForbiddenError("El negocio está cerrado en este momento", "outside_hours");
-  }
-
-  const addressLat = toNum(address.latitude);
-  const addressLng = toNum(address.longitude);
-  const businessLat = toNum(business.address?.latitude);
-  const businessLng = toNum(business.address?.longitude);
-
-  if (addressLat === null || addressLng === null) {
-    throw new ValidationError(
-      "Tu dirección no tiene ubicación en el mapa. Edítala y marca el pin.",
-      "address_without_location"
-    );
-  }
-  if (businessLat === null || businessLng === null) {
-    throw new ForbiddenError(
-      "Este negocio todavía no tiene ubicación configurada",
-      "business_without_location"
-    );
-  }
-
-  const distanceKm = haversine(addressLat, addressLng, businessLat, businessLng);
-  const maxDistance = maxDistanceForChannel(business, fulfillmentChannel);
-  if (Number.isFinite(maxDistance) && distanceKm > maxDistance) {
-    throw new ForbiddenError(OUT_OF_RANGE_MESSAGE, "delivery_out_of_range");
-  }
-
-  const ids = [...new Set(items.map((item) => parseInt(item.product_id, 10)).filter(Boolean))];
-  if (!ids.length) throw new ValidationError("Los productos son inválidos", "invalid_items");
-
-  const { rows: products } = await db(
-    `SELECT id, name, price, unit_key, available, stock
-     FROM products
-     WHERE business_id = $1 AND id = ANY($2::int[])`,
-    [businessId, ids]
-  );
-  const byId = new Map(products.map((p) => [p.id, p]));
-
-  const priced = [];
-  let subtotal = 0;
-  let rawCount = 0;
-
-  for (const item of items) {
-    const productId = parseInt(item.product_id, 10);
-    const product = byId.get(productId);
-    if (!product) {
-      throw new ValidationError("Uno de los productos ya no está disponible", "product_unavailable");
-    }
-    if (!product.available) {
-      throw new ValidationError(`"${product.name}" ya no está disponible`, "product_unavailable");
-    }
-    const quantity = Number(item.quantity);
-    if (!quantity || Number.isNaN(quantity) || quantity <= 0) {
-      throw new ValidationError(`Cantidad inválida para "${product.name}"`, "invalid_quantity");
-    }
-    const stockTracked = product.stock !== null && product.stock !== undefined;
-    if (stockTracked && quantity > Number(product.stock)) {
-      throw new ValidationError(
-        `"${product.name}" no tiene suficiente existencia`,
-        "insufficient_stock"
-      );
-    }
-    const price = Number(product.price);
-    const lineSubtotal = Math.round(price * quantity * 100) / 100;
-    subtotal += lineSubtotal;
-    rawCount += quantity;
-    priced.push({
-      product_id: product.id,
-      name: product.name,
-      unit_key: product.unit_key,
-      quantity,
-      price,
-      subtotal: lineSubtotal,
-      note: item.note ? String(item.note).slice(0, 300) : null,
-      variant_label: item.variant_label ? String(item.variant_label).slice(0, 160) : null,
-      stock_tracked: stockTracked,
-    });
-  }
-
-  subtotal = Math.round(subtotal * 100) / 100;
-  const itemsCount = Math.ceil(rawCount);
-  const maxItems = await settingsRepo.getOrderMaxItems(db);
-  if (itemsCount > maxItems) {
-    throw new ValidationError(
-      `Puedes pedir hasta ${maxItems} artículos por pedido`,
-      "too_many_items"
-    );
-  }
-  const { commissionRate, deliveryFee } = await resolveChannelPricing(
-    db,
-    business,
-    fulfillmentChannel,
-    distanceKm
-  );
-  const commissionAmount = computeServiceCommission(subtotal, commissionRate);
-
-  const discount = await resolveDiscount(db, user, {
-    businessId,
-    commissionAmount,
-    deliveryFee,
-    payload,
-    excludeOrderId,
-    existingOrder,
-  });
-
-  const total =
-    Math.round((subtotal + commissionAmount + deliveryFee - discount.discountAmount) * 100) / 100;
-  const reputationAmount = subtotal;
-  const reputation = business.reputation_exempt
-    ? await getReputation(db, user.uid, { excludeOrderId })
-    : await assertWithinReputationLimit(db, user.uid, reputationAmount, { excludeOrderId });
-
-  return {
-    business,
-    address,
-    items: priced,
-    itemsCount,
-    subtotal,
-    deliveryFee,
-    total,
-    commissionAmount,
-    commissionRate,
-    fulfillmentChannel,
-    discountKind: discount.discountKind,
-    discountAmount: discount.discountAmount,
-    couponRedemptionId: discount.couponRedemptionId,
-    availableCoupons: discount.availableCoupons,
-    reputationAmount,
-    distanceKm: Math.round(distanceKm * 100) / 100,
-    reputation,
-  };
-}
 
 async function quote(db, user, payload) {
   const result = await validateAndPrice(db, user, payload);
@@ -211,6 +32,7 @@ async function quote(db, user, payload) {
     commission_amount: result.commissionAmount,
     commission_rate: result.commissionRate,
     fulfillment_channel: result.fulfillmentChannel,
+    driver_id: result.requestedDriverId,
     delivery_fee: result.deliveryFee,
     discount_kind: result.discountKind,
     discount_amount: result.discountAmount,
@@ -235,10 +57,14 @@ async function quote(db, user, payload) {
 }
 
 async function create(db, tx, user, payload) {
+  const offerTimeout = await settingsRepo.getDriverOfferTimeoutMinutes(db);
   const { created, result } = await tx(async (q) => {
     await lockAndAssertNotSuspended(q, user.uid);
     const priced = await validateAndPrice(q, user, payload);
     await applyStock(q, priced.business.id, priced.items, "decrement");
+    const offerExpiresAt = priced.requestedDriverId
+      ? new Date(Date.now() + offerTimeout * 60 * 1000)
+      : null;
     const order = await orderRepo.createOrder(q, {
       user_id: user.uid,
       business_id: priced.business.id,
@@ -254,6 +80,8 @@ async function create(db, tx, user, payload) {
       discount_kind: priced.discountKind,
       coupon_redemption_id: priced.couponRedemptionId,
       reputation_amount: priced.reputationAmount,
+      requested_driver_id: priced.requestedDriverId,
+      driver_offer_expires_at: offerExpiresAt,
       payment_method: "cash",
     });
     await orderRepo.insertItems(q, order.id, priced.items);
@@ -264,7 +92,11 @@ async function create(db, tx, user, payload) {
   const full = await orderRepo.findById(db, created.id);
   emitOrder(full, "order_created");
   if ((full.fulfillment_channel || "aytencargo") === "aytencargo") {
-    await driverService.notifyDriversInZone(db, full);
+    if (full.requested_driver_id) {
+      await driverService.notifyDriverSelected(db, full, full.requested_driver_id);
+    } else {
+      await safeNotify(superAlerts.notifyNoDriverAvailable(db, full));
+    }
   }
   await safeNotify(notificationService.notifyOrderCreated(db, full));
   await safeNotify(superAlerts.notifyOrderCreated(db, full));
@@ -317,7 +149,12 @@ async function cancel(db, tx, user, orderId) {
   const updated = await tx(async (q) => {
     await applyStock(q, order.business_id, order.items, "restore");
     await couponService.restoreForOrder(q, order);
-    return orderRepo.updateStatus(q, order.id, { status: "cancelled", driver_id: null });
+    return orderRepo.updateStatus(q, order.id, {
+      status: "cancelled",
+      driver_id: null,
+      requested_driver_id: null,
+      driver_offer_expires_at: null,
+    });
   });
   const full = await orderRepo.findById(db, updated.id);
   emitOrder(full, "order_status_changed");
@@ -351,6 +188,7 @@ async function update(db, tx, user, orderId, payload) {
       {
         business_id: order.business_id,
         address_id: payload.address_id ?? order.address_id,
+        driver_id: payload.driver_id ?? order.requested_driver_id,
         items: payload.items,
         discount,
       },
@@ -395,7 +233,8 @@ async function accept(db, user, orderId) {
 
   const { rows } = await db(
     `UPDATE orders
-     SET status = 'accepted', driver_id = $1, accepted_at = now(), updated_at = now()
+     SET status = 'accepted', driver_id = $1, accepted_at = now(),
+         requested_driver_id = NULL, driver_offer_expires_at = NULL, updated_at = now()
      WHERE id = $2 AND status = 'pending' AND driver_id IS NULL
      RETURNING id`,
     [user.uid, order.id]
@@ -454,6 +293,8 @@ async function unfulfill(db, tx, user, orderId, reason) {
       status: "unfulfilled",
       unfulfilled_reason: reason ? String(reason).slice(0, 500) : null,
       driver_id: null,
+      requested_driver_id: null,
+      driver_offer_expires_at: null,
     });
   });
   const full = await orderRepo.findById(db, updated.id);
@@ -466,6 +307,7 @@ async function unfulfill(db, tx, user, orderId, reason) {
 
 export {
   quote,
+  listAvailableDrivers,
   create,
   listMine,
   getOrder,
@@ -482,6 +324,7 @@ export {
 };
 export default {
   quote,
+  listAvailableDrivers,
   create,
   listMine,
   getOrder,

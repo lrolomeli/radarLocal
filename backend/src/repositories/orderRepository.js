@@ -65,10 +65,11 @@ async function createOrder(q, data) {
         subtotal, delivery_fee, total, commission_amount, commission_rate,
         fulfillment_channel, reputation_amount, pricing_mode,
         discount_amount, discount_kind, coupon_redemption_id,
+        requested_driver_id, driver_offer_expires_at,
         payment_method, delivery_code)
      VALUES
        ('AYT-' || lpad(nextval('order_number_seq')::text, 6, '0'), $1, $2, 'pending', $3, $4, $5, $6, $7, $8, $9, $10,
-        $11, $12, $13, $14, $15, $16, lpad((floor(random() * 1000000))::int::text, 6, '0'))
+        $11, $12, $13, $14, $15, $16, $17, $18, lpad((floor(random() * 1000000))::int::text, 6, '0'))
      RETURNING *`,
     [
       data.user_id,
@@ -86,6 +87,8 @@ async function createOrder(q, data) {
       data.discount_amount || 0,
       data.discount_kind || null,
       data.coupon_redemption_id || null,
+      data.requested_driver_id || null,
+      data.driver_offer_expires_at || null,
       data.payment_method || "cash",
     ]
   );
@@ -265,6 +268,8 @@ async function countForBusiness(db, businessId, { status, fulfillmentChannel } =
 const STATUS_FIELDS = {
   status: "status",
   driver_id: "driver_id",
+  requested_driver_id: "requested_driver_id",
+  driver_offer_expires_at: "driver_offer_expires_at",
   unfulfilled_reason: "unfulfilled_reason",
   accepted_at: "accepted_at",
   at_store_at: "at_store_at",

@@ -38,7 +38,6 @@ CREATE TABLE IF NOT EXISTS businesses (
   address JSONB DEFAULT '{}',
   hours JSONB DEFAULT '{}',
   timezone VARCHAR DEFAULT 'America/Mexico_City',
-  delivery_max_distance_km NUMERIC(5,2) DEFAULT 0.5,
   delivery_time_estimate VARCHAR(120),
   active BOOLEAN DEFAULT true,
   created_at TIMESTAMP DEFAULT now()
@@ -60,6 +59,12 @@ CREATE TABLE IF NOT EXISTS drivers (
   is_available BOOLEAN DEFAULT false,
   base_latitude NUMERIC(9,6),
   base_longitude NUMERIC(9,6),
+  service_radius_km NUMERIC(5,2) NOT NULL DEFAULT 0.5,
+  delivery_base_fee NUMERIC(10,2) NOT NULL DEFAULT 5,
+  delivery_price_per_km NUMERIC(10,2) NOT NULL DEFAULT 20,
+  delivery_distance_factor NUMERIC(4,2) NOT NULL DEFAULT 2,
+  delivery_min_fee NUMERIC(10,2) NOT NULL DEFAULT 10,
+  delivery_max_fee NUMERIC(10,2),
   created_at TIMESTAMP DEFAULT now()
 );
 
@@ -190,6 +195,8 @@ CREATE TABLE IF NOT EXISTS orders (
   user_id VARCHAR REFERENCES users(uid),
   business_id INTEGER REFERENCES businesses(id),
   driver_id VARCHAR REFERENCES users(uid),
+  requested_driver_id VARCHAR REFERENCES users(uid),
+  driver_offer_expires_at TIMESTAMP,
   status VARCHAR DEFAULT 'pending',
   address_id INTEGER REFERENCES addresses(id),
   items_count INTEGER NOT NULL DEFAULT 0,
@@ -207,6 +214,7 @@ CREATE TABLE IF NOT EXISTS orders (
 CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id);
 CREATE INDEX IF NOT EXISTS idx_orders_business ON orders(business_id);
 CREATE INDEX IF NOT EXISTS idx_orders_driver ON orders(driver_id);
+CREATE INDEX IF NOT EXISTS idx_orders_requested_driver ON orders(requested_driver_id);
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
 
 -- Legible order numbers: AYT-000123
@@ -277,5 +285,6 @@ CREATE TABLE IF NOT EXISTS settings (
 INSERT INTO settings (key, value) VALUES
   ('base_delivery_fee', '10'),
   ('fee_items_step', '7'),
-  ('driver_notify_radius_km', '0.5')
+  ('driver_notify_radius_km', '0.5'),
+  ('driver_offer_timeout_minutes', '10')
 ON CONFLICT (key) DO NOTHING;

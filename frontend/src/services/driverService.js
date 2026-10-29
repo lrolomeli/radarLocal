@@ -3,11 +3,14 @@ import { uploadFiles } from "./upload.js";
 
 export const driverService = {
   me: () => apiClient.get("/driver/me"),
+  requests: () => apiClient.get("/driver/orders/requests"),
   available: () => apiClient.get("/driver/orders/available"),
   active: () => apiClient.get("/driver/orders/active"),
   history: () => apiClient.get("/driver/orders/history"),
   setAvailability: (payload) => apiClient.put("/driver/availability", payload),
+  setZone: (payload) => apiClient.put("/driver/zone", payload),
   accept: (id) => apiClient.post(`/driver/orders/${id}/accept`),
+  reject: (id) => apiClient.post(`/driver/orders/${id}/reject`),
   release: (id) => apiClient.post(`/driver/orders/${id}/release`),
   atStore: (id) => apiClient.post(`/driver/orders/${id}/at-store`),
   atStoreBatch: (businessId) => apiClient.post("/driver/orders/at-store-batch", { business_id: businessId }),

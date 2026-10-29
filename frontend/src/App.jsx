@@ -32,7 +32,7 @@ const CheckoutPage = lazy(() => import("./pages/CheckoutPage.jsx"));
 const MapPage = lazy(() => import("./pages/MapPage.jsx"));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage.jsx"));
 
-const DriverAvailablePage = lazy(() => import("./pages/driver/AvailablePage.jsx"));
+const DriverRequestsPage = lazy(() => import("./pages/driver/RequestsPage.jsx"));
 const DriverActivePage = lazy(() => import("./pages/driver/ActivePage.jsx"));
 const DriverHistoryPage = lazy(() => import("./pages/driver/HistoryPage.jsx"));
 const DriverZonePage = lazy(() => import("./pages/driver/ZonePage.jsx"));
@@ -253,7 +253,8 @@ function DeliveryApp() {
           }
         >
           <Route index element={<DriverIndex />} />
-          <Route path="disponibles" element={<DriverAvailablePage />} />
+          <Route path="solicitudes" element={<DriverRequestsPage />} />
+          <Route path="disponibles" element={<Navigate to="/repartidor/solicitudes" replace />} />
           <Route path="activo" element={<DriverActivePage />} />
           <Route path="devoluciones" element={<DriverReturnsPage />} />
           <Route path="historial" element={<DriverHistoryPage />} />

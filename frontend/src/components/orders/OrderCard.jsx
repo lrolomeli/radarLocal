@@ -33,6 +33,11 @@ const OrderCard = ({
   const address = [order.street, order.ext_num, order.int_num && `Int. ${order.int_num}`, order.colonia, order.city].filter(Boolean).join(", ");
   const driver = [order.driver_first_name, order.driver_last_name].filter(Boolean).join(" ");
   const driverDigits = String(order.driver_phone || "").replace(/\D/g, "");
+  const unassignedDelivery =
+    order.fulfillment_channel !== "store" &&
+    order.status === "pending" &&
+    !order.requested_driver_id &&
+    !order.driver_id;
 
   return (
     <article
@@ -152,7 +157,9 @@ const OrderCard = ({
         <div className="flex justify-between">
           <dt className="text-ate-text-secondary">Envío ({order.items_count} artículos)</dt>
           <dd className="text-ate-text-primary m-0">
-            {delivery.isFree ? (
+            {unassignedDelivery ? (
+              <span className="text-ate-text-hint font-semibold">Por asignar</span>
+            ) : delivery.isFree ? (
               <span className="text-ate-text-savings font-semibold">GRATIS</span>
             ) : (
               formatPrice(delivery.effectiveFee)

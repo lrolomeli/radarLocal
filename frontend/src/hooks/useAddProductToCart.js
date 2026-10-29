@@ -5,7 +5,6 @@ import { useToast } from "../contexts/ToastContext.jsx";
 import {
   BUSINESS_CLOSED_CAN_ADD_MESSAGE,
   BUSINESS_PAUSED_MESSAGE,
-  OUT_OF_RANGE_CAN_ADD_MESSAGE,
 } from "../utils/messages.js";
 
 export function useAddProductToCart() {
@@ -44,7 +43,6 @@ export function useAddProductToCart() {
       }
 
       if (!business?.is_open) push(BUSINESS_CLOSED_CAN_ADD_MESSAGE, "info");
-      else if (business?.in_range === false) push(OUT_OF_RANGE_CAN_ADD_MESSAGE, "info");
       else push(`${quantity} ${product.unit_short || ""} de ${product.name} agregado`, "success");
       navigate(`/${business.slug}`);
     },

@@ -3,6 +3,12 @@ import { apiClient } from "./apiClient.js";
 export const orderService = {
   quote: (payload) => apiClient.post("/orders/quote", payload),
   create: (payload) => apiClient.post("/orders", payload),
+  availableDrivers: (params) => {
+    const qs = new URLSearchParams();
+    if (params.business_id) qs.set("business_id", params.business_id);
+    if (params.address_id) qs.set("address_id", params.address_id);
+    return apiClient.get(`/orders/available-drivers?${qs.toString()}`);
+  },
   mine: () => apiClient.get("/orders/mine"),
   get: (id) => apiClient.get(`/orders/${id}`),
   modify: (id, payload) => apiClient.put(`/orders/${id}`, payload),

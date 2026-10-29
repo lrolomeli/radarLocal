@@ -47,7 +47,7 @@ beforeEach(async () => {
   await resetData(pool);
   customer = await registerUser(app, { phone: "3344440001", first: "Cliente" });
   driver = await registerUser(app, { phone: "3344440002", first: "Repa" });
-  business = await createBusiness(pool, { maxKm: 50 });
+  business = await createBusiness(pool);
   product = await createProduct(pool, business.id, { price: 5 });
   address = await createAddress(pool, customer.uid);
   farAddress = await createAddress(pool, customer.uid, { lat: 20.75, lng: -103.4 });
@@ -140,7 +140,7 @@ describe("super admin: búsqueda, filtros y paginación", () => {
   });
 
   it("filtra por negocio y rango de fechas", async () => {
-    const otherBusiness = await createBusiness(pool, { name: "Otra Tienda", maxKm: 50 });
+    const otherBusiness = await createBusiness(pool, { name: "Otra Tienda" });
     const otherProduct = await createProduct(pool, otherBusiness.id, { price: 7 });
 
     const first = await createOrder(address);

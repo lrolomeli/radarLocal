@@ -67,18 +67,17 @@ export async function makeSuperAdmin(pool, uid) {
 
 export async function createBusiness(
   pool,
-  { name = "Tienda Test", maxKm = 5, reputationExempt = false, ordersPaused = false } = {}
+  { name = "Tienda Test", reputationExempt = false, ordersPaused = false } = {}
 ) {
   const slug = `test-${Math.random().toString(36).slice(2, 10)}`;
   const { rows } = await pool.query(
-    `INSERT INTO businesses (slug, name, hours, timezone, delivery_max_distance_km, address, active, reputation_exempt, orders_paused)
-     VALUES ($1, $2, $3, 'America/Mexico_City', $4, $5, true, $6, $7)
+    `INSERT INTO businesses (slug, name, hours, timezone, address, active, reputation_exempt, orders_paused)
+     VALUES ($1, $2, $3, 'America/Mexico_City', $4, true, $5, $6)
      RETURNING *`,
     [
       slug,
       name,
       JSON.stringify({ enabled: false, schedules: [], dayScheduleIds: {} }),
-      maxKm,
       JSON.stringify({ street: "Av. Hidalgo", ext_num: "100", city: "Guadalajara", latitude: 20.6597, longitude: -103.3496 }),
       reputationExempt,
       ordersPaused,
@@ -109,11 +108,28 @@ export async function createAddress(pool, userId, { lat = 20.6650, lng = -103.35
   return rows[0];
 }
 
-export async function createDriver(pool, userId, { active = true, lat = 20.6645, lng = -103.3545 } = {}) {
+export async function createDriver(
+  pool,
+  userId,
+  {
+    active = true,
+    lat = 20.6645,
+    lng = -103.3545,
+    radius = 5,
+    baseFee = 5,
+    pricePerKm = 20,
+    factor = 2,
+    minFee = 10,
+    maxFee = null,
+  } = {}
+) {
   const { rows } = await pool.query(
-    `INSERT INTO drivers (user_id, active, is_available, base_latitude, base_longitude)
-     VALUES ($1, $2, true, $3, $4) RETURNING *`,
-    [userId, active, lat, lng]
+    `INSERT INTO drivers
+       (user_id, active, is_available, base_latitude, base_longitude, service_radius_km,
+        delivery_base_fee, delivery_price_per_km, delivery_distance_factor,
+        delivery_min_fee, delivery_max_fee)
+     VALUES ($1, $2, true, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
+    [userId, active, lat, lng, radius, baseFee, pricePerKm, factor, minFee, maxFee]
   );
   return rows[0];
 }

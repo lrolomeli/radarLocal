@@ -73,7 +73,7 @@ beforeEach(async () => {
   await resetData(pool);
   await setSetting("commission_rate", 10);
   customer = await registerUser(app, { phone: "3323330001", first: "Cliente" });
-  business = await createBusiness(pool, { maxKm: 5 });
+  business = await createBusiness(pool);
   product = await createProduct(pool, business.id, { price: 5 });
   address = await createAddress(pool, customer.uid);
 });
@@ -263,7 +263,7 @@ describe("cupones de envío gratis", () => {
   });
 
   it("un cupón de negocio específico solo aplica a ese negocio", async () => {
-    const other = await createBusiness(pool, { name: "Otra tienda", maxKm: 5 });
+    const other = await createBusiness(pool, { name: "Otra tienda" });
     const otherProduct = await createProduct(pool, other.id, { price: 5 });
     await createCoupon({ code: "AYT-OTRO", business_id: other.id });
     const redeemed = await http

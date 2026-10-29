@@ -92,7 +92,6 @@ export default () => {
       lat: req.query.lat,
       lng: req.query.lng,
       search: req.query.search,
-      inRange: req.query.in_range === "1" || req.query.in_range === "true",
     });
     res.json(rows);
   }));
@@ -108,7 +107,6 @@ export default () => {
       perBusiness: req.query.per_business,
       lat: req.query.lat,
       lng: req.query.lng,
-      inRange: req.query.in_range === "1" || req.query.in_range === "true",
     });
     res.json(stacks);
   }));
@@ -118,7 +116,6 @@ export default () => {
       search: req.query.search,
       lat: req.query.lat,
       lng: req.query.lng,
-      inRange: req.query.in_range === "1" || req.query.in_range === "true",
       limit: req.query.limit,
     });
     res.json(rows);
@@ -128,7 +125,6 @@ export default () => {
     const pins = await storefrontService.listMapPins(req.db, {
       lat: req.query.lat,
       lng: req.query.lng,
-      inRange: req.query.in_range === "1" || req.query.in_range === "true",
     });
     res.json(pins);
   }));

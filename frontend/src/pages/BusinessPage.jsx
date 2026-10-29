@@ -18,7 +18,6 @@ import {
   BUSINESS_CLOSED_CAN_ADD_MESSAGE,
   BUSINESS_PAUSED_MESSAGE,
   MAX_ITEMS_MESSAGE,
-  OUT_OF_RANGE_CAN_ADD_MESSAGE,
 } from "../utils/messages.js";
 import ProductCard from "../components/storefront/ProductCard.jsx";
 import GroupingPicker from "../components/storefront/GroupingPicker.jsx";
@@ -146,7 +145,6 @@ const BusinessPage = () => {
     if (!result.ok) return push("No se pudo agregar el producto", "error");
 
     if (!data.business.is_open) push(BUSINESS_CLOSED_CAN_ADD_MESSAGE, "info");
-    else if (data.business.in_range === false) push(OUT_OF_RANGE_CAN_ADD_MESSAGE, "info");
     else push(`${quantity} ${product.unit_short || ""} de ${product.name} agregado`, "success");
   };
 
@@ -250,11 +248,6 @@ const BusinessPage = () => {
           {business.distance_km !== null && (
             <span className="inline-flex items-center gap-1 text-ate-2xs text-ate-text-hint">
               <MapPin size={12} /> a {business.distance_km} km
-            </span>
-          )}
-          {business.in_range === false && (
-            <span className="rounded-ate-pill px-2 py-0.5 text-ate-2xs font-semibold bg-ate-red text-white">
-              Fuera de tu rango
             </span>
           )}
           {business.reputation_exempt && (

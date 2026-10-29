@@ -35,7 +35,6 @@ const ProductSearchModal = ({ open, onClose }) => {
         search: term,
         lat: location?.lat,
         lng: location?.lng,
-        inRange: Boolean(location),
       }),
     enabled: open && term.length > 0,
   });

@@ -10,9 +10,8 @@ const settingsToValues = (settings) => ({
   storeRate: String(settings.store_commission_rate ?? "5"),
   maxActive: String(settings.driver_max_active_orders ?? "3"),
   stallTimeout: String(settings.driver_stall_timeout_minutes ?? "30"),
+  offerTimeout: String(settings.driver_offer_timeout_minutes ?? "10"),
   orderMaxItems: String(settings.order_max_items ?? "10"),
-  blockMeters: String(settings.delivery_block_meters ?? "100"),
-  blockPrice: String(settings.delivery_block_price ?? "4"),
   baseLimit: String(settings.reputation?.base_limit ?? 125),
   maxOrder: String(settings.reputation?.max_order ?? 1000),
   loyaltyOrders: String(settings.loyalty_coupon_orders ?? "5"),
@@ -25,9 +24,8 @@ const SettingsPage = () => {
   const [storeRate, setStoreRate] = useState("5");
   const [maxActive, setMaxActive] = useState("3");
   const [stallTimeout, setStallTimeout] = useState("30");
+  const [offerTimeout, setOfferTimeout] = useState("10");
   const [orderMaxItems, setOrderMaxItems] = useState("10");
-  const [blockMeters, setBlockMeters] = useState("100");
-  const [blockPrice, setBlockPrice] = useState("4");
   const [reputation, setReputation] = useState({ baseLimit: "125", maxOrder: "1000" });
   const [loyaltyOrders, setLoyaltyOrders] = useState("5");
   const [saving, setSaving] = useState(false);
@@ -47,9 +45,8 @@ const SettingsPage = () => {
     setStoreRate(values.storeRate);
     setMaxActive(values.maxActive);
     setStallTimeout(values.stallTimeout);
+    setOfferTimeout(values.offerTimeout);
     setOrderMaxItems(values.orderMaxItems);
-    setBlockMeters(values.blockMeters);
-    setBlockPrice(values.blockPrice);
     setReputation({ baseLimit: values.baseLimit, maxOrder: values.maxOrder });
     setLoyaltyOrders(values.loyaltyOrders);
     setBaseline(values);
@@ -60,9 +57,8 @@ const SettingsPage = () => {
     storeRate,
     maxActive,
     stallTimeout,
+    offerTimeout,
     orderMaxItems,
-    blockMeters,
-    blockPrice,
     baseLimit: reputation.baseLimit,
     maxOrder: reputation.maxOrder,
     loyaltyOrders,
@@ -91,13 +87,9 @@ const SettingsPage = () => {
     if (!Number.isInteger(parsedMaxItems) || parsedMaxItems < 1 || parsedMaxItems > 1000) {
       return push("El máximo de artículos por pedido debe estar entre 1 y 1000", "error");
     }
-    const parsedBlockMeters = Number(blockMeters);
-    if (!Number.isInteger(parsedBlockMeters) || parsedBlockMeters < 1 || parsedBlockMeters > 10000) {
-      return push("El tamaño del bloque de envío debe ser un entero entre 1 y 10000 metros", "error");
-    }
-    const parsedBlockPrice = Number(blockPrice);
-    if (!Number.isInteger(parsedBlockPrice) || parsedBlockPrice < 1 || parsedBlockPrice > 10000) {
-      return push("El precio del bloque de envío debe ser un entero entre 1 y 10000", "error");
+    const parsedOfferTimeout = parseInt(offerTimeout, 10);
+    if (!Number.isInteger(parsedOfferTimeout) || parsedOfferTimeout < 1 || parsedOfferTimeout > 1440) {
+      return push("El tiempo para aceptar una solicitud debe estar entre 1 y 1440 minutos", "error");
     }
     const parsedBaseLimit = parseFloat(reputation.baseLimit);
     if (Number.isNaN(parsedBaseLimit) || parsedBaseLimit < 0 || parsedBaseLimit > 1000000) {
@@ -122,10 +114,9 @@ const SettingsPage = () => {
         commission_rate: parsedRate,
         store_commission_rate: parsedStoreRate,
         order_max_items: parsedMaxItems,
-        delivery_block_meters: parsedBlockMeters,
-        delivery_block_price: parsedBlockPrice,
         driver_max_active_orders: parsedMax,
         driver_stall_timeout_minutes: parsedTimeout,
+        driver_offer_timeout_minutes: parsedOfferTimeout,
         reputation_base_limit: parsedBaseLimit,
         reputation_max_order: parsedMaxOrder,
         loyalty_coupon_orders: parsedLoyalty,
@@ -278,41 +269,9 @@ const SettingsPage = () => {
           <h2 className="text-ate-sm font-bold text-ate-text-primary m-0">Envío</h2>
         </div>
         <p className="text-ate-xs text-ate-text-secondary mt-0 mb-3">
-          El envío se cobra por bloques de distancia: se divide la distancia en bloques y se cobra el
-          precio por bloque. El límite de artículos aplica a la suma de cantidades del pedido.
+          El precio de entrega lo define cada repartidor según su zona. Aquí solo se limita el
+          número de artículos por pedido.
         </p>
-        <div className="grid grid-cols-2 gap-3 mb-3">
-          <label className="block">
-            <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
-              Tamaño del bloque (m)
-            </span>
-            <input
-              type="number"
-              min="1"
-              max="10000"
-              step="1"
-              inputMode="numeric"
-              value={blockMeters}
-              onChange={(e) => setBlockMeters(e.target.value)}
-              className={inputClass}
-            />
-          </label>
-          <label className="block">
-            <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
-              Precio por bloque ($)
-            </span>
-            <input
-              type="number"
-              min="1"
-              max="10000"
-              step="1"
-              inputMode="numeric"
-              value={blockPrice}
-              onChange={(e) => setBlockPrice(e.target.value)}
-              className={inputClass}
-            />
-          </label>
-        </div>
         <label className="block">
           <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
             Máximo de artículos por pedido
@@ -366,6 +325,21 @@ const SettingsPage = () => {
               inputMode="numeric"
               value={stallTimeout}
               onChange={(e) => setStallTimeout(e.target.value)}
+              className={inputClass}
+            />
+          </label>
+          <label className="block">
+            <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
+              Minutos para aceptar una solicitud
+            </span>
+            <input
+              type="number"
+              min="1"
+              max="1440"
+              step="1"
+              inputMode="numeric"
+              value={offerTimeout}
+              onChange={(e) => setOfferTimeout(e.target.value)}
               className={inputClass}
             />
           </label>
