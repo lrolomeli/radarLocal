@@ -35,17 +35,9 @@ const DeliveryEarningsModal = ({ order, onClose }) => {
         {breakdown && (
           <dl className="m-0 mt-3 space-y-1 text-ate-xs">
             <div className="flex justify-between">
-              <dt className="text-ate-text-secondary">Envío base</dt>
-              <dd className="m-0 text-ate-text-primary">
-                {formatPrice(breakdown.distance_fee ?? breakdown.delivery_fee)}
-              </dd>
+              <dt className="text-ate-text-secondary">Envío</dt>
+              <dd className="m-0 text-ate-text-primary">{formatPrice(breakdown.delivery_fee)}</dd>
             </div>
-            {Number(breakdown.risk_fee) > 0 && (
-              <div className="flex justify-between">
-                <dt className="text-ate-text-secondary">Riesgo</dt>
-                <dd className="m-0 text-ate-text-primary">{formatPrice(breakdown.risk_fee)}</dd>
-              </div>
-            )}
             {Number(breakdown.commission) > 0 && (
               <div className="flex justify-between">
                 <dt className="text-ate-text-secondary">Comisión</dt>

@@ -59,7 +59,7 @@ const PricingPage = () => {
       return push("El precio por bloque debe ser un número entre 0 y 100000", "error");
     }
     if (!Number.isFinite(riskPct) || riskPct < 0 || riskPct > 100) {
-      return push("El porcentaje de riesgo debe estar entre 0 y 100", "error");
+      return push("El porcentaje de servicio debe estar entre 0 y 100", "error");
     }
     setSaving(true);
     try {
@@ -148,7 +148,7 @@ const PricingPage = () => {
 
       <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mt-4">
         <h2 className="flex items-center gap-1.5 text-ate-sm font-bold text-ate-text-primary m-0 mb-1">
-          <ShieldAlert size={14} /> Comisión por riesgo
+          <ShieldAlert size={14} /> Comisión por servicio
         </h2>
         <p className="text-ate-2xs text-ate-text-hint m-0 mb-3">
           {profile?.commission_mode === "driver_risk"
@@ -170,7 +170,7 @@ const PricingPage = () => {
             className={`${inputClass} max-w-40`}
           />
           <span className="block text-ate-2xs text-ate-text-hint mt-1">
-            Ejemplo: en un pedido de $500 cobrarías {formatPrice(Math.ceil(riskPreview))} por riesgo.
+            Ejemplo: en un pedido de $500 cobrarías {formatPrice(Math.ceil(riskPreview))} por servicio.
           </span>
         </label>
       </section>

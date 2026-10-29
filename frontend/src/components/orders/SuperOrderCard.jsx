@@ -262,12 +262,6 @@ const SuperOrderCard = ({ order, children }) => {
             <dd className="text-ate-text-primary m-0">{formatPrice(order.delivery_fee)}</dd>
           </div>
         )}
-        {Number(order.risk_fee_amount) > 0 && (
-          <div className="flex justify-between text-ate-2xs text-ate-text-hint">
-            <dt>Incluye riesgo ({order.risk_fee_rate}%)</dt>
-            <dd className="m-0">{formatPrice(order.risk_fee_amount)}</dd>
-          </div>
-        )}
         {Number(order.discount_amount) > 0 && (
           <div className="flex justify-between">
             <dt className="text-ate-text-savings">Descuento</dt>

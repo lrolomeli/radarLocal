@@ -182,12 +182,6 @@ const OrderCard = ({
             </dd>
           </div>
         )}
-        {Number(order.risk_fee_amount) > 0 && (
-          <div className="flex justify-between text-ate-2xs text-ate-text-hint">
-            <dt>Incluye riesgo ({order.risk_fee_rate}%)</dt>
-            <dd className="m-0">{formatPrice(order.risk_fee_amount)}</dd>
-          </div>
-        )}
         {delivery.remainingDiscount > 0 && (
           <div className="flex justify-between">
             <dt className="text-ate-text-savings">Cupón</dt>

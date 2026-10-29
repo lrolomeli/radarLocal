@@ -55,7 +55,7 @@ function validateDriverPricing(source = {}) {
   }
   if (pricing.risk_fee_pct < 0 || pricing.risk_fee_pct > 100) {
     throw new ValidationError(
-      "El porcentaje de riesgo debe estar entre 0 y 100",
+      "El porcentaje de servicio debe estar entre 0 y 100",
       "invalid_risk_fee_pct"
     );
   }

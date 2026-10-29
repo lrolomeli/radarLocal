@@ -100,12 +100,6 @@ const OrderConfirmationModal = ({ order }) => {
               </dd>
             </div>
           )}
-          {Number(order.risk_fee_amount) > 0 && (
-            <div className="flex justify-between text-ate-2xs text-ate-text-hint">
-              <dt>Incluye riesgo ({order.risk_fee_rate}%)</dt>
-              <dd className="m-0">{formatPrice(order.risk_fee_amount)}</dd>
-            </div>
-          )}
           <div className="flex justify-between">
             <dt className="text-ate-text-secondary">Pago</dt>
             <dd className="text-ate-text-primary m-0">Efectivo al recibir</dd>

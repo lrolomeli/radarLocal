@@ -78,7 +78,7 @@ const terms = {
     {
       title: "9. Pedidos, precios y comisión",
       paragraphs: [
-        "El precio que captura el Negocio es el precio base. La Plataforma puede operar con comisión de plataforma (porcentaje global configurable, redondeado hacia arriba) o sin ella; en el segundo caso el repartidor suma a su envío un porcentaje de riesgo sobre el subtotal, también redondeado hacia arriba.",
+        "El precio que captura el Negocio es el precio base. La Plataforma puede operar con comisión de plataforma (porcentaje global configurable, redondeado hacia arriba) o sin ella; en el segundo caso el repartidor suma a su envío un porcentaje de servicio sobre el subtotal, también redondeado hacia arriba.",
         "El costo de envío se determina según la distancia y las condiciones configuradas por el Negocio y el repartidor. En pickup no se cobra envío.",
         "En pedidos de entrega propia o pickup el Cliente no paga comisión de plataforma; el Negocio acumula una comisión del 5% sobre el subtotal, que deberá pagar a Aytencargo conforme a las condiciones vigentes. El impago puede suspender la entrega propia y el pickup.",
         "El pedido se considera celebrado entre el Cliente y el Negocio; Aytencargo solo facilita la intermediación y, cuando aplica, el cobro de su comisión.",
@@ -111,7 +111,7 @@ const terms = {
       title: "13. Reputación y suspensión de cuentas",
       paragraphs: [
         "La Plataforma puede asignar niveles de reputación con base en la actividad y el cumplimiento de los usuarios.",
-        "Aytencargo puede suspender o cancelar cuentas que incumplan estos Términos, incurran en conductas abusivas o fraudulentas, o pongan en riesgo a otros usuarios.",
+        "Aytencargo puede suspender o cancelar cuentas que incumplan estos Términos, incurran en conductas abusivas o fraudulentas, o pongan en peligro a otros usuarios.",
       ],
     },
     {

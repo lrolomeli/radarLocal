@@ -181,7 +181,7 @@ const SettingsPage = () => {
         <p className="text-ate-xs text-ate-text-secondary mt-0 mb-3">
           Los productos se muestran a <strong>precio base</strong>. En modo plataforma se agrega una
           línea «Servicio» = ceil(subtotal × comisión / 100). En modo repartidor no hay comisión de
-          plataforma: cada repartidor suma su porcentaje de riesgo al envío.
+          plataforma: cada repartidor suma su porcentaje de servicio al envío.
         </p>
         <div className="grid grid-cols-2 gap-3 mb-3">
           <label className="block">
@@ -194,7 +194,7 @@ const SettingsPage = () => {
               className={inputClass}
             >
               <option value="platform">Comisión de la plataforma</option>
-              <option value="driver_risk">Comisión del repartidor (riesgo)</option>
+              <option value="driver_risk">Comisión del repartidor</option>
             </select>
           </label>
         </div>

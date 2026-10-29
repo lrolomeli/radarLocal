@@ -419,7 +419,7 @@ const UserActionsModal = ({
           {!user.is_super_admin && (
             <section className={`${sectionClass} border-ate-red/30`}>
               <h3 className={`${sectionTitleClass} text-ate-red`}>
-                <Trash2 size={14} /> Zona de riesgo
+                <Trash2 size={14} /> Zona de eliminación
               </h3>
               <p className="text-ate-2xs text-ate-text-hint m-0 mb-2.5">
                 Se borrarán la cuenta, sus pedidos, cupones, direcciones y reportes. No se puede

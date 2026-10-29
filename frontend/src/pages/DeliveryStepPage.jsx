@@ -315,11 +315,6 @@ const DeliveryStepPage = () => {
                         <span className="block text-ate-xs font-bold text-ate-text-primary">
                           {formatPrice(driver.delivery_fee)}
                         </span>
-                        {Number(driver.risk_fee) > 0 && (
-                          <span className="block text-ate-2xs text-ate-text-hint">
-                            incluye {formatPrice(driver.risk_fee)} de riesgo
-                          </span>
-                        )}
                       </span>
                     </label>
                   );
