@@ -63,4 +63,4 @@ entregas y bajaba con rechazos. Se quiere separar dos conceptos:
 
 ## Estado
 
-Implementado en el árbol de trabajo, pendiente de commit.
+Implementado — commit `1e3c8f1`.
