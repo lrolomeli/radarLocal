@@ -17,6 +17,9 @@ const statusLine = (business) => {
   return parts.join(" · ");
 };
 
+const secondaryLinkClass =
+  "inline-flex items-center shrink-0 whitespace-nowrap rounded-ate-pill border border-ate-border bg-ate-bg-card px-3 py-1.5 text-ate-2xs font-semibold text-ate-text-link no-underline hover:bg-ate-bg-badge";
+
 const MapSkeleton = ({ height = 230 }) => (
   <div
     className="rounded-ate-lg bg-ate-bg-badge border border-ate-border animate-skeleton-pulse"
@@ -48,12 +51,12 @@ const NearbyBusinesses = ({
 
   return (
     <section className="px-4 pb-6">
-      <div className="flex items-end justify-between gap-3 mb-2">
+      <div className="flex items-center justify-between gap-3 mb-2">
         <h2 className="text-ate-lg font-bold text-ate-text-primary m-0">
           {hasLocation ? "Cerca de ti" : "Negocios"}
         </h2>
-        <Link to="/negocios" className="text-ate-2xs font-semibold text-ate-text-link no-underline">
-          Ver todos
+        <Link to="/mapa" className={secondaryLinkClass}>
+          Ver mapa completo
         </Link>
       </div>
       {!hasLocation && (
@@ -115,8 +118,8 @@ const NearbyBusinesses = ({
         )}
 
         <div className="flex justify-end mt-1">
-          <Link to="/mapa" className="text-ate-2xs font-semibold text-ate-text-link no-underline">
-            Ver mapa completo
+          <Link to="/negocios" className={secondaryLinkClass}>
+            Ver todos los negocios
           </Link>
         </div>
       </div>

@@ -75,7 +75,22 @@ const HomePage = () => {
   return (
     <div className="min-h-screen bg-ate-bg-page pb-10">
       <main className="animate-fade-slide-up">
-        <HomeHero isLoggedIn={isLoggedIn} firstName={user?.first_name} />
+        <HomeHero
+          isLoggedIn={isLoggedIn}
+          firstName={user?.first_name}
+          hasActiveOrders={activeOrders.length > 0}
+        />
+
+        {isLoggedIn && activeOrders.length > 0 && (
+          <section className="px-4 mb-6">
+            <h2 className="text-ate-sm font-bold text-ate-text-primary m-0 mb-3">
+              Tus pedidos en curso
+            </h2>
+            {activeOrders.map((order) => (
+              <OrderTrackingCard key={order.id} order={order} to={`/mis-ordenes/${order.id}`} />
+            ))}
+          </section>
+        )}
 
         <section className="px-4 pb-4">
           <button
@@ -101,17 +116,6 @@ const HomePage = () => {
           onSelect={setSelectedBusiness}
           onLocate={handleLocate}
         />
-
-        {isLoggedIn && activeOrders.length > 0 && (
-          <section className="px-4 mb-6">
-            <h2 className="text-ate-sm font-bold text-ate-text-primary m-0 mb-3">
-              Tus pedidos en curso
-            </h2>
-            {activeOrders.map((order) => (
-              <OrderTrackingCard key={order.id} order={order} to={`/mis-ordenes/${order.id}`} />
-            ))}
-          </section>
-        )}
 
         {stacks?.length > 0 && (
           <section className="px-4">

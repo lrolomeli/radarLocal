@@ -3,16 +3,18 @@ import BrandImage from "../brand/BrandImage.jsx";
 
 const CHIPS = ["Sin cuenta para explorar", "Precio justo", "Reparto digno"];
 
-const HomeHero = ({ isLoggedIn, firstName }) => (
+const HomeHero = ({ isLoggedIn, firstName, hasActiveOrders = false }) => (
   <section className="px-4 pt-4 pb-3 text-center">
     {isLoggedIn ? (
       <>
         <h1 className="font-ate-display text-ate-2xl leading-tight text-ate-text-primary m-0">
           Hola{firstName ? `, ${firstName}` : ""}.
         </h1>
-        <p className="text-ate-sm text-ate-text-secondary mt-1.5 mb-0">
-          ¿Qué se te antoja hoy?
-        </p>
+        {!hasActiveOrders && (
+          <p className="text-ate-sm text-ate-text-secondary mt-1.5 mb-0">
+            ¿Qué se te antoja hoy?
+          </p>
+        )}
       </>
     ) : (
       <>

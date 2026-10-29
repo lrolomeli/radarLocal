@@ -339,7 +339,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `CartPage.jsx` | Carrito: lista ítems con cantidad/nota, muestra solo el **subtotal** (precio base de productos) y dirige a checkout o auth. Bloquea si el saldo pendiente (`["orders","mine"]`) más el subtotal de productos base supera el límite; no bloquea en negocios exentos (`reputation_exempt`). Sin domicilio con pin muestra `AddressRequiredModal`, que permite usar GPS o escribir la dirección sin salir del carrito. |
 | `CheckoutPage.jsx` | Checkout: selección de dirección, cotización de envío, forma de pago y creación del pedido. Si el negocio habilita venta directa, muestra selector entre entrega Aytencargo y entrega de la tienda y re-cotiza al cambiar. No pide GPS ni verifica proximidad; si falta domicilio con pin muestra `AddressRequiredModal` con GPS rápido o captura manual. |
 | `DirectoryPage.jsx` | Directorio público en `/negocios`: buscador de negocios, ubicación y lista de `BusinessCard`. |
-| `HomePage.jsx` | Home + landing: hero de marca o saludo, buscador, previsualización del mapa con logos y botón circular de ubicación, carrusel “Cerca de ti”, pedidos en curso, pilas de productos y secciones de marca para invitados. |
+| `HomePage.jsx` | Home + landing: hero de marca o saludo, pedidos en curso justo debajo del saludo, buscador, previsualización del mapa con logos y botón circular de ubicación, carrusel “Cerca de ti”, pilas de productos y secciones de marca para invitados. |
 | `LegalPage.jsx` | Página pública de documentos legales (`/terminos`, `/aviso-de-privacidad`): renderiza las secciones de `content/legal/` con tokens `ate-*`. |
 | `LoginPage.jsx` | Inicio de sesión por teléfono/correo y contraseña, con elección de segundo factor (TOTP o email) y aviso de email verificado. |
 | `MapPage.jsx` | Mapa de negocios a pantalla completa (ocupa todo el alto bajo el header, sin card de conteo) con pines de logos; encuadra 500 m alrededor de la ubicación efectiva (o la default) y permite alejar/desplazar manualmente. Al entrar sin ubicación abre automáticamente el modal de ubicación (sin botones manuales en la vista) y el negocio seleccionado se muestra con `SelectedBusinessCard` superpuesto abajo. |
@@ -422,7 +422,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `brand/BrandPillars.jsx` | Cards "Por qué Aytencargo": todos los comercios, precio justo, reparto digno y cercanía. |
 | `brand/BrandPromise.jsx` | Banda con la promesa de marca. |
 | `brand/BrandFooter.jsx` | Footer del home: logo, nombre y origen. |
-| `home/HomeHero.jsx` | Hero del home: copy de marca para invitados o saludo para logueados, chips e imagen de marca para invitados al final. |
+| `home/HomeHero.jsx` | Hero del home: copy de marca para invitados o saludo para logueados; oculta “¿Qué se te antoja hoy?” cuando hay pedidos activos. Incluye chips e imagen de marca para invitados al final. |
 | `home/NearbyBusinesses.jsx` | Previsualización del mapa con pines de logos, `SelectedBusinessCard` para el negocio elegido, botón circular de ubicación superpuesto y carrusel horizontal “Cerca de ti” con banner, estado/distancia; encuadra 500 m alrededor de la ubicación efectiva. Fallback a grid de logos. |
 | `home/BrandSteps.jsx` | Bloque “¿Cómo funciona?” en 3 pasos para invitados. |
 | `cart/CartItemRow.jsx` | Fila de ítem del carrito: imagen, precio, `QuantityEditor`, nota y eliminar. |
