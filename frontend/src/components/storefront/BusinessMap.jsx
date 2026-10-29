@@ -32,7 +32,8 @@ const absoluteLogoUrl = (logo) => {
   }
 };
 
-const LOGO_ICON_SIZE = 96;
+const LOGO_ICON_SIZE = 160;
+const LOGO_MARKER_SIZES = { open: 54, closed: 48, selected: 64 };
 
 const circularLogoIcon = (url) => {
   if (!url) return Promise.resolve(null);
@@ -78,7 +79,11 @@ const circularLogoIcon = (url) => {
 
 const logoMarkerIcon = (pin, selected, circularUrl) => {
   if (!window.google?.maps || !circularUrl) return null;
-  const size = selected ? 40 : pin.is_open ? 34 : 30;
+  const size = selected
+    ? LOGO_MARKER_SIZES.selected
+    : pin.is_open
+      ? LOGO_MARKER_SIZES.open
+      : LOGO_MARKER_SIZES.closed;
   return {
     url: circularUrl,
     scaledSize: new window.google.maps.Size(size, size),
