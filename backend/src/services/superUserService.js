@@ -1,4 +1,4 @@
-import { levelFromPoints } from "../../helpers/driverReputation.js";
+import { clampDriverLevel, pointsForLevel } from "../../helpers/driverReputation.js";
 import { ForbiddenError, NotFoundError, ValidationError } from "../errors/AppError.js";
 import userRepo from "../repositories/userRepository.js";
 import businessRepo from "../repositories/businessRepository.js";
@@ -43,9 +43,13 @@ async function listUsers(db, { search } = {}) {
             is_available: row.driver_available,
             base_latitude: row.driver_base_latitude,
             base_longitude: row.driver_base_longitude,
-            reputation_points: Number(row.driver_reputation_points) || 0,
-            reputation_level: levelFromPoints(row.driver_reputation_points),
-            blocked_until: row.driver_blocked_until || null,
+            level: clampDriverLevel(row.driver_level),
+            rating_average:
+              row.driver_rating_average === null || row.driver_rating_average === undefined
+                ? null
+                : Number(row.driver_rating_average),
+            rating_count: Number(row.driver_rating_count) || 0,
+            level_points: Number(row.driver_level_points) || 0,
           },
   }));
 }
@@ -73,9 +77,13 @@ async function getUser(db, uid) {
           is_available: driver.is_available,
           base_latitude: driver.base_latitude,
           base_longitude: driver.base_longitude,
-          reputation_points: Number(driver.reputation_points) || 0,
-          reputation_level: levelFromPoints(driver.reputation_points),
-          blocked_until: driver.blocked_until || null,
+          level: clampDriverLevel(driver.level),
+          rating_average:
+            driver.rating_average === null || driver.rating_average === undefined
+              ? null
+              : Number(driver.rating_average),
+          rating_count: Number(driver.rating_count) || 0,
+          level_points: Number(driver.level_points) || 0,
         }
       : null,
   };
@@ -144,7 +152,8 @@ async function setDriverLevel(db, uid, { level }) {
     );
   }
 
-  await driverRepo.setReputation(db, uid, parsed, levelFromPoints(parsed, config), null);
+  const safe = clampDriverLevel(parsed);
+  await driverRepo.setLevelProgress(db, uid, pointsForLevel(safe), safe);
   return getUser(db, uid);
 }
 

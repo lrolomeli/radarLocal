@@ -13,6 +13,7 @@ export const orderService = {
   get: (id) => apiClient.get(`/orders/${id}`),
   modify: (id, payload) => apiClient.put(`/orders/${id}`, payload),
   cancel: (id) => apiClient.post(`/orders/${id}/cancel`),
+  rateDriver: (id, payload) => apiClient.post(`/orders/${id}/rating`, payload),
   superList: (params = {}) => {
     const qs = new URLSearchParams();
     if (params.active) qs.set("active", "1");

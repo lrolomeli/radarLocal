@@ -1,10 +1,9 @@
-import { Crosshair, MapPin } from "lucide-react";
 import { BRAND_NAME } from "../../config.js";
 import BrandImage from "../brand/BrandImage.jsx";
 
 const CHIPS = ["Sin cuenta para explorar", "Precio justo", "Reparto digno"];
 
-const HomeHero = ({ isLoggedIn, firstName, hasLocation, onLocate }) => (
+const HomeHero = ({ isLoggedIn, firstName }) => (
   <section className="px-4 pt-4 pb-3 text-center">
     {isLoggedIn ? (
       <>
@@ -37,15 +36,6 @@ const HomeHero = ({ isLoggedIn, firstName, hasLocation, onLocate }) => (
     )}
 
     {!isLoggedIn && <BrandImage className="mt-4" />}
-
-    <button
-      type="button"
-      onClick={onLocate}
-      className="mt-5 ue-touch-target rounded-ate-lg bg-ate-ink text-ate-white text-ate-sm font-bold px-5 inline-flex items-center justify-center gap-2"
-    >
-      {hasLocation ? <MapPin size={18} /> : <Crosshair size={18} />}
-      {hasLocation ? "Cambiar ubicación" : "Ver negocios cerca de mí"}
-    </button>
   </section>
 );
 

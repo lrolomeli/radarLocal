@@ -16,6 +16,9 @@ import {
 import { superUserService } from "../../services/superUserService.js";
 import UserRoleChips, { isUserSuspended } from "./UserRoleChips.jsx";
 import Sheet from "../../ui/Sheet.jsx";
+import DriverLevelBadge from "../driver/DriverLevelBadge.jsx";
+import DriverRatingSummary from "../driver/DriverRatingSummary.jsx";
+import { DRIVER_MAX_LEVEL } from "../../utils/driverLevel.js";
 
 const sectionClass = "rounded-ate-lg border border-ate-border bg-ate-bg-card p-3.5";
 const sectionTitleClass = "flex items-center gap-1.5 text-ate-xs font-bold text-ate-text-primary m-0 mb-2.5";
@@ -41,7 +44,7 @@ const UserActionsModal = ({
   onResetTotp,
 }) => {
   const [pickBusiness, setPickBusiness] = useState("");
-  const [level, setLevel] = useState(user.driver?.reputation_level ?? 0);
+  const [level, setLevel] = useState(user.driver?.level ?? 0);
   const [suspendMode, setSuspendMode] = useState("temporary");
   const [days, setDays] = useState("7");
   const [reason, setReason] = useState("");
@@ -86,9 +89,9 @@ const UserActionsModal = ({
   };
 
   const saveLevel = () => {
-    const current = user.driver?.reputation_level ?? 0;
-    if (!Number.isInteger(level) || level < 0 || level > 11) {
-      setError("El nivel debe ser un entero entre 0 y 11");
+    const current = user.driver?.level ?? 0;
+    if (!Number.isInteger(level) || level < 0 || level > DRIVER_MAX_LEVEL) {
+      setError(`El nivel debe ser un entero entre 0 y ${DRIVER_MAX_LEVEL}`);
       return;
     }
     if (level === current) return;
@@ -232,6 +235,13 @@ const UserActionsModal = ({
 
             {user.driver ? (
               <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <DriverLevelBadge level={user.driver.level} />
+                  <DriverRatingSummary
+                    average={user.driver.rating_average}
+                    count={user.driver.rating_count}
+                  />
+                </div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-ate-2xs text-ate-text-secondary">
                     {user.driver.active ? "Activo para recibir pedidos" : "Inactivo"}
@@ -249,7 +259,7 @@ const UserActionsModal = ({
                     id="driver-level"
                     type="number"
                     min="0"
-                    max="11"
+                    max={DRIVER_MAX_LEVEL}
                     step="1"
                     value={level}
                     onChange={(e) => setLevel(Number(e.target.value))}

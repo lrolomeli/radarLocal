@@ -67,15 +67,20 @@ describe("super admin: hacer repartidor", () => {
       .set(bearer(admin.token));
 
     expect(res.status).toBe(200);
-    expect(res.body.driver.reputation_level).toBe(7);
-    expect(res.body.driver.reputation_points).toBe(7);
+    expect(res.body.driver.level).toBe(7);
+
+    const max = await http
+      .post(`/api/_super/users/${target.uid}/driver-level`, { level: 150 })
+      .set(bearer(admin.token));
+    expect(max.status).toBe(200);
+    expect(max.body.driver.level).toBe(150);
   });
 
   it("rechaza niveles inválidos y usuarios que no son repartidores", async () => {
     await makeDriver({ active: true });
 
     const tooHigh = await http
-      .post(`/api/_super/users/${target.uid}/driver-level`, { level: 12 })
+      .post(`/api/_super/users/${target.uid}/driver-level`, { level: 151 })
       .set(bearer(admin.token));
     expect(tooHigh.status).toBe(400);
     expect(tooHigh.body.code).toBe("invalid_level");

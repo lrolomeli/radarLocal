@@ -4,6 +4,7 @@ import { authenticate, requireNotSuspended, JWT_SECRET } from "../middleware/aut
 import { asyncHandler } from "../src/utils/asyncHandler.js";
 import { subscribe } from "../src/services/eventsService.js";
 import orderService from "../src/services/orderService.js";
+import driverRatingService from "../src/services/driverRatingService.js";
 
 export default () => {
   const router = express.Router();
@@ -67,6 +68,16 @@ export default () => {
     authenticate,
     asyncHandler(async (req, res) => {
       res.json(await orderService.cancel(req.db, req.tx, req.user, req.params.id));
+    })
+  );
+
+  router.post(
+    "/orders/:id/rating",
+    authenticate,
+    asyncHandler(async (req, res) => {
+      res.status(201).json(
+        await driverRatingService.rateOrder(req.db, req.tx, req.user, req.params.id, req.body)
+      );
     })
   );
 

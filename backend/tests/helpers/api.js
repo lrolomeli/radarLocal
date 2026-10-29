@@ -2,6 +2,7 @@ import request from "supertest";
 import runSetup from "../../db/setup.js";
 import { createExpressApp } from "../../src/boot/worker.js";
 import { createTestPool, ensureTestDatabase, resetData } from "./db.js";
+import { pointsForLevel } from "../../helpers/driverReputation.js";
 
 export { resetData, all } from "./db.js";
 
@@ -106,6 +107,13 @@ export async function createAddress(pool, userId, { lat = 20.6650, lng = -103.35
     [userId, lat, lng]
   );
   return rows[0];
+}
+
+export async function setDriverLevel(pool, userId, level) {
+  await pool.query(
+    "UPDATE drivers SET level = $1, level_points = $2 WHERE user_id = $3",
+    [level, pointsForLevel(level), userId]
+  );
 }
 
 export async function createDriver(

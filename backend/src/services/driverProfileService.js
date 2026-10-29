@@ -2,10 +2,9 @@ import {
   normalizeDriverPricing,
   validateDriverPricing,
 } from "../../helpers/driverPricing.js";
-import { levelFromPoints, maxEarningsForLevel } from "../../helpers/driverReputation.js";
+import { levelProgress } from "../../helpers/driverReputation.js";
 import { expireStalledOrders } from "./driverExpiryService.js";
 import { countActiveOrders, toNum } from "./driverShared.js";
-import { higherLevelDrivers } from "./driverReputationService.js";
 import { NotFoundError } from "../errors/AppError.js";
 import driverRepo from "../repositories/driverRepository.js";
 import officeRepo from "../repositories/officeRepository.js";
@@ -16,10 +15,7 @@ async function getProfile(db, uid) {
   const driver = await driverRepo.findByUserId(db, uid);
   const pricing = normalizeDriverPricing(driver || {});
   const config = await settingsRepo.getDriverConfig(db);
-  const level = levelFromPoints(driver?.reputation_points ?? 0, config);
-  const higherDrivers = await higherLevelDrivers(db, uid, level, config);
-  const blockedUntil = driver?.blocked_until ? new Date(driver.blocked_until) : null;
-  const blocked = Boolean(blockedUntil && blockedUntil > new Date());
+  const progress = levelProgress(driver?.level_points ?? 0);
   return {
     active: Boolean(driver?.active),
     is_available: Boolean(driver?.is_available),
@@ -33,14 +29,19 @@ async function getProfile(db, uid) {
     delivery_min_fee: pricing.delivery_min_fee,
     delivery_max_fee: pricing.delivery_max_fee,
     offer_timeout_minutes: await settingsRepo.getDriverOfferTimeoutMinutes(db),
-    reputation_points: Number(driver?.reputation_points) || 0,
-    reputation_level: level,
-    max_earnings: higherDrivers.length ? maxEarningsForLevel(level) : null,
+    level: progress.level,
+    level_points: progress.levelPoints,
+    level_floor_points: progress.levelFloorPoints,
+    next_level_points: progress.nextLevelPoints,
+    points_to_next_level: progress.pointsToNextLevel,
+    rating_average:
+      driver?.rating_average === null || driver?.rating_average === undefined
+        ? null
+        : Number(driver.rating_average),
+    rating_count: Number(driver?.rating_count) || 0,
     max_active_orders: config.maxActiveOrders,
     active_orders_count: await countActiveOrders(db, uid),
     offices: await officeRepo.findActive(db),
-    blocked,
-    blocked_until: blocked ? blockedUntil : null,
   };
 }
 

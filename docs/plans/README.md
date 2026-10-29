@@ -115,3 +115,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/envios-en-tienda.md` | Implementado — campos de envío dentro de Tienda (commit `d344370`) |
 | `done/repartidor-distancia-precio.md` | Implementado — zona, radio, precio y selección de repartidor (commit `12ce780`) |
 | `done/repartidor-solicitudes-ui.md` | Implementado — tab Solicitudes, header compacto y detalle en bottom sheet (commit `12ce780`) |
+| `pending/repartidor-nivel-reputacion.md` | Implementado en árbol de trabajo — separación de nivel y reputación, insignias y calificaciones |

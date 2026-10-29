@@ -36,7 +36,7 @@ const DriverRequestsPage = lazy(() => import("./pages/driver/RequestsPage.jsx"))
 const DriverActivePage = lazy(() => import("./pages/driver/ActivePage.jsx"));
 const DriverHistoryPage = lazy(() => import("./pages/driver/HistoryPage.jsx"));
 const DriverZonePage = lazy(() => import("./pages/driver/ZonePage.jsx"));
-const DriverReputationPage = lazy(() => import("./pages/driver/ReputationPage.jsx"));
+const DriverPricingPage = lazy(() => import("./pages/driver/PricingPage.jsx"));
 const DriverReturnsPage = lazy(() => import("./pages/driver/ReturnsPage.jsx"));
 
 const ProductsPage = lazy(() => import("./pages/admin/ProductsPage.jsx"));
@@ -258,7 +258,8 @@ function DeliveryApp() {
           <Route path="devoluciones" element={<DriverReturnsPage />} />
           <Route path="historial" element={<DriverHistoryPage />} />
           <Route path="zona" element={<DriverZonePage />} />
-          <Route path="reputacion" element={<DriverReputationPage />} />
+          <Route path="precio-envio" element={<DriverPricingPage />} />
+          <Route path="reputacion" element={<Navigate to="/repartidor/historial" replace />} />
         </Route>
 
         <Route path="*" element={<NotFoundPage />} />

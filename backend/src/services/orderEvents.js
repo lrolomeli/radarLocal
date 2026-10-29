@@ -27,6 +27,17 @@ function serializeOrder(
         : Number(order.reputation_amount),
     latitude: order.latitude === null ? null : Number(order.latitude),
     longitude: order.longitude === null ? null : Number(order.longitude),
+    driver_level: Number(order.driver_level) || 0,
+    driver_rating_average:
+      order.driver_rating_average === null || order.driver_rating_average === undefined
+        ? null
+        : Number(order.driver_rating_average),
+    driver_rating_count: Number(order.driver_rating_count) || 0,
+    order_driver_rating:
+      order.order_driver_rating === null || order.order_driver_rating === undefined
+        ? null
+        : Number(order.order_driver_rating),
+    order_driver_rating_comment: order.order_driver_rating_comment || null,
     items: (order.items || []).map((item) => ({
       ...item,
       quantity: Number(item.quantity),
@@ -47,15 +58,11 @@ function serializeOrder(
     data.driver_email = order.driver_email || null;
     data.driver_active = order.driver_active;
     data.driver_available = order.driver_available;
-    data.driver_reputation_points = Number(order.driver_reputation_points) || 0;
-    data.driver_reputation_level = order.driver_reputation_level ?? 0;
   } else {
     delete data.client_email;
     delete data.driver_email;
     delete data.driver_active;
     delete data.driver_available;
-    delete data.driver_reputation_points;
-    delete data.driver_reputation_level;
   }
   return data;
 }

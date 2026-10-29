@@ -157,7 +157,8 @@ describe("reporte de fraude y devoluciones", () => {
     expect(rep.suspended_permanent).toBe(false);
 
     const profile = await http.get("/api/driver/me").set(bearer(driver.token));
-    expect(profile.body.reputation_points).toBe(1);
+    expect(profile.body.level).toBe(0);
+    expect(profile.body.level_points).toBe(20);
   });
 
   it("el segundo punto negativo deja la suspensión permanente", async () => {

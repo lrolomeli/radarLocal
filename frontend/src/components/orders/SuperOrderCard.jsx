@@ -16,6 +16,8 @@ import { ACTIVE_ORDER_STATUSES } from "../../utils/orders.js";
 import { isOrderServiceMode } from "../../utils/pricing.js";
 import OrderStatusBadge from "./OrderStatusBadge.jsx";
 import OrderProgress from "./OrderProgress.jsx";
+import DriverLevelBadge from "../driver/DriverLevelBadge.jsx";
+import DriverRatingSummary from "../driver/DriverRatingSummary.jsx";
 
 const formatDate = (value) => {
   if (!value) return "";
@@ -149,8 +151,15 @@ const SuperOrderCard = ({ order, children }) => {
                   <span className="block text-ate-sm font-semibold text-ate-text-primary">
                     {driverName || "Sin nombre"}
                   </span>
+                  <span className="mt-1 flex flex-wrap items-center gap-1.5 text-ate-2xs text-ate-text-secondary">
+                    <span>Nivel {order.driver_level ?? 0}</span>
+                    <DriverLevelBadge level={order.driver_level} />
+                    <DriverRatingSummary
+                      average={order.driver_rating_average}
+                      count={order.driver_rating_count}
+                    />
+                  </span>
                   <span className="block text-ate-2xs text-ate-text-secondary">
-                    Nivel {order.driver_reputation_level ?? 0} ·{" "}
                     {order.driver_active === false ? "Inactivo" : "Activo"}
                     {order.driver_available ? " · Disponible" : ""}
                   </span>

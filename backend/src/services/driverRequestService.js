@@ -4,19 +4,13 @@ import {
   driverRouteDistances,
 } from "../../helpers/driverPricing.js";
 import { reputationLevel } from "../../helpers/reputation.js";
-import { levelFromPoints, maxEarningsForLevel } from "../../helpers/driverReputation.js";
 import { publish } from "./eventsService.js";
 import { driverOrderSummary } from "./orderEvents.js";
 import { expireDriverOffers } from "./driverExpiryService.js";
 import { toSummary } from "./driverSummary.js";
 import { notifyDriverRequested } from "./driverNotificationService.js";
 import {
-  higherLevelDrivers,
-  hasHigherInZone,
-} from "./driverReputationService.js";
-import {
   activeBusinessIds,
-  isBlocked,
   safeNotify,
   toNum,
 } from "./driverShared.js";
@@ -44,17 +38,12 @@ async function buildSummaries(db, uid, { onlyRequested = false } = {}) {
   await expireDriverOffers(db);
   const driver = await driverRepo.findByUserId(db, uid);
   if (!driver || !driver.active || !driver.is_available) return [];
-  if (await isBlocked(db, uid)) return [];
 
   const baseLat = toNum(driver.base_latitude);
   const baseLng = toNum(driver.base_longitude);
   if (baseLat === null || baseLng === null) return [];
 
   const reputation = await settingsRepo.getReputationConfig(db);
-  const driverConfig = await settingsRepo.getDriverConfig(db);
-  const level = levelFromPoints(driver.reputation_points, driverConfig);
-  const maxEarnings = maxEarningsForLevel(level);
-  const higherDrivers = await higherLevelDrivers(db, uid, level, driverConfig);
 
   const pending = await orderRepo.findAll(db, {
     status: "pending",
@@ -82,14 +71,12 @@ async function buildSummaries(db, uid, { onlyRequested = false } = {}) {
       { level: reputationLevel(points, reputation) },
       { deliveryFeeOverride: estimatedFee }
     );
-    if (summary.earnings <= maxEarnings || !hasHigherInZone(higherDrivers, order)) {
-      summaries.push({
-        ...summary,
-        requested_to_me: order.requested_driver_id === uid,
-        from_current_business: batchBusinesses.has(order.business_id),
-        offer_expires_at: order.driver_offer_expires_at || null,
-      });
-    }
+    summaries.push({
+      ...summary,
+      requested_to_me: order.requested_driver_id === uid,
+      from_current_business: batchBusinesses.has(order.business_id),
+      offer_expires_at: order.driver_offer_expires_at || null,
+    });
   }
 
   if (onlyRequested) {

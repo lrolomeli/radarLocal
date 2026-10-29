@@ -1,5 +1,3 @@
-import driverRepo from "../repositories/driverRepository.js";
-
 const ACTIVE_ORDER_STATUSES = ["accepted", "at_store", "on_the_way", "arrived"];
 const STALLABLE_ORDER_STATUSES = ["accepted", "at_store", "on_the_way"];
 
@@ -16,12 +14,6 @@ const safeNotify = async (promise) => {
     console.error(`[notify] ${err.message}`);
   }
 };
-
-async function isBlocked(db, uid) {
-  const driver = await driverRepo.findByUserId(db, uid);
-  if (!driver?.blocked_until) return false;
-  return new Date(driver.blocked_until) > new Date();
-}
 
 async function countActiveOrders(db, uid) {
   const { rows } = await db(
@@ -46,7 +38,6 @@ export {
   STALLABLE_ORDER_STATUSES,
   toNum,
   safeNotify,
-  isBlocked,
   countActiveOrders,
   activeBusinessIds,
 };
@@ -55,7 +46,6 @@ export default {
   STALLABLE_ORDER_STATUSES,
   toNum,
   safeNotify,
-  isBlocked,
   countActiveOrders,
   activeBusinessIds,
 };

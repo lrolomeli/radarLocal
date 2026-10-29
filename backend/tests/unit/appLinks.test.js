@@ -61,7 +61,7 @@ describe("appLinks", () => {
   it("normaliza el APP_URL con barra final", () => {
     process.env.APP_URL = "https://delivery.aytencargo.com/";
     expect(links.driverAvailableLink()).toBe(
-      "https://delivery.aytencargo.com/repartidor/disponibles"
+      "https://delivery.aytencargo.com/repartidor/solicitudes"
     );
   });
 });

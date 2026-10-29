@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { MapPin, Wallet, AlertTriangle, ArrowLeft, ChevronRight, Ticket, Clock, Truck, Store, Star } from "lucide-react";
+import { MapPin, Wallet, AlertTriangle, ArrowLeft, ChevronRight, Ticket, Clock, Truck, Store } from "lucide-react";
 import { useCart } from "../contexts/CartContext.jsx";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { useLocation as useGeoLocation } from "../contexts/LocationContext.jsx";
@@ -15,6 +15,8 @@ import AddressWizard from "../components/address/AddressWizard.jsx";
 import AddressPickerModal from "../components/address/AddressPickerModal.jsx";
 import AddressRequiredModal from "../components/address/AddressRequiredModal.jsx";
 import OrderConfirmationModal from "../components/cart/OrderConfirmationModal.jsx";
+import DriverLevelBadge from "../components/driver/DriverLevelBadge.jsx";
+import DriverRatingSummary from "../components/driver/DriverRatingSummary.jsx";
 import Sheet from "../ui/Sheet.jsx";
 
 const CheckoutPage = () => {
@@ -339,19 +341,22 @@ const CheckoutPage = () => {
                         onChange={() => setSelectedDriverId(driver.id)}
                       />
                       <span className="flex-1 min-w-0">
-                        <span className="flex items-center gap-1.5">
+                        <span className="flex flex-wrap items-center gap-1.5">
                           <span className="block text-ate-xs font-semibold text-ate-text-primary truncate">
                             {[driver.first_name, driver.last_name].filter(Boolean).join(" ") ||
                               "Repartidor"}
                           </span>
-                          <span className="inline-flex items-center gap-0.5 text-ate-2xs text-ate-text-hint">
-                            <Star size={11} className="text-ate-amber fill-ate-amber" />
-                            {driver.reputation_level}
-                          </span>
+                          <DriverLevelBadge level={driver.level} />
                         </span>
-                        <span className="block text-ate-2xs text-ate-text-hint">
-                          {driver.distance_to_store_km} km al negocio ·{" "}
-                          {driver.distance_to_customer_km} km al cliente
+                        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-ate-2xs text-ate-text-hint">
+                          <DriverRatingSummary
+                            average={driver.rating_average}
+                            count={driver.rating_count}
+                          />
+                          <span>
+                            {driver.distance_to_store_km} km al negocio ·{" "}
+                            {driver.distance_to_customer_km} km al cliente
+                          </span>
                         </span>
                       </span>
                       <span className="text-ate-xs font-bold text-ate-text-primary">

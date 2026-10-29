@@ -271,7 +271,7 @@ async function deliver(db, user, orderId) {
   });
   await awardReputation(db, updated);
   await couponService.grantLoyalty(db, updated.user_id);
-  await driverService.awardDriverPoint(db, updated.driver_id);
+  await driverService.awardDeliveryPoints(db, updated, { stars: 5 });
   const full = await orderRepo.findById(db, updated.id);
   emitOrder(full, "order_status_changed");
   return serializeOrder(full);

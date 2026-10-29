@@ -4,6 +4,8 @@ import { formatPrice } from "../../utils/units.js";
 import { getDeliveryBreakdown, isOrderServiceMode } from "../../utils/pricing.js";
 import OrderStatusBadge from "./OrderStatusBadge.jsx";
 import OrderProgress from "./OrderProgress.jsx";
+import DriverLevelBadge from "../driver/DriverLevelBadge.jsx";
+import DriverRatingSummary from "../driver/DriverRatingSummary.jsx";
 
 const formatDate = (value) => {
   if (!value) return "";
@@ -94,7 +96,14 @@ const OrderCard = ({
         )}
         {showDriver && driver && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="text-ate-2xs text-ate-text-hint">Repartidor: {driver}</span>
+            <span className="inline-flex flex-wrap items-center gap-1.5 text-ate-2xs text-ate-text-hint">
+              Repartidor: {driver}
+              <DriverLevelBadge level={order.driver_level} />
+              <DriverRatingSummary
+                average={order.driver_rating_average}
+                count={order.driver_rating_count}
+              />
+            </span>
             {driverDigits && (
               <>
                 <a

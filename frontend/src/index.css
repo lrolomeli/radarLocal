@@ -21,6 +21,11 @@
   --color-ate-red: #c62828;
   --color-ate-overlay: rgba(26, 26, 26, 0.45);
   --color-ate-info: #2f6fed;
+  --color-ate-tier-bronze: #8a4b25;
+  --color-ate-tier-silver: #4f5d68;
+  --color-ate-tier-gold: #8a5a00;
+  --color-ate-tier-platinum: #0f6b75;
+  --color-ate-tier-legend: #4b2e83;
 
   --color-ate-bg-page: #f5f0eb;
   --color-ate-bg-card: #fffcf8;

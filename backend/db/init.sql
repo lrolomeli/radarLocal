@@ -65,6 +65,24 @@ CREATE TABLE IF NOT EXISTS drivers (
   delivery_distance_factor NUMERIC(4,2) NOT NULL DEFAULT 2,
   delivery_min_fee NUMERIC(10,2) NOT NULL DEFAULT 10,
   delivery_max_fee NUMERIC(10,2),
+  level INTEGER NOT NULL DEFAULT 0,
+  level_points NUMERIC(12,2) NOT NULL DEFAULT 0,
+  rating_sum INTEGER NOT NULL DEFAULT 0,
+  rating_count INTEGER NOT NULL DEFAULT 0,
+  reputation_penalty_count INTEGER NOT NULL DEFAULT 0,
+  rating_average NUMERIC(4,2) GENERATED ALWAYS AS (
+    CASE
+      WHEN rating_count > 0 THEN
+        GREATEST(
+          0,
+          LEAST(
+            5,
+            ROUND((rating_sum::numeric / rating_count) - (0.5 * reputation_penalty_count), 2)
+          )
+        )
+      ELSE NULL
+    END
+  ) STORED,
   created_at TIMESTAMP DEFAULT now()
 );
 
@@ -203,6 +221,8 @@ CREATE TABLE IF NOT EXISTS orders (
   subtotal NUMERIC(10,2) NOT NULL DEFAULT 0,
   delivery_fee NUMERIC(10,2) NOT NULL DEFAULT 0,
   total NUMERIC(10,2) NOT NULL DEFAULT 0,
+  driver_points_awarded NUMERIC(8,2) NOT NULL DEFAULT 0,
+  driver_points_finalized BOOLEAN NOT NULL DEFAULT false,
   payment_method VARCHAR DEFAULT 'cash',
   unfulfilled_reason TEXT,
   accepted_at TIMESTAMP,
@@ -216,6 +236,19 @@ CREATE INDEX IF NOT EXISTS idx_orders_business ON orders(business_id);
 CREATE INDEX IF NOT EXISTS idx_orders_driver ON orders(driver_id);
 CREATE INDEX IF NOT EXISTS idx_orders_requested_driver ON orders(requested_driver_id);
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
+
+CREATE TABLE IF NOT EXISTS driver_ratings (
+  id SERIAL PRIMARY KEY,
+  order_id INTEGER NOT NULL UNIQUE REFERENCES orders(id) ON DELETE CASCADE,
+  driver_id VARCHAR NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
+  customer_id VARCHAR NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
+  rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  comment TEXT,
+  created_at TIMESTAMP DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_driver_ratings_driver ON driver_ratings(driver_id);
+CREATE INDEX IF NOT EXISTS idx_driver_ratings_customer ON driver_ratings(customer_id);
 
 -- Legible order numbers: AYT-000123
 CREATE SEQUENCE IF NOT EXISTS order_number_seq START 1;

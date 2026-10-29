@@ -3,7 +3,7 @@ import notificationService from "./notificationService.js";
 import superAlerts from "./superAlerts.js";
 import suspensionNotifications from "./suspensionNotifications.js";
 import { recalculateOrderTotals } from "./orderPricingService.js";
-import { penalizeDriver } from "./driverReputationService.js";
+import { penalizeLevelPoints } from "./driverLevelService.js";
 import { STALLABLE_ORDER_STATUSES, safeNotify } from "./driverShared.js";
 import orderRepo from "../repositories/orderRepository.js";
 import settingsRepo from "../repositories/settingsRepository.js";
@@ -68,7 +68,7 @@ async function expireStalledOrders(db) {
     );
     if (!won.length) continue;
     expired++;
-    await penalizeDriver(db, row.driver_id);
+    await penalizeLevelPoints(db, row.driver_id, 20);
     const before = await orderRepo.findById(db, row.id);
     if (!before) continue;
     await recalculateOrderTotals(db, before, { deliveryFee: 0 });

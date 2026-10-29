@@ -23,9 +23,12 @@ import {
   unfulfillOrder,
 } from "./driverDeliveryService.js";
 import {
-  awardDriverPoint,
-  penalizeDriver,
-} from "./driverReputationService.js";
+  awardDeliveryPoints,
+  awardLevelPoints,
+  penalizeLevelPoints,
+  setDriverLevel,
+} from "./driverLevelService.js";
+import driverRatingService from "./driverRatingService.js";
 
 export {
   getProfile,
@@ -46,8 +49,11 @@ export {
   arrived,
   deliverOrder,
   unfulfillOrder,
-  awardDriverPoint,
-  penalizeDriver,
+  awardDeliveryPoints,
+  awardLevelPoints,
+  penalizeLevelPoints,
+  setDriverLevel,
+  driverRatingService,
   notifyDriverSelected,
 };
 export default {
@@ -69,7 +75,10 @@ export default {
   arrived,
   deliverOrder,
   unfulfillOrder,
-  awardDriverPoint,
-  penalizeDriver,
+  awardDeliveryPoints,
+  awardLevelPoints,
+  penalizeLevelPoints,
+  setDriverLevel,
+  driverRatingService,
   notifyDriverSelected,
 };

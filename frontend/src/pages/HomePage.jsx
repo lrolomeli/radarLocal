@@ -75,12 +75,7 @@ const HomePage = () => {
   return (
     <div className="min-h-screen bg-ate-bg-page pb-10">
       <main className="animate-fade-slide-up">
-        <HomeHero
-          isLoggedIn={isLoggedIn}
-          firstName={user?.first_name}
-          hasLocation={hasLocation}
-          onLocate={handleLocate}
-        />
+        <HomeHero isLoggedIn={isLoggedIn} firstName={user?.first_name} />
 
         <section className="px-4 pb-4">
           <button
@@ -104,6 +99,7 @@ const HomePage = () => {
           location={location}
           selected={selectedBusiness}
           onSelect={setSelectedBusiness}
+          onLocate={handleLocate}
         />
 
         {isLoggedIn && activeOrders.length > 0 && (

@@ -9,6 +9,7 @@ export const ENABLE_GEOLOCATION = HAS_GOOGLE_MAPS;
 export const SUPPORT_WHATSAPP = import.meta.env.VITE_SUPPORT_WHATSAPP || "";
 
 export const DEFAULT_LOCATION = { lat: 20.705, lng: -103.3281, label: "Estadio Jalisco" };
+export const MAP_FOCUS_RADIUS_KM = 0.5;
 
 export const JALISCO_NAME = "Jalisco";
 export const JALISCO_BOUNDS = { north: 22.75, south: 18.4, east: -101.5, west: -105.7 };

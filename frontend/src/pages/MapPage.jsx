@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { MapPin, ArrowRight } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { useLocation } from "../contexts/LocationContext.jsx";
 import { useEffectiveLocation } from "../hooks/useEffectiveLocation.js";
+import { DEFAULT_LOCATION, MAP_FOCUS_RADIUS_KM } from "../config.js";
 import { storefrontService } from "../services/storefrontService.js";
 import BusinessMap from "../components/storefront/BusinessMap.jsx";
-import BusinessLogo from "../ui/BusinessLogo.jsx";
+import SelectedBusinessCard from "../components/storefront/SelectedBusinessCard.jsx";
 import GeoPermissionHelp from "../components/location/GeoPermissionHelp.jsx";
 
 const MapPage = () => {
@@ -50,7 +50,8 @@ const MapPage = () => {
         <BusinessMap
           pins={pins || []}
           userLocation={location}
-          center={location}
+          center={location || { lat: DEFAULT_LOCATION.lat, lng: DEFAULT_LOCATION.lng }}
+          focusRadiusKm={MAP_FOCUS_RADIUS_KM}
           selectedId={selected?.id}
           onSelect={setSelected}
           height="100%"
@@ -59,26 +60,10 @@ const MapPage = () => {
         />
 
         {selected && (
-          <Link
-            to={`/${selected.slug}`}
-            className="absolute inset-x-4 bottom-24 z-20 flex items-center gap-3 rounded-ate-lg bg-ate-bg-card border border-ate-border p-3 no-underline"
-          >
-            <BusinessLogo
-              logo={selected.logo}
-              className="w-11 h-11 rounded-ate-md"
-              iconClassName="text-ate-text-hint"
-            />
-            <span className="flex-1 min-w-0">
-              <span className="block text-ate-sm font-semibold text-ate-text-primary truncate">
-                {selected.name}
-              </span>
-              <span className="block text-ate-2xs text-ate-text-hint">
-                {selected.is_open ? "Abierto" : "Cerrado"}
-                {selected.distance_km !== null ? ` · a ${selected.distance_km} km` : ""}
-              </span>
-            </span>
-            <ArrowRight size={16} className="text-ate-text-hint" />
-          </Link>
+          <SelectedBusinessCard
+            business={selected}
+            className="absolute inset-x-4 bottom-24 z-20"
+          />
         )}
 
         {pins?.length === 0 && !isLoading && (

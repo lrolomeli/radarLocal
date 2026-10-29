@@ -10,6 +10,7 @@ import superAlerts from "./superAlerts.js";
 import suspensionNotifications from "./suspensionNotifications.js";
 import { broadcastDrivers, emitOrder, serializeOrder } from "./orderEvents.js";
 import driverService from "./driverService.js";
+import driverRatingService from "./driverRatingService.js";
 
 const MAX_EVIDENCE = 5;
 const SUSPENSION_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -160,7 +161,7 @@ async function completeReturn(db, tx, user, reportId, { code } = {}) {
   const completed = await tx(async (q) => fraudReportRepo.complete(q, report.id, payout));
   if (!completed) throw new ConflictError("La devolución ya no está pendiente", "invalid_status");
 
-  await driverService.awardDriverPoint(db, report.driver_id);
+  await driverService.awardLevelPoints(db, report.driver_id, 20);
   const suspension = await recomputeCustomerSuspension(db, report.customer_id);
   if (suspension.suspended) {
     await safeNotify(
@@ -181,11 +182,11 @@ async function expireStaleReturns(db) {
   for (const report of expired) {
     const failed = await fraudReportRepo.fail(db, report.id);
     if (!failed) continue;
-    const penalty = await driverService.penalizeDriver(db, report.driver_id);
+    await driverService.penalizeLevelPoints(db, report.driver_id, 40);
+    await driverRatingService.applyFailedReturnPenalty(db, report.driver_id);
     await safeNotify(
       suspensionNotifications.notifyDriverReturnFailed(db, report.driver_id, {
         orderId: report.order_id,
-        blockedUntil: penalty.blockedUntil,
       })
     );
   }

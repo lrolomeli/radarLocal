@@ -52,7 +52,7 @@ async function notifyDriverOrderExpired(db, driverUid, order) {
     `Hola ${driver.first_name || ""}.`,
     "",
     `El pedido ${order?.order_number || ""} estuvo sin avanzar más del tiempo permitido y se liberó para otro repartidor.`,
-    "Por eso perdiste 1 punto de reputación.",
+    "Por eso perdiste 20 puntos de nivel.",
     "",
     "Entrega los pedidos a tiempo para recuperar tu nivel.",
   ].join("\n");
@@ -74,26 +74,19 @@ async function notifyDriverOrderExpired(db, driverUid, order) {
   });
 }
 
-async function notifyDriverReturnFailed(db, driverUid, { orderId, blockedUntil } = {}) {
+async function notifyDriverReturnFailed(db, driverUid, { orderId } = {}) {
   const { rows } = await db("SELECT first_name, email FROM users WHERE uid = $1", [driverUid]);
   const driver = rows[0];
   if (!driver?.email) return [];
 
-  const until = blockedUntil ? new Date(blockedUntil) : null;
-  const dateText = until
-    ? new Intl.DateTimeFormat("es-MX", { dateStyle: "long", timeStyle: "short" }).format(until)
-    : "";
   const body = [
     `Hola ${driver.first_name || ""}.`,
     "",
     `No registraste la entrega del producto en las oficinas de ${appName()} dentro del tiempo límite para el pedido ${orderId ? `#${orderId}` : ""}.`,
-    "Por eso no se te pagó la entrega y perdiste 1 punto de reputación.",
-    until ? `Tu cuenta quedó bloqueada para recibir pedidos hasta el ${dateText}.` : "",
+    "Por eso no se te pagó la entrega, perdiste 40 puntos de nivel y 0.5 de reputación.",
     "",
-    "Entrega pedidos para recuperar tu nivel.",
-  ]
-    .filter(Boolean)
-    .join("\n");
+    "Sigue entregando pedidos para recuperar tu nivel.",
+  ].join("\n");
 
   await superAlerts.notifyReturnFailed(db, { orderId, driverName: driver.first_name });
 

@@ -8,6 +8,7 @@ import { useBack } from "../hooks/useBack.js";
 import { useOrderEvents } from "../hooks/useOrderEvents.js";
 import OrderCard from "../components/orders/OrderCard.jsx";
 import ModifyOrderModal from "../components/orders/ModifyOrderModal.jsx";
+import DriverRatingCard from "../components/orders/DriverRatingCard.jsx";
 
 const OrderDetailPage = () => {
   const { id } = useParams();
@@ -91,6 +92,8 @@ const OrderDetailPage = () => {
             </>
           )}
         </OrderCard>
+
+        <DriverRatingCard order={order} />
       </main>
 
       {modifying && (

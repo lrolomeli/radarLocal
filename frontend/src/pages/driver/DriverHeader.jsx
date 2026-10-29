@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Power, Star } from "lucide-react";
 import { driverService } from "../../services/driverService.js";
+import { driverLevelTier } from "../../utils/driverLevel.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 
 const DriverHeader = () => {
@@ -15,10 +16,11 @@ const DriverHeader = () => {
   });
 
   const active = Boolean(profile?.is_available);
-  const blocked = Boolean(profile?.blocked);
+  const level = profile?.level ?? 0;
+  const tier = driverLevelTier(level);
 
   const toggle = async () => {
-    if (blocked || saving) return;
+    if (saving) return;
     setSaving(true);
     try {
       await driverService.setAvailability({ is_available: !active });
@@ -35,22 +37,19 @@ const DriverHeader = () => {
     <div className="flex items-center gap-2">
       <span
         className="inline-flex items-center gap-1 text-ate-sm font-bold text-ate-text-primary"
-        aria-label={`Nivel ${profile?.reputation_level ?? 0}`}
+        aria-label={`Nivel ${level}${tier ? `, rango ${tier.label}` : ""}`}
       >
-        <Star size={16} className="text-ate-amber fill-ate-amber" />
-        {profile?.reputation_level ?? 0}
+        <Star
+          size={16}
+          className={`${tier ? tier.textClass : "text-ate-amber"} fill-current`}
+        />
+        <span className={tier ? tier.textClass : ""}>{level}</span>
       </span>
       <button
         type="button"
         onClick={toggle}
-        disabled={blocked || saving}
-        aria-label={
-          blocked
-            ? "Bloqueado para recibir solicitudes"
-            : active
-            ? "Apagar disponibilidad"
-            : "Encender disponibilidad"
-        }
+        disabled={saving}
+        aria-label={active ? "Apagar disponibilidad" : "Encender disponibilidad"}
         aria-pressed={active}
         className={`ue-touch-target grid h-11 w-11 shrink-0 place-items-center rounded-ate-full text-white transition-colors disabled:opacity-60 ${
           active ? "bg-ate-green" : "bg-ate-red"

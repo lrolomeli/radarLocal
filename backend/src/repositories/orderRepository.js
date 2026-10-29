@@ -8,8 +8,11 @@ const ORDER_SELECT = `
          ucust.phone AS client_phone, ucust.email AS client_email,
          d.email AS driver_email,
          dr.active AS driver_active, dr.is_available AS driver_available,
-         dr.reputation_points AS driver_reputation_points,
-         dr.reputation_level AS driver_reputation_level,
+         dr.level AS driver_level,
+         dr.rating_average AS driver_rating_average,
+         dr.rating_count AS driver_rating_count,
+         drr.rating AS order_driver_rating,
+         drr.comment AS order_driver_rating_comment,
          a.label AS address_label, a.street, a.ext_num, a.int_num, a.colonia, a.city, a.zip, a.notes,
          a.latitude, a.longitude,
          COALESCE(
@@ -36,10 +39,11 @@ const ORDER_SELECT = `
   LEFT JOIN users d ON d.uid = o.driver_id
   LEFT JOIN drivers dr ON dr.user_id = o.driver_id
   LEFT JOIN users ucust ON ucust.uid = o.user_id
+  LEFT JOIN driver_ratings drr ON drr.order_id = o.id
   LEFT JOIN addresses a ON a.id = o.address_id
 `;
 
-const ORDER_GROUP = "GROUP BY o.id, b.id, d.uid, dr.user_id, ucust.uid, a.id";
+const ORDER_GROUP = "GROUP BY o.id, b.id, d.uid, dr.user_id, drr.id, ucust.uid, a.id";
 
 const SUPER_FROM = `
   FROM orders o
@@ -297,6 +301,17 @@ async function updateStatus(q, id, fields) {
   return rows[0] || null;
 }
 
+async function setDriverPoints(q, id, { points, finalized }) {
+  const { rows } = await q(
+    `UPDATE orders
+     SET driver_points_awarded = $1, driver_points_finalized = $2, updated_at = now()
+     WHERE id = $3
+     RETURNING driver_points_awarded, driver_points_finalized`,
+    [points, finalized === true, id]
+  );
+  return rows[0] || null;
+}
+
 async function updateTotals(
   q,
   id,
@@ -355,6 +370,7 @@ export {
   countForBusiness,
   updateStatus,
   updateTotals,
+  setDriverPoints,
 };
 export default {
   createOrder,
@@ -370,4 +386,5 @@ export default {
   countForBusiness,
   updateStatus,
   updateTotals,
+  setDriverPoints,
 };

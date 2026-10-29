@@ -14,7 +14,7 @@ const DEFAULTS = {
   reputation_max_order: 1000,
   driver_commission_share: 50,
   driver_block_days: 2,
-  driver_max_level: 11,
+  driver_max_level: 150,
   driver_return_timeout_days: 3,
   driver_max_active_orders: 3,
   driver_stall_timeout_minutes: 30,

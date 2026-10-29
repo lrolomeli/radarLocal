@@ -83,7 +83,7 @@ async function listNotifiable(db) {
     `SELECT d.user_id, d.base_latitude, d.base_longitude,
             d.service_radius_km, d.delivery_base_fee, d.delivery_price_per_km,
             d.delivery_distance_factor, d.delivery_min_fee, d.delivery_max_fee,
-            d.reputation_points, d.reputation_level, d.blocked_until,
+            d.level, d.level_points, d.rating_average, d.rating_count,
             u.email, u.first_name, u.last_name
      FROM drivers d
      JOIN users u ON u.uid = d.user_id
@@ -93,18 +93,13 @@ async function listNotifiable(db) {
   return rows;
 }
 
-async function setReputation(db, uid, points, level, blockedUntil = undefined) {
-  const setClauses = ["reputation_points = $1", "reputation_level = $2"];
-  const values = [points, level];
-  if (blockedUntil !== undefined) {
-    setClauses.push(`blocked_until = $${values.length + 1}`);
-    values.push(blockedUntil);
-  }
-  values.push(uid);
+async function setLevelProgress(db, uid, levelPoints, level) {
   const { rows } = await db(
-    `UPDATE drivers SET ${setClauses.join(", ")} WHERE user_id = $${values.length}
-     RETURNING reputation_points, reputation_level, blocked_until`,
-    values
+    `UPDATE drivers
+     SET level_points = $1, level = $2, blocked_until = NULL
+     WHERE user_id = $3
+     RETURNING level, level_points, rating_average, rating_count`,
+    [levelPoints, level, uid]
   );
   return rows[0] || null;
 }
@@ -137,7 +132,7 @@ export {
   updateAvailability,
   updateZone,
   listNotifiable,
-  setReputation,
+  setLevelProgress,
   setActive,
   historyByDriver,
 };
@@ -147,7 +142,7 @@ export default {
   updateAvailability,
   updateZone,
   listNotifiable,
-  setReputation,
+  setLevelProgress,
   setActive,
   historyByDriver,
 };

@@ -13,9 +13,9 @@ const superOrdersLink = (order) => `${appUrl()}/super/ordenes/${order.id}`;
 const staffOrderLink = (order, role) =>
   role === "business" ? adminOrdersLink(order) : superOrdersLink(order);
 
-const driverAvailableLink = () => `${appUrl()}/repartidor/disponibles`;
+const driverAvailableLink = () => `${appUrl()}/repartidor/solicitudes`;
 
-const driverReputationLink = () => `${appUrl()}/repartidor/reputacion`;
+const driverReputationLink = () => `${appUrl()}/repartidor/historial`;
 
 const driverReturnsLink = () => `${appUrl()}/repartidor/devoluciones`;
 

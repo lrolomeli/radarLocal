@@ -4,19 +4,16 @@ import {
   driverCoversOrder,
   driverRouteDistances,
 } from "../../helpers/driverPricing.js";
-import { levelFromPoints } from "../../helpers/driverReputation.js";
 import { emitOrder, broadcastDrivers, serializeOrder } from "./orderEvents.js";
 import { earningsBreakdown } from "./driverSummary.js";
 import { expireStalledOrders } from "./driverExpiryService.js";
 import { recalculateOrderTotals } from "./orderPricingService.js";
 import notificationService from "./notificationService.js";
-import { notifyDriverBlocked } from "./driverNotificationService.js";
 import superAlerts from "./superAlerts.js";
 import couponService from "./couponService.js";
-import { awardDriverPoint } from "./driverReputationService.js";
+import { awardDeliveryPoints, penalizeLevelPoints } from "./driverLevelService.js";
 import {
   ACTIVE_ORDER_STATUSES,
-  isBlocked,
   safeNotify,
   toNum,
 } from "./driverShared.js";
@@ -68,13 +65,6 @@ async function acceptOrder(db, tx, user, orderId) {
       "driver_unavailable"
     );
   }
-  if (await isBlocked(db, user.uid)) {
-    throw new ForbiddenError(
-      "Tienes un bloqueo temporal por rechazar un pedido en nivel 0.",
-      "driver_blocked"
-    );
-  }
-
   const order = await orderRepo.findById(db, id);
   if (!order) throw new NotFoundError("Pedido no encontrado");
   if ((order.fulfillment_channel || "aytencargo") !== "aytencargo") {
@@ -198,29 +188,13 @@ async function releaseOrder(db, tx, user, orderId) {
     });
   });
 
-  const driverConfig = await settingsRepo.getDriverConfig(db);
-  const driver = await driverRepo.findByUserId(db, user.uid);
-  const points = Math.max(0, (Number(driver?.reputation_points) || 0) - 1);
-  const level = levelFromPoints(points, driverConfig);
-
-  let blockedUntil = null;
-  if (level <= 0) {
-    blockedUntil = new Date(Date.now() + driverConfig.blockDays * 24 * 60 * 60 * 1000);
-  }
-  await driverRepo.setReputation(db, user.uid, points, level, blockedUntil);
+  await penalizeLevelPoints(db, user.uid, 20);
 
   const full = await orderRepo.findById(db, id);
   emitOrder(full, "order_status_changed");
   broadcastDrivers();
   await safeNotify(notificationService.notifyOrderWaitingDriver(db, full));
   await safeNotify(superAlerts.notifyNoDriverAvailable(db, full));
-
-  if (blockedUntil) {
-    await safeNotify(
-      notifyDriverBlocked(db, user.uid, { blockedUntil, order: full })
-    );
-  }
-
   return serializeDriverOrder(db, full);
 }
 
@@ -320,7 +294,7 @@ async function deliverOrder(db, user, orderId, code) {
   const full = await orderRepo.findById(db, updated.id);
   await awardCustomerReputation(db, full);
   await couponService.grantLoyalty(db, full.user_id);
-  await awardDriverPoint(db, user.uid);
+  await awardDeliveryPoints(db, full, { stars: 5 });
   emitOrder(full, "order_status_changed");
   await safeNotify(notificationService.notifyOrderStatusChanged(db, full, { actorUid: user.uid }));
   return serializeDriverOrder(db, full);

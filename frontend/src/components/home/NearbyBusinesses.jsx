@@ -1,9 +1,10 @@
 import { lazy, Suspense } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, MapPin, Store } from "lucide-react";
-import { DEFAULT_LOCATION, HAS_GOOGLE_MAPS } from "../../config.js";
+import { Crosshair, MapPin, Store } from "lucide-react";
+import { DEFAULT_LOCATION, HAS_GOOGLE_MAPS, MAP_FOCUS_RADIUS_KM } from "../../config.js";
 import BusinessLogo from "../../ui/BusinessLogo.jsx";
 import BusinessLogoGrid from "../storefront/BusinessLogoGrid.jsx";
+import SelectedBusinessCard from "../storefront/SelectedBusinessCard.jsx";
 import EmptyState from "../../ui/EmptyState.jsx";
 
 const BusinessMap = lazy(() => import("../storefront/BusinessMap.jsx"));
@@ -29,6 +30,7 @@ const NearbyBusinesses = ({
   location = null,
   selected = null,
   onSelect,
+  onLocate,
 }) => {
   const pins = businesses
     .filter(
@@ -74,7 +76,7 @@ const NearbyBusinesses = ({
               height={230}
               logoPins
               preview
-              fitPins={!hasLocation}
+              focusRadiusKm={MAP_FOCUS_RADIUS_KM}
             />
           </Suspense>
         ) : businesses.length > 0 ? (
@@ -92,29 +94,20 @@ const NearbyBusinesses = ({
           </div>
         )}
 
-        {selected ? (
-          <Link
-            to={`/${selected.slug}`}
-            className="mt-2 flex items-center gap-3 rounded-ate-lg bg-ate-bg-card border border-ate-border p-3 no-underline"
+        {onLocate && (
+          <button
+            type="button"
+            onClick={onLocate}
+            aria-label={hasLocation ? "Cambiar ubicación" : "Ver negocios cerca de mí"}
+            title={hasLocation ? "Cambiar ubicación" : "Ver negocios cerca de mí"}
+            className="absolute top-2 right-2 z-10 grid place-items-center ue-touch-target rounded-ate-full bg-ate-ink text-ate-white shadow-md hover:bg-ate-ink/90"
           >
-            <BusinessLogo
-              logo={selected.logo}
-              className="w-11 h-11 rounded-ate-full bg-ate-bg-card border border-ate-border p-1.5"
-              fallbackBg={false}
-              iconClassName="text-ate-text-hint"
-            />
-            <span className="flex-1 min-w-0">
-              <span className="block text-ate-sm font-semibold text-ate-text-primary truncate">
-                {selected.name}
-              </span>
-              <span className="block text-ate-2xs text-ate-text-hint">
-                {statusLine(selected)}
-              </span>
-            </span>
-            <span className="inline-flex items-center gap-1 text-ate-xs font-semibold text-ate-text-link">
-              Pedir <ArrowRight size={14} />
-            </span>
-          </Link>
+            {hasLocation ? <MapPin size={18} /> : <Crosshair size={18} />}
+          </button>
+        )}
+
+        {selected ? (
+          <SelectedBusinessCard business={selected} className="mt-3" />
         ) : (
           <p className="flex items-center gap-1.5 text-ate-2xs text-ate-text-hint m-0 mt-2">
             <MapPin size={14} /> Toca un pin para ver el negocio.

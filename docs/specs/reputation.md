@@ -106,3 +106,33 @@ El super admin edita el **límite inicial del nivel 0** y el **tope máximo de c
 Ajustes (`PUT /api/_super/settings`, campos `reputation_base_limit` y `reputation_max_order`);
 el escalón por nivel (`reputation_limit_step`) queda fijo en 25. El límite inicial no puede
 superar el tope máximo (se rechaza con `invalid_reputation_limits`).
+
+## 8. Nivel y reputación del repartidor
+
+Son dos métricas independientes:
+
+| Métrica | Campo | Cambia con | Efecto |
+|---|---|---|---|
+| **Nivel** | `drivers.level_points` | Puntos por entrega, penalizaciones y devoluciones | Prestigio e insignias |
+| **Reputación** | `driver_ratings` + agregados | Calificaciones 1–5; −0.5 por devolución fallida | Elección del cliente |
+
+### Nivel
+
+- Umbral acumulado: `T(n) = 20n + 2n²`.
+- Ejemplos: nivel 1 = 22, 5 = 150, 10 = 400, 50 = 6 000, 150 = 48 000.
+- El tope 150 es interno; la UI solo muestra el nivel actual y cuánto falta para el siguiente.
+- Puntos por entrega: `estrellas × 4 × factor_tiempo`, desde `accepted_at` hasta `delivered_at`.
+- Factores: ≤20 min 1.5; ≤35 min 1.25; ≤50 min 1; ≤70 min 0.75; >70 min 0.5.
+- Sin calificación se asumen 5 estrellas.
+- Al calificar después se recalcula la entrega y se ajustan los puntos.
+- Rechazo/estancamiento: −20 puntos.
+- Devolución fallida: −40 puntos y −0.5 de reputación.
+- No hay bloqueo automático por nivel ni reputación.
+- Nivel y reputación **no impiden recibir solicitudes**.
+
+### Reputación
+
+- Promedio de calificaciones reales de clientes.
+- Una calificación por pedido entregado, solo el cliente dueño, con comentario opcional.
+- `rating_average = max(0, rating_sum / rating_count − 0.5 × reputation_penalty_count)`.
+- Sin calificaciones se muestra **“Nuevo”**.

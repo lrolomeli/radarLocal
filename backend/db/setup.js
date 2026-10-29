@@ -53,6 +53,8 @@ const MIGRATIONS = [
   { name: "drop-business-delivery-range", file: "migrations/drop-business-delivery-range.sql" },
   { name: "driver-zone-pricing", file: "migrations/driver-zone-pricing.sql" },
   { name: "order-driver-offer", file: "migrations/order-driver-offer.sql" },
+  { name: "driver-level-rating", file: "migrations/driver-level-rating.sql" },
+  { name: "driver-level-points", file: "migrations/driver-level-points.sql" },
 ];
 
 const runSetup = async (pool) => {

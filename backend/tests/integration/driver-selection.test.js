@@ -87,6 +87,9 @@ describe("selección de repartidor", () => {
     expect(res.body).toHaveLength(1);
     expect(res.body[0].id).toBe(near.uid);
     expect(res.body[0].delivery_fee).toBeGreaterThan(0);
+    expect(res.body[0].level).toBe(0);
+    expect(res.body[0].rating_average).toBeNull();
+    expect(res.body[0].rating_count).toBe(0);
     expect(res.body[0].total_distance_km).toBeGreaterThan(0);
     expect(res.body[0].distance_to_store_km).toBeGreaterThan(0);
     expect(res.body[0].distance_to_customer_km).toBeGreaterThan(0);
@@ -147,8 +150,8 @@ describe("selección de repartidor", () => {
     expect(rejected.body.delivery_fee).toBe(0);
 
     const me = await http.get("/api/driver/me").set(bearer(driver.token));
-    expect(me.body.reputation_points).toBe(0);
-    expect(me.body.blocked).toBe(false);
+    expect(me.body.level).toBe(0);
+    expect(me.body.level_points).toBe(0);
 
     const { rows } = await pool.query("SELECT total FROM orders WHERE id = $1", [created.body.id]);
     expect(Number(rows[0].total)).toBe(created.body.subtotal);

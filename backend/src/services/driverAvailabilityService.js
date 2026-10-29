@@ -15,9 +15,6 @@ const toNum = (value) => {
   return Number.isNaN(n) ? null : n;
 };
 
-const isBlocked = (driver) =>
-  Boolean(driver?.blocked_until && new Date(driver.blocked_until) > new Date());
-
 const orderLike = (business, address) => ({
   business_address: business.address || {},
   latitude: toNum(address.latitude),
@@ -63,8 +60,12 @@ async function availableDrivers(db, { business, address }) {
         id: driver.user_id,
         first_name: driver.first_name,
         last_name: driver.last_name,
-        reputation_level: Number(driver.reputation_level) || 0,
-        reputation_points: Number(driver.reputation_points) || 0,
+        level: Number(driver.level) || 0,
+        rating_average:
+          driver.rating_average === null || driver.rating_average === undefined
+            ? null
+            : Number(driver.rating_average),
+        rating_count: Number(driver.rating_count) || 0,
         distance_to_store_km: route.base_to_store_km,
         distance_to_customer_km: route.store_to_customer_km,
         total_distance_km: route.total_km,
@@ -75,7 +76,9 @@ async function availableDrivers(db, { business, address }) {
     .sort(
       (a, b) =>
         a.delivery_fee - b.delivery_fee ||
-        b.reputation_level - a.reputation_level ||
+        (b.rating_average ?? -1) - (a.rating_average ?? -1) ||
+        b.rating_count - a.rating_count ||
+        b.level - a.level ||
         a.total_distance_km - b.total_distance_km
     );
 }
@@ -87,9 +90,6 @@ async function resolveDriverForCheckout(db, driverId, { business, address }) {
   }
   if (!driver.is_available) {
     throw new ForbiddenError("El repartidor no está disponible", "driver_unavailable");
-  }
-  if (isBlocked(driver)) {
-    throw new ForbiddenError("El repartidor está bloqueado temporalmente", "driver_blocked");
   }
   const baseLat = toNum(driver.base_latitude);
   const baseLng = toNum(driver.base_longitude);

@@ -1,20 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, Check, X, Navigation, Route, Wallet, Ban, Layers, Clock } from "lucide-react";
+import { Bell, Check, X, Navigation, Route, Wallet, Layers, Clock } from "lucide-react";
 import { driverService } from "../../services/driverService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { useOrderEvents } from "../../hooks/useOrderEvents.js";
 import { formatPrice } from "../../utils/units.js";
 import EmptyState from "../../ui/EmptyState.jsx";
 import Toggle from "../../ui/Toggle.jsx";
-
-const formatDateTime = (value) => {
-  if (!value) return "";
-  return new Intl.DateTimeFormat("es-MX", { dateStyle: "long", timeStyle: "short" }).format(
-    new Date(value)
-  );
-};
 
 const remainingMs = (value) => {
   if (!value) return 0;
@@ -70,7 +63,6 @@ const RequestsPage = () => {
   const atCapacity = activeCount >= maxActive;
   const hasBase = profile?.base_latitude != null && profile?.base_longitude != null;
   const available = Boolean(profile?.is_available);
-  const blocked = Boolean(profile?.blocked);
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["driver"] });
@@ -123,18 +115,18 @@ const RequestsPage = () => {
       <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mb-4">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <span className="flex items-center gap-1.5 text-ate-sm font-bold text-ate-text-primary">
-              <Bell size={16} /> Recibir solicitudes
+            <span className="block text-ate-sm font-semibold text-ate-text-primary">
+              Disponible para repartir
             </span>
             <span className="block text-ate-2xs text-ate-text-hint mt-0.5">
-              Enciende para que los clientes te encuentren.
+              Si lo apagas, dejarás de recibir pedidos.
             </span>
           </div>
           <Toggle
             active={available}
             onToggle={toggleAvailability}
-            label="Recibir solicitudes"
-            disabled={blocked || toggling}
+            label="Disponibilidad para repartir"
+            disabled={toggling}
           />
         </div>
       </section>
@@ -143,26 +135,16 @@ const RequestsPage = () => {
         <div className="flex items-start gap-2 rounded-ate-lg bg-ate-amber-bg border border-ate-border p-3 mb-4">
           <Navigation size={16} className="text-ate-amber shrink-0 mt-0.5" />
           <p className="text-ate-xs text-ate-text-secondary m-0">
-            Configura tu zona en{" "}
+            Configura tu ubicación en{" "}
             <Link to="/repartidor/zona" className="text-ate-text-link font-semibold">
-              Mi zona
+              Ubicación
             </Link>{" "}
             para empezar a recibir solicitudes.
           </p>
         </div>
       )}
 
-      {blocked && (
-        <div className="flex items-start gap-2 rounded-ate-lg bg-ate-red/10 border border-ate-red/30 p-3 mb-4">
-          <Ban size={16} className="text-ate-red shrink-0 mt-0.5" />
-          <p className="text-ate-xs text-ate-red m-0">
-            Estás bloqueado para recibir solicitudes
-            {profile.blocked_until ? ` hasta el ${formatDateTime(profile.blocked_until)}` : ""}.
-          </p>
-        </div>
-      )}
-
-      {hasBase && !available && !blocked && (
+      {hasBase && !available && (
         <p className="text-ate-2xs text-ate-text-hint mt-0 mb-3">
           Estás apagado. Enciende el botón para recibir solicitudes.
         </p>
@@ -199,7 +181,6 @@ const RequestsPage = () => {
               accepting === order.id ||
               rejecting === order.id ||
               atCapacity ||
-              blocked ||
               blockedByBatch ||
               expired;
             return (
@@ -293,7 +274,7 @@ const RequestsPage = () => {
                 to="/repartidor/zona"
                 className="inline-block rounded-ate-lg bg-ate-ink px-4 text-ate-sm font-semibold leading-[3rem] text-white no-underline ue-touch-target"
               >
-                Configurar mi zona
+                Configurar mi ubicación
               </Link>
             ) : undefined
           }

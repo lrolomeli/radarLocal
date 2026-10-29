@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   APIProvider,
   APILoadingStatus,
@@ -12,12 +12,10 @@ import { GOOGLE_MAPS_API_KEY, HAS_GOOGLE_MAPS } from "../../config.js";
 const DEFAULT_CENTER = { lat: 20.6597, lng: -103.3496 };
 
 const CIRCLE_PATH = 0;
-const SQUARE_PATH = "M -1 -1 H 1 V 1 H -1 Z";
 
 const MAP_COLORS = {
   open: "#2e7d32",
   closed: "#6b6b6b",
-  selected: "#a35400",
   card: "#fffcf8",
   user: "#2f6fed",
   white: "#ffffff",
@@ -89,21 +87,12 @@ const logoMarkerIcon = (pin, selected, circularUrl) => {
 };
 
 const pinIcon = (pin, selected) => ({
-  path: pin.is_open ? CIRCLE_PATH : SQUARE_PATH,
+  path: CIRCLE_PATH,
   scale: selected ? 9 : 7,
   fillColor: pin.is_open ? MAP_COLORS.open : MAP_COLORS.closed,
   fillOpacity: 1,
   strokeColor: MAP_COLORS.white,
   strokeWeight: 2,
-});
-
-const badgeIcon = (selected, isOpen) => ({
-  path: isOpen ? CIRCLE_PATH : SQUARE_PATH,
-  scale: selected ? 24 : 20,
-  fillColor: MAP_COLORS.card,
-  fillOpacity: 1,
-  strokeColor: selected ? MAP_COLORS.selected : isOpen ? MAP_COLORS.open : MAP_COLORS.closed,
-  strokeWeight: selected ? 3 : 2,
 });
 
 function Recenter({ center, zoom = 13 }) {
@@ -135,6 +124,48 @@ function FitPins({ pins }) {
   return null;
 }
 
+const METERS_PER_PIXEL_AT_ZOOM_0 = 156543.03392;
+
+const radiusZoom = (center, radiusKm, sizePx) => {
+  const metersPerPixel = (radiusKm * 2 * 1000) / sizePx;
+  return Math.log2(
+    (METERS_PER_PIXEL_AT_ZOOM_0 * Math.cos((center.lat * Math.PI) / 180)) / metersPerPixel
+  );
+};
+
+function FitRadius({ center, radiusKm }) {
+  const map = useMap();
+  const prev = useRef(null);
+  useEffect(() => {
+    if (!map || !center || !radiusKm) return undefined;
+    const key = `${center.lat},${center.lng},${radiusKm}`;
+    if (prev.current === key) return undefined;
+
+    let frame = 0;
+    let attempts = 0;
+
+    const apply = () => {
+      const div = map.getDiv();
+      const size = Math.min(div?.clientWidth || 0, div?.clientHeight || 0);
+      if (!size) {
+        if (attempts++ < 30) frame = window.requestAnimationFrame(apply);
+        return;
+      }
+      prev.current = key;
+      map.moveCamera({
+        center: { lat: center.lat, lng: center.lng },
+        zoom: radiusZoom(center, radiusKm, size),
+      });
+    };
+
+    apply();
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [center, map, radiusKm]);
+  return null;
+}
+
 const MapContent = ({
   pins,
   center,
@@ -144,6 +175,7 @@ const MapContent = ({
   logoPins,
   preview,
   fitPins,
+  focusRadiusKm,
 }) => {
   const status = useApiLoadingStatus();
   const logoKey = logoPins
@@ -208,7 +240,7 @@ const MapContent = ({
     <GoogleMap
       mapId=""
       defaultCenter={initialCenter}
-      defaultZoom={13}
+      defaultZoom={focusRadiusKm ? 15 : 13}
       style={{ width: "100%", height: "100%" }}
       mapTypeControl={false}
       fullscreenControl={false}
@@ -216,7 +248,9 @@ const MapContent = ({
       zoomControl={!preview}
       gestureHandling={preview ? "cooperative" : "greedy"}
     >
-      {fitPins ? (
+      {focusRadiusKm ? (
+        <FitRadius center={center} radiusKm={focusRadiusKm} />
+      ) : fitPins ? (
         <FitPins pins={pins} />
       ) : (
         <Recenter center={center || (userLocation ? { lat: userLocation.lat, lng: userLocation.lng } : null)} />
@@ -240,26 +274,15 @@ const MapContent = ({
         const circularUrl = logoPins ? logoIcons[absoluteLogoUrl(pin.logo)] : null;
         const logoIcon = logoPins ? logoMarkerIcon(pin, selected, circularUrl) : null;
         return (
-          <Fragment key={pin.id}>
-            <Marker
-              position={{ lat: pin.lat, lng: pin.lng }}
-              title={pin.name}
-              zIndex={selected ? 20 : 10}
-              opacity={pin.is_open ? 1 : 0.65}
-              icon={logoIcon ? badgeIcon(selected, pin.is_open) : pinIcon(pin, selected)}
-              onClick={() => onSelect?.(pin)}
-            />
-            {logoIcon && (
-              <Marker
-                position={{ lat: pin.lat, lng: pin.lng }}
-                title={pin.name}
-                zIndex={selected ? 21 : 11}
-                opacity={pin.is_open ? 1 : 0.65}
-                icon={logoIcon}
-                onClick={() => onSelect?.(pin)}
-              />
-            )}
-          </Fragment>
+          <Marker
+            key={pin.id}
+            position={{ lat: pin.lat, lng: pin.lng }}
+            title={pin.name}
+            zIndex={selected ? 21 : 10}
+            opacity={pin.is_open ? 1 : 0.65}
+            icon={logoIcon || pinIcon(pin, selected)}
+            onClick={() => onSelect?.(pin)}
+          />
         );
       })}
     </GoogleMap>
@@ -276,6 +299,7 @@ const BusinessMap = ({
   logoPins = false,
   preview = false,
   fitPins = false,
+  focusRadiusKm = null,
   fullBleed = false,
 }) => {
   if (!HAS_GOOGLE_MAPS) {
@@ -308,6 +332,7 @@ const BusinessMap = ({
           logoPins={logoPins}
           preview={preview}
           fitPins={fitPins}
+          focusRadiusKm={focusRadiusKm}
         />
       </APIProvider>
     </div>
