@@ -1,6 +1,6 @@
 # Plan: envío estimado, puntos por espera y reasignación
 
-> **Estado:** En implementación.
+> **Estado:** Implementado — commit `13b43eb`.
 
 ## Contexto
 
