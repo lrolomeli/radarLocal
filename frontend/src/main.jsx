@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "./contexts/AuthContext.jsx";
 import { ToastProvider } from "./contexts/ToastContext.jsx";
 import { CartProvider } from "./contexts/CartContext.jsx";
+import { CheckoutDraftProvider } from "./contexts/CheckoutDraftContext.jsx";
 import { MobileMenuProvider } from "./contexts/MobileMenuContext.jsx";
 import { LocationProvider } from "./contexts/LocationContext.jsx";
 import { HeaderTitleProvider } from "./contexts/HeaderTitleContext.jsx";
@@ -26,13 +27,15 @@ ReactDOM.createRoot(document.getElementById("root")).render(
           <ToastProvider>
             <AuthProvider>
               <CartProvider>
-                <MobileMenuProvider>
-                  <LocationProvider>
-                    <HeaderTitleProvider>
-                      <App />
-                    </HeaderTitleProvider>
-                  </LocationProvider>
-                </MobileMenuProvider>
+                <CheckoutDraftProvider>
+                  <MobileMenuProvider>
+                    <LocationProvider>
+                      <HeaderTitleProvider>
+                        <App />
+                      </HeaderTitleProvider>
+                    </LocationProvider>
+                  </MobileMenuProvider>
+                </CheckoutDraftProvider>
               </CartProvider>
             </AuthProvider>
           </ToastProvider>

@@ -53,7 +53,7 @@ const CartPage = () => {
       setShowAddressRequired(true);
       return;
     }
-    navigate("/carrito/checkout");
+    navigate("/carrito/entrega");
   };
 
   const openAddressWizard = () => {
@@ -301,7 +301,7 @@ const CartPage = () => {
             setWizardSeed(null);
             setWizardError("");
             setWizardErrorCode(null);
-            navigate("/carrito/checkout");
+            navigate("/carrito/entrega");
           }}
         />
       )}

@@ -51,6 +51,28 @@ describe("super: comisión y precios públicos", () => {
     expect(get.body.commission_rate).toBe(5);
   });
 
+  it("actualiza la comisión a negocios y su política de mora", async () => {
+    const res = await http
+      .put("/api/_super/settings", {
+        business_commission_rate: 6,
+        business_commission_grace_days: 10,
+        business_commission_auto_suspend: false,
+      })
+      .set(bearer(superAdmin.token));
+    expect(res.status).toBe(200);
+
+    const get = await http.get("/api/_super/settings").set(bearer(superAdmin.token));
+    expect(get.body.business_commission_rate).toBe(6);
+    expect(get.body.business_commission_grace_days).toBe(10);
+    expect(get.body.business_commission_auto_suspend).toBe(false);
+
+    const invalid = await http
+      .put("/api/_super/settings", { business_commission_grace_days: 999 })
+      .set(bearer(superAdmin.token));
+    expect(invalid.status).toBe(400);
+    expect(invalid.body.code).toBe("invalid_business_commission_grace_days");
+  });
+
   it("actualiza la comisión de venta directa", async () => {
     const res = await http
       .put("/api/_super/settings", { store_commission_rate: 5 })

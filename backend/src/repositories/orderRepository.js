@@ -67,13 +67,16 @@ async function createOrder(q, data) {
      `INSERT INTO orders
        (order_number, user_id, business_id, status, address_id, items_count,
         subtotal, delivery_fee, total, commission_amount, commission_rate,
+        commission_mode, risk_fee_rate, risk_fee_amount,
+        business_commission_rate, business_commission_amount,
         fulfillment_channel, reputation_amount, pricing_mode,
         discount_amount, discount_kind, coupon_redemption_id,
-        requested_driver_id, driver_offer_expires_at,
+        requested_driver_id, driver_offer_expires_at, auto_assign,
         payment_method, delivery_code)
      VALUES
-       ('AYT-' || lpad(nextval('order_number_seq')::text, 6, '0'), $1, $2, 'pending', $3, $4, $5, $6, $7, $8, $9, $10,
-        $11, $12, $13, $14, $15, $16, $17, $18, lpad((floor(random() * 1000000))::int::text, 6, '0'))
+       ('AYT-' || lpad(nextval('order_number_seq')::text, 6, '0'), $1, $2, 'pending', $3, $4,
+        $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20,
+        $21, $22, $23, $24, lpad((floor(random() * 1000000))::int::text, 6, '0'))
      RETURNING *`,
     [
       data.user_id,
@@ -85,6 +88,11 @@ async function createOrder(q, data) {
       data.total,
       data.commission_amount || 0,
       data.commission_rate ?? null,
+      data.commission_mode || "driver_risk",
+      data.risk_fee_rate ?? null,
+      data.risk_fee_amount || 0,
+      data.business_commission_rate ?? null,
+      data.business_commission_amount || 0,
       data.fulfillment_channel || "aytencargo",
       data.reputation_amount ?? data.subtotal ?? 0,
       data.pricing_mode || "order_service",
@@ -93,6 +101,7 @@ async function createOrder(q, data) {
       data.coupon_redemption_id || null,
       data.requested_driver_id || null,
       data.driver_offer_expires_at || null,
+      data.auto_assign === true,
       data.payment_method || "cash",
     ]
   );
@@ -250,7 +259,7 @@ async function countForSuper(db, filters = {}) {
   return Number(rows[0]?.total) || 0;
 }
 
-async function countForBusiness(db, businessId, { status, fulfillmentChannel } = {}) {
+async function countForBusiness(db, businessId, { status, fulfillmentChannel, fulfillmentChannels } = {}) {
   const clauses = ["business_id = $1"];
   const values = [businessId];
   let i = 2;
@@ -258,7 +267,10 @@ async function countForBusiness(db, businessId, { status, fulfillmentChannel } =
     clauses.push(`status = $${i++}`);
     values.push(status);
   }
-  if (fulfillmentChannel) {
+  if (Array.isArray(fulfillmentChannels) && fulfillmentChannels.length) {
+    clauses.push(`fulfillment_channel = ANY($${i++}::text[])`);
+    values.push(fulfillmentChannels);
+  } else if (fulfillmentChannel) {
     clauses.push(`fulfillment_channel = $${i++}`);
     values.push(fulfillmentChannel);
   }
@@ -274,6 +286,7 @@ const STATUS_FIELDS = {
   driver_id: "driver_id",
   requested_driver_id: "requested_driver_id",
   driver_offer_expires_at: "driver_offer_expires_at",
+  auto_assign: "auto_assign",
   unfulfilled_reason: "unfulfilled_reason",
   accepted_at: "accepted_at",
   at_store_at: "at_store_at",
@@ -315,7 +328,7 @@ async function setDriverPoints(q, id, { points, finalized }) {
 async function updateTotals(
   q,
   id,
-  { items_count, subtotal, delivery_fee, total, commission_amount, commission_rate, reputation_amount, pricing_mode, address_id, discount_amount, discount_kind, coupon_redemption_id }
+  { items_count, subtotal, delivery_fee, total, commission_amount, commission_rate, commission_mode, risk_fee_rate, risk_fee_amount, business_commission_rate, business_commission_amount, reputation_amount, pricing_mode, address_id, discount_amount, discount_kind, coupon_redemption_id }
 ) {
   const setClauses = [
     "items_count = $1",
@@ -329,6 +342,11 @@ async function updateTotals(
     "discount_kind = $9",
     "coupon_redemption_id = $10",
     "commission_rate = $11",
+    "commission_mode = $12",
+    "risk_fee_rate = $13",
+    "risk_fee_amount = $14",
+    "business_commission_rate = $15",
+    "business_commission_amount = $16",
     "updated_at = now()",
   ];
   const values = [
@@ -343,6 +361,11 @@ async function updateTotals(
     discount_kind || null,
     coupon_redemption_id || null,
     commission_rate ?? null,
+    commission_mode || "driver_risk",
+    risk_fee_rate ?? null,
+    risk_fee_amount || 0,
+    business_commission_rate ?? null,
+    business_commission_amount || 0,
   ];
   if (address_id !== undefined) {
     setClauses.push(`address_id = $${values.length + 1}`);

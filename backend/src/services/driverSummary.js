@@ -20,21 +20,29 @@ export const distanceFromBase = (driver, order) => {
   return haversine(lat, lng, orderLat, orderLng);
 };
 
-export async function earningsBreakdown(db, order, deliveryFeeOverride) {
+export async function earningsBreakdown(db, order, { deliveryFee, riskFee } = {}) {
   const config = await settingsRepo.getDriverConfig(db);
-  const deliveryFee =
-    deliveryFeeOverride === undefined
-      ? Number(order.delivery_fee) || 0
-      : Number(deliveryFeeOverride) || 0;
+  const fee = deliveryFee === undefined ? Number(order.delivery_fee) || 0 : Number(deliveryFee) || 0;
+  const risk =
+    riskFee === undefined ? Number(order.risk_fee_amount) || 0 : Number(riskFee) || 0;
+  const distanceFee = round2(Math.max(0, fee - risk));
   const commission = commissionShare(order.commission_amount, config.commissionShare);
   return {
-    delivery_fee: deliveryFee,
+    distance_fee: distanceFee,
+    risk_fee: risk,
+    delivery_fee: fee,
     commission,
-    total: Math.round((deliveryFee + commission) * 100) / 100,
+    total: Math.round((fee + commission) * 100) / 100,
   };
 }
 
-export async function toSummary(db, order, driver, reputation, { deliveryFeeOverride } = {}) {
+export async function toSummary(
+  db,
+  order,
+  driver,
+  reputation,
+  { deliveryFeeOverride, riskFeeOverride, riskRateOverride } = {}
+) {
   const route = driverRouteDistances(driver, order);
   const distanceToStore =
     route?.base_to_store_km ??
@@ -49,7 +57,10 @@ export async function toSummary(db, order, driver, reputation, { deliveryFeeOver
       return haversine(driverLat, driverLng, storeLat, storeLng);
     })();
   const distanceToCustomer = route?.store_to_customer_km ?? null;
-  const earnings = await earningsBreakdown(db, order, deliveryFeeOverride);
+  const earnings = await earningsBreakdown(db, order, {
+    deliveryFee: deliveryFeeOverride,
+    riskFee: riskFeeOverride,
+  });
   const deliveryFee = earnings.delivery_fee;
 
   return {
@@ -64,6 +75,12 @@ export async function toSummary(db, order, driver, reputation, { deliveryFeeOver
     items_count: order.items_count,
     subtotal: Number(order.subtotal),
     delivery_fee: deliveryFee,
+    commission_mode: order.commission_mode || "platform",
+    risk_fee_rate:
+      riskRateOverride ?? (order.risk_fee_rate === null || order.risk_fee_rate === undefined
+        ? null
+        : Number(order.risk_fee_rate)),
+    risk_fee_amount: earnings.risk_fee,
     total: Number(order.total),
     earnings: earnings.total,
     earnings_breakdown: earnings,

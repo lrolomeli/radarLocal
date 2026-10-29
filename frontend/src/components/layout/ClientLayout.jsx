@@ -18,8 +18,10 @@ const resolveHeader = (pathname) => {
       return { showBack: true, title: "Negocios" };
     case "/carrito":
       return { showBack: true, title: "Carrito" };
+    case "/carrito/entrega":
+      return { showBack: true, title: "Entrega" };
     case "/carrito/checkout":
-      return { showBack: true, title: "Finalizar pedido" };
+      return { showBack: true, title: "Resumen del pedido" };
     case "/mis-ordenes":
       return { showBack: true, title: "Mis pedidos" };
     case "/cuenta":
@@ -55,9 +57,13 @@ const PAGE_META = {
     title: "Carrito",
     description: "Revisa los productos de tu pedido antes de finalizar.",
   },
+  "/carrito/entrega": {
+    title: "Entrega",
+    description: "Elige la modalidad de entrega y tu repartidor.",
+  },
   "/carrito/checkout": {
-    title: "Finalizar pedido",
-    description: "Confirma tu dirección, envío y método de pago.",
+    title: "Resumen del pedido",
+    description: "Revisa y confirma tu dirección, cupón y total.",
   },
   "/mis-ordenes": {
     title: "Mis pedidos",

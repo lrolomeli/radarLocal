@@ -1,13 +1,12 @@
 import { haversine } from "./distance.js";
+import { computeRiskFee, COMMISSION_MODES, normalizeCommissionMode } from "./pricing.js";
 import { ValidationError } from "../src/errors/AppError.js";
 
 const DEFAULT_PRICING = {
   service_radius_km: 0.5,
-  delivery_base_fee: 5,
-  delivery_price_per_km: 20,
-  delivery_distance_factor: 2,
-  delivery_min_fee: 10,
-  delivery_max_fee: null,
+  delivery_block_meters: 250,
+  delivery_block_price: 5,
+  risk_fee_pct: 10,
 };
 
 const ALLOWED_FACTORS = [1, 1.5, 2];
@@ -20,17 +19,19 @@ const toNum = (value) => {
 
 const round2 = (value) => Math.round(value * 100) / 100;
 
-const normalizeDriverPricing = (source = {}) => ({
-  service_radius_km: toNum(source.service_radius_km ?? source.radius_km) ?? DEFAULT_PRICING.service_radius_km,
-  delivery_base_fee:
-    toNum(source.delivery_base_fee) ?? DEFAULT_PRICING.delivery_base_fee,
-  delivery_price_per_km:
-    toNum(source.delivery_price_per_km) ?? DEFAULT_PRICING.delivery_price_per_km,
-  delivery_distance_factor:
-    toNum(source.delivery_distance_factor) ?? DEFAULT_PRICING.delivery_distance_factor,
-  delivery_min_fee: toNum(source.delivery_min_fee) ?? DEFAULT_PRICING.delivery_min_fee,
-  delivery_max_fee: toNum(source.delivery_max_fee),
-});
+const normalizeDriverPricing = (source = {}) => {
+  const blockMeters = toNum(source.delivery_block_meters);
+  const riskFee = toNum(source.risk_fee_pct);
+  return {
+    service_radius_km:
+      toNum(source.service_radius_km ?? source.radius_km) ?? DEFAULT_PRICING.service_radius_km,
+    delivery_block_meters:
+      blockMeters === null ? DEFAULT_PRICING.delivery_block_meters : Math.floor(blockMeters),
+    delivery_block_price:
+      toNum(source.delivery_block_price) ?? DEFAULT_PRICING.delivery_block_price,
+    risk_fee_pct: riskFee ?? DEFAULT_PRICING.risk_fee_pct,
+  };
+};
 
 function validateDriverPricing(source = {}) {
   const pricing = normalizeDriverPricing(source);
@@ -40,58 +41,54 @@ function validateDriverPricing(source = {}) {
       "invalid_service_radius"
     );
   }
-  const amounts = [
-    ["delivery_base_fee", "La tarifa base"],
-    ["delivery_price_per_km", "El precio por km"],
-    ["delivery_min_fee", "La tarifa mínima"],
-  ];
-  for (const [key, label] of amounts) {
-    if (pricing[key] < 0 || pricing[key] > 100000) {
-      throw new ValidationError(`${label} debe estar entre 0 y 100000`, `invalid_${key}`);
-    }
-  }
-  if (
-    pricing.delivery_max_fee !== null &&
-    (pricing.delivery_max_fee < 0 || pricing.delivery_max_fee > 100000)
-  ) {
+  if (pricing.delivery_block_meters < 1 || pricing.delivery_block_meters > 10000) {
     throw new ValidationError(
-      "La tarifa máxima debe estar entre 0 y 100000",
-      "invalid_delivery_max_fee"
+      "El bloque de distancia debe estar entre 1 y 10000 metros",
+      "invalid_delivery_block_meters"
     );
   }
-  if (!ALLOWED_FACTORS.includes(pricing.delivery_distance_factor)) {
+  if (pricing.delivery_block_price < 0 || pricing.delivery_block_price > 100000) {
     throw new ValidationError(
-      "El factor de distancia debe ser 1, 1.5 o 2",
-      "invalid_delivery_distance_factor"
+      "El precio por bloque debe estar entre 0 y 100000",
+      "invalid_delivery_block_price"
     );
   }
-  if (
-    pricing.delivery_max_fee !== null &&
-    pricing.delivery_max_fee < pricing.delivery_min_fee
-  ) {
+  if (pricing.risk_fee_pct < 0 || pricing.risk_fee_pct > 100) {
     throw new ValidationError(
-      "La tarifa máxima no puede ser menor que la mínima",
-      "invalid_delivery_fee_range"
+      "El porcentaje de riesgo debe estar entre 0 y 100",
+      "invalid_risk_fee_pct"
     );
   }
   return {
     ...pricing,
     service_radius_km: round2(pricing.service_radius_km),
-    delivery_distance_factor: Number(pricing.delivery_distance_factor),
+    delivery_block_meters: Math.floor(pricing.delivery_block_meters),
+    delivery_block_price: round2(pricing.delivery_block_price),
+    risk_fee_pct: round2(pricing.risk_fee_pct),
   };
 }
 
 function computeDriverFee(driver, distanceKm) {
   const distance = Number(distanceKm);
-  if (!Number.isFinite(distance) || distance < 0) return 0;
+  if (!Number.isFinite(distance) || distance <= 0) return 0;
   const pricing = normalizeDriverPricing(driver);
-  const raw =
-    pricing.delivery_base_fee +
-    pricing.delivery_price_per_km * distance ** pricing.delivery_distance_factor;
-  const withMin = Math.max(raw, pricing.delivery_min_fee);
-  const withMax =
-    pricing.delivery_max_fee === null ? withMin : Math.min(withMin, pricing.delivery_max_fee);
-  return round2(withMax);
+  const distanceMeters = distance * 1000;
+  const blocks = Math.max(1, Math.ceil(distanceMeters / pricing.delivery_block_meters));
+  return round2(blocks * pricing.delivery_block_price);
+}
+
+function computeDriverFeeBreakdown(driver, distanceKm, { subtotal = 0, mode } = {}) {
+  const pricing = normalizeDriverPricing(driver);
+  const commissionMode = normalizeCommissionMode(mode);
+  const distanceFee = computeDriverFee(driver, distanceKm);
+  const isDriverRisk = commissionMode === COMMISSION_MODES.DRIVER_RISK;
+  const riskFee = isDriverRisk ? computeRiskFee(subtotal, pricing.risk_fee_pct) : 0;
+  return {
+    distance_fee: distanceFee,
+    risk_fee: riskFee,
+    risk_rate: isDriverRisk ? pricing.risk_fee_pct : null,
+    total: round2(distanceFee + riskFee),
+  };
 }
 
 function driverRouteDistances(driver, order) {
@@ -138,6 +135,7 @@ export {
   normalizeDriverPricing,
   validateDriverPricing,
   computeDriverFee,
+  computeDriverFeeBreakdown,
   driverRouteDistances,
   driverCoversOrder,
 };
@@ -147,6 +145,7 @@ export default {
   normalizeDriverPricing,
   validateDriverPricing,
   computeDriverFee,
+  computeDriverFeeBreakdown,
   driverRouteDistances,
   driverCoversOrder,
 };

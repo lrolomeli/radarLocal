@@ -8,6 +8,11 @@ export const businessService = {
   create: (data) => apiClient.post("/_super/businesses", data),
   update: (id, data) => apiClient.put(`/_super/businesses/${id}`, data),
   remove: (id) => apiClient.delete(`/_super/businesses/${id}`),
+  setSelfFulfillment: (id, payload) =>
+    apiClient.put(`/_super/businesses/${id}/self-fulfillment`, payload),
+  getCommission: (id) => apiClient.get(`/_super/businesses/${id}/commission`),
+  registerCommissionPayment: (id, payload) =>
+    apiClient.post(`/_super/businesses/${id}/commission-payments`, payload),
   uploadLogo: (id, file) => uploadImage(`/_super/businesses/${id}/logo`, file),
   uploadBanner: (id, file) => uploadImage(`/_super/businesses/${id}/banner`, file),
   publicList: () => apiClient.get("/businesses"),

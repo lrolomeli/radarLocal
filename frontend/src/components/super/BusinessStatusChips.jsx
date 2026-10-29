@@ -23,6 +23,17 @@ const BusinessStatusChips = ({ business, className = "" }) => (
         Venta directa
       </span>
     )}
+    {business.pickup_enabled && (
+      <span className={`${chipClass} text-ate-text-link border-ate-text-link/40`}>
+        Pickup
+      </span>
+    )}
+    {business.self_fulfillment_status === "requested" && (
+      <span className={`${chipClass} text-ate-amber border-ate-amber/40`}>Solicita independiente</span>
+    )}
+    {business.self_fulfillment_status === "suspended" && (
+      <span className={`${chipClass} text-ate-red border-ate-red/40`}>Independiente suspendida</span>
+    )}
   </div>
 );
 

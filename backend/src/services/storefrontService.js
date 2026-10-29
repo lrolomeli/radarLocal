@@ -2,6 +2,7 @@ import { haversine } from "../../helpers/distance.js";
 import { isWithinHours, normalizeHours } from "./hoursService.js";
 import businessRepo from "../repositories/businessRepository.js";
 import productRepo from "../repositories/productRepository.js";
+import { effectiveDirectSales, effectivePickup } from "./storeFulfillmentService.js";
 
 const toPrice = (value) => {
   if (value === null || value === undefined || value === "") return null;
@@ -314,7 +315,9 @@ async function getStorefront(db, slug, { lat, lng } = {}) {
       hours: normalizeHours(business.hours),
       delivery_time_estimate: business.delivery_time_estimate || null,
       reputation_exempt: business.reputation_exempt === true,
-      direct_sales_enabled: business.direct_sales_enabled === true,
+      direct_sales_enabled: effectiveDirectSales(business),
+      pickup_enabled: effectivePickup(business),
+      self_fulfillment_status: business.self_fulfillment_status || "disabled",
       direct_delivery_mode: business.direct_delivery_mode || "fixed",
       direct_delivery_fixed_fee: Number(business.direct_delivery_fixed_fee) || 0,
       direct_delivery_block_meters: Number(business.direct_delivery_block_meters) || 100,

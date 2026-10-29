@@ -9,6 +9,7 @@ import {
   Pause,
   Play,
   ShieldCheck,
+  Store,
   Trash2,
   UserPlus,
   UserRound,
@@ -20,6 +21,7 @@ import { useToast } from "../../contexts/ToastContext.jsx";
 import BusinessLogo from "../../ui/BusinessLogo.jsx";
 import Sheet from "../../ui/Sheet.jsx";
 import BusinessStatusChips from "./BusinessStatusChips.jsx";
+import { formatPrice } from "../../utils/units.js";
 
 const sectionClass = "rounded-ate-lg border border-ate-border bg-ate-bg-card p-3.5";
 const sectionTitleClass =
@@ -45,6 +47,10 @@ const BusinessActionsModal = ({
   const { push } = useToast();
   const [pickUser, setPickUser] = useState("");
   const [busy, setBusy] = useState(false);
+  const [paymentAmount, setPaymentAmount] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState("cash");
+  const [paymentReference, setPaymentReference] = useState("");
+  const [paymentNote, setPaymentNote] = useState("");
 
   const { data: detail, isLoading } = useQuery({
     queryKey: ["super", "businesses", business.id],
@@ -53,6 +59,10 @@ const BusinessActionsModal = ({
   const { data: users = [] } = useQuery({
     queryKey: ["super", "users", ""],
     queryFn: () => superUserService.list(""),
+  });
+  const { data: commissionData } = useQuery({
+    queryKey: ["super", "businesses", business.id, "commission"],
+    queryFn: () => businessService.getCommission(business.id),
   });
 
   const current = detail || business;
@@ -74,6 +84,55 @@ const BusinessActionsModal = ({
       await refresh();
       setPickUser("");
       push("Usuario asignado", "success");
+    } catch (err) {
+      push(err.message, "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const selfFulfillment = async (action, reason) => {
+    setBusy(true);
+    try {
+      await businessService.setSelfFulfillment(current.id, { action, reason });
+      await refresh();
+      await queryClient.invalidateQueries({
+        queryKey: ["super", "businesses", business.id, "commission"],
+      });
+      const labels = {
+        approve: "Tienda independiente aprobada",
+        reject: "Solicitud rechazada",
+        suspend: "Entrega propia y pickup suspendidos",
+        restore: "Entrega propia y pickup restaurados",
+      };
+      push(labels[action] || "Permiso actualizado", "success");
+    } catch (err) {
+      push(err.message, "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const registerPayment = async () => {
+    const amount = Number(paymentAmount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return push("Ingresa un monto válido", "error");
+    }
+    setBusy(true);
+    try {
+      await businessService.registerCommissionPayment(current.id, {
+        amount,
+        method: paymentMethod,
+        reference: paymentReference,
+        note: paymentNote,
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ["super", "businesses", business.id, "commission"],
+      });
+      setPaymentAmount("");
+      setPaymentReference("");
+      setPaymentNote("");
+      push("Pago registrado", "success");
     } catch (err) {
       push(err.message, "error");
     } finally {
@@ -280,6 +339,129 @@ const BusinessActionsModal = ({
                 {current.reputation_exempt ? "Quitar exención" : "Sin límite"}
               </button>
             </div>
+          </div>
+        </section>
+
+        <section className={sectionClass}>
+          <h3 className={sectionTitleClass}>
+            <Store size={14} /> Tienda independiente
+          </h3>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-ate-2xs text-ate-text-secondary">Estado</span>
+              <span className="text-ate-2xs font-semibold text-ate-text-primary">
+                {current.self_fulfillment_status === "approved"
+                  ? "Aprobada"
+                  : current.self_fulfillment_status === "requested"
+                  ? "Solicitud pendiente"
+                  : current.self_fulfillment_status === "suspended"
+                  ? "Suspendida"
+                  : "No solicitada"}
+              </span>
+            </div>
+
+            {current.self_fulfillment_status === "requested" && (
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => selfFulfillment("approve")}
+                  disabled={busy}
+                  className={primaryBtn}
+                >
+                  Aprobar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => selfFulfillment("reject")}
+                  disabled={busy}
+                  className={`${secondaryBtn} text-ate-red`}
+                >
+                  Rechazar
+                </button>
+              </div>
+            )}
+
+            {current.self_fulfillment_status === "approved" && (
+              <button
+                type="button"
+                onClick={() => selfFulfillment("suspend", "manual")}
+                disabled={busy}
+                className={`${secondaryBtn} text-ate-amber`}
+              >
+                Suspender entrega propia y pickup
+              </button>
+            )}
+
+            {current.self_fulfillment_status === "suspended" && (
+              <button
+                type="button"
+                onClick={() => selfFulfillment("restore")}
+                disabled={busy}
+                className={`${secondaryBtn} text-ate-green`}
+              >
+                Restaurar permiso
+              </button>
+            )}
+
+            {commissionData?.commission && (
+              <div className="rounded-ate-md bg-ate-bg-badge border border-ate-border p-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-ate-2xs text-ate-text-secondary">Saldo pendiente</span>
+                  <span className="text-ate-2xs font-bold text-ate-text-primary">
+                    {formatPrice(commissionData.commission.balance)}
+                  </span>
+                </div>
+                {Number(commissionData.commission.overdue) > 0 && (
+                  <span className="block text-ate-2xs text-ate-red mt-1">
+                    Vencido: {formatPrice(commissionData.commission.overdue)}
+                  </span>
+                )}
+                {Number(commissionData.commission.balance) > 0 && (
+                  <div className="mt-2 space-y-1.5">
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.5"
+                      value={paymentAmount}
+                      onChange={(e) => setPaymentAmount(e.target.value)}
+                      placeholder="Monto del pago"
+                      className="w-full h-9 px-2 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-2xs text-ate-text-primary"
+                    />
+                    <div className="flex gap-1.5">
+                      <select
+                        value={paymentMethod}
+                        onChange={(e) => setPaymentMethod(e.target.value)}
+                        className="h-9 flex-1 px-2 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-2xs text-ate-text-primary"
+                      >
+                        <option value="cash">Efectivo</option>
+                        <option value="transfer">Transferencia</option>
+                        <option value="other">Otro</option>
+                      </select>
+                      <input
+                        value={paymentReference}
+                        onChange={(e) => setPaymentReference(e.target.value)}
+                        placeholder="Referencia"
+                        className="h-9 flex-1 px-2 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-2xs text-ate-text-primary"
+                      />
+                    </div>
+                    <input
+                      value={paymentNote}
+                      onChange={(e) => setPaymentNote(e.target.value)}
+                      placeholder="Nota (opcional)"
+                      className="w-full h-9 px-2 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-2xs text-ate-text-primary"
+                    />
+                    <button
+                      type="button"
+                      onClick={registerPayment}
+                      disabled={busy}
+                      className={`${primaryBtn} w-full`}
+                    >
+                      Registrar pago
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </section>
 

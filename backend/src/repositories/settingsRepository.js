@@ -1,9 +1,17 @@
-import { DEFAULT_COMMISSION_RATE } from "../../helpers/pricing.js";
+import {
+  DEFAULT_COMMISSION_MODE,
+  DEFAULT_COMMISSION_RATE,
+  normalizeCommissionMode,
+} from "../../helpers/pricing.js";
 
 const DEFAULTS = {
   driver_notify_radius_km: 0.5,
   commission_rate: DEFAULT_COMMISSION_RATE,
+  commission_mode: DEFAULT_COMMISSION_MODE,
   store_commission_rate: 5,
+  business_commission_rate: 0,
+  business_commission_grace_days: 7,
+  business_commission_auto_suspend: 1,
   delivery_block_meters: 100,
   delivery_block_price: 4,
   order_max_items: 10,
@@ -53,9 +61,30 @@ async function getCommissionRate(db) {
   return Number.isNaN(rate) || rate < 0 ? DEFAULTS.commission_rate : rate;
 }
 
+async function getCommissionMode(db) {
+  const { rows } = await db("SELECT value FROM settings WHERE key = $1", ["commission_mode"]);
+  return normalizeCommissionMode(rows[0]?.value);
+}
+
 async function getStoreCommissionRate(db) {
   const rate = await getNumber(db, "store_commission_rate", DEFAULTS.store_commission_rate);
   return Number.isNaN(rate) || rate < 0 ? DEFAULTS.store_commission_rate : rate;
+}
+
+async function getBusinessCommissionConfig(db) {
+  const [rate, graceDays, autoSuspend] = await Promise.all([
+    getNumber(db, "business_commission_rate", DEFAULTS.business_commission_rate),
+    getNumber(db, "business_commission_grace_days", DEFAULTS.business_commission_grace_days),
+    getNumber(db, "business_commission_auto_suspend", DEFAULTS.business_commission_auto_suspend),
+  ]);
+  return {
+    rate: rate >= 0 ? rate : DEFAULTS.business_commission_rate,
+    graceDays:
+      Number.isFinite(graceDays) && graceDays >= 0
+        ? Math.floor(graceDays)
+        : DEFAULTS.business_commission_grace_days,
+    autoSuspend: autoSuspend !== 0,
+  };
 }
 
 async function getLoyaltyCouponOrders(db) {
@@ -131,7 +160,9 @@ export {
   getDeliveryBlockMeters,
   getDeliveryBlockPrice,
   getCommissionRate,
+  getCommissionMode,
   getStoreCommissionRate,
+  getBusinessCommissionConfig,
   getLoyaltyCouponOrders,
   getReputationConfig,
   getDriverConfig,
@@ -147,7 +178,9 @@ export default {
   getDeliveryBlockMeters,
   getDeliveryBlockPrice,
   getCommissionRate,
+  getCommissionMode,
   getStoreCommissionRate,
+  getBusinessCommissionConfig,
   getLoyaltyCouponOrders,
   getReputationConfig,
   getDriverConfig,

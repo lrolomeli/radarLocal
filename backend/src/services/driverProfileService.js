@@ -4,6 +4,7 @@ import {
 } from "../../helpers/driverPricing.js";
 import { levelProgress } from "../../helpers/driverReputation.js";
 import { expireStalledOrders } from "./driverExpiryService.js";
+import driverAutoAssignService from "./driverAutoAssignService.js";
 import { countActiveOrders, toNum } from "./driverShared.js";
 import { NotFoundError } from "../errors/AppError.js";
 import driverRepo from "../repositories/driverRepository.js";
@@ -23,11 +24,10 @@ async function getProfile(db, uid) {
     base_longitude: driver?.base_longitude ?? null,
     service_radius_km: pricing.service_radius_km,
     radius_km: pricing.service_radius_km,
-    delivery_base_fee: pricing.delivery_base_fee,
-    delivery_price_per_km: pricing.delivery_price_per_km,
-    delivery_distance_factor: pricing.delivery_distance_factor,
-    delivery_min_fee: pricing.delivery_min_fee,
-    delivery_max_fee: pricing.delivery_max_fee,
+    delivery_block_meters: pricing.delivery_block_meters,
+    delivery_block_price: pricing.delivery_block_price,
+    risk_fee_pct: pricing.risk_fee_pct,
+    commission_mode: await settingsRepo.getCommissionMode(db),
     offer_timeout_minutes: await settingsRepo.getDriverOfferTimeoutMinutes(db),
     level: progress.level,
     level_points: progress.levelPoints,
@@ -55,6 +55,13 @@ async function setAvailability(db, uid, payload) {
   if (lng !== null) fields.base_longitude = lng;
 
   const updated = await driverRepo.updateAvailability(db, uid, fields);
+  if (fields.is_available === true && updated?.is_available) {
+    try {
+      await driverAutoAssignService.offerPendingOrderToDriver(db, updated);
+    } catch (err) {
+      console.error(`[driver-auto-assign] ${err.message}`);
+    }
+  }
   const pricing = normalizeDriverPricing(updated || {});
   return {
     active: Boolean(updated?.active),
@@ -63,6 +70,9 @@ async function setAvailability(db, uid, payload) {
     base_longitude: updated?.base_longitude ?? null,
     service_radius_km: pricing.service_radius_km,
     radius_km: pricing.service_radius_km,
+    delivery_block_meters: pricing.delivery_block_meters,
+    delivery_block_price: pricing.delivery_block_price,
+    risk_fee_pct: pricing.risk_fee_pct,
   };
 }
 
@@ -72,13 +82,11 @@ async function setZone(db, uid, payload) {
 
   const pricing = validateDriverPricing({
     service_radius_km: payload.service_radius_km ?? driver.service_radius_km,
-    delivery_base_fee: payload.delivery_base_fee ?? driver.delivery_base_fee,
-    delivery_price_per_km: payload.delivery_price_per_km ?? driver.delivery_price_per_km,
-    delivery_distance_factor:
-      payload.delivery_distance_factor ?? driver.delivery_distance_factor,
-    delivery_min_fee: payload.delivery_min_fee ?? driver.delivery_min_fee,
-    delivery_max_fee:
-      payload.delivery_max_fee === undefined ? driver.delivery_max_fee : payload.delivery_max_fee,
+    delivery_block_meters:
+      payload.delivery_block_meters ?? driver.delivery_block_meters,
+    delivery_block_price:
+      payload.delivery_block_price ?? driver.delivery_block_price,
+    risk_fee_pct: payload.risk_fee_pct ?? driver.risk_fee_pct,
   });
 
   const lat = toNum(payload.base_latitude);

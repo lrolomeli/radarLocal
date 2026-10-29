@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 
-const STEPS = ["Realizado", "Aceptado", "En la tienda", "En camino", "En la puerta"];
+const DELIVERY_STEPS = ["Realizado", "Aceptado", "En la tienda", "En camino", "En la puerta"];
+const PICKUP_STEPS = ["Realizado", "Aceptado", "Listo para recoger", "Entregado"];
 
 const TRACKING = {
   pending: { done: 1, note: "Esperando que un repartidor acepte tu pedido." },
@@ -18,13 +19,25 @@ const STORE_TRACKING = {
   delivered: { done: 5, note: "¡Tu pedido fue entregado por la tienda!" },
 };
 
+const PICKUP_TRACKING = {
+  pending: { done: 1, note: "Esperando que la tienda acepte tu pedido." },
+  accepted: { done: 2, note: "La tienda aceptó tu pedido y lo está preparando." },
+  delivered: { done: 4, note: "¡Recogiste tu pedido!" },
+};
+
 const OrderProgress = ({ order, className = "" }) => {
-  const tracking =
-    order.fulfillment_channel === "store" ? STORE_TRACKING[order.status] : TRACKING[order.status];
+  const pickup = order.fulfillment_channel === "pickup";
+  const store = order.fulfillment_channel === "store";
+  const steps = pickup ? PICKUP_STEPS : DELIVERY_STEPS;
+  const tracking = pickup
+    ? PICKUP_TRACKING[order.status]
+    : store
+    ? STORE_TRACKING[order.status]
+    : TRACKING[order.status];
   if (!tracking) return null;
   const { done } = tracking;
   let note = tracking.note;
-  if (order.fulfillment_channel !== "store" && order.status === "pending") {
+  if (!pickup && !store && order.status === "pending") {
     note = order.requested_driver_id
       ? "Esperando que el repartidor acepte tu pedido."
       : "Estamos buscando un repartidor para tu pedido.";
@@ -33,7 +46,7 @@ const OrderProgress = ({ order, className = "" }) => {
   return (
     <div className={className}>
       <ol className="list-none p-0 m-0 flex">
-        {STEPS.map((label, index) => {
+        {steps.map((label, index) => {
           const completed = index < done;
           return (
             <li key={label} className="flex-1 flex flex-col items-center relative">

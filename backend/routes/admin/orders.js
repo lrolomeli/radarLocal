@@ -23,7 +23,7 @@ export default () => {
     asyncHandler(async (req, res) => {
       const count = await orderRepo.countForBusiness(req.db, req.businessId, {
         status: "pending",
-        fulfillmentChannel: "store",
+        fulfillmentChannels: ["store", "pickup"],
       });
       res.json({ count });
     })

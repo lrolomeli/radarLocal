@@ -34,6 +34,11 @@ const BusinessesPage = () => {
         const name = payload?.business?.name;
         push(`Nueva solicitud de negocio${name ? `: ${name}` : ""}`, "info", 6000);
       }
+      if (event === "business_self_fulfillment_requested") {
+        queryClient.invalidateQueries({ queryKey: ["super", "businesses"] });
+        const name = payload?.business?.name;
+        push(`Nueva solicitud de tienda independiente${name ? `: ${name}` : ""}`, "info", 6000);
+      }
     },
   });
 

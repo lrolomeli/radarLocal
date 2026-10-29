@@ -498,7 +498,7 @@ describe("orders", () => {
 describe("comisión de servicio", () => {
   beforeEach(async () => {
     await pool.query(
-      `INSERT INTO settings (key, value) VALUES ('commission_rate','10')
+      `INSERT INTO settings (key, value) VALUES ('commission_rate','10'), ('commission_mode','platform')
        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`
     );
   });

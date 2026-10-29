@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useOutletContext } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, EyeOff, ImagePlus } from "lucide-react";
 import { adminService } from "../../services/adminService.js";
 import { downloadImage } from "../../services/upload.js";
@@ -10,6 +10,7 @@ import ApplyChangesBar from "../../ui/ApplyChangesBar.jsx";
 import BusinessLogo from "../../ui/BusinessLogo.jsx";
 import { BUSINESS_CATEGORIES } from "../../utils/businessCategories.js";
 import { slugify } from "../../utils/slug.js";
+import { formatPrice } from "../../utils/units.js";
 
 const inputClass =
   "w-full h-12 px-4 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-sm text-ate-text-primary placeholder:text-ate-text-hint focus:outline-none focus:border-ate-border-strong";
@@ -61,6 +62,7 @@ const StorePage = () => {
         ? ""
         : String(business.direct_delivery_max_distance_km),
     estimate: business.direct_delivery_time_estimate || "",
+    pickupEnabled: business.pickup_enabled === true,
   };
   const [directEnabled, setDirectEnabled] = useState(initialDirect.enabled);
   const [directMode, setDirectMode] = useState(initialDirect.mode);
@@ -69,6 +71,8 @@ const StorePage = () => {
   const [directBlockPrice, setDirectBlockPrice] = useState(initialDirect.blockPrice);
   const [directMaxDistance, setDirectMaxDistance] = useState(initialDirect.maxDistance);
   const [directEstimate, setDirectEstimate] = useState(initialDirect.estimate);
+  const [pickupEnabled, setPickupEnabled] = useState(initialDirect.pickupEnabled);
+  const [requesting, setRequesting] = useState(false);
   const [savingChanges, setSavingChanges] = useState(false);
   const [directBaseline, setDirectBaseline] = useState(initialDirect);
 
@@ -83,6 +87,7 @@ const StorePage = () => {
     blockPrice: directBlockPrice,
     maxDistance: directMaxDistance,
     estimate: directEstimate,
+    pickupEnabled,
   };
   const directHasChanges = JSON.stringify(directValues) !== JSON.stringify(directBaseline);
   const shippingHasChanges = shippingEstimate !== shippingBaseline.estimate;
@@ -92,6 +97,29 @@ const StorePage = () => {
     (!brandHasChanges || Boolean(name.trim())) && (!urlHasChanges || Boolean(slug));
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["admin", "businesses"] });
+
+  const selfFulfillmentStatus = business.self_fulfillment_status || "disabled";
+  const canSelfFulfill = selfFulfillmentStatus === "approved";
+
+  const { data: commission } = useQuery({
+    queryKey: ["admin", business.id, "commission"],
+    queryFn: () => adminService.getCommission(business.id),
+    enabled: selfFulfillmentStatus !== "disabled",
+  });
+
+  const requestSelfFulfillment = async () => {
+    setRequesting(true);
+    try {
+      await adminService.requestSelfFulfillment(business.id);
+      refresh();
+      queryClient.invalidateQueries({ queryKey: ["super", "businesses"] });
+      push("Solicitud de tienda independiente enviada", "success");
+    } catch (err) {
+      push(err.message, "error");
+    } finally {
+      setRequesting(false);
+    }
+  };
 
   const uploadBrand = async (type, file) => {
     if (!file) return;
@@ -208,6 +236,7 @@ const StorePage = () => {
       payload.direct_delivery_block_price = parsedBlockPrice;
       payload.direct_delivery_max_distance_km = parsedDirectMax;
       payload.direct_delivery_time_estimate = directEstimate;
+      payload.pickup_enabled = pickupEnabled;
       appliedDirect = { ...directValues };
     }
 
@@ -457,23 +486,110 @@ const StorePage = () => {
       </section>
 
       <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mt-4">
+        <h2 className="text-ate-md font-semibold text-ate-text-primary m-0">
+          Tienda independiente
+        </h2>
+        <p className="text-ate-xs text-ate-text-hint m-0 mt-0.5">
+          Para entregar por tu cuenta o permitir recoger en tienda necesitas la aprobación de
+          Aytencargo. En esas ventas el cliente no paga comisión y tú pagas 5% sobre el subtotal.
+        </p>
+
+        <div className="mt-3 rounded-ate-md bg-ate-bg-badge border border-ate-border p-3">
+          <span className="block text-ate-2xs font-semibold text-ate-text-secondary">
+            Estado
+          </span>
+          <span className="block text-ate-sm font-bold text-ate-text-primary mt-0.5">
+            {selfFulfillmentStatus === "approved"
+              ? "Aprobada"
+              : selfFulfillmentStatus === "requested"
+              ? "Solicitud pendiente"
+              : selfFulfillmentStatus === "suspended"
+              ? "Suspendida"
+              : "No solicitada"}
+          </span>
+          {selfFulfillmentStatus === "disabled" && (
+            <button
+              type="button"
+              onClick={requestSelfFulfillment}
+              disabled={requesting}
+              className="mt-2 rounded-ate-lg bg-ate-ink text-white text-ate-2xs font-semibold px-3 py-1.5 disabled:opacity-50"
+            >
+              {requesting ? "Enviando…" : "Solicitar tienda independiente"}
+            </button>
+          )}
+          {selfFulfillmentStatus === "requested" && (
+            <span className="block text-ate-2xs text-ate-text-hint mt-1">
+              Un administrador de Aytencargo revisará tu solicitud.
+            </span>
+          )}
+          {selfFulfillmentStatus === "suspended" && (
+            <span className="block text-ate-2xs text-ate-red mt-1">
+              Entrega propia y pickup desactivados
+              {business.fulfillment_suspended_reason === "commission_overdue"
+                ? " por saldo vencido."
+                : " por decisión de Aytencargo."}
+            </span>
+          )}
+          {commission && Number(commission.balance) > 0 && (
+            <span className="mt-1 block text-ate-2xs text-ate-text-secondary">
+              Saldo pendiente:{" "}
+              <strong className="text-ate-text-primary">
+                {formatPrice(commission.balance)}
+              </strong>
+              {Number(commission.overdue) > 0 && (
+                <span className="text-ate-red"> · vencido {formatPrice(commission.overdue)}</span>
+              )}
+            </span>
+          )}
+          {commission && Number(commission.balance) < 0 && (
+            <span className="mt-1 block text-ate-2xs text-ate-green">
+              Saldo a favor: {formatPrice(commission.credit)}
+            </span>
+          )}
+        </div>
+      </section>
+
+      <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mt-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-ate-md font-semibold text-ate-text-primary m-0">
-              Venta directa
+              Venta directa y pickup
             </h2>
             <p className="text-ate-xs text-ate-text-hint m-0 mt-0.5">
-              El cliente podrá elegir entre la entrega de Aytencargo o la entrega directa de la
-              tienda. La tienda gestiona la entrega y la comisión baja a la tarifa de venta
-              directa.
+              El cliente podrá elegir entre la entrega de Aytencargo, la entrega directa de la
+              tienda o recoger en tienda. En entrega propia y pickup no se cobra comisión al
+              cliente; se acumula 5% al negocio.
             </p>
           </div>
           <Toggle
             active={directEnabled}
             onToggle={setDirectEnabled}
+            disabled={!canSelfFulfill}
             label="Venta directa activa"
           />
         </div>
+
+        <div className="mt-3 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <span className="block text-ate-xs font-medium text-ate-text-secondary">
+              Recoger en tienda
+            </span>
+            <span className="block text-ate-2xs text-ate-text-hint">
+              El cliente paga al recoger y no se calcula envío.
+            </span>
+          </div>
+          <Toggle
+            active={pickupEnabled}
+            onToggle={setPickupEnabled}
+            disabled={!canSelfFulfill}
+            label="Recoger en tienda activo"
+          />
+        </div>
+        {!canSelfFulfill && (
+          <p className="text-ate-2xs text-ate-amber mt-2 mb-0">
+            Necesitas la aprobación de tienda independiente para activar estas opciones.
+          </p>
+        )}
 
         {directEnabled && (
           <>

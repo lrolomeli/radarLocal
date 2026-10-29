@@ -6,6 +6,8 @@ import userRepo from "../../src/repositories/userRepository.js";
 import businessNotifications from "../../src/services/businessNotifications.js";
 import superAlerts from "../../src/services/superAlerts.js";
 import { publish } from "../../src/services/eventsService.js";
+import businessSelfFulfillmentService from "../../src/services/businessSelfFulfillmentService.js";
+import businessCommissionService from "../../src/services/businessCommissionService.js";
 import {
   SLUG_RE,
   RESERVED_SLUGS,
@@ -17,6 +19,26 @@ import {
 
 export default () => {
   const router = express.Router();
+
+  router.post(
+    "/businesses/:id/self-fulfillment-request",
+    asyncHandler(async (req, res) => {
+      const business = await businessSelfFulfillmentService.request(
+        req.db,
+        req.params.id,
+        req.user.uid
+      );
+      res.status(201).json(business);
+    })
+  );
+
+  router.get(
+    "/businesses/:id/commission",
+    asyncHandler(async (req, res) => {
+      const ledger = await businessCommissionService.getLedger(req.db, req.params.id);
+      res.json(ledger);
+    })
+  );
 
   router.put(
     "/businesses/:id",
@@ -71,6 +93,18 @@ export default () => {
       }
 
       Object.assign(fields, parseDirectSalesFields(req.body).fields);
+      if (req.body.pickup_enabled !== undefined) {
+        fields.pickup_enabled = req.body.pickup_enabled === true;
+      }
+      if (
+        (fields.direct_sales_enabled === true || fields.pickup_enabled === true) &&
+        existing.self_fulfillment_status !== "approved"
+      ) {
+        return res.status(403).json({
+          error: "Necesitas la aprobación de tienda independiente",
+          code: "self_fulfillment_not_approved",
+        });
+      }
 
       const business = await businessRepo.update(req.db, existing.id, fields);
       res.json({

@@ -184,9 +184,12 @@ async function notifyOrderCreated(db, order) {
   const entries = [];
 
   if (customer) {
-    const isStore = (order.fulfillment_channel || "aytencargo") === "store";
+    const isStore = ["store", "pickup"].includes(order.fulfillment_channel || "aytencargo");
+    const isPickup = (order.fulfillment_channel || "aytencargo") === "pickup";
     const nextStep = isStore
-      ? "Te avisaremos cuando la tienda lo acepte."
+      ? isPickup
+        ? "Te avisaremos cuando esté listo para recoger en la tienda."
+        : "Te avisaremos cuando la tienda lo acepte."
       : order.requested_driver_id
       ? "Te avisaremos cuando el repartidor acepte."
       : "Estamos buscando un repartidor para tu pedido.";
@@ -202,7 +205,7 @@ async function notifyOrderCreated(db, order) {
     });
   }
 
-  const isStoreOrder = (order.fulfillment_channel || "aytencargo") === "store";
+  const isStoreOrder = ["store", "pickup"].includes(order.fulfillment_channel || "aytencargo");
   for (const person of staff) {
     const link = staffOrderLink(order, person.role);
     if (person.role === "business") {
@@ -212,7 +215,7 @@ async function notifyOrderCreated(db, order) {
         role: person.role,
         subject: `Nuevo pedido ${order.order_number} en ${businessName}`,
         body: isStoreOrder
-          ? `Hola ${person.first_name || ""}.\n\nEntró un pedido de venta directa en ${businessName}. La entrega la gestiona la tienda.\n\n${orderText(order, businessName)}`
+          ? `Hola ${person.first_name || ""}.\n\nEntró un pedido de venta directa o pickup en ${businessName}. La entrega la gestiona la tienda.\n\n${orderText(order, businessName)}`
           : `Hola ${person.first_name || ""}.\n\nEntró un nuevo pedido en ${businessName}.\n\n${orderText(order, businessName)}`,
         link,
         linkLabel: "Ver pedido",
@@ -233,10 +236,16 @@ async function notifyOrderCreated(db, order) {
 const STATUS_MESSAGES = {
   accepted: {
     subject: "Tu pedido fue aceptado",
-    customer: (order, businessName) =>
-      (order.fulfillment_channel || "aytencargo") === "store"
-        ? `Tu pedido ${order.order_number} de ${businessName} fue aceptado y la tienda lo está preparando. Total a pagar: ${money(order.total)}.`
-        : `Tu pedido ${order.order_number} de ${businessName} fue aceptado y va en camino. Total a pagar: ${money(order.total)}.`,
+    customer: (order, businessName) => {
+      const channel = order.fulfillment_channel || "aytencargo";
+      if (channel === "pickup") {
+        return `Tu pedido ${order.order_number} de ${businessName} fue aceptado y la tienda lo está preparando para recoger. Total a pagar: ${money(order.total)}.`;
+      }
+      if (channel === "store") {
+        return `Tu pedido ${order.order_number} de ${businessName} fue aceptado y la tienda lo está preparando. Total a pagar: ${money(order.total)}.`;
+      }
+      return `Tu pedido ${order.order_number} de ${businessName} fue aceptado y va en camino. Total a pagar: ${money(order.total)}.`;
+    },
   },
   on_the_way: {
     subject: "Tu pedido va en camino",

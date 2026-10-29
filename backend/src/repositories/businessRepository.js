@@ -10,6 +10,7 @@ const BUSINESS_FIELDS = [
   "timezone",
   "delivery_time_estimate",
   "direct_sales_enabled",
+  "pickup_enabled",
   "direct_delivery_mode",
   "direct_delivery_fixed_fee",
   "direct_delivery_block_meters",
@@ -174,6 +175,9 @@ async function listForUser(db, uid) {
             b.direct_sales_enabled, b.direct_delivery_mode, b.direct_delivery_fixed_fee,
             b.direct_delivery_block_meters, b.direct_delivery_block_price,
             b.direct_delivery_max_distance_km, b.direct_delivery_time_estimate,
+            b.self_fulfillment_status, b.self_fulfillment_requested_at,
+            b.self_fulfillment_approved_at, b.pickup_enabled,
+            b.fulfillment_suspended_reason, b.fulfillment_suspended_at,
             b.publication_requested_at, b.published_at, b.created_by, m.role
      FROM businesses b
      JOIN business_members m ON m.business_id = b.id

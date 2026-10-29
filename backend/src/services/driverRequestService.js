@@ -1,5 +1,5 @@
 import {
-  computeDriverFee,
+  computeDriverFeeBreakdown,
   driverCoversOrder,
   driverRouteDistances,
 } from "../../helpers/driverPricing.js";
@@ -63,13 +63,22 @@ async function buildSummaries(db, uid, { onlyRequested = false } = {}) {
   for (const order of candidates) {
     const points = Number(order.client_reputation_points) || 0;
     const route = driverRouteDistances(driver, order);
-    const estimatedFee = route ? computeDriverFee(driver, route.total_km) : 0;
+    const estimatedFee = route
+      ? computeDriverFeeBreakdown(driver, route.total_km, {
+          subtotal: order.subtotal,
+          mode: order.commission_mode,
+        })
+      : { total: 0, risk_fee: 0, risk_rate: null };
     const summary = await toSummary(
       db,
       order,
       driver,
       { level: reputationLevel(points, reputation) },
-      { deliveryFeeOverride: estimatedFee }
+      {
+        deliveryFeeOverride: estimatedFee.total,
+        riskFeeOverride: estimatedFee.risk_fee,
+        riskRateOverride: estimatedFee.risk_rate,
+      }
     );
     summaries.push({
       ...summary,

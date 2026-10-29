@@ -17,6 +17,17 @@ function serializeOrder(
       order.commission_rate === null || order.commission_rate === undefined
         ? null
         : Number(order.commission_rate),
+    commission_mode: order.commission_mode || "platform",
+    risk_fee_rate:
+      order.risk_fee_rate === null || order.risk_fee_rate === undefined
+        ? null
+        : Number(order.risk_fee_rate),
+    risk_fee_amount: Number(order.risk_fee_amount) || 0,
+    business_commission_rate:
+      order.business_commission_rate === null || order.business_commission_rate === undefined
+        ? null
+        : Number(order.business_commission_rate),
+    business_commission_amount: Number(order.business_commission_amount) || 0,
     fulfillment_channel: order.fulfillment_channel || "aytencargo",
     discount_amount: Number(order.discount_amount) || 0,
     discount_kind: order.discount_kind || null,
@@ -111,6 +122,12 @@ function driverOrderSummary(order) {
     items_count: order.items_count,
     subtotal: Number(order.subtotal),
     delivery_fee: Number(order.delivery_fee),
+    commission_mode: order.commission_mode || "platform",
+    risk_fee_rate:
+      order.risk_fee_rate === null || order.risk_fee_rate === undefined
+        ? null
+        : Number(order.risk_fee_rate),
+    risk_fee_amount: Number(order.risk_fee_amount) || 0,
     total: Number(order.total),
     payment_method: order.payment_method,
     created_at: order.created_at,

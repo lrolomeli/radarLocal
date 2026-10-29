@@ -14,14 +14,22 @@ export const orderText = (order, businessName) =>
   [
     `Pedido ${order.order_number}`,
     businessName,
-    `Entrega: ${(order.fulfillment_channel || "aytencargo") === "store" ? "tienda" : "Aytencargo"}`,
+    `Entrega: ${
+      (order.fulfillment_channel || "aytencargo") === "pickup"
+        ? "recoger en tienda"
+        : (order.fulfillment_channel || "aytencargo") === "store"
+        ? "tienda"
+        : "Aytencargo"
+    }`,
     "",
     itemsSummary(order) || "• (sin productos)",
     "",
     `Productos: ${money(order.subtotal)}`,
     `Envío: ${money(order.delivery_fee)}`,
     `Total: ${money(order.total)}`,
-    "Pago: efectivo al recibir",
+    (order.fulfillment_channel || "aytencargo") === "pickup"
+      ? "Pago: efectivo al recoger"
+      : "Pago: efectivo al recibir",
   ].join("\n");
 
 export default { money, itemsSummary, orderText };

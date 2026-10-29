@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { CheckCircle2, Store, Truck } from "lucide-react";
 import { formatPrice } from "../../utils/units.js";
-import { getDeliveryBreakdown, isOrderServiceMode } from "../../utils/pricing.js";
+import { getDeliveryBreakdown, showsServiceLine } from "../../utils/pricing.js";
 import Sheet from "../../ui/Sheet.jsx";
 
 const OrderConfirmationModal = ({ order }) => {
@@ -9,8 +9,9 @@ const OrderConfirmationModal = ({ order }) => {
   if (!order) return null;
 
   const delivery = getDeliveryBreakdown(order);
-  const unassigned =
-    order.fulfillment_channel !== "store" && !order.requested_driver_id && !order.driver_id;
+  const pickup = order.fulfillment_channel === "pickup";
+  const selfFulfilled = ["store", "pickup"].includes(order.fulfillment_channel);
+  const unassigned = !selfFulfilled && !order.requested_driver_id && !order.driver_id;
 
   return (
     <Sheet
@@ -26,7 +27,9 @@ const OrderConfirmationModal = ({ order }) => {
         <h2 className="text-ate-lg font-bold text-ate-text-primary m-0">¡Listo!</h2>
         <p className="text-ate-sm text-ate-text-secondary mt-1.5 mb-4">
           Revisa <button type="button" onClick={() => navigate("/mis-ordenes", { replace: true })} className="text-ate-text-link font-semibold bg-transparent border-none cursor-pointer p-0">Tus pedidos</button> para ver el estado
-          {order.fulfillment_channel === "store"
+          {pickup
+            ? ". Recoge tu pedido en la tienda y paga al recoger."
+            : order.fulfillment_channel === "store"
             ? ". La tienda gestiona la entrega."
             : unassigned
             ? ". Estamos buscando un repartidor; el envío se calculará cuando acepte."
@@ -42,7 +45,7 @@ const OrderConfirmationModal = ({ order }) => {
           <span className="block text-ate-xl font-bold text-ate-text-primary tracking-tight">
             {order.order_number}
           </span>
-          {order.delivery_code && order.fulfillment_channel !== "store" && (
+          {order.delivery_code && !selfFulfilled && (
             <>
               <span className="block text-ate-2xs uppercase tracking-wide text-ate-text-hint mt-3">
                 Código de entrega
@@ -67,7 +70,7 @@ const OrderConfirmationModal = ({ order }) => {
             <dt className="text-ate-text-secondary">Artículos</dt>
             <dd className="text-ate-text-primary m-0">{order.items_count}</dd>
           </div>
-          {isOrderServiceMode(order.pricing_mode) && (
+          {showsServiceLine(order) && (
             <div className="flex justify-between">
               <dt className="text-ate-text-secondary">Servicio</dt>
               <dd className="text-ate-text-primary m-0">{formatPrice(order.commission_amount)}</dd>
@@ -76,21 +79,33 @@ const OrderConfirmationModal = ({ order }) => {
           <div className="flex justify-between">
             <dt className="text-ate-text-secondary">Entrega</dt>
             <dd className="text-ate-text-primary m-0">
-              {order.fulfillment_channel === "store" ? "Tienda" : "Aytencargo"}
+              {pickup
+                ? "Recoger en tienda"
+                : order.fulfillment_channel === "store"
+                ? "Tienda"
+                : "Aytencargo"}
             </dd>
           </div>
-          <div className="flex justify-between">
-            <dt className="text-ate-text-secondary">Envío</dt>
-            <dd className="text-ate-text-primary m-0">
-              {unassigned ? (
-                <span className="text-ate-text-hint font-semibold">Por asignar</span>
-              ) : delivery.isFree ? (
-                <span className="text-ate-text-savings font-semibold">GRATIS</span>
-              ) : (
-                formatPrice(delivery.effectiveFee)
-              )}
-            </dd>
-          </div>
+          {!pickup && (
+            <div className="flex justify-between">
+              <dt className="text-ate-text-secondary">Envío</dt>
+              <dd className="text-ate-text-primary m-0">
+                {unassigned ? (
+                  <span className="text-ate-text-hint font-semibold">Por asignar</span>
+                ) : delivery.isFree ? (
+                  <span className="text-ate-text-savings font-semibold">GRATIS</span>
+                ) : (
+                  formatPrice(delivery.effectiveFee)
+                )}
+              </dd>
+            </div>
+          )}
+          {Number(order.risk_fee_amount) > 0 && (
+            <div className="flex justify-between text-ate-2xs text-ate-text-hint">
+              <dt>Incluye riesgo ({order.risk_fee_rate}%)</dt>
+              <dd className="m-0">{formatPrice(order.risk_fee_amount)}</dd>
+            </div>
+          )}
           <div className="flex justify-between">
             <dt className="text-ate-text-secondary">Pago</dt>
             <dd className="text-ate-text-primary m-0">Efectivo al recibir</dd>

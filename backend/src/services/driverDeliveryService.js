@@ -1,6 +1,6 @@
 import { reputationLevel } from "../../helpers/reputation.js";
 import {
-  computeDriverFee,
+  computeDriverFeeBreakdown,
   driverCoversOrder,
   driverRouteDistances,
 } from "../../helpers/driverPricing.js";
@@ -103,7 +103,13 @@ async function acceptOrder(db, tx, user, orderId) {
   }
 
   const route = driverRouteDistances(driver, order);
-  const deliveryFee = route ? computeDriverFee(driver, route.total_km) : 0;
+  const fee = route
+    ? computeDriverFeeBreakdown(driver, route.total_km, {
+        subtotal: order.subtotal,
+        mode: order.commission_mode,
+      })
+    : { total: 0, risk_fee: 0, risk_rate: null };
+  const deliveryFee = fee.total;
   const config = await settingsRepo.getDriverConfig(db);
   const maxActive = config.maxActiveOrders;
 
@@ -140,7 +146,11 @@ async function acceptOrder(db, tx, user, orderId) {
         "driver_other_business"
       );
     }
-    await recalculateOrderTotals(q, order, { deliveryFee });
+    await recalculateOrderTotals(q, order, {
+      deliveryFee,
+      riskFeeRate: fee.risk_rate,
+      riskFeeAmount: fee.risk_fee,
+    });
     const updated = await orderRepo.updateStatus(q, id, {
       status: "accepted",
       driver_id: user.uid,
@@ -175,7 +185,11 @@ async function releaseOrder(db, tx, user, orderId) {
     if (!rows.length) {
       throw new ConflictError("No tienes este pedido asignado", "not_your_delivery");
     }
-    await recalculateOrderTotals(q, rows[0], { deliveryFee: 0 });
+    await recalculateOrderTotals(q, rows[0], {
+      deliveryFee: 0,
+      riskFeeRate: null,
+      riskFeeAmount: 0,
+    });
     await orderRepo.updateStatus(q, id, {
       driver_id: null,
       status: "pending",
@@ -216,7 +230,11 @@ async function rejectOrder(db, tx, user, orderId) {
         "not_requested_driver"
       );
     }
-    await recalculateOrderTotals(q, rows[0], { deliveryFee: 0 });
+    await recalculateOrderTotals(q, rows[0], {
+      deliveryFee: 0,
+      riskFeeRate: null,
+      riskFeeAmount: 0,
+    });
     await orderRepo.updateStatus(q, id, {
       requested_driver_id: null,
       driver_offer_expires_at: null,

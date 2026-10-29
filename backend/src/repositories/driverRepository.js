@@ -54,11 +54,9 @@ async function updateZone(db, uid, fields) {
     base_latitude: "base_latitude",
     base_longitude: "base_longitude",
     service_radius_km: "service_radius_km",
-    delivery_base_fee: "delivery_base_fee",
-    delivery_price_per_km: "delivery_price_per_km",
-    delivery_distance_factor: "delivery_distance_factor",
-    delivery_min_fee: "delivery_min_fee",
-    delivery_max_fee: "delivery_max_fee",
+    delivery_block_meters: "delivery_block_meters",
+    delivery_block_price: "delivery_block_price",
+    risk_fee_pct: "risk_fee_pct",
   };
   const setClauses = [];
   const values = [];
@@ -81,8 +79,8 @@ async function updateZone(db, uid, fields) {
 async function listNotifiable(db) {
   const { rows } = await db(
     `SELECT d.user_id, d.base_latitude, d.base_longitude,
-            d.service_radius_km, d.delivery_base_fee, d.delivery_price_per_km,
-            d.delivery_distance_factor, d.delivery_min_fee, d.delivery_max_fee,
+            d.service_radius_km, d.delivery_block_meters, d.delivery_block_price,
+            d.risk_fee_pct,
             d.level, d.level_points, d.rating_average, d.rating_count,
             u.email, u.first_name, u.last_name
      FROM drivers d

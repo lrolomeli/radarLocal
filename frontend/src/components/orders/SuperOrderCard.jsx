@@ -13,7 +13,7 @@ import {
 import { formatPrice } from "../../utils/units.js";
 import { formatAddress } from "../../utils/addressFields.js";
 import { ACTIVE_ORDER_STATUSES } from "../../utils/orders.js";
-import { isOrderServiceMode } from "../../utils/pricing.js";
+import { showsServiceLine } from "../../utils/pricing.js";
 import OrderStatusBadge from "./OrderStatusBadge.jsx";
 import OrderProgress from "./OrderProgress.jsx";
 import DriverLevelBadge from "../driver/DriverLevelBadge.jsx";
@@ -250,16 +250,24 @@ const SuperOrderCard = ({ order, children }) => {
           <dt className="text-ate-text-secondary">Productos</dt>
           <dd className="text-ate-text-primary m-0">{formatPrice(order.subtotal)}</dd>
         </div>
-        {isOrderServiceMode(order.pricing_mode) && (
+        {showsServiceLine(order) && (
           <div className="flex justify-between">
             <dt className="text-ate-text-secondary">Servicio</dt>
             <dd className="text-ate-text-primary m-0">{formatPrice(order.commission_amount)}</dd>
           </div>
         )}
-        <div className="flex justify-between">
-          <dt className="text-ate-text-secondary">Envío ({order.items_count} artículos)</dt>
-          <dd className="text-ate-text-primary m-0">{formatPrice(order.delivery_fee)}</dd>
-        </div>
+        {order.fulfillment_channel !== "pickup" && (
+          <div className="flex justify-between">
+            <dt className="text-ate-text-secondary">Envío ({order.items_count} artículos)</dt>
+            <dd className="text-ate-text-primary m-0">{formatPrice(order.delivery_fee)}</dd>
+          </div>
+        )}
+        {Number(order.risk_fee_amount) > 0 && (
+          <div className="flex justify-between text-ate-2xs text-ate-text-hint">
+            <dt>Incluye riesgo ({order.risk_fee_rate}%)</dt>
+            <dd className="m-0">{formatPrice(order.risk_fee_amount)}</dd>
+          </div>
+        )}
         {Number(order.discount_amount) > 0 && (
           <div className="flex justify-between">
             <dt className="text-ate-text-savings">Descuento</dt>

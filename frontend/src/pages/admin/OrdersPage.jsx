@@ -54,7 +54,7 @@ const AdminOrdersPage = () => {
     <div className="pb-10">
       <p className="text-ate-xs text-ate-text-hint mt-0 mb-3">
         Los pedidos de Aytencargo los gestionan el super admin y los repartidores. Los pedidos de
-        venta directa los gestionas tú.
+        venta directa y pickup los gestionas tú.
       </p>
 
       <div className="flex gap-1.5 overflow-x-auto pb-3 -mb-1">
@@ -87,9 +87,13 @@ const AdminOrdersPage = () => {
               <OrderCard
                 order={order}
                 showAddress
-                highlight={order.status === "pending" && order.fulfillment_channel === "store"}
+                highlight={
+                  order.status === "pending" &&
+                  ["store", "pickup"].includes(order.fulfillment_channel)
+                }
               >
-                {order.fulfillment_channel === "store" && order.status === "pending" && (
+                {["store", "pickup"].includes(order.fulfillment_channel) &&
+                  order.status === "pending" && (
                   <button
                     type="button"
                     onClick={() => advance(order, "accepted")}
@@ -120,6 +124,16 @@ const AdminOrdersPage = () => {
                       Entregado
                     </button>
                   )}
+                {order.fulfillment_channel === "pickup" && order.status === "accepted" && (
+                  <button
+                    type="button"
+                    onClick={() => advance(order, "delivered")}
+                    disabled={advancing === `${order.id}:delivered`}
+                    className="flex-1 ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-text-primary text-ate-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                  >
+                    Entregado
+                  </button>
+                )}
                 {["pending", "accepted"].includes(order.status) && (
                   <button
                     type="button"

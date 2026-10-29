@@ -63,7 +63,7 @@ const SuperOrderDetailPage = () => {
   }
 
   const actions = [];
-  if (order.fulfillment_channel === "store") {
+  if (["store", "pickup"].includes(order.fulfillment_channel)) {
     actions.push(
       <span
         key="store"
@@ -73,7 +73,7 @@ const SuperOrderDetailPage = () => {
       </span>
     );
   }
-  if (order.status === "pending" && order.fulfillment_channel !== "store") {
+  if (order.status === "pending" && !["store", "pickup"].includes(order.fulfillment_channel)) {
     actions.push(
       <button
         key="accept"
@@ -85,7 +85,7 @@ const SuperOrderDetailPage = () => {
       </button>
     );
   }
-  if (order.status === "accepted" && order.fulfillment_channel !== "store") {
+  if (order.status === "accepted" && !["store", "pickup"].includes(order.fulfillment_channel)) {
     actions.push(
       <button
         key="deliver"

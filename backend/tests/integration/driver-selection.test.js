@@ -58,20 +58,16 @@ describe("selección de repartidor", () => {
       .set(bearer(driver.token))
       .send({
         service_radius_km: 7.5,
-        delivery_base_fee: 8,
-        delivery_price_per_km: 12,
-        delivery_distance_factor: 1.5,
-        delivery_min_fee: 15,
-        delivery_max_fee: 90,
+        delivery_block_meters: 300,
+        delivery_block_price: 6,
+        risk_fee_pct: 12,
       });
 
     expect(updated.status).toBe(200);
     expect(updated.body.service_radius_km).toBe(7.5);
-    expect(updated.body.delivery_base_fee).toBe(8);
-    expect(updated.body.delivery_price_per_km).toBe(12);
-    expect(updated.body.delivery_distance_factor).toBe(1.5);
-    expect(updated.body.delivery_min_fee).toBe(15);
-    expect(updated.body.delivery_max_fee).toBe(90);
+    expect(updated.body.delivery_block_meters).toBe(300);
+    expect(updated.body.delivery_block_price).toBe(6);
+    expect(updated.body.risk_fee_pct).toBe(12);
   });
 
   it("lista solo repartidores que cubren negocio y cliente, con su precio", async () => {
@@ -102,7 +98,7 @@ describe("selección de repartidor", () => {
     await createDriver(pool, other.uid);
 
     const available = await http
-      .get(`/api/orders/available-drivers?business_id=${business.id}&address_id=${address.id}`)
+      .get(`/api/orders/available-drivers?business_id=${business.id}&address_id=${address.id}&subtotal=10`)
       .set(bearer(customer.token));
     const selected = available.body.find((driver) => driver.id === chosen.uid);
     expect(selected).toBeTruthy();

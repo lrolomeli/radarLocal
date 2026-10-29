@@ -320,7 +320,9 @@ describe("repartidores", () => {
   });
 
   it("expone el desglose de ganancia (envío + comisión)", async () => {
-    await http.put("/api/_super/settings", { commission_rate: 5 }).set(bearer(await superAdminToken()));
+    await http
+      .put("/api/_super/settings", { commission_rate: 5, commission_mode: "platform" })
+      .set(bearer(await superAdminToken()));
 
     const order = await newOrder();
     const driver = await registerUser(app, { phone: "3333330025", first: "Repa" });

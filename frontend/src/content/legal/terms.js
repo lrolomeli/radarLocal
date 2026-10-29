@@ -78,9 +78,10 @@ const terms = {
     {
       title: "9. Pedidos, precios y comisión",
       paragraphs: [
-        "El precio que captura el Negocio es el precio base. El precio público mostrado al Cliente se calcula agregando la comisión de la Plataforma (porcentaje global configurable) y redondeando hacia arriba.",
-        "El costo de envío se determina según la distancia y las condiciones configuradas por el Negocio y la Plataforma.",
-        "El pedido se considera celebrado entre el Cliente y el Negocio; Aytencargo solo facilita la intermediación y el cobro de su comisión.",
+        "El precio que captura el Negocio es el precio base. La Plataforma puede operar con comisión de plataforma (porcentaje global configurable, redondeado hacia arriba) o sin ella; en el segundo caso el repartidor suma a su envío un porcentaje de riesgo sobre el subtotal, también redondeado hacia arriba.",
+        "El costo de envío se determina según la distancia y las condiciones configuradas por el Negocio y el repartidor. En pickup no se cobra envío.",
+        "En pedidos de entrega propia o pickup el Cliente no paga comisión de plataforma; el Negocio acumula una comisión del 5% sobre el subtotal, que deberá pagar a Aytencargo conforme a las condiciones vigentes. El impago puede suspender la entrega propia y el pickup.",
+        "El pedido se considera celebrado entre el Cliente y el Negocio; Aytencargo solo facilita la intermediación y, cuando aplica, el cobro de su comisión.",
       ],
     },
     {

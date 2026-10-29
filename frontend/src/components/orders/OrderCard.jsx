@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Store, MapPin, AlertTriangle, Clock, Phone, MessageCircle } from "lucide-react";
 import { formatPrice } from "../../utils/units.js";
-import { getDeliveryBreakdown, isOrderServiceMode } from "../../utils/pricing.js";
+import { getDeliveryBreakdown, showsServiceLine } from "../../utils/pricing.js";
 import OrderStatusBadge from "./OrderStatusBadge.jsx";
 import OrderProgress from "./OrderProgress.jsx";
 import DriverLevelBadge from "../driver/DriverLevelBadge.jsx";
@@ -35,8 +35,9 @@ const OrderCard = ({
   const address = [order.street, order.ext_num, order.int_num && `Int. ${order.int_num}`, order.colonia, order.city].filter(Boolean).join(", ");
   const driver = [order.driver_first_name, order.driver_last_name].filter(Boolean).join(" ");
   const driverDigits = String(order.driver_phone || "").replace(/\D/g, "");
+  const selfFulfilled = ["store", "pickup"].includes(order.fulfillment_channel);
   const unassignedDelivery =
-    order.fulfillment_channel !== "store" &&
+    !selfFulfilled &&
     order.status === "pending" &&
     !order.requested_driver_id &&
     !order.driver_id;
@@ -69,7 +70,7 @@ const OrderCard = ({
         </div>
       )}
 
-      {showDeliveryCode && order.delivery_code && !["cancelled", "unfulfilled"].includes(order.status) && (
+      {showDeliveryCode && !selfFulfilled && order.delivery_code && !["cancelled", "unfulfilled"].includes(order.status) && (
         <div className="rounded-ate-lg bg-ate-bg-badge border border-ate-border p-3 mt-3 text-center">
           <span className="block text-ate-2xs uppercase tracking-wide text-ate-text-hint">
             Código de entrega
@@ -150,31 +151,43 @@ const OrderCard = ({
         <div className="flex justify-between">
           <dt className="text-ate-text-secondary">Entrega</dt>
           <dd className="text-ate-text-primary m-0">
-            {order.fulfillment_channel === "store" ? "Tienda" : "Aytencargo"}
+            {order.fulfillment_channel === "pickup"
+              ? "Recoger en tienda"
+              : order.fulfillment_channel === "store"
+              ? "Tienda"
+              : "Aytencargo"}
           </dd>
         </div>
         <div className="flex justify-between">
           <dt className="text-ate-text-secondary">Productos</dt>
           <dd className="text-ate-text-primary m-0">{formatPrice(order.subtotal)}</dd>
         </div>
-        {isOrderServiceMode(order.pricing_mode) && (
+        {showsServiceLine(order) && (
           <div className="flex justify-between">
             <dt className="text-ate-text-secondary">Servicio</dt>
             <dd className="text-ate-text-primary m-0">{formatPrice(order.commission_amount)}</dd>
           </div>
         )}
-        <div className="flex justify-between">
-          <dt className="text-ate-text-secondary">Envío ({order.items_count} artículos)</dt>
-          <dd className="text-ate-text-primary m-0">
-            {unassignedDelivery ? (
-              <span className="text-ate-text-hint font-semibold">Por asignar</span>
-            ) : delivery.isFree ? (
-              <span className="text-ate-text-savings font-semibold">GRATIS</span>
-            ) : (
-              formatPrice(delivery.effectiveFee)
-            )}
-          </dd>
-        </div>
+        {order.fulfillment_channel !== "pickup" && (
+          <div className="flex justify-between">
+            <dt className="text-ate-text-secondary">Envío ({order.items_count} artículos)</dt>
+            <dd className="text-ate-text-primary m-0">
+              {unassignedDelivery ? (
+                <span className="text-ate-text-hint font-semibold">Por asignar</span>
+              ) : delivery.isFree ? (
+                <span className="text-ate-text-savings font-semibold">GRATIS</span>
+              ) : (
+                formatPrice(delivery.effectiveFee)
+              )}
+            </dd>
+          </div>
+        )}
+        {Number(order.risk_fee_amount) > 0 && (
+          <div className="flex justify-between text-ate-2xs text-ate-text-hint">
+            <dt>Incluye riesgo ({order.risk_fee_rate}%)</dt>
+            <dd className="m-0">{formatPrice(order.risk_fee_amount)}</dd>
+          </div>
+        )}
         {delivery.remainingDiscount > 0 && (
           <div className="flex justify-between">
             <dt className="text-ate-text-savings">Cupón</dt>

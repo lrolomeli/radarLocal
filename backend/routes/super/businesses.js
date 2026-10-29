@@ -5,6 +5,9 @@ import { saveImageFile, MAX_UPLOAD_BYTES, imageFileFilter } from "../../helpers/
 import { normalizeHours, isWithinHours } from "../../src/services/hoursService.js";
 import businessRepo from "../../src/repositories/businessRepository.js";
 import businessNotifications from "../../src/services/businessNotifications.js";
+import { effectiveDirectSales, effectivePickup } from "../../src/services/storeFulfillmentService.js";
+import businessSelfFulfillmentService from "../../src/services/businessSelfFulfillmentService.js";
+import businessCommissionService from "../../src/services/businessCommissionService.js";
 import {
   SLUG_RE,
   RESERVED_SLUGS,
@@ -27,6 +30,8 @@ export default () => {
 
   const withStatus = (b) => ({
     ...b,
+    direct_sales_enabled: effectiveDirectSales(b),
+    pickup_enabled: effectivePickup(b),
     publication_pending: Boolean(b.publication_pending ?? (b.active === false && b.publication_requested_at)),
     is_open: !b.orders_paused && isWithinHours(b.hours, b.timezone).open,
   });
@@ -114,6 +119,50 @@ export default () => {
       }
     }
     res.json(withStatus(business));
+  }));
+
+  router.put("/businesses/:id/self-fulfillment", asyncHandler(async (req, res) => {
+    const action = String(req.body?.action || "");
+    const id = req.params.id;
+    let business;
+    if (action === "approve") {
+      business = await businessSelfFulfillmentService.approve(req.db, id, req.user.uid);
+    } else if (action === "reject") {
+      business = await businessSelfFulfillmentService.reject(req.db, id, req.user.uid);
+    } else if (action === "suspend") {
+      business = await businessSelfFulfillmentService.suspend(req.db, id, {
+        reason: req.body?.reason || "manual",
+        actorUid: req.user.uid,
+      });
+    } else if (action === "restore") {
+      business = await businessSelfFulfillmentService.restore(req.db, id, req.user.uid);
+    } else {
+      return res.status(400).json({ error: "Acción inválida", code: "invalid_action" });
+    }
+    res.json(withStatus(business));
+  }));
+
+  router.get("/businesses/:id/commission", asyncHandler(async (req, res) => {
+    const business = await businessRepo.findById(req.db, req.params.id);
+    if (!business) return res.status(404).json({ error: "Negocio no encontrado" });
+    const ledger = await businessCommissionService.getLedger(req.db, business.id);
+    res.json({
+      business: withStatus(business),
+      commission: ledger,
+    });
+  }));
+
+  router.post("/businesses/:id/commission-payments", asyncHandler(async (req, res) => {
+    const business = await businessRepo.findById(req.db, req.params.id);
+    if (!business) return res.status(404).json({ error: "Negocio no encontrado" });
+    const ledger = await businessCommissionService.registerPayment(
+      req.db,
+      req.tx,
+      business.id,
+      req.body || {},
+      req.user.uid
+    );
+    res.status(201).json(ledger);
   }));
 
   router.delete("/businesses/:id", asyncHandler(async (req, res) => {

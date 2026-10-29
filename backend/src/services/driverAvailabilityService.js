@@ -1,5 +1,5 @@
 import {
-  computeDriverFee,
+  computeDriverFeeBreakdown,
   driverCoversOrder,
   driverRouteDistances,
 } from "../../helpers/driverPricing.js";
@@ -45,7 +45,7 @@ function loadAllows(load, businessId, maxActive) {
   return load.businesses.size === 0 || load.businesses.has(businessId);
 }
 
-async function availableDrivers(db, { business, address }) {
+async function availableDrivers(db, { business, address, subtotal = 0, mode } = {}) {
   const drivers = await driverRepo.listNotifiable(db);
   const config = await settingsRepo.getDriverConfig(db);
   const loads = await activeLoads(db);
@@ -56,6 +56,7 @@ async function availableDrivers(db, { business, address }) {
     .filter((driver) => loadAllows(loads.get(driver.user_id), business.id, config.maxActiveOrders))
     .map((driver) => {
       const route = driverRouteDistances(driver, target);
+      const fee = computeDriverFeeBreakdown(driver, route.total_km, { subtotal, mode });
       return {
         id: driver.user_id,
         first_name: driver.first_name,
@@ -70,7 +71,10 @@ async function availableDrivers(db, { business, address }) {
         distance_to_customer_km: route.store_to_customer_km,
         total_distance_km: route.total_km,
         service_radius_km: Number(driver.service_radius_km),
-        delivery_fee: computeDriverFee(driver, route.total_km),
+        delivery_fee: fee.total,
+        distance_fee: fee.distance_fee,
+        risk_fee: fee.risk_fee,
+        risk_fee_rate: fee.risk_rate,
       };
     })
     .sort(
@@ -83,7 +87,11 @@ async function availableDrivers(db, { business, address }) {
     );
 }
 
-async function resolveDriverForCheckout(db, driverId, { business, address }) {
+async function resolveDriverForCheckout(
+  db,
+  driverId,
+  { business, address, subtotal = 0, mode }
+) {
   const driver = await driverRepo.findByUserId(db, driverId);
   if (!driver || !driver.active) {
     throw new ForbiddenError("El repartidor no está activo", "driver_unavailable");
@@ -115,10 +123,12 @@ async function resolveDriverForCheckout(db, driverId, { business, address }) {
   }
 
   const route = driverRouteDistances(driver, target);
+  const fee = computeDriverFeeBreakdown(driver, route.total_km, { subtotal, mode });
   return {
     driver,
     route,
-    deliveryFee: computeDriverFee(driver, route.total_km),
+    deliveryFee: fee.total,
+    feeBreakdown: fee,
   };
 }
 

@@ -7,6 +7,9 @@ export const orderService = {
     const qs = new URLSearchParams();
     if (params.business_id) qs.set("business_id", params.business_id);
     if (params.address_id) qs.set("address_id", params.address_id);
+    if (params.subtotal !== undefined && params.subtotal !== null) {
+      qs.set("subtotal", params.subtotal);
+    }
     return apiClient.get(`/orders/available-drivers?${qs.toString()}`);
   },
   mine: () => apiClient.get("/orders/mine"),

@@ -2,6 +2,7 @@ import express from "express";
 import { asyncHandler } from "../../src/utils/asyncHandler.js";
 import { ValidationError } from "../../src/errors/AppError.js";
 import settingsRepo from "../../src/repositories/settingsRepository.js";
+import { COMMISSION_MODES } from "../../helpers/pricing.js";
 
 const parseRate = (value, { min, max, code, label, exclusiveMin = false }) => {
   const parsed = parseFloat(value);
@@ -18,8 +19,10 @@ export default () => {
   router.get("/settings", asyncHandler(async (req, res) => {
     const all = await settingsRepo.getAll(req.db);
     const commissionRate = await settingsRepo.getCommissionRate(req.db);
+    const commissionMode = await settingsRepo.getCommissionMode(req.db);
     const storeCommissionRate = await settingsRepo.getStoreCommissionRate(req.db);
     const driverConfig = await settingsRepo.getDriverConfig(req.db);
+    const businessCommission = await settingsRepo.getBusinessCommissionConfig(req.db);
     const stallTimeout = await settingsRepo.getStallTimeoutMinutes(req.db);
     const offerTimeout = await settingsRepo.getDriverOfferTimeoutMinutes(req.db);
     const orderMaxItems = await settingsRepo.getOrderMaxItems(req.db);
@@ -29,7 +32,11 @@ export default () => {
     res.json({
       ...all,
       commission_rate: commissionRate,
+      commission_mode: commissionMode,
       store_commission_rate: storeCommissionRate,
+      business_commission_rate: businessCommission.rate,
+      business_commission_grace_days: businessCommission.graceDays,
+      business_commission_auto_suspend: businessCommission.autoSuspend,
       loyalty_coupon_orders: await settingsRepo.getLoyaltyCouponOrders(req.db),
       driver_max_active_orders: driverConfig.maxActiveOrders,
       driver_stall_timeout_minutes: stallTimeout,
@@ -49,6 +56,17 @@ export default () => {
     const body = req.body || {};
     const updates = {};
 
+    if (body.commission_mode !== undefined) {
+      const mode = String(body.commission_mode);
+      if (!Object.values(COMMISSION_MODES).includes(mode)) {
+        throw new ValidationError(
+          "El modo de comisión debe ser platform o driver_risk",
+          "invalid_commission_mode"
+        );
+      }
+      updates.commission_mode = mode;
+    }
+
     if (body.commission_rate !== undefined) {
       const rate = parseFloat(body.commission_rate);
       if (Number.isNaN(rate) || rate < 0 || rate > 100) {
@@ -66,6 +84,36 @@ export default () => {
         );
       }
       updates.store_commission_rate = rate;
+    }
+
+    if (body.business_commission_rate !== undefined) {
+      const rate = parseFloat(body.business_commission_rate);
+      if (Number.isNaN(rate) || rate < 0 || rate > 100) {
+        throw new ValidationError(
+          "La comisión de negocios debe estar entre 0 y 100",
+          "invalid_business_commission_rate"
+        );
+      }
+      updates.business_commission_rate = rate;
+    }
+
+    if (body.business_commission_grace_days !== undefined) {
+      const value = parseInt(body.business_commission_grace_days, 10);
+      if (!Number.isInteger(value) || value < 0 || value > 365) {
+        throw new ValidationError(
+          "Los días de gracia deben estar entre 0 y 365",
+          "invalid_business_commission_grace_days"
+        );
+      }
+      updates.business_commission_grace_days = value;
+    }
+
+    if (body.business_commission_auto_suspend !== undefined) {
+      updates.business_commission_auto_suspend =
+        body.business_commission_auto_suspend === true ||
+        body.business_commission_auto_suspend === "true"
+          ? 1
+          : 0;
     }
 
     if (body.loyalty_coupon_orders !== undefined) {

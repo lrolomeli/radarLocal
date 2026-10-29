@@ -24,6 +24,7 @@ let address;
 const enableDirect = async (overrides = {}) => {
   const fields = {
     direct_sales_enabled: true,
+    self_fulfillment_status: "approved",
     direct_delivery_mode: "fixed",
     direct_delivery_fixed_fee: 10,
     direct_delivery_block_meters: 100,
@@ -58,7 +59,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetData(pool);
   await pool.query(
-    "INSERT INTO settings (key, value) VALUES ('commission_rate','15'), ('store_commission_rate','5') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value"
+    "INSERT INTO settings (key, value) VALUES ('commission_rate','15'), ('commission_mode','platform'), ('store_commission_rate','5'), ('business_commission_rate','5') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value"
   );
   customer = await registerUser(app, { phone: "3355550001", first: "Cliente" });
   admin = await registerUser(app, { phone: "3355550002", first: "Admin" });
@@ -86,7 +87,7 @@ describe("canal de venta directa por tienda", () => {
     expect(res.body.delivery_fee).toBe(0);
   });
 
-  it("cotiza la tienda con 5% y envío fijo", async () => {
+  it("cotiza la tienda sin comisión al cliente y con envío fijo", async () => {
     await enableDirect();
 
     const res = await http
@@ -95,9 +96,11 @@ describe("canal de venta directa por tienda", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.fulfillment_channel).toBe("store");
-    expect(res.body.commission_rate).toBe(5);
-    expect(res.body.commission_amount).toBe(1);
+    expect(res.body.commission_rate).toBe(0);
+    expect(res.body.commission_amount).toBe(0);
     expect(res.body.delivery_fee).toBe(10);
+    expect(res.body.business_commission_rate).toBe(5);
+    expect(res.body.business_commission_amount).toBe(1);
   });
 
   it("cotiza la tienda con envío por bloques propio", async () => {
@@ -156,7 +159,8 @@ describe("canal de venta directa por tienda", () => {
 
     expect(created.status).toBe(201);
     expect(created.body.fulfillment_channel).toBe("store");
-    expect(created.body.commission_rate).toBe(5);
+    expect(created.body.commission_rate).toBe(0);
+    expect(created.body.business_commission_amount).toBe(1);
     expect(created.body.driver_id).toBeNull();
 
     const available = await http
@@ -236,7 +240,60 @@ describe("canal de venta directa por tienda", () => {
     expect(fetched.body.commission_rate).toBe(15);
   });
 
+  it("permite pickup sin dirección ni repartidor y sin envío", async () => {
+    await enableDirect({ pickup_enabled: true });
+
+    const res = await http
+      .post(
+        "/api/orders/quote",
+        orderPayload({ fulfillment_channel: "pickup", address_id: undefined })
+      )
+      .set(bearer(customer.token));
+
+    expect(res.status).toBe(200);
+    expect(res.body.fulfillment_channel).toBe("pickup");
+    expect(res.body.address_id).toBeNull();
+    expect(res.body.commission_amount).toBe(0);
+    expect(res.body.delivery_fee).toBe(0);
+    expect(res.body.business_commission_amount).toBe(1);
+    expect(res.body.total).toBe(res.body.subtotal);
+  });
+
+  it("crea pickup y lo gestiona el admin de la tienda hasta entregado", async () => {
+    await enableDirect({ pickup_enabled: true });
+
+    const created = await http
+      .post(
+        "/api/orders",
+        orderPayload({ fulfillment_channel: "pickup", address_id: undefined })
+      )
+      .set(bearer(customer.token));
+    expect(created.status).toBe(201);
+    expect(created.body.fulfillment_channel).toBe("pickup");
+    expect(created.body.address_id).toBeNull();
+    expect(created.body.business_commission_amount).toBe(1);
+
+    const accepted = await http
+      .post(`/api/admin/businesses/${business.id}/orders/${created.body.id}/status`, {
+        status: "accepted",
+      })
+      .set(bearer(admin.token));
+    expect(accepted.status).toBe(200);
+
+    const delivered = await http
+      .post(`/api/admin/businesses/${business.id}/orders/${created.body.id}/status`, {
+        status: "delivered",
+      })
+      .set(bearer(admin.token));
+    expect(delivered.status).toBe(200);
+    expect(delivered.body.status).toBe("delivered");
+  });
+
   it("guarda la configuración de venta directa desde el panel del negocio", async () => {
+    await pool.query(
+      "UPDATE businesses SET self_fulfillment_status = 'approved' WHERE id = $1",
+      [business.id]
+    );
     const res = await http
       .put(`/api/admin/businesses/${business.id}`, {
         direct_sales_enabled: true,

@@ -55,6 +55,10 @@ const MIGRATIONS = [
   { name: "order-driver-offer", file: "migrations/order-driver-offer.sql" },
   { name: "driver-level-rating", file: "migrations/driver-level-rating.sql" },
   { name: "driver-level-points", file: "migrations/driver-level-points.sql" },
+  { name: "order-auto-assign", file: "migrations/order-auto-assign.sql" },
+  { name: "commission-mode", file: "migrations/commission-mode.sql" },
+  { name: "business-commissions-pickup", file: "migrations/business-commissions-pickup.sql" },
+  { name: "commission-mode-default-driver-risk", file: "migrations/commission-mode-default-driver-risk.sql" },
 ];
 
 const runSetup = async (pool) => {

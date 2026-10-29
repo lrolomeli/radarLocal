@@ -4,6 +4,9 @@ import { getReputation } from "./orderReputation.js";
 import notificationService from "./notificationService.js";
 import superAlerts from "./superAlerts.js";
 import driverService from "./driverService.js";
+import driverAutoAssignService from "./driverAutoAssignService.js";
+import businessCommissionService from "./businessCommissionService.js";
+import { isSelfFulfilledChannel } from "./storeFulfillmentService.js";
 import { validateAndPrice, listAvailableDrivers, OUT_OF_RANGE_MESSAGE } from "./orderCheckoutService.js";
 import couponService from "./couponService.js";
 import { isBusinessAdmin, loadOrderForUser, applyStock } from "./orderAccess.js";
@@ -25,14 +28,20 @@ async function quote(db, user, payload) {
       name: result.business.name,
       logo: result.business.logo,
     },
-    address_id: result.address.id,
+    address_id: result.address?.id ?? null,
     distance_km: result.distanceKm,
     items_count: result.itemsCount,
     subtotal: result.subtotal,
     commission_amount: result.commissionAmount,
     commission_rate: result.commissionRate,
+    commission_mode: result.commissionMode,
+    risk_fee_rate: result.riskFeeRate,
+    risk_fee_amount: result.riskFeeAmount,
+    business_commission_rate: result.businessCommissionRate,
+    business_commission_amount: result.businessCommissionAmount,
     fulfillment_channel: result.fulfillmentChannel,
     driver_id: result.requestedDriverId,
+    auto_assign: result.autoAssign === true,
     delivery_fee: result.deliveryFee,
     discount_kind: result.discountKind,
     discount_amount: result.discountAmount,
@@ -68,13 +77,18 @@ async function create(db, tx, user, payload) {
     const order = await orderRepo.createOrder(q, {
       user_id: user.uid,
       business_id: priced.business.id,
-      address_id: priced.address.id,
+      address_id: priced.address?.id ?? null,
       items_count: priced.itemsCount,
       subtotal: priced.subtotal,
       delivery_fee: priced.deliveryFee,
       total: priced.total,
       commission_amount: priced.commissionAmount,
       commission_rate: priced.commissionRate,
+      commission_mode: priced.commissionMode,
+      risk_fee_rate: priced.riskFeeRate,
+      risk_fee_amount: priced.riskFeeAmount,
+      business_commission_rate: priced.businessCommissionRate,
+      business_commission_amount: priced.businessCommissionAmount,
       fulfillment_channel: priced.fulfillmentChannel,
       discount_amount: priced.discountAmount,
       discount_kind: priced.discountKind,
@@ -82,18 +96,40 @@ async function create(db, tx, user, payload) {
       reputation_amount: priced.reputationAmount,
       requested_driver_id: priced.requestedDriverId,
       driver_offer_expires_at: offerExpiresAt,
+      auto_assign: priced.autoAssign === true,
       payment_method: "cash",
     });
     await orderRepo.insertItems(q, order.id, priced.items);
     await couponService.syncOrderDiscount(q, null, priced.couponRedemptionId, order.id);
+    if (isSelfFulfilledChannel(priced.fulfillmentChannel)) {
+      await businessCommissionService.createCharge(q, {
+        businessId: priced.business.id,
+        orderId: order.id,
+        subtotal: priced.subtotal,
+        rate: priced.businessCommissionRate,
+        graceDays: priced.businessCommissionGraceDays,
+      });
+    }
     return { created: order, result: priced };
   });
 
-  const full = await orderRepo.findById(db, created.id);
+  let full = await orderRepo.findById(db, created.id);
   emitOrder(full, "order_created");
   if ((full.fulfillment_channel || "aytencargo") === "aytencargo") {
     if (full.requested_driver_id) {
       await driverService.notifyDriverSelected(db, full, full.requested_driver_id);
+    } else if (full.auto_assign) {
+      const offered = await driverAutoAssignService.offerAutoOrder(db, {
+        order: full,
+        business: result.business,
+        address: result.address,
+      });
+      if (offered) {
+        full = offered;
+        emitOrder(full, "order_status_changed");
+      } else {
+        await safeNotify(superAlerts.notifyNoDriverAvailable(db, full));
+      }
     } else {
       await safeNotify(superAlerts.notifyNoDriverAvailable(db, full));
     }
@@ -149,6 +185,7 @@ async function cancel(db, tx, user, orderId) {
   const updated = await tx(async (q) => {
     await applyStock(q, order.business_id, order.items, "restore");
     await couponService.restoreForOrder(q, order);
+    await businessCommissionService.cancelCharge(q, order.id);
     return orderRepo.updateStatus(q, order.id, {
       status: "cancelled",
       driver_id: null,
@@ -189,6 +226,7 @@ async function update(db, tx, user, orderId, payload) {
         business_id: order.business_id,
         address_id: payload.address_id ?? order.address_id,
         driver_id: payload.driver_id ?? order.requested_driver_id,
+        auto_assign: order.auto_assign === true,
         items: payload.items,
         discount,
       },
@@ -197,6 +235,14 @@ async function update(db, tx, user, orderId, payload) {
     await applyStock(q, order.business_id, priced.items, "decrement");
     await orderRepo.deleteItems(q, order.id);
     await orderRepo.insertItems(q, order.id, priced.items);
+    if (isSelfFulfilledChannel(priced.fulfillmentChannel)) {
+      await businessCommissionService.updateCharge(q, {
+        orderId: order.id,
+        subtotal: priced.subtotal,
+        rate: priced.businessCommissionRate,
+        graceDays: priced.businessCommissionGraceDays,
+      });
+    }
     await orderRepo.updateTotals(q, order.id, {
       items_count: priced.itemsCount,
       subtotal: priced.subtotal,
@@ -204,11 +250,16 @@ async function update(db, tx, user, orderId, payload) {
       total: priced.total,
       commission_amount: priced.commissionAmount,
       commission_rate: priced.commissionRate,
+      commission_mode: priced.commissionMode,
+      risk_fee_rate: priced.riskFeeRate,
+      risk_fee_amount: priced.riskFeeAmount,
+      business_commission_rate: priced.businessCommissionRate,
+      business_commission_amount: priced.businessCommissionAmount,
       discount_amount: priced.discountAmount,
       discount_kind: priced.discountKind,
       coupon_redemption_id: priced.couponRedemptionId,
       reputation_amount: priced.reputationAmount,
-      address_id: priced.address.id,
+      address_id: priced.address?.id ?? null,
     });
     await couponService.syncOrderDiscount(q, order, priced.couponRedemptionId, order.id);
   });
@@ -289,6 +340,7 @@ async function unfulfill(db, tx, user, orderId, reason) {
   const updated = await tx(async (q) => {
     await applyStock(q, order.business_id, order.items, "restore");
     await couponService.restoreForOrder(q, order);
+    await businessCommissionService.cancelCharge(q, order.id);
     return orderRepo.updateStatus(q, order.id, {
       status: "unfulfilled",
       unfulfilled_reason: reason ? String(reason).slice(0, 500) : null,

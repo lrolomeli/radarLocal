@@ -80,10 +80,12 @@ export default () => {
 
   router.get("/config", asyncHandler(async (req, res) => {
     const commissionRate = await settingsRepo.getCommissionRate(req.db);
+    const commissionMode = await settingsRepo.getCommissionMode(req.db);
     const orderMaxItems = await settingsRepo.getOrderMaxItems(req.db);
     res.json({
       order_max_items: orderMaxItems,
       commission_rate: commissionRate,
+      commission_mode: commissionMode,
     });
   }));
 

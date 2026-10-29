@@ -124,20 +124,17 @@ export async function createDriver(
     lat = 20.6645,
     lng = -103.3545,
     radius = 5,
-    baseFee = 5,
-    pricePerKm = 20,
-    factor = 2,
-    minFee = 10,
-    maxFee = null,
+    blockMeters = 250,
+    blockPrice = 5,
+    riskPct = 10,
   } = {}
 ) {
   const { rows } = await pool.query(
     `INSERT INTO drivers
        (user_id, active, is_available, base_latitude, base_longitude, service_radius_km,
-        delivery_base_fee, delivery_price_per_km, delivery_distance_factor,
-        delivery_min_fee, delivery_max_fee)
-     VALUES ($1, $2, true, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
-    [userId, active, lat, lng, radius, baseFee, pricePerKm, factor, minFee, maxFee]
+        delivery_block_meters, delivery_block_price, risk_fee_pct)
+     VALUES ($1, $2, true, $3, $4, $5, $6, $7, $8) RETURNING *`,
+    [userId, active, lat, lng, radius, blockMeters, blockPrice, riskPct]
   );
   return rows[0];
 }

@@ -184,9 +184,14 @@ const DriverOrderCard = ({ order, children }) => {
       </div>
 
       {breakdown && (
-        <div className="mt-1 flex items-center justify-between text-ate-2xs text-ate-text-hint">
-          <span>Envío {formatPrice(breakdown.delivery_fee)}</span>
-          <span>Comisión {formatPrice(breakdown.commission)}</span>
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-ate-2xs text-ate-text-hint">
+          <span>Envío base {formatPrice(breakdown.distance_fee ?? breakdown.delivery_fee)}</span>
+          {Number(breakdown.risk_fee) > 0 && (
+            <span>Riesgo {formatPrice(breakdown.risk_fee)}</span>
+          )}
+          {Number(breakdown.commission) > 0 && (
+            <span>Comisión {formatPrice(breakdown.commission)}</span>
+          )}
         </div>
       )}
 

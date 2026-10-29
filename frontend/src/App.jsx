@@ -25,6 +25,7 @@ const NewBusinessPage = lazy(() => import("./pages/account/NewBusinessPage.jsx")
 const DirectoryPage = lazy(() => import("./pages/DirectoryPage.jsx"));
 const BusinessPage = lazy(() => import("./pages/BusinessPage.jsx"));
 const CartPage = lazy(() => import("./pages/CartPage.jsx"));
+const DeliveryStepPage = lazy(() => import("./pages/DeliveryStepPage.jsx"));
 const MyOrdersPage = lazy(() => import("./pages/MyOrdersPage.jsx"));
 const OrderDetailPage = lazy(() => import("./pages/OrderDetailPage.jsx"));
 const CouponsPage = lazy(() => import("./pages/CouponsPage.jsx"));
@@ -179,6 +180,15 @@ function DeliveryApp() {
             element={
               <PrivateRoute>
                 <CouponsPage />
+              </PrivateRoute>
+            }
+          />
+
+          <Route
+            path="/carrito/entrega"
+            element={
+              <PrivateRoute>
+                <DeliveryStepPage />
               </PrivateRoute>
             }
           />

@@ -1,4 +1,8 @@
-import { computeServiceCommission, DEFAULT_COMMISSION_RATE } from "../../helpers/pricing.js";
+import {
+  computeRiskFee,
+  computeServiceCommission,
+  DEFAULT_COMMISSION_RATE,
+} from "../../helpers/pricing.js";
 
 describe("computeServiceCommission", () => {
   it("redondea la comisión hacia arriba a entero", () => {
@@ -22,5 +26,19 @@ describe("computeServiceCommission", () => {
     expect(computeServiceCommission(100)).toBe(
       computeServiceCommission(100, DEFAULT_COMMISSION_RATE)
     );
+  });
+});
+
+describe("computeRiskFee", () => {
+  it("redondea el riesgo hacia arriba al siguiente peso", () => {
+    expect(computeRiskFee(100, 10)).toBe(10);
+    expect(computeRiskFee(105, 10)).toBe(11);
+    expect(computeRiskFee(101, 10)).toBe(11);
+  });
+
+  it("sin riesgo o sin subtotal devuelve 0", () => {
+    expect(computeRiskFee(100, 0)).toBe(0);
+    expect(computeRiskFee(0, 10)).toBe(0);
+    expect(computeRiskFee(null, 10)).toBe(0);
   });
 });

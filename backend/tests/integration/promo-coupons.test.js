@@ -72,6 +72,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetData(pool);
   await setSetting("commission_rate", 10);
+  await setSetting("commission_mode", "platform");
   customer = await registerUser(app, { phone: "3323330001", first: "Cliente" });
   business = await createBusiness(pool);
   product = await createProduct(pool, business.id, { price: 5 });

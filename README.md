@@ -45,18 +45,29 @@ Luego entra a `/super` (Órdenes, Usuarios, Negocios, Unidades, Catálogo, Ajust
 `SUPER_ADMIN_SECURITY_KEY` una vez y se recordará en el dispositivo hasta cerrar sesión. El super admin
 puede activar TOTP o código por email desde `/cuenta/seguridad`; ambos empiezan apagados y el login solo pide código si el usuario los activa. En escritorio, `/super` usa sidebar y dashboard; en móvil conserva las tabs. Las oficinas de devolución se administran en `/super/oficinas`.
 
-En `/super/ajustes` se definen dos comisiones globales: **Aytencargo** (default 15%, configurable
-con la env var `DEFAULT_COMMISSION_RATE`) y **venta directa** (default 5%). Los productos se muestran
-siempre a **precio base** y se agrega una sola línea **«Servicio»** =
-`ceil(subtotal × comisión/100)` al final de la cuenta; el cliente paga `base + servicio + envío`.
+En `/super/ajustes` se define el **modo de comisión**, la comisión **Aytencargo** (default 15%,
+configurable con la env var `DEFAULT_COMMISSION_RATE`) y la comisión a **negocios independientes**
+(default 0%). Los productos se muestran siempre a **precio base**.
 
-Un negocio puede habilitar la **venta directa** desde `/admin/:id/envios`. Cuando lo hace, el
-cliente elige en el checkout entre **entrega Aytencargo** (comisión y envío globales, repartidor de
-la plataforma) o **entrega directa de la tienda** (comisión de venta directa, envío fijado por el
-negocio en monto fijo o por bloques y logística gestionada por la tienda). Los pedidos de tienda no
-entran al pool de repartidores y los cierra el admin del negocio.
+- **Modo `platform`:** se agrega una línea **«Servicio»** = `ceil(subtotal × comisión/100)`; el
+  cliente paga `base + servicio + envío`.
+- **Modo `driver_risk` (default):** no se cobra comisión de plataforma en pedidos Aytencargo. El
+  repartidor suma a su envío un porcentaje de riesgo sobre el subtotal, redondeado hacia arriba; el
+  cliente paga `base + envío`. El porcentaje inicia en **10%** y cada repartidor puede cambiarlo.
 
-El **envío de Aytencargo** depende solo de la distancia en línea recta (Haversine): `ceil(distancia_m / delivery_block_meters) × delivery_block_price`. El tamaño del bloque (metros) y su precio (pesos) son **configurables** por el super admin en `/super/ajustes` (default 100 m y $4); no dependen de la cantidad ni del tipo de producto. En
+Un negocio puede solicitar ser **tienda independiente** desde `/admin/:id/tienda`. El super admin
+aprueba la solicitud y entonces puede habilitar **entrega propia** y **pickup**. En esos pedidos el
+cliente no paga comisión: la tienda cobra su propio envío (o nada si es pickup) y Aytencargo
+acumula un cargo configurable (por defecto **0%**) sobre el subtotal que el negocio paga aparte. Si el saldo vence, se suspende
+la entrega propia/pickup; los pedidos con repartidor de Aytencargo siguen disponibles.
+
+Los pedidos de tienda y pickup no entran al pool de repartidores y los cierra el admin del negocio.
+El pickup no requiere dirección ni envío y se paga al recoger.
+
+El **envío de Aytencargo** depende solo de la distancia en línea recta (Haversine) y del precio
+definido por cada repartidor: `ceil(distancia_total_m / delivery_block_meters) × delivery_block_price`.
+Cada repartidor inicia con **250 m por bloque y $5 por bloque** y puede editar ambos valores en
+`/repartidor/precio-envio`; no dependen de la cantidad ni del tipo de producto. En
 `/super/ajustes` se ajusta el **máximo de artículos por pedido** (default 10), editable vía
 `PUT /api/_super/settings` (`order_max_items`) y expuesto al cliente en `GET /api/config`.
 
@@ -69,10 +80,12 @@ opcional, expiración y activo). El cliente los canjea en `/cupones`; el crédit
 cuenta y se aplica a un pedido eligiéndolo en el checkout (uno por pedido). Si el pedido se
 cancela o no se surte, el crédito se devuelve.
 
-Los pedidos guardan `reputation_amount` y la comisión como **snapshot**, por lo que el historial no
-cambia. Los descuentos (promo/cupón) se guardan como `discount_amount`/`discount_kind` y el
-`total` los refleja; el pago del repartidor usa los valores de lista. La reputación (límite y
-puntos) se calcula sobre el **subtotal de productos base**, sin servicio ni envío.
+Los pedidos guardan `reputation_amount`, la comisión, `commission_mode`, `risk_fee_rate`,
+`risk_fee_amount`, `business_commission_rate` y `business_commission_amount` como **snapshot**, por
+lo que el historial no cambia al alternar el modo. Los
+descuentos (promo/cupón) se guardan como `discount_amount`/`discount_kind` y el `total` los
+refleja; el pago del repartidor usa los valores de lista. La reputación (límite y puntos) se
+calcula sobre el **subtotal de productos base**, sin servicio ni envío.
 
 ## Tests
 

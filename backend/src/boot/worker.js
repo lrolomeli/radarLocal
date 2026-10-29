@@ -12,6 +12,7 @@ import { apiLimiter, buildAll, shutdownRateLimitStore } from "../../middleware/r
 import { channelCount, publishLocal, shutdownEvents } from "../../src/services/eventsService.js";
 import driverService from "../../src/services/driverService.js";
 import { alertUnacceptedOrders } from "../../src/services/orderAlerts.js";
+import businessCommissionService from "../../src/services/businessCommissionService.js";
 import { errorHandler } from "../../middleware/errorHandler.js";
 import phoneRoutes from "../../routes/phone.js";
 import authRoutes from "../../routes/auth.js";
@@ -292,6 +293,13 @@ export function startWorker(pool) {
       .catch((err) => console.error(`[driver-offers] ${err.message}`));
   }, 60 * 1000);
   if (driverOffersTimer.unref) driverOffersTimer.unref();
+
+  const businessCommissionTimer = setInterval(() => {
+    businessCommissionService
+      .suspendOverdueBusinesses((text, params) => pool.query(text, params))
+      .catch((err) => console.error(`[business-commission] ${err.message}`));
+  }, 6 * 60 * 60 * 1000);
+  if (businessCommissionTimer.unref) businessCommissionTimer.unref();
 
   process.on("uncaughtException", (err) => {
     console.error(`[worker ${process.pid}] Uncaught exception: ${err.message}`);

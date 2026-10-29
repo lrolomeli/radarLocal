@@ -5,6 +5,10 @@ export const adminService = {
   listBusinesses: (mine = false) =>
     apiClient.get(`/admin/businesses${mine ? "?mine=1" : ""}`),
   updateBusiness: (businessId, data) => apiClient.put(`/admin/businesses/${businessId}`, data),
+  requestSelfFulfillment: (businessId) =>
+    apiClient.post(`/admin/businesses/${businessId}/self-fulfillment-request`),
+  getCommission: (businessId) =>
+    apiClient.get(`/admin/businesses/${businessId}/commission`),
   units: (businessId) => apiClient.get(`/admin/businesses/${businessId}/units`),
   requestPublication: (businessId) =>
     apiClient.post(`/admin/businesses/${businessId}/publication-request`),

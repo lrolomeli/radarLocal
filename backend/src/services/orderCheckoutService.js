@@ -1,9 +1,17 @@
 import { haversine } from "../../helpers/distance.js";
-import { computeServiceCommission } from "../../helpers/pricing.js";
+import {
+  COMMISSION_MODES,
+  computeBusinessCommission,
+  computeServiceCommission,
+  normalizeCommissionMode,
+} from "../../helpers/pricing.js";
 import { isWithinHours } from "./hoursService.js";
 import { assertWithinReputationLimit, getReputation } from "./orderReputation.js";
 import { resolveDiscount } from "./discountService.js";
 import {
+  canSelfFulfill,
+  isPickupChannel,
+  isSelfFulfilledChannel,
   isStoreChannel,
   resolveFulfillmentChannel,
   maxDistanceForChannel,
@@ -40,46 +48,69 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null, exis
   }
 
   const fulfillmentChannel = resolveFulfillmentChannel(payload.fulfillment_channel, existingOrder);
+  const pickup = isPickupChannel(fulfillmentChannel);
+  const selfFulfilled = isSelfFulfilledChannel(fulfillmentChannel);
+
   if (!existingOrder && isStoreChannel(fulfillmentChannel) && business.direct_sales_enabled !== true) {
     throw new ForbiddenError(
       "Este negocio no tiene habilitada la venta directa",
       "direct_sales_disabled"
     );
   }
+  if (!existingOrder && pickup && business.pickup_enabled !== true) {
+    throw new ForbiddenError(
+      "Este negocio no tiene habilitado recoger en tienda",
+      "pickup_disabled"
+    );
+  }
+  if (!existingOrder && selfFulfilled && !canSelfFulfill(business)) {
+    throw new ForbiddenError(
+      "Este negocio no tiene permiso para entrega propia o pickup",
+      "self_fulfillment_not_approved"
+    );
+  }
 
-  const addressId = parseInt(payload.address_id, 10);
-  const address = addressId
-    ? await addressRepo.findByIdAndUserId(db, addressId, user.uid)
-    : await addressRepo.findActiveByUserId(db, user.uid);
-  if (!address) throw new ValidationError("La dirección de entrega no es válida", "address_invalid");
+  let address = null;
+  let distanceKm = 0;
+  if (!pickup) {
+    const addressId = parseInt(payload.address_id, 10);
+    address = addressId
+      ? await addressRepo.findByIdAndUserId(db, addressId, user.uid)
+      : await addressRepo.findActiveByUserId(db, user.uid);
+    if (!address) {
+      throw new ValidationError("La dirección de entrega no es válida", "address_invalid");
+    }
+  }
 
   const hours = isWithinHours(business.hours, business.timezone);
   if (!hours.open) {
     throw new ForbiddenError("El negocio está cerrado en este momento", "outside_hours");
   }
 
-  const addressLat = toNum(address.latitude);
-  const addressLng = toNum(address.longitude);
-  const businessLat = toNum(business.address?.latitude);
-  const businessLng = toNum(business.address?.longitude);
+  if (!pickup) {
+    const addressLat = toNum(address.latitude);
+    const addressLng = toNum(address.longitude);
+    const businessLat = toNum(business.address?.latitude);
+    const businessLng = toNum(business.address?.longitude);
 
-  if (addressLat === null || addressLng === null) {
-    throw new ValidationError(
-      "Tu dirección no tiene ubicación en el mapa. Edítala y marca el pin.",
-      "address_without_location"
-    );
-  }
-  if (businessLat === null || businessLng === null) {
-    throw new ForbiddenError(
-      "Este negocio todavía no tiene ubicación configurada",
-      "business_without_location"
-    );
-  }
+    if (addressLat === null || addressLng === null) {
+      throw new ValidationError(
+        "Tu dirección no tiene ubicación en el mapa. Edítala y marca el pin.",
+        "address_without_location"
+      );
+    }
+    if (businessLat === null || businessLng === null) {
+      throw new ForbiddenError(
+        "Este negocio todavía no tiene ubicación configurada",
+        "business_without_location"
+      );
+    }
 
-  const distanceKm = haversine(addressLat, addressLng, businessLat, businessLng);
-  const maxDistance = maxDistanceForChannel(business, fulfillmentChannel);
-  if (Number.isFinite(maxDistance) && distanceKm > maxDistance) {
-    throw new ForbiddenError(OUT_OF_RANGE_MESSAGE, "delivery_out_of_range");
+    distanceKm = haversine(addressLat, addressLng, businessLat, businessLng);
+    const maxDistance = maxDistanceForChannel(business, fulfillmentChannel);
+    if (Number.isFinite(maxDistance) && distanceKm > maxDistance) {
+      throw new ForbiddenError(OUT_OF_RANGE_MESSAGE, "delivery_out_of_range");
+    }
   }
 
   const ids = [...new Set(items.map((item) => parseInt(item.product_id, 10)).filter(Boolean))];
@@ -144,31 +175,64 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null, exis
     );
   }
   const requestedDriverId = payload.driver_id ? String(payload.driver_id) : null;
-  let commissionRate;
-  let deliveryFee;
+  const autoAssign =
+    !selfFulfilled &&
+    !requestedDriverId &&
+    payload.auto_assign === true;
+  const commissionMode = selfFulfilled
+    ? COMMISSION_MODES.PLATFORM
+    : normalizeCommissionMode(
+        existingOrder?.commission_mode ?? (await settingsRepo.getCommissionMode(db))
+      );
+  const businessCommissionConfig = selfFulfilled
+    ? await settingsRepo.getBusinessCommissionConfig(db)
+    : null;
+  let commissionRate = null;
+  let deliveryFee = 0;
+  let riskFeeRate = null;
+  let riskFeeAmount = 0;
   let selectedDriver = null;
-  if (isStoreChannel(fulfillmentChannel)) {
+
+  if (selfFulfilled) {
     ({ commissionRate, deliveryFee } = await resolveChannelPricing(
       db,
       business,
       fulfillmentChannel,
       distanceKm
     ));
+  } else if (commissionMode === COMMISSION_MODES.DRIVER_RISK) {
+    if (requestedDriverId) {
+      const resolved = await driverAvailabilityService.resolveDriverForCheckout(
+        db,
+        requestedDriverId,
+        { business, address, subtotal, mode: commissionMode }
+      );
+      selectedDriver = resolved.driver;
+      deliveryFee = resolved.deliveryFee;
+      riskFeeRate = resolved.feeBreakdown.risk_rate;
+      riskFeeAmount = resolved.feeBreakdown.risk_fee;
+    }
   } else {
     commissionRate = await settingsRepo.getCommissionRate(db);
     if (requestedDriverId) {
       const resolved = await driverAvailabilityService.resolveDriverForCheckout(
         db,
         requestedDriverId,
-        { business, address }
+        { business, address, subtotal, mode: commissionMode }
       );
       selectedDriver = resolved.driver;
       deliveryFee = resolved.deliveryFee;
-    } else {
-      deliveryFee = 0;
     }
   }
-  const commissionAmount = computeServiceCommission(subtotal, commissionRate);
+  const commissionAmount = selfFulfilled
+    ? 0
+    : commissionMode === COMMISSION_MODES.DRIVER_RISK
+    ? 0
+    : computeServiceCommission(subtotal, commissionRate);
+  const businessCommissionRate = selfFulfilled ? businessCommissionConfig.rate : null;
+  const businessCommissionAmount = selfFulfilled
+    ? computeBusinessCommission(subtotal, businessCommissionConfig.rate)
+    : 0;
 
   const discount = await resolveDiscount(db, user, {
     businessId,
@@ -196,8 +260,15 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null, exis
     total,
     commissionAmount,
     commissionRate,
+    commissionMode,
+    riskFeeRate,
+    riskFeeAmount,
+    businessCommissionRate,
+    businessCommissionAmount,
+    businessCommissionGraceDays: businessCommissionConfig?.graceDays ?? null,
     fulfillmentChannel,
     requestedDriverId,
+    autoAssign,
     selectedDriver,
     discountKind: discount.discountKind,
     discountAmount: discount.discountAmount,
@@ -226,7 +297,13 @@ async function listAvailableDrivers(db, user, payload = {}) {
       "address_without_location"
     );
   }
-  return driverAvailabilityService.availableDrivers(db, { business, address });
+  const commissionMode = await settingsRepo.getCommissionMode(db);
+  return driverAvailabilityService.availableDrivers(db, {
+    business,
+    address,
+    subtotal: Number(payload.subtotal) || 0,
+    mode: commissionMode,
+  });
 }
 
 export { validateAndPrice, listAvailableDrivers, OUT_OF_RANGE_MESSAGE };

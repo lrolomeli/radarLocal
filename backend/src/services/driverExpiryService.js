@@ -30,7 +30,11 @@ async function expireDriverOffers(db) {
     if (!won.length) continue;
     const before = await orderRepo.findById(db, row.id);
     if (!before) continue;
-    await recalculateOrderTotals(db, before, { deliveryFee: 0 });
+    await recalculateOrderTotals(db, before, {
+      deliveryFee: 0,
+      riskFeeRate: null,
+      riskFeeAmount: 0,
+    });
     const full = await orderRepo.findById(db, row.id);
     if (!full) continue;
     count++;
@@ -71,7 +75,11 @@ async function expireStalledOrders(db) {
     await penalizeLevelPoints(db, row.driver_id, 20);
     const before = await orderRepo.findById(db, row.id);
     if (!before) continue;
-    await recalculateOrderTotals(db, before, { deliveryFee: 0 });
+    await recalculateOrderTotals(db, before, {
+      deliveryFee: 0,
+      riskFeeRate: null,
+      riskFeeAmount: 0,
+    });
     const full = await orderRepo.findById(db, row.id);
     if (!full) continue;
     emitOrder(full, "order_status_changed");

@@ -8,6 +8,7 @@ import orderRepo from "../repositories/orderRepository.js";
 
 const AYTENCARGO = "aytencargo";
 const STORE = "store";
+const PICKUP = "pickup";
 
 const STORE_ORDER_TRANSITIONS = {
   pending: ["accepted", "on_the_way", "delivered"],
@@ -15,11 +16,29 @@ const STORE_ORDER_TRANSITIONS = {
   on_the_way: ["delivered"],
 };
 
+const PICKUP_ORDER_TRANSITIONS = {
+  pending: ["accepted", "delivered"],
+  accepted: ["delivered"],
+};
+
 const isStoreChannel = (value) => value === STORE;
+const isPickupChannel = (value) => value === PICKUP;
+const isSelfFulfilledChannel = (value) => isStoreChannel(value) || isPickupChannel(value);
+
+const canSelfFulfill = (business) =>
+  business?.self_fulfillment_status === "approved";
+
+const effectiveDirectSales = (business) =>
+  business?.direct_sales_enabled === true && canSelfFulfill(business);
+
+const effectivePickup = (business) =>
+  business?.pickup_enabled === true && canSelfFulfill(business);
 
 const resolveFulfillmentChannel = (requested, existingOrder) => {
   if (existingOrder) return existingOrder.fulfillment_channel || AYTENCARGO;
-  return isStoreChannel(requested) ? STORE : AYTENCARGO;
+  if (isStoreChannel(requested)) return STORE;
+  if (isPickupChannel(requested)) return PICKUP;
+  return AYTENCARGO;
 };
 
 const maxDistanceForChannel = (business, channel) => {
@@ -31,31 +50,33 @@ const maxDistanceForChannel = (business, channel) => {
 };
 
 async function resolveChannelPricing(db, business, channel, distanceKm) {
-  const commissionRate = isStoreChannel(channel)
-    ? await settingsRepo.getStoreCommissionRate(db)
-    : await settingsRepo.getCommissionRate(db);
+  if (isPickupChannel(channel)) {
+    return { commissionRate: 0, deliveryFee: 0 };
+  }
 
-  let deliveryFee;
   if (isStoreChannel(channel)) {
     const mode = business.direct_delivery_mode === "blocks" ? "blocks" : "fixed";
-    deliveryFee =
+    const deliveryFee =
       mode === "blocks"
         ? computeDeliveryFee(distanceKm, {
             blockMeters: Number(business.direct_delivery_block_meters) || 100,
             blockPrice: Number(business.direct_delivery_block_price) || 0,
           })
         : Number(business.direct_delivery_fixed_fee) || 0;
-  } else {
-    const [blockMeters, blockPrice] = await Promise.all([
-      settingsRepo.getDeliveryBlockMeters(db),
-      settingsRepo.getDeliveryBlockPrice(db),
-    ]);
-    deliveryFee = computeDeliveryFee(distanceKm, { blockMeters, blockPrice });
+    return {
+      commissionRate: 0,
+      deliveryFee: Math.round(deliveryFee * 100) / 100,
+    };
   }
 
+  const commissionRate = await settingsRepo.getCommissionRate(db);
+  const [blockMeters, blockPrice] = await Promise.all([
+    settingsRepo.getDeliveryBlockMeters(db),
+    settingsRepo.getDeliveryBlockPrice(db),
+  ]);
   return {
     commissionRate,
-    deliveryFee: Math.round(deliveryFee * 100) / 100,
+    deliveryFee: Math.round(computeDeliveryFee(distanceKm, { blockMeters, blockPrice }) * 100) / 100,
   };
 }
 
@@ -64,16 +85,19 @@ async function advanceStoreOrder(db, user, orderId, nextStatus) {
   if (!isSuper && !(await isBusinessAdmin(db, user.uid, order.business_id))) {
     throw new ForbiddenError("No puedes gestionar este pedido", "forbidden");
   }
-  if (!isStoreChannel(order.fulfillment_channel)) {
+  if (!isSelfFulfilledChannel(order.fulfillment_channel)) {
     throw new ForbiddenError(
-      "Solo puedes gestionar pedidos de venta directa",
+      "Solo puedes gestionar pedidos de venta directa o pickup",
       "order_not_managed_by_business"
     );
   }
   if (["delivered", "cancelled", "unfulfilled"].includes(order.status)) {
     throw new ConflictError("El pedido ya está cerrado", "order_closed");
   }
-  const allowed = STORE_ORDER_TRANSITIONS[order.status] || [];
+  const transitions = isPickupChannel(order.fulfillment_channel)
+    ? PICKUP_ORDER_TRANSITIONS
+    : STORE_ORDER_TRANSITIONS;
+  const allowed = transitions[order.status] || [];
   const status = String(nextStatus || "");
   if (!allowed.includes(status)) {
     throw new ConflictError("Transición de pedido inválida", "invalid_order_status");
@@ -94,7 +118,13 @@ async function advanceStoreOrder(db, user, orderId, nextStatus) {
 export {
   AYTENCARGO,
   STORE,
+  PICKUP,
   isStoreChannel,
+  isPickupChannel,
+  isSelfFulfilledChannel,
+  canSelfFulfill,
+  effectiveDirectSales,
+  effectivePickup,
   resolveFulfillmentChannel,
   maxDistanceForChannel,
   resolveChannelPricing,
@@ -103,7 +133,13 @@ export {
 export default {
   AYTENCARGO,
   STORE,
+  PICKUP,
   isStoreChannel,
+  isPickupChannel,
+  isSelfFulfilledChannel,
+  canSelfFulfill,
+  effectiveDirectSales,
+  effectivePickup,
   resolveFulfillmentChannel,
   maxDistanceForChannel,
   resolveChannelPricing,

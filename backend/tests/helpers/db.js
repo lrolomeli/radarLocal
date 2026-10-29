@@ -51,7 +51,11 @@ export async function resetData(pool) {
     `INSERT INTO settings (key, value) VALUES
        ('driver_notify_radius_km','5'),
        ('commission_rate','0'),
+       ('commission_mode','driver_risk'),
        ('store_commission_rate','0'),
+       ('business_commission_rate','0'),
+       ('business_commission_grace_days','7'),
+       ('business_commission_auto_suspend','1'),
        ('delivery_block_meters','100'),
        ('delivery_block_price','4'),
        ('order_max_items','1000'),

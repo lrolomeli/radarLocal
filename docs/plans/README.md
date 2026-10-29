@@ -69,6 +69,8 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `pending/reputation-limit-cumulative.md` | En implementación — límite de reputación sobre el saldo pendiente acumulado |
 | `pending/business-reputation-exempt.md` | En implementación — negocios exentos del límite autorizados por super admin |
 | `pending/account-driver-reputation.md` | En implementación — reputación del cliente en Mi cuenta y pestaña de reputación del repartidor |
+| `pending/modo-comision-repartidor.md` | En implementación — modo `platform`/`driver_risk`, tarifa por bloques del repartidor y riesgo sobre subtotal |
+| `pending/tienda-independiente-pickup.md` | En implementación — permiso de tienda independiente, pickup y comisión del 5% al negocio |
 | `done/lista-productos-negocio.md` | Implementado — lista enumerada de productos disponibles con botón copiar para compartir (commit `c026329`) |
 | `done/product-groupings-and-variants.md` | Implementado — agrupadores y variantes/opciones de producto (commit `6b75dea`) |
 | `done/drag-drop-product-image.md` | Implementado — arrastrar imagen al formulario de producto (HTML5 nativo) (commit `1e40f05`) |
@@ -116,3 +118,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/repartidor-distancia-precio.md` | Implementado — zona, radio, precio y selección de repartidor (commit `12ce780`) |
 | `done/repartidor-solicitudes-ui.md` | Implementado — tab Solicitudes, header compacto y detalle en bottom sheet (commit `12ce780`) |
 | `done/repartidor-nivel-reputacion.md` | Implementado — nivel por puntos, reputación por calificaciones e insignias (commit `1e3c8f1`) |
+| `pending/checkout-entrega-repartidor.md` | Implementado — pendiente de commit; paso `/carrito/entrega` con modalidad/repartidor, autoasignación y checkout como resumen |
