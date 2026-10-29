@@ -1,6 +1,6 @@
 # Plan: modo de comisión configurable y tarifa por bloques del repartidor
 
-> **Estado:** En implementación.
+> **Estado:** Implementado — commit `27d6e73`.
 
 ## 1. Contexto
 

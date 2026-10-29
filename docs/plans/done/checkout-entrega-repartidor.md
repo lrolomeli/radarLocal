@@ -1,6 +1,6 @@
 # Plan: paso de entrega con selección de repartidor y checkout como resumen
 
-> **Estado:** Implementado — pendiente de commit.
+> **Estado:** Implementado — commit `27d6e73`.
 
 ## 1. Contexto
 

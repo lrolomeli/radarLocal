@@ -1,6 +1,6 @@
 # Plan: tienda independiente, pickup y comisión del 5%
 
-> **Estado:** En implementación.
+> **Estado:** Implementado — commit `27d6e73`.
 
 ## 1. Contexto
 
