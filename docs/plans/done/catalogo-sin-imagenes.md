@@ -1,6 +1,6 @@
 # Plan: catálogo configurable con/sin imágenes
 
-> **Estado:** En implementación.
+> **Estado:** Implementado — commit `22b876f`.
 
 ## 1. Contexto
 
