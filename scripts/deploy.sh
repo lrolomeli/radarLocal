@@ -33,13 +33,9 @@ echo ""
 echo "========================================"
 echo "🔍 Smoke check..."
 echo "========================================"
-if [ -n "${DEPLOY_HEALTH_URL:-}" ]; then
-  HEALTH_URL="$DEPLOY_HEALTH_URL"
-else
-  PORT=$(docker compose port frontend 80 | head -1 | sed 's/.*://')
-  HEALTH_URL="http://localhost:${PORT:-80}"
-fi
-BASE_URL="$HEALTH_URL" node scripts/synthetic-check.js
+HEALTH_URL="${DEPLOY_HEALTH_URL:-http://frontend}"
+docker compose exec -T -e BASE_URL="$HEALTH_URL" backend \
+  node /opt/smoke/synthetic-check.js
 
 echo ""
 echo "========================================"

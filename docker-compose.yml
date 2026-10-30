@@ -81,6 +81,7 @@ services:
       SUPER_ADMIN_SECURITY_KEY: ${SUPER_ADMIN_SECURITY_KEY:?Set SUPER_ADMIN_SECURITY_KEY in .env}
     volumes:
       - uploads:/app/uploads
+      - ./scripts:/opt/smoke:ro
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O - http://localhost:5000/health || exit 1"]
       interval: 15s

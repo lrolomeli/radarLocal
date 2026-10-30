@@ -114,8 +114,8 @@ Detalles:
 | `scripts/run-all-tests.sh` | Modos `unit` y `docker`; flags `--quiet/--verbose/--skip-lint/--skip-frontend/--skip-health`. |
 | `scripts/backup.sh` | `pg_dump` vía Docker + `.env` + imágenes; envía a `BACKUP_RECEIVER_URL` si está definido. |
 | `scripts/restore.sh` | Lista backups y restaura; `./scripts/restore.sh 2 --dry-run` previsualiza. |
-| `scripts/deploy.sh` | Backup previo (`RUN_BACKUP=0` lo omite), `git pull --ff-only`, rebuild con `--wait` y smoke check (`DEPLOY_HEALTH_URL`). |
-| `scripts/synthetic-check.js` | Health checks (`BASE_URL`, `VERBOSE`), ideal para cron. |
+| `scripts/deploy.sh` | Backup previo (`RUN_BACKUP=0` lo omite), `git pull --ff-only`, rebuild con `--wait` y smoke check dentro del contenedor `backend` (`/opt/smoke/synthetic-check.js`). `DEPLOY_HEALTH_URL` sobreescribe el destino (default `http://frontend`). |
+| `scripts/synthetic-check.js` | Health checks (`BASE_URL`, `VERBOSE`), ideal para cron. En deploy se monta read-only en `backend:/opt/smoke`. |
 | `scripts/server.js` | Receptor de backups (`PORT`/`DEST` por env); pensado como servicio systemd. |
 
 ## Docker (producción)
