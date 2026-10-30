@@ -62,7 +62,8 @@ const SuggestionModal = ({ open, onClose }) => {
               Buzón de sugerencias
             </h2>
             <p className="text-ate-xs text-ate-text-secondary mt-1 mb-0">
-              Cuéntanos qué mejorarías. Leemos todas las ideas.
+              ¿Qué te gustaría incluir o qué podríamos mejorar? Déjanos cualquier comentario
+              para ayudarnos a dar un mejor servicio.
             </p>
           </div>
           <button
@@ -84,7 +85,7 @@ const SuggestionModal = ({ open, onClose }) => {
               ¡Gracias por tu sugerencia!
             </p>
             <p className="text-ate-sm text-ate-text-secondary mt-1 mb-0">
-              Nos ayuda a construir un delivery más justo para todos.
+              Tu comentario nos ayuda a dar un mejor servicio.
             </p>
             <button type="button" onClick={close} className={`${secondaryBtn} py-3 mt-4`}>
               Cerrar
@@ -98,7 +99,7 @@ const SuggestionModal = ({ open, onClose }) => {
                 onChange={(event) => setMessage(event.target.value.slice(0, MAX_MESSAGE))}
                 rows={5}
                 required
-                placeholder="¿Qué te gustaría que cambiara o existiera en Aytencargo?"
+                placeholder="Cuéntanos qué te gustaría incluir o qué podríamos mejorar…"
                 className={textareaClass}
               />
               <span className="block text-right text-ate-2xs text-ate-text-hint mt-1">

@@ -54,6 +54,16 @@ const AboutPage = () => {
       </p>
     </section>
 
+    <section className="mt-4 rounded-ate-lg bg-ate-bg-card border border-ate-border p-5">
+      <h2 className="text-ate-base font-bold text-ate-text-primary m-0">Nuestra misión</h2>
+      <p className="text-ate-sm text-ate-text-secondary mt-2 mb-0">
+        Queremos que todos los negocios cuenten con un servicio de delivery para las personas que
+        prefieren invertir su tiempo en otra actividad, sin tener que romper la alcancía para
+        pagarlo. También queremos que todos los negocios tengan voz, aunque apenas comiencen, y
+        facilitarles el crecimiento para que generen ingresos de forma más eficiente.
+      </p>
+    </section>
+
     <section className="mt-4 rounded-ate-lg bg-ate-ink p-5">
       <h2 className="font-ate-display text-ate-xl leading-snug text-ate-white m-0">
         Un reparto digno y un precio justo.
@@ -65,7 +75,7 @@ const AboutPage = () => {
         una plataforma que también pueda sostenerse.
       </p>
       <p className="text-ate-sm text-ate-white/80 mt-2 mb-0">
-        Ese es nuestro delivery del futuro: cercano, transparente y donde todos ganan.
+        Ese es nuestro delivery del futuro: cercano, transparente y justo para todos.
       </p>
     </section>
 
@@ -106,7 +116,8 @@ const AboutPage = () => {
         Buzón de sugerencias
       </h2>
       <p className="text-ate-sm text-ate-text-secondary mt-1 mb-0">
-        ¿Qué mejorarías? Tu idea puede cambiar el rumbo de {BRAND_NAME}.
+        ¿Qué te gustaría incluir o qué podríamos mejorar? Déjanos cualquier comentario para
+        ayudarnos a dar un mejor servicio.
       </p>
       <SuggestionButton label="Enviar sugerencia" className="mt-4" />
     </section>
