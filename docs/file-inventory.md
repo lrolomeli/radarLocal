@@ -25,10 +25,10 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `dev.sh` | Levanta backend (`:5000`) + frontend (`:5173`) en background con PID/logs en `tmp/`; `start/start:network/stop/status/restart/logs`. |
-| `run-all-tests.sh` | Batería unificada: backend lint+Jest, frontend lint+build, health checks; modos `unit`/`docker`. |
+| `run-all-tests.sh` | Batería unificada: backend lint+Jest, frontend tests+lint+build, health checks; modos `unit`/`docker`; `--quiet` propaga fallos. |
 | `backup.sh` | Backup de DB (`pg_dump` vía Docker) + `.env` + imágenes; retención 10 y envío opcional a `BACKUP_RECEIVER_URL`. |
 | `restore.sh` | Lista y restaura backups; `DROP DATABASE ... WITH (FORCE)` + recreate; soporta `--dry-run`. |
-| `deploy.sh` | `git pull` + `docker compose up -d --build`. |
+| `deploy.sh` | Backup previo (`RUN_BACKUP=0` lo omite), `git pull --ff-only`, `docker compose up -d --build --wait` y smoke check (`DEPLOY_HEALTH_URL`). |
 | `synthetic-check.js` | Health checks a `BASE_URL` (`/health`, `/api/config`, `/api/businesses`, `/api/businesses/featured`). |
 | `server.js` | Receptor de backups (POST tar.gz con checksum sha256); `PORT`/`DEST` configurables por env. |
 
@@ -43,7 +43,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `ci.yml` | CI: backend (Postgres 16 + `npm ci` + lint + Jest), frontend (lint + build) y validación/build de Docker. |
+| `ci.yml` | CI: backend (Postgres 16 + `npm ci` + `lint:ci` + Jest con cobertura), frontend (`lint:ci` + Vitest + build) y validación/build de Docker. |
 
 ---
 
@@ -57,7 +57,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `Dockerfile` | Imagen `node:20-alpine`; instala dependencias de producción, copia el código y arranca `node index.js` en el puerto 5000. |
 | `.dockerignore` | Excluye `node_modules`, `tests`, `coverage`, `.env` y logs del contexto de build. |
 | `.eslintrc.json` | Configura ESLint (ES2022, ESM, Jest) con reglas de estilo y límites de complejidad, líneas y anidamiento. |
-| `jest.config.js` | Configura Jest: entorno node, tests en `tests/**/*.test.js`, setup de env, timeout 30s y 1 worker. |
+| `jest.config.js` | Configura Jest: entorno node, tests en `tests/**/*.test.js`, setup de env, timeout 30s, 1 worker y cobertura con umbral global. |
 | `package.json` | Metadatos, scripts (`start`, `dev`, `test`, `lint`, `make:superadmin`) y dependencias del backend. |
 
 ### `backend/middleware/`
@@ -328,8 +328,9 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `Dockerfile` | Build multi-stage de la SPA con Node y servicio final en nginx; define ARGs/env de Vite y healthcheck. |
 | `eslint.config.js` | Configuración flat de ESLint con reglas de React, hooks, jsx-a11y y límite de complejidad. |
 | `index.html` | Punto de entrada HTML de la SPA; título de marca, viewport y contenedor `#root`. |
-| `package.json` | Metadatos y scripts (`dev`, `build`, `preview`, `lint`) con dependencias React 19, router, query y Maps. |
+| `package.json` | Metadatos y scripts (`dev`, `build`, `preview`, `test`, `test:watch`, `lint`, `lint:ci`) con dependencias React 19, router, query y Maps. |
 | `vite.config.js` | Configuración de Vite con plugins React/Tailwind, chunk vendor y proxy `/api` a `localhost:5000`. |
+| `vitest.config.js` | Configuración de Vitest (jsdom, setup de jest-dom y `src/**/*.test.{js,jsx}`) para tests de frontend. |
 
 ### `frontend/public/`
 
@@ -582,6 +583,12 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `ReputationStars.jsx` | Estrellas de reputación (ranuras + relleno) y helper `levelName`; reutilizado por el carrito, Mi cuenta y el panel del repartidor. |
 | `TextField.jsx` | Input/textarea con label, error accesible y variantes `sm`/`md`; exporta `getInputClasses`. |
 | `Toggle.jsx` | Switch accesible tipo `role="switch"` para estados on/off. |
+
+### `frontend/src/test/`
+
+| Archivo | Función |
+|---|---|
+| `setup.js` | Importa `@testing-library/jest-dom/vitest` para los matchers de accesibilidad/DOM en Vitest. |
 
 ### `frontend/src/utils/`
 

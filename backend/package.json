@@ -9,8 +9,10 @@
     "make:superadmin": "node scripts/make-super-admin.js",
     "create:superadmin": "node scripts/create-super-admin.js",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
-    "test:watch": "jest --watch",
-    "lint": "eslint middleware/ helpers/ src/ routes/ db/ index.js --ext .js"
+    "test:coverage": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage",
+    "test:watch": "NODE_OPTIONS=--experimental-vm-modules jest --watch",
+    "lint": "eslint middleware/ helpers/ src/ routes/ db/ index.js --ext .js",
+    "lint:ci": "eslint middleware/ helpers/ src/ routes/ db/ index.js --ext .js --max-warnings 0"
   },
   "keywords": [],
   "author": "",

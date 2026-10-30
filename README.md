@@ -100,9 +100,12 @@ calcula sobre el **subtotal de productos base**, sin servicio ni envío.
 ## Tests
 
 ```bash
-cd backend && npm test     # Jest + Supertest (unit + integración con Postgres)
-cd backend && npm run lint
-cd frontend && npm run lint && npm run build
+cd backend && npm test                # Jest + Supertest (unit + integración con Postgres)
+cd backend && npm run test:coverage   # Igual + reporte y umbral de cobertura
+cd backend && npm run lint:ci         # ESLint con 0 warnings
+cd frontend && npm test               # Vitest + React Testing Library
+cd frontend && npm run lint:ci        # ESLint con 0 warnings
+cd frontend && npm run build          # Vite
 ```
 
 Los tests de integración crean una base aparte (`<DB_NAME>_test`) y la reinician en

@@ -126,4 +126,5 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/buzon-sugerencias-y-nosotros.md` | Implementado — sección de visión en la landing, página `/nosotros` y buzón de sugerencias con bandeja de solo lectura en super admin (commit `5e46f7f`) |
 | `done/catalogo-sin-imagenes.md` | Implementado — ajuste por negocio para mostrar el catálogo solo con nombre y precio (commit `22b876f`) |
 | `done/home-business-order.md` | Implementado — ocultar negocios del home y definir su orden manual (commit `790d5a3`) |
+| `pending/mantenibilidad-fase-0.md` | En implementación — guardrails de lint, tests, cobertura y deploy |
 | `done/buscador-negocios-productos-home.md` | Implementado — buscador de la home con negocios (nombre/descripción/categoría) y productos en una sola lista (commit `ab215de`) |

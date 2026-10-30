@@ -6,7 +6,7 @@
 #   ./scripts/run-all-tests.sh [unit|docker|help] [options]
 #
 # Modes:
-#   unit    Backend lint + Jest + Frontend lint + build + synthetic health
+#   unit    Backend lint + Jest + Frontend tests + lint + build + synthetic health
 #   docker  Validate the Docker Compose config (no build)
 #   help    Show this help message
 #
@@ -123,13 +123,18 @@ run_backend() {
   echo ""
   echo "=== Backend Tests ==="
   if [ "$QUIET" = "true" ]; then
-    output=$(cd "$PROJECT_ROOT/backend" && npm test -- --silent 2>&1) || true
-    echo "$output" | grep -E "^(Test Suites|Tests)" | tail -3
-    if echo "$output" | grep -q "failed"; then
+    local status=0
+    set +e
+    output=$(cd "$PROJECT_ROOT/backend" && npm test -- --silent 2>&1)
+    status=$?
+    set -e
+    echo "$output" | grep -E "^(Test Suites|Tests)" | tail -3 || true
+    if [ "$status" -ne 0 ]; then
       echo ""
       echo "--- Failing tests ---"
-      echo "$output" | grep -E "FAIL ●" | sed 's/ at.*//' | head -20
+      echo "$output" | grep -E "FAIL ●" | sed 's/ at.*//' | head -20 || true
     fi
+    return "$status"
   elif [ "$VERBOSE_OUTPUT" = "true" ]; then
     (cd "$PROJECT_ROOT/backend" && npm test -- --verbose --no-silent)
   else
@@ -140,7 +145,7 @@ run_backend() {
 run_frontend() {
   if [ "$SKIP_FRONTEND" = "true" ]; then
     echo ""
-    echo "=== Frontend (skipped) ==="
+    echo "=== Frontend tests + lint + build (skipped) ==="
     return
   fi
 
@@ -152,6 +157,10 @@ run_frontend() {
     echo ""
     echo "=== Frontend Lint (skipped) ==="
   fi
+
+  echo ""
+  echo "=== Frontend Tests ==="
+  (cd "$PROJECT_ROOT/frontend" && npm test)
 
   echo ""
   echo "=== Frontend Build ==="
@@ -193,7 +202,7 @@ show_help() {
   echo "  $0 [unit|docker|help] [options]"
   echo ""
   echo "Modes:"
-  echo "  unit    Backend lint + Jest + Frontend lint + build + synthetic health"
+  echo "  unit    Backend lint + Jest + Frontend tests + lint + build + synthetic health"
   echo "  docker  Validate the Docker Compose config (no build)"
   echo "  help    Show this help message"
   echo ""
