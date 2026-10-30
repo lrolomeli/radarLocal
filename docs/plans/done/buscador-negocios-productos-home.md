@@ -1,6 +1,6 @@
 # Plan: buscador de negocios y productos en la home
 
-> **Estado:** En implementación.
+> **Estado:** Implementado — commit `ab215de`.
 
 ## 1. Contexto
 
@@ -28,12 +28,12 @@ El buscador de la home (`frontend/src/pages/HomePage.jsx`) abre `ProductSearchMo
 
 ## 4. Criterios de aceptación
 
-- [ ] Buscar muestra negocios coincidentes y productos en la misma lista, negocios primero.
-- [ ] Un negocio coincide por nombre, descripción o categoría (insensible a mayúsculas/acentos).
-- [ ] Tocar un negocio navega a su página y cierra el modal.
-- [ ] Tocar un producto agrega 1 al carrito como hoy.
-- [ ] Estados de carga, vacío y error funcionan sin romper si una de las dos consultas falla.
-- [ ] `npm run lint` (backend + frontend) y `npm run build` pasan.
+- [x] Buscar muestra negocios coincidentes y productos en la misma lista, negocios primero.
+- [x] Un negocio coincide por nombre, descripción o categoría (insensible a mayúsculas/acentos).
+- [x] Tocar un negocio navega a su página y cierra el modal.
+- [x] Tocar un producto agrega 1 al carrito como hoy.
+- [x] Estados de carga, vacío y error funcionan sin romper si una de las dos consultas falla.
+- [x] `npm run lint` (backend + frontend) y `npm run build` pasan.
 
 ## 5. Verificación
 
