@@ -73,6 +73,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `appLinks.js` | Construye los enlaces absolutos a la app (desde `APP_URL`) que se insertan en notificaciones: pedido del cliente/admin/super, pedidos disponibles, solicitud de repartidor o de negocio, reputación, devoluciones, cuenta y marca del negocio. |
+| `analytics.js` | Fechas, periodos, granularidad y filtros compartidos de inteligencia de negocio (`from`/`to`/`all`/`business_id`). |
 | `business.js` | Helpers de negocio compartidos por las dos altas: `SLUG_RE`, `RESERVED_SLUGS`, `cleanCategory`, `validateBusinessPayload`, `validateNewBusiness` (mínimos nombre/slug), `parseDirectSalesFields` (configuración de venta directa) y `buildBusinessCreateData` (mapeo y normalización de campos). |
 | `distance.js` | Calcula la distancia en km entre dos coordenadas con la fórmula de Haversine. |
 | `delivery.js` | Calcula el envío por distancia: `ceil(distancia_m / blockMeters) × blockPrice` (no depende de la cantidad ni del tipo de producto); `blockMeters`/`blockPrice` son configurables (defaults 100 m / $4). |
@@ -130,6 +131,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `settings.js` | `GET/PUT /settings`: lee y actualiza settings globales (comisión Aytencargo, comisión de venta directa `store_commission_rate`, envío por bloques `delivery_block_meters`/`delivery_block_price`, límites de reputación, ajustes de repartidor/oficina y cada cuántas entregas se otorga el cupón de lealtad). La comisión de servicio se calcula al vuelo; no hay recálculo ni columna derivada. |
 | `coupons.js` | CRUD del super admin para `/_super/coupons` (código manual, descripción, negocio opcional, expiración y activo) con conteo de canjes; los cupones de sistema (bienvenida/lealtad) son de solo lectura (solo activar/desactivar). |
 | `suggestions.js` | `GET /_super/suggestions`: bandeja de solo lectura con búsqueda por mensaje, nombre, contacto o datos de la cuenta; devuelve nombre/contacto resueltos y metadatos de la cuenta. |
+| `analytics.js` | `GET /_super/analytics/{overview,growth,operations,businesses,valuation}`: métricas, series, productos, demanda, retención, ROI por negocio, insights y valoración con filtros de periodo/negocio. |
+| `externalSales.js` | CRUD y listado de `/_super/external-sales` (ventas WhatsApp/otros canales) e importación CSV con preview (`dry_run`), validación por fila y commit transaccional. |
 
 ### `backend/src/boot/`
 
@@ -155,6 +158,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `settingsRepository.js` | Lee settings globales (modo de comisión `getCommissionMode`, comisión, máximo de artículos por pedido `getOrderMaxItems`, config del repartidor con `maxActiveOrders`, timeout de estancados, timeout de ofertas `getDriverOfferTimeoutMinutes` y `getLoyaltyCouponOrders`) y hace upsert de valores. |
 | `couponRepository.js` | CRUD de `coupons` (con conteo de canjes y cupones de sistema `system_kind`/`covers_service`, `findSystemCoupon`) y de `coupon_redemptions`: crear, buscar por código, listar por usuario, créditos disponibles por negocio (deduplicados por código), contar por cupón/usuario, marcar usado y restaurar. |
 | `suggestionRepository.js` | Crea sugerencias (con `user_id` opcional) y lista la bandeja con datos resueltos de la cuenta, búsqueda y orden por fecha descendente. |
+| `analyticsRepository.js` | Agregados de inteligencia de negocio: totales, series, top productos, productos sin venta, demanda por hora/día, zonas, pedidos perdidos, retención/cohortes, ROI por negocio y ventas externas por negocio. |
+| `externalSalesRepository.js` | CRUD, listado paginado con filtros, resumen e inserción masiva de `external_sales` con su negocio resuelto. |
 | `unitRepository.js` | CRUD de `unit_definitions`, presets y generación de key a partir del nombre. |
 | `userRepository.js` | Búsquedas por uid/email/teléfono, alta, verificación, password, listado admin, TOTP/email OTP/super admin, puntos de reputación y `setSuspension` (estado de suspensión del cliente). |
 
@@ -204,6 +209,9 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `totpService.js` | Genera secretos/URI otpauth/QR y verifica códigos TOTP de 6 dígitos. |
 | `emailOtpService.js` | Genera, envía, valida y limpia códigos de email con HMAC, expiración, intentos y límite de envíos. |
 | `superDashboardService.js` | Agrega los conteos y listas del dashboard super admin usando los repositorios de pedidos, negocios, usuarios y cupones. |
+| `analyticsService.js` | Inteligencia de negocio: normaliza filtros, calcula KPIs, crecimiento, operación, ROI por negocio, valoración, insights y series con comparación contra el periodo anterior. |
+| `analyticsInsights.js` | Reglas deterministas de insights (crecimiento, concentración, take rate, margen externo, recompra, pedidos perdidos, negocios en riesgo y calidad de datos). |
+| `externalSalesService.js` | Validación y CRUD de ventas externas; parseo CSV con alias de encabezados, resolución de negocio por slug/nombre, preview y carga transaccional. |
 | `officeService.js` | Valida y normaliza las oficinas (nombre, dirección, coordenadas, teléfono, horario y activa) y ejecuta el CRUD. |
 
 ### `backend/src/utils/` y `backend/src/errors/`
@@ -273,6 +281,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/suggestions.sql` | Crea `suggestions` (buzón público con `user_id` opcional, nombre, contacto y mensaje) e índice por fecha. |
 | `migrations/business-catalog-images.sql` | Agrega `businesses.catalog_images_enabled` (mostrar u ocultar imágenes en el catálogo público, default `true`). |
 | `migrations/business-home-order.sql` | Agrega `businesses.home_hidden` y `businesses.home_position`, backfill del orden y índice para el home manual. |
+| `migrations/business-intelligence.sql` | Crea `external_sales` (ventas WhatsApp/otros canales), índices de analítica y settings de múltiplos para la valoración estimada. |
 
 ### `backend/scripts/`
 
@@ -298,6 +307,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `unit/totp.test.js` | Pruebas de TOTP: secreto base32, URI otpauth, verificación de códigos y QR data URL. |
 | `unit/images.test.js` | Pruebas de `saveImageFile`: resize por tipo (producto, logo, banner y menú), salida WebP, sin agrandar y rechazo de buffers no-imagen. |
 | `unit/whatsapp.test.js` | Pruebas de `driverTrainingLink` con link, query existente, teléfono alterno y sin datos. |
+| `unit/analytics.test.js` | Pruebas de fechas/periodos/granularidad y reglas de insights de inteligencia de negocio. |
+| `unit/externalSales.test.js` | Pruebas de normalización y validación de ventas externas (fechas, montos, canal). |
 | `unit/telegram.test.js` | Pruebas de `helpers/telegram.js`: envío con HTML y enlace, multi chat, deshabilitado/sin config y entradas de auditoría. |
 | `integration/auth.test.js` | Flujo teléfono→registro→login (email/teléfono), duplicados, token inválido y `GET /me` con roles. |
 | `integration/driver-accept.test.js` | Aceptación atómica, validaciones de repartidor/zona, distancias comercio/cliente, listados con ganancia, release/delivered, historial y notificación solo al repartidor elegido. |
@@ -316,6 +327,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `integration/business-menu.test.js` | Menú del negocio: subida multipart, orden, borrado, exposición pública, límite de 20 páginas y acceso restringido al admin. |
 | `integration/business-catalog-images.test.js` | Catálogo con/sin imágenes: default, toggle del admin, storefront público, exclusión de stacks, búsqueda con flag y acceso denegado. |
 | `integration/business-home-order.test.js` | Home manual: ocultar negocios, orden absoluto con cerrados, alta al final y validación de permisos/payload del orden. |
+| `integration/super-analytics.test.js` | Inteligencia de negocio: KPIs, series, insights, retención, ROI por negocio, ventas externas CRUD, CSV con errores y protección de mutaciones. |
 
 ---
 
@@ -415,7 +427,9 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `OrdersPage.jsx` | Lista global de pedidos con vista Activas por defecto, sin filtro de zona: filas resumidas tipo tabla, búsqueda server-side, filtros de negocio/fechas y paginación “Cargar más”. Muestra el canal de cumplimiento. |
 | `OrderDetailPage.jsx` | Detalle de pedido del super admin (`/super/ordenes/:id`): `SuperOrderCard` completo y acciones aceptar, entregar y no surtido. |
 | `SuperLayout.jsx` | Layout del super admin: header/tabs en móvil y sidebar + topbar en desktop; excepción de ancho completo solo en `/super`. |
-| `DashboardPage.jsx` | Dashboard de escritorio con KPIs, pedidos activos, negocios por publicar, solicitudes de repartidor, usuarios recientes y accesos rápidos. |
+| `DashboardPage.jsx` | Dashboard de escritorio con KPIs, pedidos activos, negocios por publicar, solicitudes de repartidor, usuarios recientes y accesos rápidos. Incluye accesos a Rentabilidad y Ventas externas. |
+| `IntelligencePage.jsx` | Inteligencia de negocio en `/super/inteligencia`: resumen (KPIs, tendencia, insights, márgenes), crecimiento (nuevos/recurrentes, recompra, cohortes), operación (productos, demanda, zonas, perdidos), ROI por negocio y valoración con supuestos. |
+| `ExternalSalesPage.jsx` | Ventas externas en `/super/ventas-externas`: resumen, filtros por periodo/negocio/canal/búsqueda, tabla paginada, alta/edición manual e importación CSV con preview. |
 | `OfficesPage.jsx` | CRUD de oficinas en `/super/oficinas`: formulario con mapa, teléfono, horario, activa y listado en grid. |
 | `UnitsPage.jsx` | Gestión de unidades globales de venta: crear, editar step/visibilidad, eliminar y restablecer. |
 | `SettingsPage.jsx` | Ajustes globales: modo de comisión, comisión Aytencargo, comisión a negocios, días de gracia/suspensión por mora, cupón de lealtad, reputación, envío por bloques, máximo de artículos, repartidores y timeout. |
@@ -503,6 +517,12 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `super/SuperKeyGate.jsx` | Puerta de `/super`: pide y valida `X-Super-Key` antes de renderizar el panel y reacciona si la clave deja de ser válida. |
 | `super/UserActionsModal.jsx` | Bottom-sheet con las acciones de un usuario: asignar/quitar negocio, hacer/activar repartidor, nivel, descartar solicitud, WhatsApp, bloquear/desbloquear, restablecer segundo factor y eliminar. |
 | `super/UserRoleChips.jsx` | Chips de rol reutilizables (Super admin, Admin de negocio, Repartidor, Solicitante, Suspendido y Cliente). |
+| `super/PeriodFilter.jsx` | Filtro de periodo compartido (7/30/90 días, 12 meses, todo y rango personalizado) para inteligencia y ventas externas. |
+| `super/KpiCard.jsx` | Card de KPI reutilizable con icono, valor, ayuda y variación porcentual. |
+| `super/TrendChart.jsx` | Gráfica de barras SVG/CSS de ventas app vs externas por bucket, sin dependencias nuevas. |
+| `super/InsightCard.jsx` | Card de insight con severidad, detalle y enlace de acción. |
+| `super/ExternalSaleFormModal.jsx` | Modal de alta/edición de venta externa con negocio opcional, canal, monto, costo, cliente y margen calculado. |
+| `super/CsvImportModal.jsx` | Importación CSV de ventas externas: plantilla, preview con filas válidas/erróneas y confirmación. |
 
 ### `frontend/src/contexts/`
 
@@ -549,6 +569,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `storefrontService.js` | API pública del storefront: config, directorio, destacados, stacks de productos, búsqueda de productos, pines de mapa y negocio por slug. |
 | `securityService.js` | API self-service del segundo factor: estado combinado, TOTP y activación/desactivación de email OTP. |
 | `superDashboardService.js` | API del dashboard super admin (`GET /_super/dashboard`). |
+| `superAnalyticsService.js` | API de inteligencia de negocio (`/_super/analytics/*`) y ventas externas (`/_super/external-sales`, CRUD e importación CSV con preview). |
 | `superOfficeService.js` | API super de oficinas (`/_super/offices`): listar, crear, editar y eliminar. |
 | `superUserService.js` | API super de usuarios/roles, reset de segundo factor, descarte de solicitudes de repartidor y eliminación definitiva de usuarios. |
 | `superKeyStore.js` | Persistencia en localStorage de la clave del panel (`ecd_super_key`) y evento `ecd:super-key-invalid` para volver a pedirla. |

@@ -127,6 +127,39 @@ const collectIntegers = (body, updates) => {
   }
 };
 
+const VALUATION_SETTINGS = [
+  {
+    key: "valuation_revenue_multiple_low",
+    label: "El múltiplo de ingreso mínimo",
+  },
+  {
+    key: "valuation_revenue_multiple_high",
+    label: "El múltiplo de ingreso máximo",
+  },
+  {
+    key: "valuation_gmv_multiple_low",
+    label: "El múltiplo de GMV mínimo",
+  },
+  {
+    key: "valuation_gmv_multiple_high",
+    label: "El múltiplo de GMV máximo",
+  },
+];
+
+const collectValuation = (body, updates) => {
+  for (const setting of VALUATION_SETTINGS) {
+    if (body[setting.key] === undefined) continue;
+    const value = parseFloat(body[setting.key]);
+    if (Number.isNaN(value) || value < 0 || value > 100) {
+      throw new ValidationError(
+        `${setting.label} debe estar entre 0 y 100`,
+        `invalid_${setting.key}`
+      );
+    }
+    updates[setting.key] = value;
+  }
+};
+
 const collectFlags = (body, updates) => {
   if (body.business_commission_auto_suspend === undefined) return;
   updates.business_commission_auto_suspend =
@@ -174,6 +207,7 @@ const collectSettingsUpdates = async (db, body) => {
   collectRates(body, updates);
   collectIntegers(body, updates);
   collectFlags(body, updates);
+  collectValuation(body, updates);
   await collectReputation(db, body, updates);
   return updates;
 };

@@ -97,6 +97,25 @@ descuentos (promo/cupón) se guardan como `discount_amount`/`discount_kind` y el
 refleja; el pago del repartidor usa los valores de lista. La reputación (límite y puntos) se
 calcula sobre el **subtotal de productos base**, sin servicio ni envío.
 
+## Inteligencia de negocio (super admin)
+
+El super admin tiene dos pantallas nuevas:
+
+- **Rentabilidad** (`/super/inteligencia`): ventas app vs externas, GMV, ingreso de plataforma,
+  subsidios, margen de contribución, take rate, ticket promedio, crecimiento contra el periodo
+  anterior, insights accionables, productos/ticket, demanda por hora/día/zona, retención/cohortes,
+  ROI por negocio y un rango de valoración estimado con múltiplos configurables.
+- **Ventas externas** (`/super/ventas-externas`): registro manual e importación CSV de ventas por
+  WhatsApp, teléfono, Instagram, Facebook u otro canal. La venta puede asociarse o no a un negocio.
+
+Las ventas externas se suman a las **ventas totales** pero **no** al ingreso de plataforma. Solo se
+registra el **costo de venta**; no hay libro de gastos operativos, así que la UI habla de margen
+bruto/contribución, no de utilidad neta. La valoración es orientativa (múltiplos sobre ingreso y
+GMV anualizados), no una valuación financiera formal.
+
+API: `_super/analytics/{overview,growth,operations,businesses,valuation}` y
+`_super/external-sales` (CRUD + `POST /import`).
+
 ## Tests
 
 ```bash

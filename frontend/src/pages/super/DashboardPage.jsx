@@ -11,6 +11,8 @@ import {
   Ticket,
   Ruler,
   MapPin,
+  TrendingUp,
+  MessageCircle,
 } from "lucide-react";
 import { superDashboardService } from "../../services/superDashboardService.js";
 import { useOrderEvents } from "../../hooks/useOrderEvents.js";
@@ -63,6 +65,8 @@ const EmptyRow = ({ children }) => (
 
 const QUICK_ACTIONS = [
   { to: "/super/ordenes", label: "Órdenes", icon: Inbox },
+  { to: "/super/inteligencia", label: "Rentabilidad", icon: TrendingUp },
+  { to: "/super/ventas-externas", label: "Ventas externas", icon: MessageCircle },
   { to: "/super/usuarios", label: "Usuarios", icon: Users },
   { to: "/super/negocios", label: "Negocios", icon: Store },
   { to: "/super/oficinas", label: "Oficinas", icon: MapPin },

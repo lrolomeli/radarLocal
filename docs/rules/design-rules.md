@@ -166,8 +166,8 @@ Definidas en `index.css`: `.animate-fade-slide-up`, `.animate-skeleton-pulse` (s
 
 - Excepción exclusiva de `/super`: desde `lg` (1024px), `body[data-super-layout="true"]` pasa a `max-width: none`. `SuperLayout` pone y limpia ese atributo al montar/desmontar.
 - Shell: sidebar fijo de 256px (`lg:pl-64` en el contenido) con grupos Operación, Catálogo y Sistema; topbar con título, “Nuevo negocio” y acceso a Ajustes.
-- `/super` abre un dashboard con KPIs, pedidos activos, negocios por publicar, solicitudes de repartidor, usuarios recientes, accesos rápidos y estado del segundo factor. El sidebar incluye Oficinas para gestionar las sedes de devolución.
-- Páginas internas: Órdenes como tabla ancha; Negocios/Usuarios/Cupones/Unidades en grids; Ajustes y Seguridad en dos columnas.
+- `/super` abre un dashboard con KPIs, pedidos activos, negocios por publicar, solicitudes de repartidor, usuarios recientes, accesos rápidos y estado del segundo factor. El sidebar incluye Oficinas para gestionar las sedes de devolución y el grupo **Inteligencia** con Rentabilidad y Ventas externas.
+- Páginas internas: Órdenes como tabla ancha; Negocios/Usuarios/Cupones/Unidades en grids; Ajustes y Seguridad en dos columnas. **Inteligencia** usa tabs (Resumen, Crecimiento, Operación, Negocios, Valor) con KPIs, tablas y una gráfica SVG/CSS sin dependencias nuevas; **Ventas externas** usa tabla ancha, resumen, filtros y modales de alta/CSV.
 - Por debajo de `lg` se conserva el header/tabs y el ancho móvil actual.
 - El dashboard usa `GET /_super/dashboard` y se refresca con SSE + polling de 30s.
 

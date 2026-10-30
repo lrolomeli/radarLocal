@@ -59,6 +59,8 @@ const UnitsPage = lazy(() => import("./pages/super/UnitsPage.jsx"));
 const SettingsPage = lazy(() => import("./pages/super/SettingsPage.jsx"));
 const SuperCouponsPage = lazy(() => import("./pages/super/CouponsPage.jsx"));
 const SuperSuggestionsPage = lazy(() => import("./pages/super/SuggestionsPage.jsx"));
+const IntelligencePage = lazy(() => import("./pages/super/IntelligencePage.jsx"));
+const ExternalSalesPage = lazy(() => import("./pages/super/ExternalSalesPage.jsx"));
 
 const PageFallback = () => (
   <div className="min-h-screen bg-ate-bg-page" aria-busy="true" aria-label="Cargando">
@@ -229,6 +231,8 @@ function DeliveryApp() {
           <Route path="catalogo" element={<Navigate to="/super/negocios" replace />} />
           <Route path="cupones" element={<SuperCouponsPage />} />
           <Route path="sugerencias" element={<SuperSuggestionsPage />} />
+          <Route path="inteligencia" element={<IntelligencePage />} />
+          <Route path="ventas-externas" element={<ExternalSalesPage />} />
           <Route path="ajustes" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/super" replace />} />
         </Route>

@@ -1,13 +1,24 @@
+import { superKeyStore } from "./superKeyStore.js";
+
+const authHeaders = (path) => {
+  const token = localStorage.getItem("ecd_token");
+  const headers = token ? { Authorization: `Bearer ${token}` } : {};
+  if (path.startsWith("/_super")) {
+    const superKey = superKeyStore.get();
+    if (superKey) headers["X-Super-Key"] = superKey;
+  }
+  return headers;
+};
+
 export async function uploadFile(path, file, field = "image", extra = {}, method = "POST") {
   const form = new FormData();
   form.append(field, file);
   for (const [key, value] of Object.entries(extra)) {
     if (value !== undefined && value !== null) form.append(key, value);
   }
-  const token = localStorage.getItem("ecd_token");
   const res = await fetch(`/api${path}`, {
     method,
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    headers: authHeaders(path),
     body: form,
   });
   const data = await res.json().catch(() => null);
@@ -21,10 +32,9 @@ export async function uploadFiles(path, files, field = "files", extra = {}, meth
   for (const [key, value] of Object.entries(extra)) {
     if (value !== undefined && value !== null) form.append(key, value);
   }
-  const token = localStorage.getItem("ecd_token");
   const res = await fetch(`/api${path}`, {
     method,
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    headers: authHeaders(path),
     body: form,
   });
   const data = await res.json().catch(() => null);

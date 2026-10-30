@@ -11,6 +11,8 @@ import {
   LogOut,
   ExternalLink,
   MessageSquare,
+  TrendingUp,
+  MessageCircle,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext.jsx";
 import Logo from "../layout/Logo.jsx";
@@ -23,6 +25,13 @@ const GROUPS = [
       { to: "/super/ordenes", label: "Órdenes", icon: Inbox },
       { to: "/super/sugerencias", label: "Sugerencias", icon: MessageSquare },
       { to: "/super/usuarios", label: "Usuarios", icon: Users },
+    ],
+  },
+  {
+    label: "Inteligencia",
+    items: [
+      { to: "/super/inteligencia", label: "Rentabilidad", icon: TrendingUp },
+      { to: "/super/ventas-externas", label: "Ventas externas", icon: MessageCircle },
     ],
   },
   {
