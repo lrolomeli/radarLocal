@@ -15,6 +15,23 @@ const inputClass =
 
 const labelClass = "block text-ate-xs font-medium text-ate-text-secondary mb-1.5";
 
+const buildForm = (product) => ({
+  name: product?.name || "",
+  price: product?.price ?? "",
+  unit_key: product?.unit_key || "pieces",
+  category_id: product?.category_id ? String(product.category_id) : "",
+  description: product?.description || "",
+  stock: product?.stock ?? "",
+  available: product?.available !== false,
+  is_featured: Boolean(product?.is_featured),
+});
+
+const buildOptions = (product) =>
+  (product?.options || []).map((type) => ({
+    name: type.name || "",
+    values: (type.values || []).map((v) => (typeof v === "string" ? v : v.name)).join(", "),
+  }));
+
 const ProductForm = ({
   businessId,
   businessSlug,
@@ -30,22 +47,12 @@ const ProductForm = ({
   const fileRef = useRef(null);
   const dragDepth = useRef(0);
 
-  const [form, setForm] = useState({
-    name: product?.name || "",
-    price: product?.price ?? "",
-    unit_key: product?.unit_key || "pieces",
-    category_id: product?.category_id ? String(product.category_id) : "",
-    description: product?.description || "",
-    stock: product?.stock ?? "",
-    available: product?.available !== false,
-    is_featured: Boolean(product?.is_featured),
-  });
-  const [options, setOptions] = useState(() =>
-    (product?.options || []).map((type) => ({
-      name: type.name || "",
-      values: (type.values || []).map((v) => (typeof v === "string" ? v : v.name)).join(", "),
-    }))
-  );
+  const [form, setForm] = useState(buildForm(product));
+  const [options, setOptions] = useState(() => buildOptions(product));
+  const [initial] = useState(() => ({
+    form: buildForm(product),
+    options: buildOptions(product),
+  }));
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(product?.image || "");
   const [clearedImage, setClearedImage] = useState(false);
@@ -53,6 +60,12 @@ const ProductForm = ({
   const [newCategory, setNewCategory] = useState("");
   const [showNewCategory, setShowNewCategory] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  const imageChanged = Boolean(file) || (clearedImage && Boolean(product?.image));
+  const isDirty =
+    JSON.stringify({ form, options, imageChanged }) !==
+    JSON.stringify({ form: initial.form, options: initial.options, imageChanged: false });
+  const showActions = !isEdit || isDirty;
 
   const applyFile = (selected) => {
     if (!selected) return;
@@ -176,6 +189,22 @@ const ProductForm = ({
     } finally {
       setSaving(false);
     }
+  };
+
+  const discardChanges = () => {
+    setPreview((prev) => {
+      if (prev?.startsWith("blob:")) URL.revokeObjectURL(prev);
+      return product?.image || "";
+    });
+    setFile(null);
+    setClearedImage(false);
+    setForm({ ...initial.form });
+    setOptions(initial.options.map((option) => ({ ...option })));
+  };
+
+  const cancel = () => {
+    if (isEdit) discardChanges();
+    else onClose();
   };
 
   return (
@@ -414,22 +443,32 @@ const ProductForm = ({
           />
         </div>
 
-        <div className="flex gap-2 mt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex-1 ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-text-primary text-ate-sm font-semibold"
-          >
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className="flex-1 ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-semibold disabled:opacity-50"
-          >
-            {saving ? "Guardando…" : "Guardar"}
-          </button>
-        </div>
+        {showActions && (
+          <div className="sticky bottom-0 z-20 -mx-5 -mb-5 mt-2 border-t border-ate-border bg-ate-bg-card px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={cancel}
+                className="flex-1 ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-text-primary text-ate-sm font-semibold"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="flex-1 ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-semibold disabled:opacity-50"
+              >
+                {saving
+                  ? isEdit
+                    ? "Aplicando…"
+                    : "Creando…"
+                  : isEdit
+                    ? "Aplicar cambios"
+                    : "Crear producto"}
+              </button>
+            </div>
+          </div>
+        )}
       </form>
     </Sheet>
   );

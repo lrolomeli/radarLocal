@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search, Plus, Pencil, Tag, Layers, CheckSquare, X, Trash2, Star, Package, Download, Upload, Sparkles, ArrowUp, ArrowDown, ArrowUpDown, Check, Copy, Loader2 } from "lucide-react";
+import { Search, Plus, Tag, Layers, CheckSquare, X, Trash2, Star, Package, Download, Upload, Sparkles, ArrowUp, ArrowDown, ArrowUpDown, Check, Copy, Loader2 } from "lucide-react";
 import { productService } from "../../services/productService.js";
 import { downloadFile, downloadImage } from "../../services/upload.js";
 import { slugify } from "../../utils/slug.js";
@@ -12,7 +12,6 @@ import EmptyState from "../../ui/EmptyState.jsx";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { formatPrice, priceWithUnit, unitShort } from "../../utils/units.js";
 import ProductForm from "../../components/products/ProductForm.jsx";
-import QuickEditModal from "../../components/products/QuickEditModal.jsx";
 import CategoryManagerModal from "../../components/products/CategoryManagerModal.jsx";
 import GroupingFormModal from "../../components/products/GroupingFormModal.jsx";
 import AiImportModal from "../../components/products/AiImportModal.jsx";
@@ -33,7 +32,6 @@ const ProductsPage = () => {
   const [selected, setSelected] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
-  const [quickEdit, setQuickEdit] = useState(null);
   const [showCategories, setShowCategories] = useState(false);
   const [showGroupings, setShowGroupings] = useState(false);
   const [showAi, setShowAi] = useState(false);
@@ -465,17 +463,25 @@ const ProductsPage = () => {
             return (
               <li
                 key={product.id}
-                className={`rounded-ate-lg bg-ate-bg-card border overflow-hidden flex flex-col ${
+                className={`relative rounded-ate-lg bg-ate-bg-card border overflow-hidden flex flex-col ${
                   isSelected ? "border-ate-black" : "border-ate-border"
                 }`}
               >
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (selectMode) {
+                      toggleSelected(product.id);
+                    } else {
+                      setEditing(product);
+                      setShowForm(true);
+                    }
+                  }}
+                  className="absolute inset-0 z-10 border-none bg-transparent p-0 cursor-pointer"
+                  aria-label={selectMode ? `Seleccionar ${product.name}` : `Editar ${product.name}`}
+                />
                 <div className="relative">
-                  <button
-                    type="button"
-                    onClick={() => (selectMode ? toggleSelected(product.id) : setQuickEdit(product))}
-                    className="block w-full aspect-square bg-ate-bg-badge border-none p-0 cursor-pointer overflow-hidden"
-                    aria-label={`${product.name} — editar precio`}
-                  >
+                  <div className="block w-full aspect-square bg-ate-bg-badge border-none p-0 overflow-hidden">
                     {product.image ? (
                       <img src={product.image} alt="" className="w-full h-full object-cover" loading="lazy"  decoding="async" />
                     ) : (
@@ -483,13 +489,13 @@ const ProductsPage = () => {
                         sin imagen
                       </span>
                     )}
-                  </button>
+                  </div>
                   {selectMode && (
                     <button
                       type="button"
                       onClick={() => toggleSelected(product.id)}
                       aria-label={`Seleccionar ${product.name}`}
-                      className={`absolute top-2 left-2 grid place-items-center w-6 h-6 rounded-ate-sm border ${
+                      className={`absolute top-2 left-2 z-20 grid place-items-center w-6 h-6 rounded-ate-sm border ${
                         isSelected ? "bg-ate-ink border-ate-ink text-white" : "bg-ate-bg-card/90 border-ate-border"
                       }`}
                     >
@@ -497,12 +503,12 @@ const ProductsPage = () => {
                     </button>
                   )}
                   {product.is_featured && (
-                    <span className="absolute top-2 right-2 grid place-items-center w-6 h-6 rounded-full bg-ate-amber-bg">
+                    <span className="absolute top-2 right-2 z-20 grid place-items-center w-6 h-6 rounded-full bg-ate-amber-bg">
                       <Star size={14} className="text-ate-amber" />
                     </span>
                   )}
                   {soldOut && (
-                    <span className="absolute inset-x-0 bottom-0 bg-ate-black/75 text-white text-ate-2xs text-center py-1">
+                    <span className="absolute inset-x-0 bottom-0 z-20 bg-ate-black/75 text-white text-ate-2xs text-center py-1">
                       Agotado
                     </span>
                   )}
@@ -523,18 +529,7 @@ const ProductsPage = () => {
                       {" "}/ {unitShort(product.unit_key, units)}
                     </span>
                   </span>
-                  <div className="flex gap-1.5 mt-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditing(product);
-                        setShowForm(true);
-                      }}
-                      className="flex-1 ue-touch-target rounded-ate-md border border-ate-border bg-ate-bg-card text-ate-text-secondary inline-flex items-center justify-center"
-                      aria-label={`Editar ${product.name}`}
-                    >
-                      <Pencil size={14} />
-                    </button>
+                  <div className="relative z-20 flex gap-1.5 mt-1">
                     {product.image && (
                       <button
                         type="button"
@@ -627,16 +622,6 @@ const ProductsPage = () => {
           }}
           onSaved={refreshProducts}
           onCategoriesChange={refreshCategories}
-        />
-      )}
-
-      {quickEdit && (
-        <QuickEditModal
-          businessId={businessId}
-          product={quickEdit}
-          units={units}
-          onClose={() => setQuickEdit(null)}
-          onSaved={refreshProducts}
         />
       )}
 
