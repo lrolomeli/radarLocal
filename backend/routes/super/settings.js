@@ -13,6 +13,171 @@ const parseRate = (value, { min, max, code, label, exclusiveMin = false }) => {
   return parsed;
 };
 
+const RATE_SETTINGS = [
+  {
+    key: "commission_rate",
+    code: "invalid_commission_rate",
+    message: "La comisión debe estar entre 0 y 100",
+  },
+  {
+    key: "store_commission_rate",
+    code: "invalid_store_commission_rate",
+    message: "La comisión de venta directa debe estar entre 0 y 100",
+  },
+  {
+    key: "business_commission_rate",
+    code: "invalid_business_commission_rate",
+    message: "La comisión de negocios debe estar entre 0 y 100",
+  },
+];
+
+const INTEGER_SETTINGS = [
+  {
+    key: "business_commission_grace_days",
+    min: 0,
+    max: 365,
+    code: "invalid_business_commission_grace_days",
+    message: "Los días de gracia deben estar entre 0 y 365",
+  },
+  {
+    key: "loyalty_coupon_orders",
+    min: 1,
+    max: 1000,
+    code: "invalid_loyalty_coupon_orders",
+    message: "El cupón de lealtad debe otorgarse cada 1 a 1000 entregas",
+  },
+  {
+    key: "order_max_items",
+    min: 1,
+    max: 1000,
+    code: "invalid_order_max_items",
+    message: "El máximo de artículos por pedido debe estar entre 1 y 1000",
+  },
+  {
+    key: "delivery_block_meters",
+    min: 1,
+    max: 10000,
+    code: "invalid_delivery_block_meters",
+    message: "El tamaño del bloque de envío debe ser un entero entre 1 y 10000 metros",
+    parse: Number,
+  },
+  {
+    key: "delivery_block_price",
+    min: 1,
+    max: 10000,
+    code: "invalid_delivery_block_price",
+    message: "El precio del bloque de envío debe ser un entero entre 1 y 10000",
+    parse: Number,
+  },
+  {
+    key: "driver_max_active_orders",
+    min: 1,
+    max: 50,
+    code: "invalid_max_active_orders",
+    message: "El tope de entregas activas debe estar entre 1 y 50",
+  },
+  {
+    key: "driver_stall_timeout_minutes",
+    min: 5,
+    max: 1440,
+    code: "invalid_stall_timeout",
+    message: "El tiempo límite debe estar entre 5 y 1440 minutos",
+  },
+  {
+    key: "driver_offer_timeout_minutes",
+    min: 1,
+    max: 1440,
+    code: "invalid_offer_timeout",
+    message: "El tiempo para aceptar una solicitud debe estar entre 1 y 1440 minutos",
+  },
+];
+
+const collectCommissionMode = (body, updates) => {
+  if (body.commission_mode === undefined) return;
+  const mode = String(body.commission_mode);
+  if (!Object.values(COMMISSION_MODES).includes(mode)) {
+    throw new ValidationError(
+      "El modo de comisión debe ser platform o driver_risk",
+      "invalid_commission_mode"
+    );
+  }
+  updates.commission_mode = mode;
+};
+
+const collectRates = (body, updates) => {
+  for (const setting of RATE_SETTINGS) {
+    if (body[setting.key] === undefined) continue;
+    const value = parseFloat(body[setting.key]);
+    if (Number.isNaN(value) || value < 0 || value > 100) {
+      throw new ValidationError(setting.message, setting.code);
+    }
+    updates[setting.key] = value;
+  }
+};
+
+const collectIntegers = (body, updates) => {
+  for (const setting of INTEGER_SETTINGS) {
+    if (body[setting.key] === undefined) continue;
+    const parse = setting.parse || parseInt;
+    const value = parse(body[setting.key], 10);
+    if (!Number.isInteger(value) || value < setting.min || value > setting.max) {
+      throw new ValidationError(setting.message, setting.code);
+    }
+    updates[setting.key] = value;
+  }
+};
+
+const collectFlags = (body, updates) => {
+  if (body.business_commission_auto_suspend === undefined) return;
+  updates.business_commission_auto_suspend =
+    body.business_commission_auto_suspend === true ||
+    body.business_commission_auto_suspend === "true"
+      ? 1
+      : 0;
+};
+
+const collectReputation = async (db, body, updates) => {
+  if (body.reputation_base_limit === undefined && body.reputation_max_order === undefined) return;
+  const current = await settingsRepo.getReputationConfig(db);
+  const baseLimit =
+    body.reputation_base_limit !== undefined
+      ? parseRate(body.reputation_base_limit, {
+          min: 0,
+          max: 1000000,
+          code: "invalid_reputation_base_limit",
+          label: "El límite inicial",
+        })
+      : current.baseLimit;
+  const maxOrder =
+    body.reputation_max_order !== undefined
+      ? parseRate(body.reputation_max_order, {
+          min: 0,
+          max: 1000000,
+          exclusiveMin: true,
+          code: "invalid_reputation_max_order",
+          label: "El tope máximo de compra",
+        })
+      : current.maxOrder;
+  if (baseLimit > maxOrder) {
+    throw new ValidationError(
+      "El límite inicial no puede superar el tope máximo de compra",
+      "invalid_reputation_limits"
+    );
+  }
+  if (body.reputation_base_limit !== undefined) updates.reputation_base_limit = baseLimit;
+  if (body.reputation_max_order !== undefined) updates.reputation_max_order = maxOrder;
+};
+
+const collectSettingsUpdates = async (db, body) => {
+  const updates = {};
+  collectCommissionMode(body, updates);
+  collectRates(body, updates);
+  collectIntegers(body, updates);
+  collectFlags(body, updates);
+  await collectReputation(db, body, updates);
+  return updates;
+};
+
 export default () => {
   const router = express.Router();
 
@@ -54,175 +219,7 @@ export default () => {
 
   router.put("/settings", asyncHandler(async (req, res) => {
     const body = req.body || {};
-    const updates = {};
-
-    if (body.commission_mode !== undefined) {
-      const mode = String(body.commission_mode);
-      if (!Object.values(COMMISSION_MODES).includes(mode)) {
-        throw new ValidationError(
-          "El modo de comisión debe ser platform o driver_risk",
-          "invalid_commission_mode"
-        );
-      }
-      updates.commission_mode = mode;
-    }
-
-    if (body.commission_rate !== undefined) {
-      const rate = parseFloat(body.commission_rate);
-      if (Number.isNaN(rate) || rate < 0 || rate > 100) {
-        throw new ValidationError("La comisión debe estar entre 0 y 100", "invalid_commission_rate");
-      }
-      updates.commission_rate = rate;
-    }
-
-    if (body.store_commission_rate !== undefined) {
-      const rate = parseFloat(body.store_commission_rate);
-      if (Number.isNaN(rate) || rate < 0 || rate > 100) {
-        throw new ValidationError(
-          "La comisión de venta directa debe estar entre 0 y 100",
-          "invalid_store_commission_rate"
-        );
-      }
-      updates.store_commission_rate = rate;
-    }
-
-    if (body.business_commission_rate !== undefined) {
-      const rate = parseFloat(body.business_commission_rate);
-      if (Number.isNaN(rate) || rate < 0 || rate > 100) {
-        throw new ValidationError(
-          "La comisión de negocios debe estar entre 0 y 100",
-          "invalid_business_commission_rate"
-        );
-      }
-      updates.business_commission_rate = rate;
-    }
-
-    if (body.business_commission_grace_days !== undefined) {
-      const value = parseInt(body.business_commission_grace_days, 10);
-      if (!Number.isInteger(value) || value < 0 || value > 365) {
-        throw new ValidationError(
-          "Los días de gracia deben estar entre 0 y 365",
-          "invalid_business_commission_grace_days"
-        );
-      }
-      updates.business_commission_grace_days = value;
-    }
-
-    if (body.business_commission_auto_suspend !== undefined) {
-      updates.business_commission_auto_suspend =
-        body.business_commission_auto_suspend === true ||
-        body.business_commission_auto_suspend === "true"
-          ? 1
-          : 0;
-    }
-
-    if (body.loyalty_coupon_orders !== undefined) {
-      const value = parseInt(body.loyalty_coupon_orders, 10);
-      if (!Number.isInteger(value) || value < 1 || value > 1000) {
-        throw new ValidationError(
-          "El cupón de lealtad debe otorgarse cada 1 a 1000 entregas",
-          "invalid_loyalty_coupon_orders"
-        );
-      }
-      updates.loyalty_coupon_orders = value;
-    }
-
-    if (body.order_max_items !== undefined) {
-      const value = parseInt(body.order_max_items, 10);
-      if (!Number.isInteger(value) || value < 1 || value > 1000) {
-        throw new ValidationError(
-          "El máximo de artículos por pedido debe estar entre 1 y 1000",
-          "invalid_order_max_items"
-        );
-      }
-      updates.order_max_items = value;
-    }
-
-    if (body.delivery_block_meters !== undefined) {
-      const value = Number(body.delivery_block_meters);
-      if (!Number.isInteger(value) || value < 1 || value > 10000) {
-        throw new ValidationError(
-          "El tamaño del bloque de envío debe ser un entero entre 1 y 10000 metros",
-          "invalid_delivery_block_meters"
-        );
-      }
-      updates.delivery_block_meters = value;
-    }
-
-    if (body.delivery_block_price !== undefined) {
-      const value = Number(body.delivery_block_price);
-      if (!Number.isInteger(value) || value < 1 || value > 10000) {
-        throw new ValidationError(
-          "El precio del bloque de envío debe ser un entero entre 1 y 10000",
-          "invalid_delivery_block_price"
-        );
-      }
-      updates.delivery_block_price = value;
-    }
-
-    if (body.driver_max_active_orders !== undefined) {
-      const value = parseInt(body.driver_max_active_orders, 10);
-      if (!Number.isInteger(value) || value < 1 || value > 50) {
-        throw new ValidationError(
-          "El tope de entregas activas debe estar entre 1 y 50",
-          "invalid_max_active_orders"
-        );
-      }
-      updates.driver_max_active_orders = value;
-    }
-
-    if (body.driver_stall_timeout_minutes !== undefined) {
-      const value = parseInt(body.driver_stall_timeout_minutes, 10);
-      if (!Number.isInteger(value) || value < 5 || value > 1440) {
-        throw new ValidationError(
-          "El tiempo límite debe estar entre 5 y 1440 minutos",
-          "invalid_stall_timeout"
-        );
-      }
-      updates.driver_stall_timeout_minutes = value;
-    }
-
-    if (body.driver_offer_timeout_minutes !== undefined) {
-      const value = parseInt(body.driver_offer_timeout_minutes, 10);
-      if (!Number.isInteger(value) || value < 1 || value > 1440) {
-        throw new ValidationError(
-          "El tiempo para aceptar una solicitud debe estar entre 1 y 1440 minutos",
-          "invalid_offer_timeout"
-        );
-      }
-      updates.driver_offer_timeout_minutes = value;
-    }
-
-    if (body.reputation_base_limit !== undefined || body.reputation_max_order !== undefined) {
-      const current = await settingsRepo.getReputationConfig(req.db);
-      const baseLimit =
-        body.reputation_base_limit !== undefined
-          ? parseRate(body.reputation_base_limit, {
-              min: 0,
-              max: 1000000,
-              code: "invalid_reputation_base_limit",
-              label: "El límite inicial",
-            })
-          : current.baseLimit;
-      const maxOrder =
-        body.reputation_max_order !== undefined
-          ? parseRate(body.reputation_max_order, {
-              min: 0,
-              max: 1000000,
-              exclusiveMin: true,
-              code: "invalid_reputation_max_order",
-              label: "El tope máximo de compra",
-            })
-          : current.maxOrder;
-      if (baseLimit > maxOrder) {
-        throw new ValidationError(
-          "El límite inicial no puede superar el tope máximo de compra",
-          "invalid_reputation_limits"
-        );
-      }
-      if (body.reputation_base_limit !== undefined) updates.reputation_base_limit = baseLimit;
-      if (body.reputation_max_order !== undefined) updates.reputation_max_order = maxOrder;
-    }
+    const updates = await collectSettingsUpdates(req.db, body);
 
     if (!Object.keys(updates).length) {
       throw new ValidationError("Nada que actualizar", "nothing_to_update");

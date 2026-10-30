@@ -32,13 +32,7 @@ const toNum = (value) => {
   return Number.isNaN(n) ? null : n;
 };
 
-async function validateAndPrice(db, user, payload, { excludeOrderId = null, existingOrder = null } = {}) {
-  const businessId = parseInt(payload.business_id, 10);
-  if (!businessId) throw new ValidationError("El negocio es requerido", "business_required");
-
-  const items = Array.isArray(payload.items) ? payload.items : [];
-  if (!items.length) throw new ValidationError("El carrito está vacío", "empty_cart");
-
+async function loadBusinessForCheckout(db, businessId) {
   const business = await businessRepo.findById(db, businessId);
   if (!business || !business.active) throw new NotFoundError("Negocio no encontrado");
   if (business.orders_paused) {
@@ -47,8 +41,10 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null, exis
       "orders_paused"
     );
   }
+  return business;
+}
 
-  const fulfillmentChannel = resolveFulfillmentChannel(payload.fulfillment_channel, existingOrder);
+function assertChannelAllowed(business, { existingOrder, fulfillmentChannel }) {
   const pickup = isPickupChannel(fulfillmentChannel);
   const selfFulfilled = isSelfFulfilledChannel(fulfillmentChannel);
 
@@ -71,8 +67,13 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null, exis
     );
   }
 
+  return { pickup, selfFulfilled };
+}
+
+async function resolveDeliveryContext(db, user, payload, { business, pickup, fulfillmentChannel }) {
   let address = null;
   let distanceKm = 0;
+
   if (!pickup) {
     const addressId = parseInt(payload.address_id, 10);
     address = addressId
@@ -88,32 +89,70 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null, exis
     throw new ForbiddenError("El negocio está cerrado en este momento", "outside_hours");
   }
 
-  if (!pickup) {
-    const addressLat = toNum(address.latitude);
-    const addressLng = toNum(address.longitude);
-    const businessLat = toNum(business.address?.latitude);
-    const businessLng = toNum(business.address?.longitude);
+  if (pickup) return { address, distanceKm };
 
-    if (addressLat === null || addressLng === null) {
-      throw new ValidationError(
-        "Tu dirección no tiene ubicación en el mapa. Edítala y marca el pin.",
-        "address_without_location"
-      );
-    }
-    if (businessLat === null || businessLng === null) {
-      throw new ForbiddenError(
-        "Este negocio todavía no tiene ubicación configurada",
-        "business_without_location"
-      );
-    }
+  const addressLat = toNum(address.latitude);
+  const addressLng = toNum(address.longitude);
+  const businessLat = toNum(business.address?.latitude);
+  const businessLng = toNum(business.address?.longitude);
 
-    distanceKm = haversine(addressLat, addressLng, businessLat, businessLng);
-    const maxDistance = maxDistanceForChannel(business, fulfillmentChannel);
-    if (Number.isFinite(maxDistance) && distanceKm > maxDistance) {
-      throw new ForbiddenError(OUT_OF_RANGE_MESSAGE, "delivery_out_of_range");
-    }
+  if (addressLat === null || addressLng === null) {
+    throw new ValidationError(
+      "Tu dirección no tiene ubicación en el mapa. Edítala y marca el pin.",
+      "address_without_location"
+    );
+  }
+  if (businessLat === null || businessLng === null) {
+    throw new ForbiddenError(
+      "Este negocio todavía no tiene ubicación configurada",
+      "business_without_location"
+    );
   }
 
+  distanceKm = haversine(addressLat, addressLng, businessLat, businessLng);
+  const maxDistance = maxDistanceForChannel(business, fulfillmentChannel);
+  if (Number.isFinite(maxDistance) && distanceKm > maxDistance) {
+    throw new ForbiddenError(OUT_OF_RANGE_MESSAGE, "delivery_out_of_range");
+  }
+
+  return { address, distanceKm };
+}
+
+function priceItem(product, item) {
+  if (!product.available) {
+    throw new ValidationError(`"${product.name}" ya no está disponible`, "product_unavailable");
+  }
+  const quantity = Number(item.quantity);
+  if (!quantity || Number.isNaN(quantity) || quantity <= 0) {
+    throw new ValidationError(`Cantidad inválida para "${product.name}"`, "invalid_quantity");
+  }
+  const stockTracked = product.stock !== null && product.stock !== undefined;
+  if (stockTracked && quantity > Number(product.stock)) {
+    throw new ValidationError(
+      `"${product.name}" no tiene suficiente existencia`,
+      "insufficient_stock"
+    );
+  }
+  const price = Number(product.price);
+  const lineSubtotal = Math.round(price * quantity * 100) / 100;
+  return {
+    quantity,
+    lineSubtotal,
+    line: {
+      product_id: product.id,
+      name: product.name,
+      unit_key: product.unit_key,
+      quantity,
+      price,
+      subtotal: lineSubtotal,
+      note: item.note ? String(item.note).slice(0, 300) : null,
+      variant_label: item.variant_label ? String(item.variant_label).slice(0, 160) : null,
+      stock_tracked: stockTracked,
+    },
+  };
+}
+
+async function priceOrderItems(db, businessId, items) {
   const ids = [...new Set(items.map((item) => parseInt(item.product_id, 10)).filter(Boolean))];
   if (!ids.length) throw new ValidationError("Los productos son inválidos", "invalid_items");
 
@@ -135,51 +174,33 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null, exis
     if (!product) {
       throw new ValidationError("Uno de los productos ya no está disponible", "product_unavailable");
     }
-    if (!product.available) {
-      throw new ValidationError(`"${product.name}" ya no está disponible`, "product_unavailable");
-    }
-    const quantity = Number(item.quantity);
-    if (!quantity || Number.isNaN(quantity) || quantity <= 0) {
-      throw new ValidationError(`Cantidad inválida para "${product.name}"`, "invalid_quantity");
-    }
-    const stockTracked = product.stock !== null && product.stock !== undefined;
-    if (stockTracked && quantity > Number(product.stock)) {
-      throw new ValidationError(
-        `"${product.name}" no tiene suficiente existencia`,
-        "insufficient_stock"
-      );
-    }
-    const price = Number(product.price);
-    const lineSubtotal = Math.round(price * quantity * 100) / 100;
-    subtotal += lineSubtotal;
-    rawCount += quantity;
-    priced.push({
-      product_id: product.id,
-      name: product.name,
-      unit_key: product.unit_key,
-      quantity,
-      price,
-      subtotal: lineSubtotal,
-      note: item.note ? String(item.note).slice(0, 300) : null,
-      variant_label: item.variant_label ? String(item.variant_label).slice(0, 160) : null,
-      stock_tracked: stockTracked,
-    });
+    const line = priceItem(product, item);
+    subtotal += line.lineSubtotal;
+    rawCount += line.quantity;
+    priced.push(line.line);
   }
 
-  subtotal = Math.round(subtotal * 100) / 100;
-  const itemsCount = Math.ceil(rawCount);
-  const maxItems = await settingsRepo.getOrderMaxItems(db);
-  if (itemsCount > maxItems) {
-    throw new ValidationError(
-      `Puedes pedir hasta ${maxItems} artículos por pedido`,
-      "too_many_items"
-    );
-  }
+  return {
+    priced,
+    subtotal: Math.round(subtotal * 100) / 100,
+    itemsCount: Math.ceil(rawCount),
+  };
+}
+
+async function resolveOrderFees(db, context) {
+  const {
+    business,
+    address,
+    subtotal,
+    distanceKm,
+    payload,
+    existingOrder,
+    selfFulfilled,
+    fulfillmentChannel,
+  } = context;
+
   const requestedDriverId = payload.driver_id ? String(payload.driver_id) : null;
-  const autoAssign =
-    !selfFulfilled &&
-    !requestedDriverId &&
-    payload.auto_assign === true;
+  const autoAssign = !selfFulfilled && !requestedDriverId && payload.auto_assign === true;
   const commissionMode = selfFulfilled
     ? COMMISSION_MODES.PLATFORM
     : normalizeCommissionMode(
@@ -226,6 +247,7 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null, exis
       deliveryFee = resolved.deliveryFee;
     }
   }
+
   if (!selfFulfilled && !requestedDriverId && autoAssign) {
     const estimate = estimateDriverFeeBreakdown(distanceKm, {
       subtotal,
@@ -236,6 +258,7 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null, exis
     riskFeeRate = estimate.risk_rate;
     riskFeeAmount = estimate.risk_fee;
   }
+
   const commissionAmount = selfFulfilled
     ? 0
     : commissionMode === COMMISSION_MODES.DRIVER_RISK
@@ -246,17 +269,75 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null, exis
     ? computeBusinessCommission(subtotal, businessCommissionConfig.rate)
     : 0;
 
+  return {
+    commissionRate,
+    deliveryFee,
+    deliveryFeeEstimated,
+    riskFeeRate,
+    riskFeeAmount,
+    selectedDriver,
+    commissionMode,
+    commissionAmount,
+    businessCommissionRate,
+    businessCommissionAmount,
+    businessCommissionGraceDays: businessCommissionConfig?.graceDays ?? null,
+    requestedDriverId,
+    autoAssign,
+  };
+}
+
+async function validateAndPrice(db, user, payload, { excludeOrderId = null, existingOrder = null } = {}) {
+  const businessId = parseInt(payload.business_id, 10);
+  if (!businessId) throw new ValidationError("El negocio es requerido", "business_required");
+
+  const items = Array.isArray(payload.items) ? payload.items : [];
+  if (!items.length) throw new ValidationError("El carrito está vacío", "empty_cart");
+
+  const business = await loadBusinessForCheckout(db, businessId);
+  const fulfillmentChannel = resolveFulfillmentChannel(payload.fulfillment_channel, existingOrder);
+  const { pickup, selfFulfilled } = assertChannelAllowed(business, {
+    existingOrder,
+    fulfillmentChannel,
+  });
+  const { address, distanceKm } = await resolveDeliveryContext(db, user, payload, {
+    business,
+    pickup,
+    fulfillmentChannel,
+  });
+  const { priced, subtotal, itemsCount } = await priceOrderItems(db, businessId, items);
+
+  const maxItems = await settingsRepo.getOrderMaxItems(db);
+  if (itemsCount > maxItems) {
+    throw new ValidationError(
+      `Puedes pedir hasta ${maxItems} artículos por pedido`,
+      "too_many_items"
+    );
+  }
+
+  const fees = await resolveOrderFees(db, {
+    business,
+    address,
+    subtotal,
+    distanceKm,
+    payload,
+    existingOrder,
+    selfFulfilled,
+    fulfillmentChannel,
+  });
+
   const discount = await resolveDiscount(db, user, {
     businessId,
-    commissionAmount,
-    deliveryFee,
+    commissionAmount: fees.commissionAmount,
+    deliveryFee: fees.deliveryFee,
     payload,
     excludeOrderId,
     existingOrder,
   });
 
   const total =
-    Math.round((subtotal + commissionAmount + deliveryFee - discount.discountAmount) * 100) / 100;
+    Math.round(
+      (subtotal + fees.commissionAmount + fees.deliveryFee - discount.discountAmount) * 100
+    ) / 100;
   const reputationAmount = subtotal;
   const reputation = business.reputation_exempt
     ? await getReputation(db, user.uid, { excludeOrderId })
@@ -268,21 +349,21 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null, exis
     items: priced,
     itemsCount,
     subtotal,
-    deliveryFee,
-    deliveryFeeEstimated,
+    deliveryFee: fees.deliveryFee,
+    deliveryFeeEstimated: fees.deliveryFeeEstimated,
     total,
-    commissionAmount,
-    commissionRate,
-    commissionMode,
-    riskFeeRate,
-    riskFeeAmount,
-    businessCommissionRate,
-    businessCommissionAmount,
-    businessCommissionGraceDays: businessCommissionConfig?.graceDays ?? null,
+    commissionAmount: fees.commissionAmount,
+    commissionRate: fees.commissionRate,
+    commissionMode: fees.commissionMode,
+    riskFeeRate: fees.riskFeeRate,
+    riskFeeAmount: fees.riskFeeAmount,
+    businessCommissionRate: fees.businessCommissionRate,
+    businessCommissionAmount: fees.businessCommissionAmount,
+    businessCommissionGraceDays: fees.businessCommissionGraceDays,
     fulfillmentChannel,
-    requestedDriverId,
-    autoAssign,
-    selectedDriver,
+    requestedDriverId: fees.requestedDriverId,
+    autoAssign: fees.autoAssign,
+    selectedDriver: fees.selectedDriver,
     discountKind: discount.discountKind,
     discountAmount: discount.discountAmount,
     couponRedemptionId: discount.couponRedemptionId,
