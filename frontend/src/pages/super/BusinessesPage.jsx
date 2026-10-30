@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, Plus, Search, Store, UserRound, X } from "lucide-react";
+import { ExternalLink, Plus, Search, Store, X } from "lucide-react";
 import { businessService } from "../../services/businessService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { useOrderEvents } from "../../hooks/useOrderEvents.js";
@@ -299,56 +299,32 @@ const BusinessesPage = () => {
                 aria-label={`Gestionar ${b.name}`}
                 className="absolute inset-0 z-0 w-full rounded-ate-lg border-none bg-transparent p-0 cursor-pointer"
               />
-              <div className="relative z-10 flex gap-3 p-4 pointer-events-none">
+              <div className="relative z-10 flex items-center gap-2.5 p-4 pointer-events-none">
+                <BusinessLogo logo={b.logo} className="w-10 h-10 rounded-ate-md shrink-0" />
+                <span className="flex-1 min-w-0 truncate text-ate-sm font-semibold text-ate-text-primary">
+                  {b.name}
+                </span>
+                <BusinessStatusChips business={b} className="shrink-0" />
                 {b.active ? (
                   <Link
                     to={`/${b.slug}`}
-                    aria-label={`Ver página de ${b.name}`}
-                    className="shrink-0 pointer-events-auto"
+                    aria-label={`Ver catálogo de ${b.name}`}
+                    className="pointer-events-auto shrink-0 inline-flex items-center justify-center gap-1 ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card px-3 py-2 text-ate-2xs font-semibold text-ate-text-primary no-underline"
                   >
-                    <BusinessLogo logo={b.logo} className="w-10 h-10 rounded-ate-md" />
+                    <ExternalLink size={12} />
+                    <span className="hidden sm:inline">Ver catálogo</span>
                   </Link>
                 ) : (
-                  <BusinessLogo logo={b.logo} className="w-10 h-10 rounded-ate-md shrink-0" />
+                  <button
+                    type="button"
+                    disabled
+                    aria-label={`Catálogo no disponible para ${b.name}`}
+                    className="shrink-0 inline-flex items-center justify-center gap-1 ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card px-3 py-2 text-ate-2xs font-semibold text-ate-text-primary opacity-40 cursor-not-allowed"
+                  >
+                    <ExternalLink size={12} />
+                    <span className="hidden sm:inline">Ver catálogo</span>
+                  </button>
                 )}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-start gap-2">
-                    <div className="flex-1 min-w-0">
-                      {b.active ? (
-                        <Link
-                          to={`/${b.slug}`}
-                          className="pointer-events-auto inline-block max-w-full truncate text-ate-sm font-semibold text-ate-text-primary no-underline"
-                        >
-                          {b.name}
-                        </Link>
-                      ) : (
-                        <span className="block truncate text-ate-sm font-semibold text-ate-text-primary">
-                          {b.name}
-                        </span>
-                      )}
-                      <BusinessStatusChips business={b} className="mt-1" />
-                    </div>
-                    <ChevronRight size={16} className="mt-1 shrink-0 text-ate-text-hint" />
-                  </div>
-                  <p className="text-ate-xs text-ate-text-hint m-0 mt-1">
-                    /{b.slug} · {b.products_count} productos
-                  </p>
-                  {b.publication_pending && (
-                    <p className="text-ate-2xs text-ate-text-secondary m-0 mt-1 inline-flex items-center gap-1">
-                      <UserRound size={12} />
-                      {[b.creator_first_name, b.creator_last_name].filter(Boolean).join(" ") ||
-                        b.creator_email ||
-                        b.creator_phone ||
-                        "Solicitante"}
-                      {b.publication_requested_at
-                        ? ` · ${new Intl.DateTimeFormat("es-MX", {
-                            dateStyle: "medium",
-                            timeStyle: "short",
-                          }).format(new Date(b.publication_requested_at))}`
-                        : ""}
-                    </p>
-                  )}
-                </div>
               </div>
             </li>
           ))}
