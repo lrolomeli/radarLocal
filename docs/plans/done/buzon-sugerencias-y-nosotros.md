@@ -1,6 +1,6 @@
 # Plan: buzón de sugerencias y página Nosotros
 
-> **Estado:** En implementación.
+> **Estado:** Implementado — commit `5e46f7f` (repo `ecomdelivery`).
 
 ## 1. Contexto
 

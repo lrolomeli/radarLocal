@@ -1,6 +1,6 @@
 # Plan: aviso de negocio faltante en la home
 
-> **Estado:** En implementación.
+> **Estado:** Implementado — commit `5e46f7f` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
