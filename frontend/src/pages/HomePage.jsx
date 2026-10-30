@@ -100,7 +100,7 @@ const HomePage = () => {
             onClick={() => setSearchOpen(true)}
             className="w-full flex items-center gap-2 h-12 px-4 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-sm text-ate-text-hint text-left"
           >
-            <Search size={16} className="shrink-0" /> Buscar productos…
+            <Search size={16} className="shrink-0" /> Buscar negocios o productos…
           </button>
         </section>
 

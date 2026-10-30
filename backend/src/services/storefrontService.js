@@ -22,6 +22,26 @@ const coordsOf = (address) => {
   return lat === null || lng === null ? null : { lat, lng };
 };
 
+const normalizeSearch = (value) =>
+  String(value ?? "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+const businessMatches = (business, term) => {
+  const category = normalizeSearch(business.category);
+  const spacedCategory = category.replace(/-/g, " ");
+  const looseTerm = term.replace(/\s+y\s+/g, " ").trim();
+  const categoryMatches =
+    category.includes(term) ||
+    spacedCategory.includes(term) ||
+    (looseTerm.length > 0 && spacedCategory.includes(looseTerm));
+  const textMatches = [normalizeSearch(business.name), normalizeSearch(business.description)].some(
+    (value) => value.includes(term)
+  );
+  return textMatches || categoryMatches;
+};
+
 function decorate(business, origin) {
   const coords = coordsOf(business.address);
   const distance =
@@ -66,8 +86,8 @@ async function listDirectory(db, { lat, lng, search, home = false } = {}) {
   }));
 
   if (search) {
-    const term = String(search).trim().toLowerCase();
-    rows = rows.filter((b) => b.name.toLowerCase().includes(term));
+    const term = normalizeSearch(search).trim();
+    if (term) rows = rows.filter((b) => businessMatches(b, term));
   }
   if (home) {
     const positions = new Map(source.map((business) => [business.id, business.home_position]));

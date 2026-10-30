@@ -85,3 +85,47 @@ describe("storefront product search", () => {
     expect(res.body).toEqual([]);
   });
 });
+
+describe("storefront business search", () => {
+  it("devuelve negocios activos por nombre", async () => {
+    const business = await createBusiness(pool, { name: "Frutería El Sol" });
+
+    const res = await http.get("/api/businesses?search=el%20sol");
+
+    expect(res.status).toBe(200);
+    expect(res.body.map((row) => row.slug)).toContain(business.slug);
+  });
+
+  it("devuelve negocios por descripción sin distinguir acentos", async () => {
+    const business = await createBusiness(pool, {
+      name: "Don Pancho",
+      description: "Panadería artesanal y repostería",
+    });
+
+    const res = await http.get("/api/businesses?search=panaderia");
+
+    expect(res.body.map((row) => row.slug)).toContain(business.slug);
+  });
+
+  it("devuelve negocios por categoría con y sin guiones", async () => {
+    const business = await createBusiness(pool, {
+      name: "La Canasta",
+      category: "frutas-verduras",
+    });
+
+    const withSpaces = await http.get("/api/businesses?search=frutas%20y%20verduras");
+    const withKey = await http.get("/api/businesses?search=frutas-verduras");
+
+    expect(withSpaces.body.map((row) => row.slug)).toContain(business.slug);
+    expect(withKey.body.map((row) => row.slug)).toContain(business.slug);
+  });
+
+  it("excluye negocios inactivos", async () => {
+    const inactive = await createBusiness(pool, { name: "Farmacia Cerrada", category: "farmacia" });
+    await pool.query("UPDATE businesses SET active = false WHERE id = $1", [inactive.id]);
+
+    const res = await http.get("/api/businesses?search=farmacia");
+
+    expect(res.body.map((row) => row.slug)).not.toContain(inactive.slug);
+  });
+});

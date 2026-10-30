@@ -1,12 +1,25 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Search, X } from "lucide-react";
+import { ChevronRight, Search, X } from "lucide-react";
 import { useEffectiveLocation } from "../../hooks/useEffectiveLocation.js";
 import { useAddProductToCart } from "../../hooks/useAddProductToCart.js";
 import { storefrontService } from "../../services/storefrontService.js";
 import { formatPrice } from "../../utils/units.js";
+import { categoryLabel } from "../../utils/businessCategories.js";
 import BusinessLogo from "../../ui/BusinessLogo.jsx";
 import Dialog from "../../ui/Dialog.jsx";
+
+const businessStatusLine = (business) =>
+  [
+    categoryLabel(business.category),
+    business.is_open ? "Abierto" : "Cerrado",
+    business.distance_km !== null && business.distance_km !== undefined
+      ? `a ${business.distance_km} km`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
 const ProductSearchModal = ({ open, onClose }) => {
   const { location } = useEffectiveLocation();
@@ -28,7 +41,27 @@ const ProductSearchModal = ({ open, onClose }) => {
 
   const term = debounced.trim();
 
-  const { data: results, isLoading, isError, error } = useQuery({
+  const {
+    data: businesses,
+    isLoading: loadingBusinesses,
+    isError: businessesError,
+  } = useQuery({
+    queryKey: ["storefront", "business-search", term, location?.lat, location?.lng],
+    queryFn: () =>
+      storefrontService.directory({
+        search: term,
+        lat: location?.lat,
+        lng: location?.lng,
+      }),
+    enabled: open && term.length > 0,
+  });
+
+  const {
+    data: products,
+    isLoading: loadingProducts,
+    isError: productsError,
+    error,
+  } = useQuery({
     queryKey: ["storefront", "product-search", term, location?.lat, location?.lng],
     queryFn: () =>
       storefrontService.searchProducts({
@@ -39,11 +72,17 @@ const ProductSearchModal = ({ open, onClose }) => {
     enabled: open && term.length > 0,
   });
 
+  const isLoading = loadingBusinesses || loadingProducts;
+  const isError = businessesError && productsError;
+  const businessResults = businesses || [];
+  const productResults = products || [];
+  const hasResults = businessResults.length > 0 || productResults.length > 0;
+
   return (
     <Dialog
       open={open}
       onClose={onClose}
-      label="Buscar productos"
+      label="Buscar negocios y productos"
       variant="spotlight"
       zIndex={700}
       animation="animate-spotlight-in"
@@ -60,7 +99,7 @@ const ProductSearchModal = ({ open, onClose }) => {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Buscar productos…"
+              placeholder="Buscar negocios o productos…"
               className="w-full h-11 pl-9 pr-3 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-sm text-ate-text-primary placeholder:text-ate-text-hint focus:outline-none focus:border-ate-border-strong"
             />
           </div>
@@ -77,7 +116,8 @@ const ProductSearchModal = ({ open, onClose }) => {
         <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4">
           {!term ? (
             <p className="text-ate-sm text-ate-text-secondary text-center mt-8">
-              Escribe el nombre de un producto para buscarlo en los negocios cercanos.
+              Escribe el nombre de un negocio o producto para buscarlo en los negocios
+              cercanos.
             </p>
           ) : isLoading ? (
             <div className="space-y-3">
@@ -92,10 +132,36 @@ const ProductSearchModal = ({ open, onClose }) => {
             <p className="text-ate-sm text-ate-red text-center mt-8">
               {error?.message || "No se pudo buscar."}
             </p>
-          ) : results?.length ? (
+          ) : hasResults ? (
             <ul className="list-none p-0 m-0 space-y-3">
-              {results.map((product) => (
-                <li key={product.id}>
+              {businessResults.map((business) => (
+                <li key={`business-${business.id}`}>
+                  <Link
+                    to={`/${business.slug}`}
+                    onClick={onClose}
+                    className="w-full text-left flex items-center gap-3 rounded-ate-lg bg-ate-bg-card border border-ate-border p-3 no-underline"
+                  >
+                    <BusinessLogo
+                      logo={business.logo}
+                      className="w-14 h-14 rounded-ate-md border border-ate-border p-2"
+                      iconSize={22}
+                      iconClassName="text-ate-text-hint"
+                    />
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-ate-sm font-semibold text-ate-text-primary truncate">
+                        {business.name}
+                      </span>
+                      <span className="block text-ate-2xs text-ate-text-hint truncate mt-0.5">
+                        {businessStatusLine(business)}
+                      </span>
+                    </span>
+                    <ChevronRight size={16} className="shrink-0 text-ate-text-hint" />
+                  </Link>
+                </li>
+              ))}
+
+              {productResults.map((product) => (
+                <li key={`product-${product.id}`}>
                   <button
                     type="button"
                     onClick={() => addToCart(product.business, product, 1)}

@@ -70,6 +70,8 @@ export async function createBusiness(
   pool,
   {
     name = "Tienda Test",
+    description = null,
+    category = null,
     reputationExempt = false,
     ordersPaused = false,
     catalogImagesEnabled = true,
@@ -80,13 +82,15 @@ export async function createBusiness(
   const slug = `test-${Math.random().toString(36).slice(2, 10)}`;
   const { rows } = await pool.query(
     `INSERT INTO businesses
-       (slug, name, hours, timezone, address, active, reputation_exempt, orders_paused,
+       (slug, name, description, category, hours, timezone, address, active, reputation_exempt, orders_paused,
         catalog_images_enabled, home_hidden, home_position)
-     VALUES ($1, $2, $3, 'America/Mexico_City', $4, true, $5, $6, $7, $8, $9)
+     VALUES ($1, $2, $3, $4, $5, 'America/Mexico_City', $6, true, $7, $8, $9, $10, $11)
      RETURNING *`,
     [
       slug,
       name,
+      description,
+      category,
       JSON.stringify({ enabled: false, schedules: [], dayScheduleIds: {} }),
       JSON.stringify({ street: "Av. Hidalgo", ext_num: "100", city: "Guadalajara", latitude: 20.6597, longitude: -103.3496 }),
       reputationExempt,
