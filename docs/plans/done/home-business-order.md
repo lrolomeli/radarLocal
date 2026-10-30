@@ -1,6 +1,6 @@
 # Orden y visibilidad de negocios en el home
 
-> **Estado:** En implementación
+> **Estado:** Implementado — commit `790d5a3`
 
 ## Contexto
 
@@ -62,10 +62,10 @@ Se necesita que el super admin pueda:
 
 ## Criterios de aceptación
 
-- [ ] El home respeta el orden manual del super admin.
-- [ ] Los negocios ocultos no aparecen en ninguna superficie del home.
-- [ ] Los ocultos siguen visibles en `/negocios`, `/mapa` y búsqueda.
-- [ ] Los negocios nuevos se agregan al final del orden.
-- [ ] Un negocio oculto conserva su posición al mostrarse de nuevo.
-- [ ] `npm run lint` pasa sin warnings.
-- [ ] Las pruebas de backend pasan.
+- [x] El home respeta el orden manual del super admin.
+- [x] Los negocios ocultos no aparecen en ninguna superficie del home.
+- [x] Los ocultos siguen visibles en `/negocios`, `/mapa` y búsqueda.
+- [x] Los negocios nuevos se agregan al final del orden.
+- [x] Un negocio oculto conserva su posición al mostrarse de nuevo.
+- [x] `npm run lint` pasa sin warnings.
+- [x] Las pruebas de backend pasan.
