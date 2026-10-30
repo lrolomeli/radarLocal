@@ -122,3 +122,5 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/repartidor-nivel-reputacion.md` | Implementado — nivel por puntos, reputación por calificaciones e insignias (commit `1e3c8f1`) |
 | `done/checkout-entrega-repartidor.md` | Implementado — paso `/carrito/entrega` con modalidad/repartidor, autoasignación y checkout como resumen (commit `27d6e73`) |
 | `pending/modelo-efectivo-repartidores.md` | Pendiente — validación de demanda sin cobro, comisión 10% al repartidor, 3% a negocios con contrato y markup a no contratados |
+| `pending/home-negocio-faltante.md` | En implementación — card en la home para pedir por WhatsApp un negocio que no aparece, si está en el rango de cobertura |
+| `pending/buzon-sugerencias-y-nosotros.md` | En implementación — sección de visión en la landing, página `/nosotros` y buzón de sugerencias con bandeja de solo lectura en super admin |

@@ -56,6 +56,19 @@ const authenticate = (req, res, next) => {
   }
 };
 
+const authenticateOptional = (req, _res, next) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith("Bearer ")) return next();
+  try {
+    const token = authHeader.split("Bearer ")[1];
+    const decoded = jwt.verify(token, JWT_SECRET);
+    req.user = { uid: decoded.uid, email: decoded.email };
+  } catch {
+    // Un token inválido no bloquea los endpoints públicos.
+  }
+  next();
+};
+
 const requireSuperAdmin = async (req, res, next) => {
   try {
     const { rows } = await req.db(
@@ -159,6 +172,7 @@ const requireNotSuspended = async (req, res, next) => {
 
 export {
   authenticate,
+  authenticateOptional,
   requireSuperAdmin,
   requireSuperKey,
   requireSuperKeyForMutations,
@@ -171,6 +185,7 @@ export {
 };
 export default {
   authenticate,
+  authenticateOptional,
   requireSuperAdmin,
   requireSuperKey,
   requireSuperKeyForMutations,

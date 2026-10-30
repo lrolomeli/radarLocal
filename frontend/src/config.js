@@ -28,3 +28,8 @@ export const catalogRequestLink = (businessName = "") => {
     : "Hola, no encontré un producto en el catálogo. ¿Me ayudan a pedirlo?";
   return supportLink(text);
 };
+
+export const businessRequestLink = () =>
+  supportLink(
+    "Hola, quiero ordenar de un negocio que no aparece en la app. ¿Está dentro de su rango de cobertura?"
+  );

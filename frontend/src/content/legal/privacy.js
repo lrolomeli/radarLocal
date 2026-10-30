@@ -1,7 +1,7 @@
 const privacy = {
   id: "privacy",
-  version: "1.0",
-  lastUpdated: "23 de septiembre de 2026",
+  version: "1.1",
+  lastUpdated: "30 de octubre de 2026",
   title: "Aviso de Privacidad",
   subtitle: "Tratamiento de datos personales conforme a la LFPDPPP.",
   intro:
@@ -21,6 +21,7 @@ const privacy = {
         "Credenciales de acceso: contraseña, almacenada de forma cifrada (hash), nunca en texto plano.",
         "Datos de ubicación y entrega: direcciones, coordenadas geográficas y referencias de entrega.",
         "Datos de la actividad: pedidos, historial, métodos de pago utilizados y comunicaciones de soporte.",
+        "Datos del buzón de sugerencias: el mensaje que compartes y, si decides proporcionarlos, tu nombre y un medio de contacto.",
         "Datos de Negocios y Repartidores: información del comercio, horarios, imágenes, zona de operación y documentación de verificación cuando aplique.",
       ],
     },
@@ -40,6 +41,7 @@ const privacy = {
         "Procesar, asignar y dar seguimiento a los pedidos, incluida la geolocalización para validar cobertura y entrega.",
         "Habilitar la comunicación entre Cliente, Negocio y Repartidor durante un pedido.",
         "Atender solicitudes de soporte, aclaraciones y reclamaciones.",
+        "Recibir y revisar sugerencias, comentarios e ideas para mejorar la Plataforma.",
         "Enviar avisos operativos, de seguridad y de servicio por correo electrónico, SMS o WhatsApp.",
         "Cumplir obligaciones legales y atender requerimientos de autoridades competentes.",
       ],

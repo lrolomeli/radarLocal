@@ -16,6 +16,8 @@ const resolveHeader = (pathname) => {
       return { showBack: true, title: "Mapa" };
     case "/negocios":
       return { showBack: true, title: "Negocios" };
+    case "/nosotros":
+      return { showBack: true, title: "Nosotros" };
     case "/carrito":
       return { showBack: true, title: "Carrito" };
     case "/carrito/entrega":
@@ -48,6 +50,11 @@ const PAGE_META = {
   "/negocios": {
     title: "Negocios",
     description: "Explora los negocios y comercios disponibles cerca de ti.",
+  },
+  "/nosotros": {
+    title: "Nosotros",
+    description:
+      "Conoce el origen, la visión y los principios de Aytencargo: un delivery justo para negocios, repartidores y clientes.",
   },
   "/mapa": {
     title: "Mapa",

@@ -16,6 +16,7 @@ import SuperKeyGate from "./components/super/SuperKeyGate.jsx";
 const LoginPage = lazy(() => import("./pages/LoginPage.jsx"));
 const RegisterPage = lazy(() => import("./pages/RegisterPage.jsx"));
 const LegalPage = lazy(() => import("./pages/LegalPage.jsx"));
+const AboutPage = lazy(() => import("./pages/AboutPage.jsx"));
 const VerifyEmailPage = lazy(() => import("./pages/VerifyEmailPage.jsx"));
 const AccountPage = lazy(() => import("./pages/AccountPage.jsx"));
 const AddressesPage = lazy(() => import("./pages/AddressesPage.jsx"));
@@ -57,6 +58,7 @@ const UsersPage = lazy(() => import("./pages/super/UsersPage.jsx"));
 const UnitsPage = lazy(() => import("./pages/super/UnitsPage.jsx"));
 const SettingsPage = lazy(() => import("./pages/super/SettingsPage.jsx"));
 const SuperCouponsPage = lazy(() => import("./pages/super/CouponsPage.jsx"));
+const SuperSuggestionsPage = lazy(() => import("./pages/super/SuggestionsPage.jsx"));
 
 const PageFallback = () => (
   <div className="min-h-screen bg-ate-bg-page" aria-busy="true" aria-label="Cargando">
@@ -108,6 +110,7 @@ function DeliveryApp() {
         <Route element={<ClientLayout />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/negocios" element={<DirectoryPage />} />
+          <Route path="/nosotros" element={<AboutPage />} />
 
           <Route
             path="/cuenta"
@@ -225,6 +228,7 @@ function DeliveryApp() {
           <Route path="unidades" element={<UnitsPage />} />
           <Route path="catalogo" element={<Navigate to="/super/negocios" replace />} />
           <Route path="cupones" element={<SuperCouponsPage />} />
+          <Route path="sugerencias" element={<SuperSuggestionsPage />} />
           <Route path="ajustes" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/super" replace />} />
         </Route>

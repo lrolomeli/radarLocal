@@ -64,9 +64,9 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `auth.js` | Middlewares JWT: `authenticate`, `requireSuperAdmin`, `requireSuperKey`, `requireSuperKeyForMutations`, `requireBusinessAdmin`, `requireBusinessAccess`, `requireDriver` y `requireNotSuspended`. |
+| `auth.js` | Middlewares JWT: `authenticate`, `authenticateOptional` (adjunta el usuario si el token es válido, sin bloquear), `requireSuperAdmin`, `requireSuperKey`, `requireSuperKeyForMutations`, `requireBusinessAdmin`, `requireBusinessAccess`, `requireDriver` y `requireNotSuspended`. |
 | `errorHandler.js` | Traduce errores de PostgreSQL, JWT, Multer y AppError a respuestas JSON con el status adecuado. |
-| `rateLimiter.js` | Limitadores en memoria para API, auth y SMS, con bypass por header `x-load-test-key`. |
+| `rateLimiter.js` | Limitadores en memoria para API, auth, SMS y buzón de sugerencias, con bypass por header `x-load-test-key`. |
 
 ### `backend/helpers/`
 
@@ -96,6 +96,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `driver.js` | `/api/driver/*`: perfil con nivel/reputación, disponibilidad, zona/precio, solicitudes directas, activos, historial, accept/reject/release, transiciones, entrega con código, `unfulfilled`, recolección en bloque, fraude y devoluciones. |
 | `orders.js` | `/api/orders/*`: cotización, creación, listado, detalle, edición, cancelación, calificación del repartidor (`/:id/rating`) y SSE `/events`. |
 | `coupons.js` | `/api/coupons/mine` (mis créditos) y `/api/coupons/redeem` (canje de código). |
+| `suggestions.js` | `POST /api/suggestions`: buzón público con auth opcional, nombre/contacto opcionales y mensaje obligatorio (máx. 2000), protegido por rate limit. |
 | `phone.js` | `/api/phone/send-code` y `/api/phone/verify-code`: OTP por Twilio o fallback local, devuelve token. `/api/phone/twilio-events`: webhook de Event Streams con el estado de entrega de los SMS (firma validada, persistido). |
 | `profile.js` | `/api/profile/addresses/*` (CRUD y dirección activa), `/api/profile/become-driver` (solicitud para ser repartidor), `/api/profile/security/status` y `/api/profile/security/totp/*` + `/api/profile/security/email/*` para el segundo factor de la propia cuenta. |
 
@@ -119,7 +120,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `index.js` | Router `/api/_super`: centraliza `authenticate` + `requireSuperAdmin`, expone `POST /security/verify`, `GET /dashboard` y exige `X-Super-Key` en las mutaciones antes de montar dashboard, businesses, offices, units, orders, users, settings y coupons. |
+| `index.js` | Router `/api/_super`: centraliza `authenticate` + `requireSuperAdmin`, expone `POST /security/verify`, `GET /dashboard` y exige `X-Super-Key` en las mutaciones antes de montar dashboard, businesses, offices, units, orders, users, settings, coupons y suggestions. |
 | `dashboard.js` | `GET /dashboard`: conteos y listas cortas para el dashboard de escritorio (pedidos activos, negocios por publicar, usuarios recientes y solicitudes de repartidor). |
 | `offices.js` | CRUD de oficinas de Aytencargo (`GET/POST/PUT/DELETE /offices`) con nombre, dirección, lat/lng, teléfono, horario y activa. |
 | `businesses.js` | CRUD de negocios (slug, horario, `reputation_exempt`, `orders_paused`, configuración `direct_*`), publicación/despublicación con `publication_pending`, datos del solicitante, miembros y subida de logo/banner; requiere super admin. |
@@ -128,6 +129,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `users.js` | Listado y consulta de usuarios, `promote`, asignar/quitar negocio, `make-driver`, `driver-level` (nivel de reputación), suspensión manual (`suspension`), reset de segundo factor (`reset-second-factor`, alias `reset-totp`) y eliminación definitiva. |
 | `settings.js` | `GET/PUT /settings`: lee y actualiza settings globales (comisión Aytencargo, comisión de venta directa `store_commission_rate`, envío por bloques `delivery_block_meters`/`delivery_block_price`, límites de reputación, ajustes de repartidor/oficina y cada cuántas entregas se otorga el cupón de lealtad). La comisión de servicio se calcula al vuelo; no hay recálculo ni columna derivada. |
 | `coupons.js` | CRUD del super admin para `/_super/coupons` (código manual, descripción, negocio opcional, expiración y activo) con conteo de canjes; los cupones de sistema (bienvenida/lealtad) son de solo lectura (solo activar/desactivar). |
+| `suggestions.js` | `GET /_super/suggestions`: bandeja de solo lectura con búsqueda por mensaje, nombre, contacto o datos de la cuenta; devuelve nombre/contacto resueltos y metadatos de la cuenta. |
 
 ### `backend/src/boot/`
 
@@ -152,6 +154,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `menuImageRepository.js` | CRUD de `business_menu_images`: listar ordenado, crear lote, eliminar y persistir el orden de las páginas del menú. |
 | `settingsRepository.js` | Lee settings globales (modo de comisión `getCommissionMode`, comisión, máximo de artículos por pedido `getOrderMaxItems`, config del repartidor con `maxActiveOrders`, timeout de estancados, timeout de ofertas `getDriverOfferTimeoutMinutes` y `getLoyaltyCouponOrders`) y hace upsert de valores. |
 | `couponRepository.js` | CRUD de `coupons` (con conteo de canjes y cupones de sistema `system_kind`/`covers_service`, `findSystemCoupon`) y de `coupon_redemptions`: crear, buscar por código, listar por usuario, créditos disponibles por negocio (deduplicados por código), contar por cupón/usuario, marcar usado y restaurar. |
+| `suggestionRepository.js` | Crea sugerencias (con `user_id` opcional) y lista la bandeja con datos resueltos de la cuenta, búsqueda y orden por fecha descendente. |
 | `unitRepository.js` | CRUD de `unit_definitions`, presets y generación de key a partir del nombre. |
 | `userRepository.js` | Búsquedas por uid/email/teléfono, alta, verificación, password, listado admin, TOTP/email OTP/super admin, puntos de reputación y `setSuspension` (estado de suspensión del cliente). |
 
@@ -267,6 +270,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/offices.sql` | Crea `offices` y migra la oficina única de `settings.office_*` como “Oficina principal”. |
 | `migrations/drop-global-catalog.sql` | Elimina el catálogo global: índice y columna `products.catalog_id`, tabla `catalog_products` y el marcador del seed. |
 | `migrations/drop-business-delivery-range.sql` | Elimina `businesses.delivery_max_distance_km`; el rango de Aytencargo deja de depender del negocio. |
+| `migrations/suggestions.sql` | Crea `suggestions` (buzón público con `user_id` opcional, nombre, contacto y mensaje) e índice por fecha. |
 
 ### `backend/scripts/`
 
@@ -352,7 +356,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `DeliveryStepPage.jsx` | Paso `/carrito/entrega`: muestra la dirección activa como contexto, permite elegir modalidad (tienda/Aytencargo), repartidor específico o autoasignación, y continúa al resumen. Si no hay repartidores, preselecciona la autoasignación. |
 | `CheckoutPage.jsx` | Resumen del pedido: conserva edición de ubicación y cupón; modalidad y repartidor se muestran de solo lectura con enlace para cambiarlos. Cotiza y crea el pedido con `driver_id` específico o `auto_assign`. Si falta domicilio con pin muestra `AddressRequiredModal` con GPS rápido o captura manual. |
 | `DirectoryPage.jsx` | Directorio público en `/negocios`: buscador de negocios, ubicación y lista de `BusinessCard`. |
-| `HomePage.jsx` | Home + landing: hero de marca o saludo, pedidos en curso justo debajo del saludo, buscador, previsualización del mapa con logos y botón circular de ubicación, carrusel “Cerca de ti”, pilas de productos y secciones de marca para invitados. |
+| `HomePage.jsx` | Home + landing: hero de marca o saludo, pedidos en curso justo debajo del saludo, buscador, previsualización del mapa con logos y botón circular de ubicación, carrusel “Cerca de ti”, aviso de negocio faltante con CTA de WhatsApp, pilas de productos y secciones de marca para invitados (incluye `BrandVision` con el buzón de sugerencias). |
+| `AboutPage.jsx` | Página pública `/nosotros`: origen del emprendimiento, visión de reparto justo, quiénes somos, principios y buzón de sugerencias; enlaza al alta de negocio. |
 | `LegalPage.jsx` | Página pública de documentos legales (`/terminos`, `/aviso-de-privacidad`): renderiza las secciones de `content/legal/` con tokens `ate-*`. |
 | `LoginPage.jsx` | Inicio de sesión por teléfono/correo y contraseña, con elección de segundo factor (TOTP o email) y aviso de email verificado. |
 | `MapPage.jsx` | Mapa de negocios a pantalla completa (ocupa todo el alto bajo el header, sin card de conteo) con pines de logos; encuadra 500 m alrededor de la ubicación efectiva (o la default) y permite alejar/desplazar manualmente. Al entrar sin ubicación abre automáticamente el modal de ubicación (sin botones manuales en la vista) y el negocio seleccionado se muestra con `SelectedBusinessCard` superpuesto abajo. |
@@ -412,6 +417,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `BusinessActionsModal.jsx` | Modal de gestión de negocio: usuarios asignados, publicar/despublicar, pausar/reanudar pedidos, exención de reputación, entrar al panel, ver página y eliminar. |
 | `BusinessStatusChips.jsx` | Chips reutilizables de estado de negocio (Activo/Inactivo, Por publicar, Pausado, Sin límite, Venta directa). |
 | `CouponsPage.jsx` | CRUD de cupones de envío gratis (código manual, descripción, negocio opcional, expiración y activo) con conteo de canjes. |
+| `SuggestionsPage.jsx` | Bandeja de solo lectura en `/super/sugerencias`: buscador, nombre o “Anónimo”, contacto enlazable, mensaje, fecha y datos de la cuenta cuando aplica. |
 | `UsersPage.jsx` | Lista simple de usuarios (nombre, teléfono, correo y chips de rol); al tocar una card abre `UserActionsModal`. Conserva buscador y filtro "Solicitudes". |
 
 ### `frontend/src/content/legal/`
@@ -433,10 +439,14 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `address/AddressWizard.jsx` | Modal de tres pasos para crear/editar dirección: ubicación (GPS, Places o manual), domicilio con CP/colonia y pin. Acepta coordenadas iniciales para abrir en el paso 2 y guardar en 2 toques; en el mapa el pin inicia bloqueado si ya existe y se edita con “Editar pin” → “Listo”. |
 | `brand/BrandImage.jsx` | Imagen del repartidor en bicicleta (`/images/aytencargo.jpg`) para invitados, en card `rounded-ate-lg` con borde. |
 | `brand/BrandPillars.jsx` | Cards "Por qué Aytencargo": todos los comercios, precio justo, reparto digno y cercanía. |
+| `brand/BrandVision.jsx` | Sección de invitados con el origen emprendedor, la visión de ingresos justos para negocios y repartidores, CTA al buzón de sugerencias y enlace a `/nosotros`. |
+| `suggestions/SuggestionButton.jsx` | Botón reutilizable que abre `SuggestionModal`; se usa en `BrandVision` y en `/nosotros`. |
+| `suggestions/SuggestionModal.jsx` | Bottom sheet del buzón: mensaje obligatorio (2000), nombre/contacto opcionales, prellenado desde la cuenta si hay sesión y estado de agradecimiento tras enviar. |
 | `brand/BrandPromise.jsx` | Banda con la promesa de marca. |
 | `brand/BrandFooter.jsx` | Footer del home: logo, nombre y origen. |
 | `home/HomeHero.jsx` | Hero del home: copy de marca para invitados o saludo para logueados; oculta “¿Qué se te antoja hoy?” cuando hay pedidos activos. Incluye chips e imagen de marca para invitados al final. |
 | `home/NearbyBusinesses.jsx` | Previsualización del mapa con pines de logos, `SelectedBusinessCard` para el negocio elegido, botón circular de ubicación superpuesto y carrusel horizontal “Cerca de ti” con banner, estado/distancia; encuadra 500 m alrededor de la ubicación efectiva. Fallback a grid de logos. |
+| `home/BusinessRequestNotice.jsx` | Card debajo de “Cerca de ti”: “¿No encuentras el negocio del que quieres ordenar?” con la reassurance de cobertura y CTA “Escríbenos por WhatsApp” (solo si `VITE_SUPPORT_WHATSAPP` está configurado). |
 | `home/BrandSteps.jsx` | Bloque “¿Cómo funciona?” en 3 pasos para invitados. |
 | `cart/CartItemRow.jsx` | Fila de ítem del carrito: imagen, precio, `QuantityEditor`, nota y eliminar. |
 | `cart/OrderConfirmationModal.jsx` | Modal post-pedido con número, resumen y accesos a "mis pedidos" o seguir comprando. |
@@ -451,7 +461,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `driver/DeliveryEarningsModal.jsx` | Modal posterior a la entrega con la ganancia obtenida y el desglose envío + comisión. |
 | `hours/HoursEditor.jsx` | Editor de horarios: zona horaria, rangos apertura/cierre y asignación de horario por día. |
 | `layout/AppHeader.jsx` | Header global: atrás por historial/logo, título, slot de acciones y botón hamburguesa. |
-| `layout/AppDrawer.jsx` | Drawer lateral derecho con navegación esencial por rol, sesión y soporte; `Mis negocios` visible para todo usuario logueado. |
+| `layout/AppDrawer.jsx` | Drawer lateral derecho con navegación esencial por rol, sesión y soporte; `Mis negocios` visible para todo usuario logueado y enlace a `Nosotros`. |
 | `layout/OfflineBanner.jsx` | Aviso fijo cuando el navegador pierde conexión. |
 | `layout/ClientLayout.jsx` | Shell de las vistas cliente (`AppHeader` + `Outlet`) con metadata de header por ruta (título y si muestra atrás). |
 | `layout/HeaderAction.jsx` | Portal al slot del header para que una página aporte sus acciones. |
@@ -540,6 +550,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `superKeyStore.js` | Persistencia en localStorage de la clave del panel (`ecd_super_key`) y evento `ecd:super-key-invalid` para volver a pedirla. |
 | `superSettingsService.js` | API super de settings globales (`/_super/settings`): leer y actualizar el modo de comisión y las comisiones. |
 | `couponService.js` | API cliente de cupones: mis créditos (`/coupons/mine`) y canje (`/coupons/redeem`). |
+| `suggestionService.js` | API del buzón: enviar (`POST /suggestions`) y listar en super admin (`GET /_super/suggestions?q=`). |
 | `superCouponService.js` | API super de cupones (`/_super/coupons`): listar, crear, actualizar y eliminar. |
 | `unitService.js` | API super de unidades de venta: listar, crear, editar, eliminar y restablecer. |
 | `upload.js` | Helpers `uploadFile`/`uploadFiles` (multipart con token), `downloadImage` (blob con nombre legible) y `downloadFile` (endpoint autenticado) para archivos. |

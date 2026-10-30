@@ -10,6 +10,7 @@ import {
   Settings,
   LogOut,
   ExternalLink,
+  MessageSquare,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext.jsx";
 import Logo from "../layout/Logo.jsx";
@@ -20,6 +21,7 @@ const GROUPS = [
     items: [
       { to: "/super", label: "Dashboard", icon: LayoutDashboard, end: true },
       { to: "/super/ordenes", label: "Órdenes", icon: Inbox },
+      { to: "/super/sugerencias", label: "Sugerencias", icon: MessageSquare },
       { to: "/super/usuarios", label: "Usuarios", icon: Users },
     ],
   },

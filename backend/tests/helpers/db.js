@@ -42,6 +42,7 @@ const DATA_TABLES = [
   "twilio_message_events",
   "email_otp_codes",
   "offices",
+  "suggestions",
   "users",
 ];
 

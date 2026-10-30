@@ -11,7 +11,9 @@ import { orderService } from "../services/orderService.js";
 import { ACTIVE_ORDER_STATUSES } from "../utils/orders.js";
 import HomeHero from "../components/home/HomeHero.jsx";
 import NearbyBusinesses from "../components/home/NearbyBusinesses.jsx";
+import BusinessRequestNotice from "../components/home/BusinessRequestNotice.jsx";
 import BrandSteps from "../components/home/BrandSteps.jsx";
+import BrandVision from "../components/brand/BrandVision.jsx";
 import BusinessCTA from "../components/home/BusinessCTA.jsx";
 import BrandPillars from "../components/brand/BrandPillars.jsx";
 import BrandPromise from "../components/brand/BrandPromise.jsx";
@@ -117,6 +119,8 @@ const HomePage = () => {
           onLocate={handleLocate}
         />
 
+        <BusinessRequestNotice />
+
         {stacks?.length > 0 && (
           <section className="px-4">
             <h2 className="text-ate-lg font-bold text-ate-text-primary m-0 mb-3">Productos</h2>
@@ -129,6 +133,7 @@ const HomePage = () => {
         {!isLoggedIn && (
           <>
             <BrandSteps />
+            <BrandVision />
             <BrandPillars />
             <BrandPromise />
             <BusinessCTA />

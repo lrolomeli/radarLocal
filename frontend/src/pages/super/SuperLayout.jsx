@@ -13,6 +13,7 @@ import {
   LayoutDashboard,
   MapPin,
   Plus,
+  MessageSquare,
 } from "lucide-react";
 import { useBack } from "../../hooks/useBack.js";
 import { useMobileMenu } from "../../contexts/MobileMenuContext.jsx";
@@ -27,6 +28,7 @@ const TABS = [
   { to: "/super/oficinas", label: "Oficinas", icon: MapPin },
   { to: "/super/unidades", label: "Unidades", icon: Ruler },
   { to: "/super/cupones", label: "Cupones", icon: Ticket },
+  { to: "/super/sugerencias", label: "Sugerencias", icon: MessageSquare },
   { to: "/super/ajustes", label: "Ajustes", icon: Settings },
 ];
 

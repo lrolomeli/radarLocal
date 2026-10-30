@@ -33,6 +33,11 @@ const smsIpLimiter = createLimiter(
   5,
   "Demasiadas solicitudes desde esta red. Intenta de nuevo en 24 horas."
 );
+const suggestionLimiter = createLimiter(
+  60 * 60 * 1000,
+  10,
+  "Recibimos muchas sugerencias desde esta red. Intenta de nuevo más tarde."
+);
 
 function buildAll() {
   // Limiters are module-level singletons; nothing to build.
@@ -42,4 +47,11 @@ async function shutdownRateLimitStore() {
   // MemoryStore has nothing to clean up
 }
 
-export { apiLimiter, authLimiter, smsIpLimiter, buildAll, shutdownRateLimitStore };
+export {
+  apiLimiter,
+  authLimiter,
+  smsIpLimiter,
+  suggestionLimiter,
+  buildAll,
+  shutdownRateLimitStore,
+};
