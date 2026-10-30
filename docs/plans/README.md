@@ -128,3 +128,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/home-business-order.md` | Implementado — ocultar negocios del home y definir su orden manual (commit `790d5a3`) |
 | `done/mantenibilidad-fase-0.md` | Implementado — guardrails de lint, tests, cobertura y deploy (commit `f9aca69`) |
 | `done/buscador-negocios-productos-home.md` | Implementado — buscador de la home con negocios (nombre/descripción/categoría) y productos en una sola lista (commit `ab215de`) |
+| `done/deploy-smoke-check-contenedor.md` | Implementado — smoke check del deploy dentro del contenedor `backend` (`/opt/smoke`), sin depender de Node en el host (commit `6c90243`) |
