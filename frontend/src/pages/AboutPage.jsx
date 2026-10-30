@@ -32,10 +32,7 @@ const AboutPage = () => {
 
   return (
     <main className="px-4 pt-5 pb-10 animate-fade-slide-up">
-    <p className="text-ate-2xs font-bold uppercase tracking-wider text-ate-amber m-0">
-      Nosotros
-    </p>
-    <h1 className="font-ate-display text-ate-3xl leading-tight text-ate-text-primary mt-2 mb-0">
+    <h1 className="font-ate-display text-ate-3xl leading-tight text-ate-text-primary m-0">
       El delivery del futuro empieza en tu vecindario.
     </h1>
     <p className="text-ate-sm text-ate-text-secondary mt-3 mb-0">
@@ -70,7 +67,7 @@ const AboutPage = () => {
       </h2>
       <p className="text-ate-sm text-ate-white/80 mt-2 mb-0">
         Creemos que un repartidor debe poder vivir de su trabajo y que un negocio local debe crecer
-        sin que la plataforma se quede con la mayor parte. Por eso construimos {BRAND_NAME}
+        sin que la plataforma se quede con la mayor parte. Por eso construimos {BRAND_NAME}{" "}
         alrededor de un salario justo para todos: ingresos dignos para negocios y repartidores, y
         una plataforma que también pueda sostenerse.
       </p>
