@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, Plus, Search, Store, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink, ListOrdered, Plus, Search, Store, X } from "lucide-react";
 import { businessService } from "../../services/businessService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { useOrderEvents } from "../../hooks/useOrderEvents.js";
@@ -53,6 +53,8 @@ const BusinessesPage = () => {
   const [toDelete, setToDelete] = useState(null);
   const [toUnpublish, setToUnpublish] = useState(null);
   const [selectedBusiness, setSelectedBusiness] = useState(null);
+  const [homeOrderMode, setHomeOrderMode] = useState(false);
+  const [homeOrderSaving, setHomeOrderSaving] = useState(false);
 
   const { data: businesses, isLoading } = useQuery({
     queryKey: ["super", "businesses"],
@@ -82,6 +84,13 @@ const BusinessesPage = () => {
   const pending = (businesses || []).filter((business) => business.publication_pending);
   const presentCategories = BUSINESS_CATEGORIES.filter((item) =>
     (businesses || []).some((business) => business.category === item.key)
+  );
+  const homeOrderBusinesses = useMemo(
+    () =>
+      [...(businesses || [])].sort(
+        (a, b) => (a.home_position ?? 0) - (b.home_position ?? 0) || a.id - b.id
+      ),
+    [businesses]
   );
 
   const shownBusinesses = useMemo(() => {
@@ -196,8 +205,129 @@ const BusinessesPage = () => {
     }
   };
 
+  const toggleHomeHidden = async (business) => {
+    const nextHidden = !business.home_hidden;
+    try {
+      await businessService.update(business.id, { home_hidden: nextHidden });
+      queryClient.invalidateQueries({ queryKey: ["super", "businesses"] });
+      queryClient.invalidateQueries({ queryKey: ["super", "businesses", business.id] });
+      queryClient.invalidateQueries({ queryKey: ["storefront"] });
+      push(nextHidden ? "Negocio oculto del home" : "Negocio visible en el home", "success");
+    } catch (err) {
+      push(err.message, "error");
+    }
+  };
+
+  const moveHomeBusiness = async (index, direction) => {
+    const target = index + direction;
+    if (target < 0 || target >= homeOrderBusinesses.length || homeOrderSaving) return;
+
+    const next = [...homeOrderBusinesses];
+    [next[index], next[target]] = [next[target], next[index]];
+    const previous = queryClient.getQueryData(["super", "businesses"]);
+    queryClient.setQueryData(
+      ["super", "businesses"],
+      next.map((business, position) => ({ ...business, home_position: position }))
+    );
+    setHomeOrderSaving(true);
+    try {
+      await businessService.reorderHome(next.map((business) => business.id));
+      queryClient.invalidateQueries({ queryKey: ["super", "businesses"] });
+      queryClient.invalidateQueries({ queryKey: ["storefront"] });
+    } catch (err) {
+      queryClient.setQueryData(["super", "businesses"], previous);
+      push(err.message, "error");
+    } finally {
+      setHomeOrderSaving(false);
+    }
+  };
+
+  if (homeOrderMode) {
+    return (
+      <div className="pb-24">
+        <div className="flex items-start justify-between gap-3 mb-4">
+          <div className="min-w-0">
+            <h2 className="text-ate-sm font-bold text-ate-text-primary m-0">Orden del home</h2>
+            <p className="text-ate-2xs text-ate-text-hint m-0 mt-1">
+              Usa las flechas para definir cómo aparecen los negocios en el home. Los ocultos
+              conservan su posición.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setHomeOrderMode(false)}
+            className="shrink-0 ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-2xs font-semibold px-3 py-2 inline-flex items-center gap-1"
+          >
+            <X size={14} /> Listo
+          </button>
+        </div>
+
+        {isLoading ? (
+          <div className="space-y-2">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="h-16 rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse"
+              />
+            ))}
+          </div>
+        ) : (
+          <ul className="list-none p-0 m-0 space-y-2">
+            {homeOrderBusinesses.map((business, index) => (
+              <li
+                key={business.id}
+                className="flex items-center gap-2.5 rounded-ate-lg bg-ate-bg-card border border-ate-border p-3"
+              >
+                <span className="grid place-items-center w-7 h-7 shrink-0 rounded-full bg-ate-bg-badge text-ate-2xs font-bold text-ate-text-secondary">
+                  {index + 1}
+                </span>
+                <BusinessLogo logo={business.logo} className="w-9 h-9 rounded-ate-md shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-ate-sm font-semibold text-ate-text-primary m-0 truncate">
+                    {business.name}
+                  </p>
+                  <BusinessStatusChips business={business} className="mt-1" />
+                </div>
+                <div className="flex shrink-0 gap-1">
+                  <button
+                    type="button"
+                    onClick={() => moveHomeBusiness(index, -1)}
+                    disabled={index === 0 || homeOrderSaving}
+                    aria-label={`Subir ${business.name}`}
+                    className="grid place-items-center w-9 h-9 rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-text-primary disabled:opacity-30"
+                  >
+                    <ArrowUp size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => moveHomeBusiness(index, 1)}
+                    disabled={index === homeOrderBusinesses.length - 1 || homeOrderSaving}
+                    aria-label={`Bajar ${business.name}`}
+                    className="grid place-items-center w-9 h-9 rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-text-primary disabled:opacity-30"
+                  >
+                    <ArrowDown size={16} />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="pb-24">
+      <div className="flex justify-end mb-2">
+        <button
+          type="button"
+          onClick={() => setHomeOrderMode(true)}
+          className="ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-text-primary text-ate-2xs font-semibold px-3 py-2 inline-flex items-center gap-1"
+        >
+          <ListOrdered size={14} /> Ordenar home
+        </button>
+      </div>
+
       <div className="relative mb-3">
         <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-ate-text-hint" />
         <input
@@ -355,6 +485,7 @@ const BusinessesPage = () => {
           }}
           onTogglePaused={togglePaused}
           onToggleExempt={toggleExempt}
+          onToggleHomeHidden={toggleHomeHidden}
           onRequestDelete={(business) => {
             setSelectedBusiness(null);
             setToDelete(business);

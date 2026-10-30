@@ -36,14 +36,15 @@ function decorate(business, origin) {
   };
 }
 
-async function listDirectory(db, { lat, lng, search } = {}) {
+async function listDirectory(db, { lat, lng, search, home = false } = {}) {
   const origin = lat !== undefined && lng !== undefined && lat !== null && lng !== null
     ? { lat: toNum(lat), lng: toNum(lng) }
     : null;
   const validOrigin = origin && origin.lat !== null && origin.lng !== null ? origin : null;
 
   const businesses = await businessRepo.findAll(db, { activeOnly: true });
-  let rows = businesses.map((business) => ({
+  const source = home ? businesses.filter((business) => business.home_hidden !== true) : businesses;
+  let rows = source.map((business) => ({
     id: business.id,
     slug: business.slug,
     name: business.name,
@@ -67,6 +68,15 @@ async function listDirectory(db, { lat, lng, search } = {}) {
   if (search) {
     const term = String(search).trim().toLowerCase();
     rows = rows.filter((b) => b.name.toLowerCase().includes(term));
+  }
+  if (home) {
+    const positions = new Map(source.map((business) => [business.id, business.home_position]));
+    return rows.sort((a, b) => {
+      const positionA = positions.get(a.id) ?? 0;
+      const positionB = positions.get(b.id) ?? 0;
+      if (positionA !== positionB) return positionA - positionB;
+      return a.id - b.id;
+    });
   }
   return rows.sort((a, b) => {
     if (a.is_open !== b.is_open) return a.is_open ? -1 : 1;
@@ -122,20 +132,17 @@ async function listProductStacks(db, { businesses = 6, perBusiness = 5, lat, lng
   const origin = toNum(lat) !== null && toNum(lng) !== null ? { lat: toNum(lat), lng: toNum(lng) } : null;
 
   const { rows: candidates } = await db(
-    `SELECT DISTINCT b.id, b.slug, b.name, b.logo, b.address, b.hours, b.timezone, b.orders_paused, b.reputation_exempt
+    `SELECT DISTINCT b.id, b.slug, b.name, b.logo, b.address, b.hours, b.timezone, b.orders_paused,
+            b.reputation_exempt, b.home_position
      FROM businesses b
      JOIN products p ON p.business_id = b.id AND p.available = true
        AND (p.stock IS NULL OR p.stock > 0)
-     WHERE b.active = true AND b.catalog_images_enabled = true`
+     WHERE b.active = true AND b.catalog_images_enabled = true
+       AND b.home_hidden = false
+     ORDER BY b.home_position, b.id`
   );
 
-  const ordered = candidates
-    .map((business) => ({ ...business, ...decorate(business, origin) }))
-    .sort((a, b) => {
-      if (a.is_open !== b.is_open) return a.is_open ? -1 : 1;
-      if (a.distance_km !== null && b.distance_km !== null) return a.distance_km - b.distance_km;
-      return a.name.localeCompare(b.name);
-    });
+  const ordered = candidates.map((business) => ({ ...business, ...decorate(business, origin) }));
 
   const selected = ordered.slice(0, businessLimit);
 

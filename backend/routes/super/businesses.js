@@ -68,6 +68,34 @@ export default () => {
     res.status(201).json(withStatus(business));
   }));
 
+  router.put("/businesses/home-order", asyncHandler(async (req, res) => {
+    const rawIds = req.body?.ids;
+    const ids = Array.isArray(rawIds) ? rawIds.map((id) => Number(id)) : null;
+    if (
+      !ids ||
+      !ids.length ||
+      ids.some((id) => !Number.isInteger(id) || id <= 0) ||
+      new Set(ids).size !== ids.length
+    ) {
+      return res.status(400).json({
+        error: "El orden debe incluir ids válidos sin duplicados",
+        code: "invalid_home_order",
+      });
+    }
+
+    const { rows } = await req.db("SELECT id FROM businesses");
+    const existingIds = new Set(rows.map((row) => row.id));
+    if (ids.length !== existingIds.size || ids.some((id) => !existingIds.has(id))) {
+      return res.status(400).json({
+        error: "El orden debe incluir todos los negocios exactamente una vez",
+        code: "invalid_home_order",
+      });
+    }
+
+    const order = await req.tx((q) => businessRepo.reorderHome(q, ids));
+    res.json({ home_order: order });
+  }));
+
   router.put("/businesses/:id", asyncHandler(async (req, res) => {
     const existing = await businessRepo.findById(req.db, req.params.id);
     if (!existing) return res.status(404).json({ error: "Negocio no encontrado" });
@@ -102,6 +130,9 @@ export default () => {
     }
     if (req.body.orders_paused !== undefined) {
       fields.orders_paused = req.body.orders_paused === true;
+    }
+    if (req.body.home_hidden !== undefined) {
+      fields.home_hidden = req.body.home_hidden === true;
     }
     if (req.body.catalog_images_enabled !== undefined) {
       fields.catalog_images_enabled = req.body.catalog_images_enabled === true;

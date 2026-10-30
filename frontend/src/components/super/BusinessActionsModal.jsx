@@ -41,6 +41,7 @@ const BusinessActionsModal = ({
   onRequestUnpublish,
   onTogglePaused,
   onToggleExempt,
+  onToggleHomeHidden,
   onRequestDelete,
 }) => {
   const queryClient = useQueryClient();
@@ -339,6 +340,32 @@ const BusinessActionsModal = ({
                 {current.reputation_exempt ? "Quitar exención" : "Sin límite"}
               </button>
             </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-ate-2xs text-ate-text-secondary">Home</span>
+              <button
+                type="button"
+                onClick={() => onToggleHomeHidden(current)}
+                className={`${secondaryBtn} ${
+                  current.home_hidden ? "text-ate-amber" : ""
+                }`}
+              >
+                {current.home_hidden ? (
+                  <>
+                    <Eye size={12} /> Mostrar en home
+                  </>
+                ) : (
+                  <>
+                    <EyeOff size={12} /> Ocultar del home
+                  </>
+                )}
+              </button>
+            </div>
+            {current.home_hidden && (
+              <p className="text-ate-2xs text-ate-text-hint m-0">
+                No aparece en el home, pero sigue visible en el directorio y el mapa.
+              </p>
+            )}
           </div>
         </section>
 

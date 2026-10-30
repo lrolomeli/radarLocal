@@ -18,6 +18,9 @@ const BusinessStatusChips = ({ business, className = "" }) => (
     {business.reputation_exempt && (
       <span className={`${chipClass} text-ate-amber border-ate-amber/40`}>Sin límite</span>
     )}
+    {business.home_hidden && (
+      <span className={`${chipClass} text-ate-text-hint border-ate-border`}>Oculto del home</span>
+    )}
     {business.direct_sales_enabled && (
       <span className={`${chipClass} text-ate-text-link border-ate-text-link/40`}>
         Venta directa

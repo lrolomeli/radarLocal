@@ -92,7 +92,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `auth.js` | `/api/auth/*` y `/api/me`: registro, login con segundo factor (TOTP o email), envío de código por email, verificación de email, reenvío y perfil con roles. |
-| `businesses.js` | `/api/config` (tarifas de envío y `commission_rate`), `POST /api/businesses` (alta de negocio por autoservicio), `/api/businesses`, `/api/businesses/featured`, `/api/businesses/product-stacks`, `/api/businesses/products` (búsqueda), `/api/map/businesses` y detalle por slug. |
+| `businesses.js` | `/api/config` (tarifas de envío y `commission_rate`), `POST /api/businesses` (alta de negocio por autoservicio), `/api/businesses` (acepta `?home=1` con orden manual y sin ocultos), `/api/businesses/featured`, `/api/businesses/product-stacks`, `/api/businesses/products` (búsqueda), `/api/map/businesses` y detalle por slug. |
 | `driver.js` | `/api/driver/*`: perfil con nivel/reputación, disponibilidad, zona/precio, solicitudes directas, activos, historial, accept/reject/release, transiciones, entrega con código, `unfulfilled`, recolección en bloque, fraude y devoluciones. |
 | `orders.js` | `/api/orders/*`: cotización, creación, listado, detalle, edición, cancelación, calificación del repartidor (`/:id/rating`) y SSE `/events`. |
 | `coupons.js` | `/api/coupons/mine` (mis créditos) y `/api/coupons/redeem` (canje de código). |
@@ -123,7 +123,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `index.js` | Router `/api/_super`: centraliza `authenticate` + `requireSuperAdmin`, expone `POST /security/verify`, `GET /dashboard` y exige `X-Super-Key` en las mutaciones antes de montar dashboard, businesses, offices, units, orders, users, settings, coupons y suggestions. |
 | `dashboard.js` | `GET /dashboard`: conteos y listas cortas para el dashboard de escritorio (pedidos activos, negocios por publicar, usuarios recientes y solicitudes de repartidor). |
 | `offices.js` | CRUD de oficinas de Aytencargo (`GET/POST/PUT/DELETE /offices`) con nombre, dirección, lat/lng, teléfono, horario y activa. |
-| `businesses.js` | CRUD de negocios (slug, horario, `reputation_exempt`, `orders_paused`, configuración `direct_*`), publicación/despublicación con `publication_pending`, datos del solicitante, miembros y subida de logo/banner; requiere super admin. |
+| `businesses.js` | CRUD de negocios (slug, horario, `reputation_exempt`, `orders_paused`, `home_hidden`, configuración `direct_*`), publicación/despublicación con `publication_pending`, datos del solicitante, miembros y subida de logo/banner; `PUT /businesses/home-order` guarda el orden manual completo del home; requiere super admin. |
 | `orders.js` | Lista paginada de pedidos globales con búsqueda (`q`), filtros `active`/`status`/`business_id`/`driver_id`/`from`/`to`, `limit`/`offset` y envelope `{ orders, total, limit, offset, has_more }`; el detalle (`/:id`) devuelve contactos completos. Ejecuta `accept`, `delivered` y `unfulfilled`. |
 | `units.js` | CRUD de unidades de venta, con reset de presets y validación de key/step. |
 | `users.js` | Listado y consulta de usuarios, `promote`, asignar/quitar negocio, `make-driver`, `driver-level` (nivel de reputación), suspensión manual (`suspension`), reset de segundo factor (`reset-second-factor`, alias `reset-totp`) y eliminación definitiva. |
@@ -142,7 +142,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `addressRepository.js` | CRUD de direcciones del usuario; marca la activa y reasigna la más reciente al eliminar. |
-| `businessRepository.js` | CRUD de negocios (incluye `reputation_exempt`, `catalog_images_enabled`, `active`, `orders_paused`, `created_by`, `publication_requested_at` y `published_at`), solicitud pendiente por creador, búsqueda por slug, conteos y gestión de `business_members`. |
+| `businessRepository.js` | CRUD de negocios (incluye `reputation_exempt`, `catalog_images_enabled`, `active`, `orders_paused`, `home_hidden`, `home_position`, `created_by`, `publication_requested_at` y `published_at`), solicitud pendiente por creador, búsqueda por slug, conteos, gestión de `business_members` y `reorderHome` (orden manual del home). |
 | `categoryRepository.js` | CRUD de categorías por negocio, `ensure` por nombre y desasignación de productos al borrar. |
 | `driverRepository.js` | Alta/actualización de repartidores, disponibilidad, zona/precio por bloques y riesgo, nivel, listado notificable (con reputación), bloqueo e historial. |
 | `fraudReportRepository.js` | CRUD de `fraud_reports` (tareas de devolución/historial): crear, listar por repartidor, pendientes expiradas y transiciones `complete`/`fail`. |
@@ -198,7 +198,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `productService.js` | Valida y mapea productos (incluido `stock` y opciones); importa/exporta CSV y crea lotes. |
 | `groupingService.js` | CRUD de agrupadores por negocio con imagen y reemplazo de productos. |
 | `businessMenuService.js` | Páginas del menú del negocio: valida el máximo de 20, guarda las imágenes con el preset `menu`, elimina archivos y persiste el orden. |
-| `storefrontService.js` | Directorio público, pines de mapa, destacados, stacks de productos (home), búsqueda de productos y storefront por slug con distancia/horario; expone los precios base, `menu_images`, `reputation_exempt`, `catalog_images_enabled` (los stacks excluyen negocios sin imágenes y productos sin foto, mientras la búsqueda los conserva), `orders_paused` (que pliega `is_open` a cerrado) y `hours` (horario normalizado) del negocio. |
+| `storefrontService.js` | Directorio público, pines de mapa, destacados, stacks de productos (home), búsqueda de productos y storefront por slug con distancia/horario; expone los precios base, `menu_images`, `reputation_exempt`, `catalog_images_enabled` (los stacks excluyen negocios sin imágenes y productos sin foto, mientras la búsqueda los conserva), `orders_paused` (que pliega `is_open` a cerrado) y `hours` (horario normalizado) del negocio. La vista `home` excluye `home_hidden` y ordena por `home_position`; los stacks usan el mismo orden. |
 | `accountSecurityService.js` | Segundo factor self-service de cualquier cuenta: estado combinado, TOTP, activación/desactivación de email OTP y reset administrativo de ambos (`resetUserSecondFactor`). |
 | `superUserService.js` | Gestión de usuarios por super admin: roles, asignación a negocios, alta de repartidor (sin zona), descarte de solicitudes y eliminación definitiva (protegida para super admins). Las mutaciones usan la clave del panel, no TOTP. |
 | `totpService.js` | Genera secretos/URI otpauth/QR y verifica códigos TOTP de 6 dígitos. |
@@ -272,6 +272,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/drop-business-delivery-range.sql` | Elimina `businesses.delivery_max_distance_km`; el rango de Aytencargo deja de depender del negocio. |
 | `migrations/suggestions.sql` | Crea `suggestions` (buzón público con `user_id` opcional, nombre, contacto y mensaje) e índice por fecha. |
 | `migrations/business-catalog-images.sql` | Agrega `businesses.catalog_images_enabled` (mostrar u ocultar imágenes en el catálogo público, default `true`). |
+| `migrations/business-home-order.sql` | Agrega `businesses.home_hidden` y `businesses.home_position`, backfill del orden y índice para el home manual. |
 
 ### `backend/scripts/`
 
@@ -314,6 +315,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `integration/store-direct-sales.test.js` | Canal de venta directa: cotización con 5%, envío fijo/bloques, rango propio, snapshot, exclusión de drivers y gestión del pedido por el admin de la tienda. |
 | `integration/business-menu.test.js` | Menú del negocio: subida multipart, orden, borrado, exposición pública, límite de 20 páginas y acceso restringido al admin. |
 | `integration/business-catalog-images.test.js` | Catálogo con/sin imágenes: default, toggle del admin, storefront público, exclusión de stacks, búsqueda con flag y acceso denegado. |
+| `integration/business-home-order.test.js` | Home manual: ocultar negocios, orden absoluto con cerrados, alta al final y validación de permisos/payload del orden. |
 
 ---
 
@@ -407,7 +409,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `BusinessesPage.jsx` | Lista global de negocios con cards clickeables que abren `BusinessActionsModal`; nombre/logo enlazan a la página pública si está activo. Filtro `Solicitudes`, alta de negocio y confirmaciones de despublicar/eliminar; sin acciones inline. |
+| `BusinessesPage.jsx` | Lista global de negocios con cards clickeables que abren `BusinessActionsModal`; nombre/logo enlazan a la página pública si está activo. Filtro `Solicitudes`, alta de negocio, confirmaciones de despublicar/eliminar y modo “Ordenar home” con flechas para el orden manual; sin acciones inline. |
 | `BusinessForm.jsx` | Wrapper de alta del super admin sobre `BusinessCreateForm`; crea el negocio publicado en dos pasos, sin membresía, y regresa a `/super/negocios`. |
 | `OrdersPage.jsx` | Lista global de pedidos con vista Activas por defecto, sin filtro de zona: filas resumidas tipo tabla, búsqueda server-side, filtros de negocio/fechas y paginación “Cargar más”. Muestra el canal de cumplimiento. |
 | `OrderDetailPage.jsx` | Detalle de pedido del super admin (`/super/ordenes/:id`): `SuperOrderCard` completo y acciones aceptar, entregar y no surtido. |
@@ -416,8 +418,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `OfficesPage.jsx` | CRUD de oficinas en `/super/oficinas`: formulario con mapa, teléfono, horario, activa y listado en grid. |
 | `UnitsPage.jsx` | Gestión de unidades globales de venta: crear, editar step/visibilidad, eliminar y restablecer. |
 | `SettingsPage.jsx` | Ajustes globales: modo de comisión, comisión Aytencargo, comisión a negocios, días de gracia/suspensión por mora, cupón de lealtad, reputación, envío por bloques, máximo de artículos, repartidores y timeout. |
-| `BusinessActionsModal.jsx` | Modal de gestión de negocio: usuarios asignados, publicar/despublicar, pausar/reanudar pedidos, exención de reputación, entrar al panel, ver página y eliminar. |
-| `BusinessStatusChips.jsx` | Chips reutilizables de estado de negocio (Activo/Inactivo, Por publicar, Pausado, Sin límite, Venta directa). |
+| `BusinessActionsModal.jsx` | Modal de gestión de negocio: usuarios asignados, publicar/despublicar, pausar/reanudar pedidos, exención de reputación, ocultar/mostrar en el home, entrar al panel, ver página y eliminar. |
+| `BusinessStatusChips.jsx` | Chips reutilizables de estado de negocio (Activo/Inactivo, Por publicar, Pausado, Sin límite, Venta directa, Oculto del home). |
 | `CouponsPage.jsx` | CRUD de cupones de envío gratis (código manual, descripción, negocio opcional, expiración y activo) con conteo de canjes. |
 | `SuggestionsPage.jsx` | Bandeja de solo lectura en `/super/sugerencias`: buscador, nombre o “Anónimo”, contacto enlazable, mensaje, fecha y datos de la cuenta cuando aplica. |
 | `UsersPage.jsx` | Lista simple de usuarios (nombre, teléfono, correo y chips de rol); al tocar una card abre `UserActionsModal`. Conserva buscador y filtro "Solicitudes". |

@@ -94,6 +94,7 @@ export default () => {
       lat: req.query.lat,
       lng: req.query.lng,
       search: req.query.search,
+      home: req.query.home === "1" || req.query.home === "true",
     });
     res.json(rows);
   }));

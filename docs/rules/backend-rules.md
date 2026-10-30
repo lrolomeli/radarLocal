@@ -69,6 +69,13 @@ Reglas específicas del backend (Express + PostgreSQL, ES modules). No aplican a
 - **Visibilidad:** un negocio inactivo no aparece en directorio, mapa, búsqueda ni storefront; su panel administrativo sí es accesible para sus admins.
 - **Notificaciones:** al crear o re-solicitar se avisa al super admin por correo, WhatsApp, Telegram y SSE (`business_request`); al publicar se avisa por correo a los admins del negocio.
 
+## Home: visibilidad y orden manual
+
+- **Columnas:** `businesses.home_hidden` (oculto del home) y `businesses.home_position` (orden manual). Un negocio oculto sigue visible en `/negocios`, `/mapa` y la búsqueda; solo desaparece del home.
+- **Orden:** el home usa únicamente `home_position` (absoluto). Un negocio cerrado puede quedar arriba de uno abierto. Los negocios nuevos reciben `MAX(home_position) + 1` al crearse.
+- **API:** `GET /api/businesses?home=1` filtra ocultos y ordena por `home_position, id`; `GET /api/businesses/product-stacks` usa el mismo orden y exclusión. El directorio, mapa y búsqueda no cambian.
+- **Mutaciones:** `PUT /api/_super/businesses/:id` acepta `home_hidden`. `PUT /api/_super/businesses/home-order` recibe `{ ids }` con la lista completa de negocios, sin duplicados, y persiste `0..N-1` dentro de una transacción.
+
 ## Repartidores
 
 - **Servicios:** `driverService.js` es una fachada; la lógica vive en `driverProfileService.js`, `driverRequestService.js`, `driverDeliveryService.js` y `driverExpiryService.js`. Nivel y reputación se gestionan en `driverLevelService.js` y `driverRatingService.js`. Las notificaciones propias del repartidor viven en `driverNotificationService.js`.

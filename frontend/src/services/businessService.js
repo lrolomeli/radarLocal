@@ -7,6 +7,7 @@ export const businessService = {
   get: (id) => apiClient.get(`/_super/businesses/${id}`),
   create: (data) => apiClient.post("/_super/businesses", data),
   update: (id, data) => apiClient.put(`/_super/businesses/${id}`, data),
+  reorderHome: (ids) => apiClient.put("/_super/businesses/home-order", { ids }),
   remove: (id) => apiClient.delete(`/_super/businesses/${id}`),
   setSelfFulfillment: (id, payload) =>
     apiClient.put(`/_super/businesses/${id}/self-fulfillment`, payload),

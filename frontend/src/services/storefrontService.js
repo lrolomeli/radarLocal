@@ -12,13 +12,14 @@ const withLocation = ({ lat, lng } = {}) => {
 
 export const storefrontService = {
   config: () => apiClient.get("/config"),
-  directory: ({ lat, lng, search } = {}) => {
+  directory: ({ lat, lng, search, home } = {}) => {
     const params = new URLSearchParams();
     if (lat !== undefined && lng !== undefined && lat !== null && lng !== null) {
       params.set("lat", lat);
       params.set("lng", lng);
     }
     if (search) params.set("search", search);
+    if (home) params.set("home", "1");
     const qs = params.toString();
     return apiClient.get(`/businesses${qs ? `?${qs}` : ""}`);
   },

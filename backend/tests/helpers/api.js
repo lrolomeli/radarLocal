@@ -68,14 +68,21 @@ export async function makeSuperAdmin(pool, uid) {
 
 export async function createBusiness(
   pool,
-  { name = "Tienda Test", reputationExempt = false, ordersPaused = false, catalogImagesEnabled = true } = {}
+  {
+    name = "Tienda Test",
+    reputationExempt = false,
+    ordersPaused = false,
+    catalogImagesEnabled = true,
+    homeHidden = false,
+    homePosition = 0,
+  } = {}
 ) {
   const slug = `test-${Math.random().toString(36).slice(2, 10)}`;
   const { rows } = await pool.query(
     `INSERT INTO businesses
        (slug, name, hours, timezone, address, active, reputation_exempt, orders_paused,
-        catalog_images_enabled)
-     VALUES ($1, $2, $3, 'America/Mexico_City', $4, true, $5, $6, $7)
+        catalog_images_enabled, home_hidden, home_position)
+     VALUES ($1, $2, $3, 'America/Mexico_City', $4, true, $5, $6, $7, $8, $9)
      RETURNING *`,
     [
       slug,
@@ -85,6 +92,8 @@ export async function createBusiness(
       reputationExempt,
       ordersPaused,
       catalogImagesEnabled,
+      homeHidden,
+      homePosition,
     ]
   );
   return rows[0];

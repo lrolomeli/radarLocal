@@ -62,6 +62,7 @@ const MIGRATIONS = [
   { name: "pending-order-estimate-wait-bonus", file: "migrations/pending-order-estimate-wait-bonus.sql" },
   { name: "suggestions", file: "migrations/suggestions.sql" },
   { name: "business-catalog-images", file: "migrations/business-catalog-images.sql" },
+  { name: "business-home-order", file: "migrations/business-home-order.sql" },
 ];
 
 const runSetup = async (pool) => {

@@ -62,7 +62,7 @@ const HomePage = () => {
   const { data: businesses, isLoading: loadingBusinesses } = useQuery({
     queryKey: ["storefront", "home", location?.lat, location?.lng],
     queryFn: () =>
-      storefrontService.directory({ lat: location?.lat, lng: location?.lng }),
+      storefrontService.directory({ lat: location?.lat, lng: location?.lng, home: true }),
   });
 
   const { data: stacks } = useQuery({

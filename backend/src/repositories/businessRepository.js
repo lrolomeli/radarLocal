@@ -21,6 +21,8 @@ const BUSINESS_FIELDS = [
   "orders_paused",
   "catalog_images_enabled",
   "reputation_exempt",
+  "home_hidden",
+  "home_position",
   "created_by",
   "publication_requested_at",
   "published_at",
@@ -34,10 +36,17 @@ const serialize = (key, value) =>
 async function create(db, data) {
   const fields = [];
   const values = [];
+  const payload = { ...data };
+  if (payload.home_position === undefined) {
+    const { rows } = await db(
+      "SELECT COALESCE(MAX(home_position), -1) + 1 AS next_position FROM businesses"
+    );
+    payload.home_position = rows[0].next_position;
+  }
   for (const key of BUSINESS_FIELDS) {
-    if (data[key] !== undefined) {
+    if (payload[key] !== undefined) {
       fields.push(key);
-      values.push(serialize(key, data[key]));
+      values.push(serialize(key, payload[key]));
     }
   }
   const placeholders = fields.map((_, idx) => `$${idx + 1}`).join(", ");
@@ -138,6 +147,23 @@ async function remove(db, id) {
   return rows[0] || null;
 }
 
+async function reorderHome(transaction, ids) {
+  await transaction(
+    `UPDATE businesses b
+     SET home_position = ordered.position
+     FROM (
+       SELECT id, ordinality - 1 AS position
+       FROM unnest($1::int[]) WITH ORDINALITY AS t(id, ordinality)
+     ) ordered
+     WHERE b.id = ordered.id`,
+    [ids]
+  );
+  const { rows } = await transaction(
+    "SELECT id, home_position FROM businesses ORDER BY home_position, id"
+  );
+  return rows;
+}
+
 async function listMembers(db, businessId) {
   const { rows } = await db(
     `SELECT u.uid, u.email, u.phone, u.first_name, u.last_name, m.role, m.created_at
@@ -234,6 +260,7 @@ export {
   slugExists,
   update,
   remove,
+  reorderHome,
   listMembers,
   listForUser,
   addMember,
@@ -252,6 +279,7 @@ export default {
   slugExists,
   update,
   remove,
+  reorderHome,
   listMembers,
   listForUser,
   addMember,
