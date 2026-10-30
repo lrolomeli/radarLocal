@@ -43,7 +43,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `ci.yml` | CI: backend (Postgres 16 + `npm ci` + `lint:ci` + Jest con cobertura), frontend (`lint:ci` + Vitest + build) y validación/build de Docker. |
+| `ci.yml` | CI: backend (Postgres 16 + `npm ci` + audit de producción + `lint:ci` + Jest con cobertura), frontend (audit + `lint:ci` + Vitest + build) y validación/build de Docker. |
 
 ---
 

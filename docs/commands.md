@@ -77,6 +77,16 @@ cd frontend && npm run build          # Vite
 
 Los tests de integración crean una base aparte (`<DB_NAME>_test`) y la reinician en cada prueba; no tocan la base de desarrollo.
 
+### Auditoría de dependencias
+
+```bash
+cd backend && npm audit --omit=dev --audit-level=high  # Producción debe quedar en 0
+cd frontend && npm audit --audit-level=high
+```
+
+El backend conserva 5 vulnerabilidades **low de desarrollo** en `jest`/`deepmerge`; el único fix que ofrece npm es bajar a Jest 25, por lo que se acepta como riesgo de tooling hasta que Jest publique el parche. CI bloquea vulnerabilidades high/critical en dependencias de producción.
+
+
 ## Scripts de operación
 
 Todos viven en `scripts/` y tienen atajo npm en el `package.json` raíz.
