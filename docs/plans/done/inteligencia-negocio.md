@@ -1,6 +1,6 @@
 # Plan: inteligencia de negocio — rentabilidad, crecimiento y valor de mercado
 
-> **Estado:** Implementado — pendiente de commit.
+> **Estado:** Implementado — commit `87720e7` (repo `ecomdelivery`).
 
 ## 1. Contexto
 
