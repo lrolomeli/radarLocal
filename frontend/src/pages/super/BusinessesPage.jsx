@@ -421,7 +421,7 @@ const BusinessesPage = () => {
           {shownBusinesses.map((b) => (
             <li
               key={b.id}
-              className="relative rounded-ate-lg bg-ate-bg-card border border-ate-border transition-colors hover:border-ate-border-strong"
+              className="relative min-w-0 overflow-hidden rounded-ate-lg bg-ate-bg-card border border-ate-border transition-colors hover:border-ate-border-strong"
             >
               <button
                 type="button"
@@ -429,12 +429,12 @@ const BusinessesPage = () => {
                 aria-label={`Gestionar ${b.name}`}
                 className="absolute inset-0 z-0 w-full rounded-ate-lg border-none bg-transparent p-0 cursor-pointer"
               />
-              <div className="relative z-10 flex items-center gap-2.5 p-4 pointer-events-none">
+              <div className="relative z-10 flex min-w-0 items-center gap-2.5 p-4 pointer-events-none">
                 <BusinessLogo logo={b.logo} className="w-10 h-10 rounded-ate-md shrink-0" />
                 <span className="flex-1 min-w-0 truncate text-ate-sm font-semibold text-ate-text-primary">
                   {b.name}
                 </span>
-                <BusinessStatusChips business={b} className="shrink-0" />
+                <BusinessStatusChips business={b} className="max-w-full min-w-0" />
                 {b.active ? (
                   <Link
                     to={`/${b.slug}`}
