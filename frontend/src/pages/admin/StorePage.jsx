@@ -26,6 +26,8 @@ const StorePage = () => {
   const publicationPending = published === false && Boolean(business.publication_requested_at);
   const [paused, setPaused] = useState(business.orders_paused === true);
   const [saving, setSaving] = useState(false);
+  const [catalogImages, setCatalogImages] = useState(business.catalog_images_enabled !== false);
+  const [savingCatalogImages, setSavingCatalogImages] = useState(false);
 
   const initialBrand = {
     name: business.name || "",
@@ -167,6 +169,26 @@ const StorePage = () => {
       push(err.message, "error");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const setCatalogImagesEnabled = async (enabled) => {
+    setSavingCatalogImages(true);
+    try {
+      await adminService.updateBusiness(business.id, { catalog_images_enabled: enabled });
+      setCatalogImages(enabled);
+      refresh();
+      queryClient.invalidateQueries({ queryKey: ["storefront"] });
+      push(
+        enabled
+          ? "Catálogo con imágenes"
+          : "Catálogo sin imágenes: solo nombre y precio",
+        "success"
+      );
+    } catch (err) {
+      push(err.message, "error");
+    } finally {
+      setSavingCatalogImages(false);
     }
   };
 
@@ -315,6 +337,29 @@ const StorePage = () => {
           </p>
         </div>
       )}
+
+      <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mt-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-ate-md font-semibold text-ate-text-primary m-0">Catálogo</h2>
+            <p className="text-ate-xs text-ate-text-hint m-0 mt-0.5">
+              Elige cómo se muestran tus productos en la página pública.
+            </p>
+          </div>
+          <Toggle
+            active={catalogImages}
+            onToggle={setCatalogImagesEnabled}
+            disabled={savingCatalogImages}
+            label="Usar imágenes en el catálogo"
+          />
+        </div>
+
+        <p className="text-ate-2xs text-ate-text-hint m-0 mt-3">
+          {catalogImages
+            ? "Los productos muestran su foto. Ideal si tienes imagen de todo el catálogo."
+            : "Los productos se muestran solo con nombre y precio, agrupados por categoría. Ideal para estandarizar el catálogo cuando faltan fotos."}
+        </p>
+      </section>
 
       <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mt-4">
         <h2 className="text-ate-md font-semibold text-ate-text-primary m-0">Marca</h2>

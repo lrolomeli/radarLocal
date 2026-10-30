@@ -124,3 +124,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `pending/modelo-efectivo-repartidores.md` | Pendiente — validación de demanda sin cobro, comisión 10% al repartidor, 3% a negocios con contrato y markup a no contratados |
 | `done/home-negocio-faltante.md` | Implementado — card en la home para pedir por WhatsApp un negocio que no aparece, si está en el rango de cobertura (commit `5e46f7f`) |
 | `done/buzon-sugerencias-y-nosotros.md` | Implementado — sección de visión en la landing, página `/nosotros` y buzón de sugerencias con bandeja de solo lectura en super admin (commit `5e46f7f`) |
+| `pending/catalogo-sin-imagenes.md` | En implementación — ajuste por negocio para mostrar el catálogo solo con nombre y precio |

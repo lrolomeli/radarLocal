@@ -101,6 +101,8 @@ async function listFeatured(db, { limit = 12 } = {}) {
      JOIN businesses b ON b.id = p.business_id
      LEFT JOIN unit_definitions u ON u.key = p.unit_key
      WHERE p.is_featured = true AND p.available = true AND b.active = true
+       AND b.catalog_images_enabled = true
+       AND p.image IS NOT NULL AND p.image <> ''
        AND (p.stock IS NULL OR p.stock > 0)
      ORDER BY p.created_at DESC
      LIMIT $1`,
@@ -124,7 +126,7 @@ async function listProductStacks(db, { businesses = 6, perBusiness = 5, lat, lng
      FROM businesses b
      JOIN products p ON p.business_id = b.id AND p.available = true
        AND (p.stock IS NULL OR p.stock > 0)
-     WHERE b.active = true`
+     WHERE b.active = true AND b.catalog_images_enabled = true`
   );
 
   const ordered = candidates
@@ -145,8 +147,9 @@ async function listProductStacks(db, { businesses = 6, perBusiness = 5, lat, lng
             u.short_label AS unit_short, u.step AS unit_step, u.decimals AS unit_decimals
      FROM products p
      LEFT JOIN unit_definitions u ON u.key = p.unit_key
-     WHERE p.business_id = ANY($1) AND p.available = true
-       AND (p.stock IS NULL OR p.stock > 0)
+      WHERE p.business_id = ANY($1) AND p.available = true
+        AND p.image IS NOT NULL AND p.image <> ''
+        AND (p.stock IS NULL OR p.stock > 0)
      ORDER BY p.business_id, p.display_order, p.id`,
     [ids]
   );
@@ -195,7 +198,8 @@ async function searchProducts(db, { search, lat, lng, limit } = {}) {
             b.id AS business_id, b.slug AS business_slug, b.name AS business_name, b.logo AS business_logo,
             b.address, b.hours, b.timezone,
             b.orders_paused AS business_orders_paused,
-            b.reputation_exempt AS business_reputation_exempt
+            b.reputation_exempt AS business_reputation_exempt,
+            b.catalog_images_enabled AS business_catalog_images_enabled
      FROM products p
      JOIN businesses b ON b.id = p.business_id
      LEFT JOIN unit_definitions u ON u.key = p.unit_key
@@ -244,6 +248,7 @@ async function searchProducts(db, { search, lat, lng, limit } = {}) {
         distance_km: meta.distance_km,
         orders_paused: meta.orders_paused === true,
         reputation_exempt: row.business_reputation_exempt === true,
+        catalog_images_enabled: row.business_catalog_images_enabled !== false,
       },
     };
   });
@@ -315,6 +320,7 @@ async function getStorefront(db, slug, { lat, lng } = {}) {
       hours: normalizeHours(business.hours),
       delivery_time_estimate: business.delivery_time_estimate || null,
       reputation_exempt: business.reputation_exempt === true,
+      catalog_images_enabled: business.catalog_images_enabled !== false,
       direct_sales_enabled: effectiveDirectSales(business),
       pickup_enabled: effectivePickup(business),
       self_fulfillment_status: business.self_fulfillment_status || "disabled",

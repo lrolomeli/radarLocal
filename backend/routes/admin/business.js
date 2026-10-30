@@ -83,6 +83,9 @@ export default () => {
       if (req.body.orders_paused !== undefined) {
         fields.orders_paused = req.body.orders_paused === true;
       }
+      if (req.body.catalog_images_enabled !== undefined) {
+        fields.catalog_images_enabled = req.body.catalog_images_enabled === true;
+      }
       if (req.body.address !== undefined) fields.address = req.body.address || {};
       if (req.body.hours !== undefined) fields.hours = normalizeHours(req.body.hours);
       if (req.body.timezone !== undefined) {

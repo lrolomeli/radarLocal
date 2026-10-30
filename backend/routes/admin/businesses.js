@@ -41,6 +41,7 @@ export default () => {
             direct_delivery_max_distance_km: b.direct_delivery_max_distance_km,
             direct_delivery_time_estimate: b.direct_delivery_time_estimate,
             active: b.active,
+            catalog_images_enabled: b.catalog_images_enabled !== false,
             role: "super",
           }))
         );

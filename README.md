@@ -64,6 +64,12 @@ la entrega propia/pickup; los pedidos con repartidor de Aytencargo siguen dispon
 Los pedidos de tienda y pickup no entran al pool de repartidores y los cierra el admin del negocio.
 El pickup no requiere dirección ni envío y se paga al recoger.
 
+El admin del negocio puede desactivar las imágenes de su catálogo público desde
+`/admin/:id/tienda` (`catalog_images_enabled`, default activo). Sin imágenes, los productos se
+muestran solo con nombre y precio, agrupados por categoría; el negocio sigue visible en home,
+directorio y mapa, pero sus productos no aparecen en la portada. El buscador de productos sí los
+conserva sin recuadro de imagen.
+
 Si el cliente elige **asignación automática** y no hay repartidores, el pedido se crea con un
 **envío estimado** (bloques por defecto 250 m / $5 más 10% de servicio en modo `driver_risk`) y se
 ajusta cuando un repartidor acepta. Mientras espera, el repartidor acumula puntos extra de nivel.

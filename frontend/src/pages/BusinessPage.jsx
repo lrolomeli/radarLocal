@@ -206,6 +206,7 @@ const BusinessPage = () => {
 
   const { business } = data;
   const menuImages = business.menu_images || [];
+  const catalogImages = business.catalog_images_enabled !== false;
   const cartHere = cart.businessId === business.id && cart.count > 0;
 
   return (
@@ -427,7 +428,15 @@ const BusinessPage = () => {
                   <Shapes size={16} aria-hidden="true" />
                 </h2>
               ) : (
-                <h2 className="text-ate-sm font-bold text-ate-text-primary m-0 mb-2">{group.name}</h2>
+                <h2
+                  className={
+                    catalogImages
+                      ? "text-ate-sm font-bold text-ate-text-primary m-0 mb-2"
+                      : "font-ate-display text-ate-md font-bold text-ate-text-primary m-0 mb-2 border-b border-ate-border pb-1.5"
+                  }
+                >
+                  {group.name}
+                </h2>
               )}
               <ul className="list-none p-0 m-0 grid grid-cols-2 gap-3">
                 {group.products.map((product) => (
@@ -435,6 +444,7 @@ const BusinessPage = () => {
                     key={product.id}
                     product={product}
                     paused={business.orders_paused}
+                    showImage={catalogImages}
                     onOpen={() => setSheetProduct(product)}
                   />
                 ))}

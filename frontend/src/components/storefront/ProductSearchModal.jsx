@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Search, Store, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { useEffectiveLocation } from "../../hooks/useEffectiveLocation.js";
 import { useAddProductToCart } from "../../hooks/useAddProductToCart.js";
 import { storefrontService } from "../../services/storefrontService.js";
@@ -101,18 +101,16 @@ const ProductSearchModal = ({ open, onClose }) => {
                     onClick={() => addToCart(product.business, product, 1)}
                     className="w-full text-left flex items-center gap-3 rounded-ate-lg bg-ate-bg-card border border-ate-border p-3"
                   >
-                    <span className="grid place-items-center w-14 h-14 shrink-0 rounded-ate-md bg-ate-bg-badge overflow-hidden">
-                      {product.image ? (
+                    {product.image && product.business.catalog_images_enabled !== false && (
+                      <span className="grid place-items-center w-14 h-14 shrink-0 rounded-ate-md bg-ate-bg-badge overflow-hidden">
                         <img
                           src={product.image}
                           alt=""
                           loading="lazy"
                           className="w-full h-full object-cover"
                          decoding="async" />
-                      ) : (
-                        <Store size={18} className="text-ate-text-hint" />
-                      )}
-                    </span>
+                      </span>
+                    )}
 
                     <span className="flex-1 min-w-0">
                       <span className="block text-ate-sm font-semibold text-ate-text-primary truncate">
