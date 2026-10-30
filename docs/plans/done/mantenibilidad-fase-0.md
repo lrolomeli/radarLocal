@@ -1,6 +1,6 @@
 # Mantenibilidad Fase 0 — Guardrails
 
-> **Estado:** En implementación
+> **Estado:** Implementado — commit `f9aca69`
 
 ## Contexto
 
@@ -50,9 +50,9 @@ Esta fase no refactoriza reglas de negocio; solo instala la red de seguridad par
 
 ## Criterios de aceptación
 
-- [ ] CI falla con cualquier warning de lint.
-- [ ] `run-all-tests.sh --quiet` falla si Jest falla.
-- [ ] Existe reporte de cobertura y umbral reproducible.
-- [ ] Frontend tiene infraestructura de tests y al menos 8 casos verdes.
-- [ ] `deploy.sh` espera contenedores sanos y ejecuta smoke check.
-- [ ] Suite unitaria completa sigue pasando.
+- [x] CI falla con cualquier warning de lint.
+- [x] `run-all-tests.sh --quiet` falla si Jest falla.
+- [x] Existe reporte de cobertura y umbral reproducible.
+- [x] Frontend tiene infraestructura de tests y al menos 8 casos verdes.
+- [x] `deploy.sh` espera contenedores sanos y ejecuta smoke check.
+- [x] Suite unitaria completa sigue pasando.
