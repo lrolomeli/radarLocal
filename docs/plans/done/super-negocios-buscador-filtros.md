@@ -1,6 +1,6 @@
 # Plan: buscador y filtros de negocios en super admin
 
-> **Estado:** En implementación.
+> **Estado:** Implementado — commit `1f4c9cf`.
 
 ## 1. Contexto
 

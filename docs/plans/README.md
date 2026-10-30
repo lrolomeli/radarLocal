@@ -63,7 +63,7 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `pending/totp-all-users.md` | En implementación — TOTP opcional para todas las cuentas y reset por super admin |
 | `pending/email-otp-factor.md` | En implementación — código por email opcional, elección de método y factores apagados por defecto |
 | `pending/super-admin-desktop-layout.md` | En implementación — sidebar, dashboard y páginas adaptadas a desktop |
-| `pending/super-negocios-buscador-filtros.md` | En implementación — buscador y filtros de negocios en `/super/negocios` |
+| `done/super-negocios-buscador-filtros.md` | Implementado — buscador y filtros de negocios en `/super/negocios` (commit `1f4c9cf`) |
 | `pending/oficinas-multiples.md` | En implementación — CRUD de oficinas y oficina más cercana al repartidor |
 | `pending/order-address-required.md` | En implementación — código y pruebas completas; pendiente verificación manual en navegador |
 | `pending/logout-clear-session.md` | En implementación — limpieza de pedidos cacheados, carrito y ubicación al cerrar sesión |
