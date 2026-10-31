@@ -273,8 +273,8 @@ const ProductsPage = () => {
                   <span className="w-6 shrink-0 text-right text-ate-sm font-bold text-ate-text-hint tabular-nums">
                     {index + 1}.
                   </span>
-                  <div className="shrink-0 w-12 h-12 rounded-ate-md overflow-hidden border border-ate-border bg-ate-bg-badge">
-                    {product.image ? (
+                  {product.image && (
+                    <div className="shrink-0 w-12 h-12 rounded-ate-md overflow-hidden border border-ate-border bg-ate-bg-badge">
                       <img
                         src={product.image}
                         alt=""
@@ -282,12 +282,8 @@ const ProductsPage = () => {
                         loading="lazy"
                         decoding="async"
                       />
-                    ) : (
-                      <span className="grid place-items-center w-full h-full text-ate-text-hint text-ate-2xs">
-                        —
-                      </span>
-                    )}
-                  </div>
+                    </div>
+                  )}
                   <div className="flex-1 min-w-0">
                     <p className="m-0 text-ate-sm text-ate-text-primary truncate">{product.name}</p>
                     <p className="m-0 text-ate-2xs text-ate-text-hint truncate">
@@ -480,16 +476,17 @@ const ProductsPage = () => {
                   className="absolute inset-0 z-10 border-none bg-transparent p-0 cursor-pointer"
                   aria-label={selectMode ? `Seleccionar ${product.name}` : `Editar ${product.name}`}
                 />
-                <div className="relative">
-                  <div className="block w-full aspect-square bg-ate-bg-badge border-none p-0 overflow-hidden">
-                    {product.image ? (
+                <div className={`relative ${!product.image && (selectMode || product.is_featured) ? "min-h-9" : ""}`}>
+                  {product.image && (
+                    <div className="block w-full aspect-square bg-ate-bg-badge border-none p-0 overflow-hidden">
                       <img src={product.image} alt="" className="w-full h-full object-cover" loading="lazy"  decoding="async" />
-                    ) : (
-                      <span className="grid place-items-center w-full h-full text-ate-text-hint text-ate-xs">
-                        sin imagen
-                      </span>
-                    )}
-                  </div>
+                      {soldOut && (
+                        <span className="absolute inset-x-0 bottom-0 z-20 bg-ate-black/75 text-white text-ate-2xs text-center py-1">
+                          Agotado
+                        </span>
+                      )}
+                    </div>
+                  )}
                   {selectMode && (
                     <button
                       type="button"
@@ -507,13 +504,13 @@ const ProductsPage = () => {
                       <Star size={14} className="text-ate-amber" />
                     </span>
                   )}
-                  {soldOut && (
-                    <span className="absolute inset-x-0 bottom-0 z-20 bg-ate-black/75 text-white text-ate-2xs text-center py-1">
+                </div>
+                <div className="p-2.5 flex flex-col gap-1 flex-1">
+                  {soldOut && !product.image && (
+                    <span className="self-start rounded-ate-pill bg-ate-black/10 px-2 py-0.5 text-ate-2xs font-semibold text-ate-text-hint">
                       Agotado
                     </span>
                   )}
-                </div>
-                <div className="p-2.5 flex flex-col gap-1 flex-1">
                   <span className="text-ate-xs font-semibold text-ate-text-primary leading-tight line-clamp-2">
                     {product.name}
                   </span>

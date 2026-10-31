@@ -125,13 +125,11 @@ const GroupingProductsModal = ({ businessId, grouping, onClose, onSaved }) => {
                   ) : (
                     <Square size={20} className="shrink-0 text-ate-text-hint" />
                   )}
-                  <span className="grid place-items-center w-12 h-12 shrink-0 rounded-ate-md bg-ate-bg-badge overflow-hidden">
-                    {product.image ? (
+                  {product.image && (
+                    <span className="grid place-items-center w-12 h-12 shrink-0 rounded-ate-md bg-ate-bg-badge overflow-hidden">
                       <img src={product.image} alt="" loading="lazy" className="w-full h-full object-cover"  decoding="async" />
-                    ) : (
-                      <span className="text-ate-2xs text-ate-text-hint">sin foto</span>
-                    )}
-                  </span>
+                    </span>
+                  )}
                   <span className="flex-1 min-w-0">
                     <span className="block text-ate-sm font-semibold text-ate-text-primary truncate">
                       {product.name}

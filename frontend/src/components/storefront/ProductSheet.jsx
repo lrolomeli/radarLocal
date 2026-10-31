@@ -53,15 +53,11 @@ const ProductSheet = ({ product, maxItems = null, onClose, onConfirm }) => {
       panelClassName="overflow-y-auto"
     >
         <div className="relative">
-          <div className="h-44 bg-ate-bg-badge">
-            {product.image ? (
+          {product.image && (
+            <div className="h-44 bg-ate-bg-badge">
               <img src={product.image} alt="" className="w-full h-full object-cover"  decoding="async" />
-            ) : (
-              <span className="grid place-items-center h-full text-ate-text-hint text-ate-2xs">
-                sin foto
-              </span>
-            )}
-          </div>
+            </div>
+          )}
           <button
             type="button"
             onClick={onClose}
@@ -73,7 +69,7 @@ const ProductSheet = ({ product, maxItems = null, onClose, onConfirm }) => {
         </div>
 
         <div className="p-5">
-          <h2 className="text-ate-lg font-bold text-ate-text-primary m-0">{product.name}</h2>
+          <h2 className="text-ate-lg font-bold text-ate-text-primary m-0 pr-12">{product.name}</h2>
           {product.description && (
             <p className="text-ate-xs text-ate-text-secondary mt-1 mb-0">{product.description}</p>
           )}

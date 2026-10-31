@@ -23,15 +23,11 @@ const ProductStack = ({ stack, onAdd }) => {
             onClick={() => onAdd(business, product)}
             className="shrink-0 w-40 text-left rounded-ate-lg bg-ate-bg-card border border-ate-border overflow-hidden p-0"
           >
-            <span className="block h-24 bg-ate-bg-badge">
-              {product.image ? (
+            {product.image && (
+              <span className="block h-24 bg-ate-bg-badge">
                 <img src={product.image} alt="" loading="lazy" className="w-full h-full object-cover"  decoding="async" />
-              ) : (
-                <span className="grid place-items-center h-full text-ate-text-hint text-ate-2xs">
-                  sin foto
-                </span>
-              )}
-            </span>
+              </span>
+            )}
             <span className="block p-2.5">
               <span className="block text-ate-xs font-semibold text-ate-text-primary line-clamp-2 leading-tight">
                 {product.name}

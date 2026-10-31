@@ -64,7 +64,7 @@ Escala: `text-ate-3xs` (11px), `text-ate-2xs` (12px), `text-ate-xs` (13px), `tex
 
 - `businesses.catalog_images_enabled` controla los cards del catálogo público (default `true`). Se ajusta desde la sección **Catálogo** de la tab Tienda y se auto-guarda.
 - **Sin imágenes**: grid de 2 columnas sin bloque de foto; nombre en `font-ate-display` (`text-ate-base`) con `line-clamp-2`, precio/unidad y botón circular de carrito. Los encabezados de categoría usan `font-ate-display text-ate-md` con divisor inferior `border-ate-border`.
-- En modo sin imágenes no se muestran placeholders tipo "sin foto"; el card queda solo con nombre y precio.
+- **Nunca** se muestran placeholders de imagen ("sin foto", "sin imagen", "—"): si un producto no tiene imagen, el card/lista queda solo con nombre y precio (y el botón de agregar donde aplique). Aplica tanto al modo sin imágenes del negocio como a productos individuales sin foto en catálogo, home, buscador, agrupadores, carrito, detalle y panel de admin.
 - La hoja de detalle del producto, los agrupadores y las páginas de menú conservan sus imágenes.
 - En la home, los negocios sin imágenes y los productos sin foto no entran a los stacks de **Productos**; el negocio sigue visible en directorio, mapa y “Cerca de ti”. El buscador sí los muestra, sin recuadro de imagen.
 

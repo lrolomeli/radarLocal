@@ -6,7 +6,7 @@ const ProductCard = ({ product, onOpen, paused = false, showImage = true }) => {
     product.stock !== null && product.stock !== undefined && Number(product.stock) <= 0;
   const canAdd = !soldOut && !paused;
 
-  if (!showImage) {
+  if (!showImage || !product.image) {
     return (
       <li className="relative rounded-ate-lg bg-ate-bg-card border border-ate-border flex flex-col p-3 min-h-32">
         <button
@@ -69,13 +69,7 @@ const ProductCard = ({ product, onOpen, paused = false, showImage = true }) => {
         aria-label={`Ver ${product.name}`}
         className="relative block w-full aspect-square bg-ate-bg-badge border-none p-0 cursor-pointer overflow-hidden"
       >
-        {product.image ? (
-          <img src={product.image} alt="" className="w-full h-full object-cover" loading="lazy"  decoding="async" />
-        ) : (
-          <span className="grid place-items-center w-full h-full text-ate-2xs text-ate-text-hint">
-            sin foto
-          </span>
-        )}
+        <img src={product.image} alt="" className="w-full h-full object-cover" loading="lazy"  decoding="async" />
         {product.is_featured && (
           <span className="absolute top-2 right-2 grid place-items-center w-6 h-6 rounded-ate-full bg-ate-amber-bg">
             <Star size={14} className="text-ate-amber" />

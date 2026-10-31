@@ -15,13 +15,11 @@ const CartItemRow = ({ item, max = 9999, onQuantityChange, onNoteChange, onRemov
   return (
     <li className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-3">
       <div className="flex gap-3">
-        <span className="grid place-items-center w-14 h-14 shrink-0 rounded-ate-md bg-ate-bg-badge overflow-hidden">
-          {item.image ? (
+        {item.image && (
+          <span className="grid place-items-center w-14 h-14 shrink-0 rounded-ate-md bg-ate-bg-badge overflow-hidden">
             <img src={item.image} alt="" className="w-full h-full object-cover"  decoding="async" />
-          ) : (
-            <span className="text-ate-2xs text-ate-text-hint">sin foto</span>
-          )}
-        </span>
+          </span>
+        )}
         <div className="flex-1 min-w-0">
           <span className="block text-ate-sm font-semibold text-ate-text-primary leading-tight">
             {item.name}
