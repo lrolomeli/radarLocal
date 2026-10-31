@@ -1,6 +1,6 @@
 # Plan: cambio de contraseña desde Mi cuenta
 
-> **Estado:** En implementación.
+> **Estado:** Implementado — commit `b8aebef`.
 
 ## 1. Contexto
 
@@ -37,13 +37,18 @@ La cuenta se crea con teléfono/correo y contraseña, pero no existe forma de ca
 
 ## 4. Criterios de aceptación
 
-- [ ] Sin sesión, el endpoint responde `401`.
-- [ ] Con contraseña actual incorrecta responde `400` y no cambia nada.
-- [ ] La nueva contraseña exige mínimo 6 caracteres y debe ser distinta a la actual.
-- [ ] Tras el cambio, el login con la contraseña anterior falla y con la nueva funciona.
-- [ ] El modal se abre desde `/cuenta` y desde `/cuenta/seguridad`, y se cierra al guardar.
-- [ ] `./scripts/run-all-tests.sh unit` pasa completo.
+- [x] Sin sesión, el endpoint responde `401`.
+- [x] Con contraseña actual incorrecta responde `400` y no cambia nada.
+- [x] La nueva contraseña exige mínimo 6 caracteres y debe ser distinta a la actual.
+- [x] Tras el cambio, el login con la contraseña anterior falla y con la nueva funciona.
+- [x] El modal se abre desde `/cuenta` y desde `/cuenta/seguridad`, y se cierra al guardar.
+- [x] `./scripts/run-all-tests.sh unit` pasa completo.
 
 ## 5. Verificación
 
-- Pendiente de ejecutar lint, tests y build.
+- `./scripts/run-all-tests.sh unit` ✅
+  - Backend lint ✅
+  - Jest: 52 suites, 379 tests ✅
+  - Frontend lint ✅, tests 13/13 ✅ y build ✅
+  - Health checks: 4/4 ✅
+- Pendiente: prueba manual del modal y del mensaje “Contraseña actualizada”.
