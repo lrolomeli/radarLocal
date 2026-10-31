@@ -219,7 +219,7 @@ const ProductsPage = () => {
   };
 
   return (
-    <div className="pb-[calc(6rem+env(safe-area-inset-bottom,0px))]">
+    <div className={selectMode && selected.length > 0 ? "pb-[calc(6rem+env(safe-area-inset-bottom,0px))]" : "pb-8"}>
       {reorderMode && (
         <div>
           <div className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mb-4">
@@ -327,6 +327,20 @@ const ProductsPage = () => {
       {!reorderMode && (
         <>
       <div className="flex gap-2 mb-3">
+        {!selectMode && (
+          <button
+            type="button"
+            onClick={() => {
+              setEditing(null);
+              setShowForm(true);
+            }}
+            aria-label="Nuevo producto"
+            title="Nuevo producto"
+            className="shrink-0 grid place-items-center w-11 h-11 rounded-ate-lg border border-ate-ink bg-ate-ink text-white"
+          >
+            <Plus size={18} />
+          </button>
+        )}
         <div className="relative flex-1">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-ate-text-hint" />
           <input
@@ -558,22 +572,9 @@ const ProductsPage = () => {
           description={
             search || categoryId
               ? "Prueba con otro término o quita el filtro."
-              : "Agrega el primero desde el botón de abajo."
+              : "Agrega el primero con el botón +."
           }
         />
-      )}
-
-      {!selectMode && (
-        <button
-          type="button"
-          onClick={() => {
-            setEditing(null);
-            setShowForm(true);
-          }}
-          className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 w-[calc(100%-2.5rem)] max-w-[440px] ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold inline-flex items-center justify-center gap-2 shadow-ate-modal"
-        >
-          <Plus size={18} /> Nuevo producto
-        </button>
       )}
 
       {selectMode && selected.length > 0 && (
