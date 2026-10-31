@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { MapPin, ChevronRight, Navigation, ShieldCheck, Store, Ticket } from "lucide-react";
+import { MapPin, ChevronRight, KeyRound, Navigation, ShieldCheck, Store, Ticket } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { apiClient } from "../services/apiClient.js";
 import { requestDriver } from "../services/driverService.js";
 import { useAddressGate } from "../hooks/useAddressGate.js";
 import AddressWizard from "../components/address/AddressWizard.jsx";
+import ChangePasswordModal from "../components/security/ChangePasswordModal.jsx";
+import { securityService } from "../services/securityService.js";
 import { secondaryBtn } from "../components/ui.jsx";
 import { formatPrice } from "../utils/units.js";
 
@@ -19,6 +21,7 @@ const AccountPage = () => {
   const gate = useAddressGate();
   const [justRequested, setJustRequested] = useState(false);
   const [sending, setSending] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const name = `${user?.first_name || ""} ${user?.last_name || ""}`.trim() || "Usuario";
   const requested = justRequested || Boolean(user?.driver_requested);
@@ -173,6 +176,22 @@ const AccountPage = () => {
       </section>
 
       <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border mb-4 overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setShowPassword(true)}
+          className="w-full flex items-center gap-3 p-4 bg-transparent border-none cursor-pointer text-left"
+        >
+          <span className="grid place-items-center w-9 h-9 rounded-full bg-ate-bg-badge">
+            <KeyRound size={18} className="text-ate-text-primary" />
+          </span>
+          <span className="flex-1 text-ate-sm font-semibold text-ate-text-primary">
+            Cambiar contraseña
+          </span>
+          <ChevronRight size={18} className="text-ate-text-hint" />
+        </button>
+      </section>
+
+      <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border mb-4 overflow-hidden">
         <Link
           to="/cuenta/negocios"
           className="flex items-center gap-3 p-4 text-ate-text-primary no-underline"
@@ -256,6 +275,16 @@ const AccountPage = () => {
       <button className={secondaryBtn} onClick={logout}>
         Cerrar sesión
       </button>
+
+      {showPassword && (
+        <ChangePasswordModal
+          onClose={() => setShowPassword(false)}
+          onSubmit={async (currentPassword, newPassword) => {
+            await securityService.changePassword(currentPassword, newPassword);
+            push("Contraseña actualizada", "success");
+          }}
+        />
+      )}
 
       <AddressWizard {...gate.gateProps} />
     </main>

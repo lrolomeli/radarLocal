@@ -99,7 +99,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `coupons.js` | `/api/coupons/mine` (mis créditos) y `/api/coupons/redeem` (canje de código). |
 | `suggestions.js` | `POST /api/suggestions`: buzón público con auth opcional, nombre/contacto opcionales y mensaje obligatorio (máx. 2000), protegido por rate limit. |
 | `phone.js` | `/api/phone/send-code` y `/api/phone/verify-code`: OTP por Twilio o fallback local, devuelve token. `/api/phone/twilio-events`: webhook de Event Streams con el estado de entrega de los SMS (firma validada, persistido). |
-| `profile.js` | `/api/profile/addresses/*` (CRUD y dirección activa), `/api/profile/become-driver` (solicitud para ser repartidor), `/api/profile/security/status` y `/api/profile/security/totp/*` + `/api/profile/security/email/*` para el segundo factor de la propia cuenta. |
+| `profile.js` | `/api/profile/addresses/*` (CRUD y dirección activa), `/api/profile/become-driver` (solicitud para ser repartidor), `/api/profile/security/status`, `/api/profile/security/password` (cambio con contraseña actual) y `/api/profile/security/totp/*` + `/api/profile/security/email/*` para el segundo factor de la propia cuenta. |
 
 ### `backend/routes/admin/`
 
@@ -366,7 +366,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `AccountPage.jsx` | Panel "Mi cuenta": datos del usuario, tarjeta de reputación, reenvío de verificación, accesos a direcciones, cupones y mis negocios, solicitud para ser repartidor y logout. |
+| `AccountPage.jsx` | Panel "Mi cuenta": datos del usuario, tarjeta de reputación, reenvío de verificación, accesos a direcciones, seguridad, cambio de contraseña, cupones y mis negocios, solicitud para ser repartidor y logout. |
 | `AddressesPage.jsx` | Lista y gestiona direcciones del cliente (activar, editar, eliminar) con `AddressWizard` y confirmación. |
 | `BusinessPage.jsx` | Escaparate público de un negocio por slug: catálogo por categorías en grid de 2 columnas (con imágenes o solo nombre y precio según `catalog_images_enabled`), chip de horario junto al estado con detalle semanal expandible, card de menú con vista previa y visor descargable por página, agregar al carrito, barra de carrito, aviso "Pronto estaremos de vuelta" y add-to-cart bloqueado si la tienda está pausada (`orders_paused`), badge "Sin límite de reputación" si está exento, y aviso clickeable cuando falta cuenta o domicilio con pin que abre `AddressWizard`. |
 | `CartPage.jsx` | Carrito: lista ítems con cantidad/nota, muestra solo el **subtotal** (precio base de productos) y dirige al paso de entrega o auth. Bloquea si el saldo pendiente (`["orders","mine"]`) más el subtotal de productos base supera el límite; no bloquea en negocios exentos (`reputation_exempt`). Sin domicilio con pin muestra `AddressRequiredModal`, que permite usar GPS o escribir la dirección sin salir del carrito. |
@@ -510,8 +510,9 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `storefront/GroupingPicker.jsx` | Modal "Elige una presentación" con los productos de un agrupador. |
 | `storefront/ProductStack.jsx` | Pila de la home: encabezado del negocio + fila de hasta 5 productos y tarjeta "Ver más"; al tocar un producto agrega 1 al carrito. |
 | `storefront/ProductSearchModal.jsx` | Modal de búsqueda de negocios y productos: input con debounce y una sola lista con los negocios primero (coincidencia por nombre, descripción o categoría; tocar navega a `/{slug}` y cierra el modal) y después los productos de distintos negocios (al tocar agrega 1 al carrito). Oculta el recuadro de imagen cuando el producto no tiene foto o el negocio tiene el catálogo sin imágenes. |
-| `security/SecuritySettings.jsx` | Pantalla de segundo factor: TOTP (QR, clave manual, verificación) y código por email. |
+| `security/SecuritySettings.jsx` | Pantalla de seguridad: cambio de contraseña, TOTP (QR, clave manual, verificación) y código por email. |
 | `security/CodePromptModal.jsx` | Modal que solicita un código de 6 dígitos para desactivar un factor. |
+| `security/ChangePasswordModal.jsx` | Modal de cambio de contraseña con contraseña actual, nueva y confirmación. |
 | `super/SuperSidebar.jsx` | Sidebar de escritorio del super admin con navegación por grupos, volver al sitio y cerrar sesión. |
 | `driver/OfficeInfo.jsx` | Muestra la oficina más cercana a la base del repartidor y despliega las demás oficinas activas. |
 | `super/SuperKeyGate.jsx` | Puerta de `/super`: pide y valida `X-Super-Key` antes de renderizar el panel y reacciona si la clave deja de ser válida. |
@@ -567,7 +568,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `offices.js` | Calcula la oficina más cercana a partir de la base del repartidor usando Haversine. |
 | `driverLevel.js` | Tope de nivel del repartidor (150), rangos e insignias (Bronce, Plata, Oro, Platino, Leyenda). |
 | `storefrontService.js` | API pública del storefront: config, directorio, destacados, stacks de productos, búsqueda de productos, pines de mapa y negocio por slug. |
-| `securityService.js` | API self-service del segundo factor: estado combinado, TOTP y activación/desactivación de email OTP. |
+| `securityService.js` | API self-service de seguridad: estado combinado, cambio de contraseña, TOTP y activación/desactivación de email OTP. |
 | `superDashboardService.js` | API del dashboard super admin (`GET /_super/dashboard`). |
 | `superAnalyticsService.js` | API de inteligencia de negocio (`/_super/analytics/*`) y ventas externas (`/_super/external-sales`, CRUD e importación CSV con preview). |
 | `superOfficeService.js` | API super de oficinas (`/_super/offices`): listar, crear, editar y eliminar. |

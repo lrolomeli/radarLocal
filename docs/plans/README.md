@@ -70,6 +70,7 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `pending/reputation-limit-cumulative.md` | En implementación — límite de reputación sobre el saldo pendiente acumulado |
 | `pending/business-reputation-exempt.md` | En implementación — negocios exentos del límite autorizados por super admin |
 | `pending/account-driver-reputation.md` | En implementación — reputación del cliente en Mi cuenta y pestaña de reputación del repartidor |
+| `pending/cambio-contrasena.md` | En implementación — cambio de contraseña con contraseña actual desde Mi cuenta y Seguridad |
 | `done/modo-comision-repartidor.md` | Implementado — modo `platform`/`driver_risk`, tarifa por bloques del repartidor y riesgo sobre subtotal (commit `27d6e73`) |
 | `done/tienda-independiente-pickup.md` | Implementado — permiso de tienda independiente, pickup y comisión configurable al negocio (commit `27d6e73`) |
 | `done/envio-estimado-espera-reasignacion.md` | Implementado — envío estimado en autoasignación, bono por espera y reoferta al declinar (commit `13b43eb`) |

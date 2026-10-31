@@ -5,6 +5,7 @@ import {
   ShieldAlert,
   QrCode,
   KeyRound,
+  Lock,
   Mail,
   MailCheck,
 } from "lucide-react";
@@ -12,8 +13,10 @@ import { securityService } from "../../services/securityService.js";
 import { useAuth } from "../../contexts/AuthContext.jsx";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import CodePromptModal from "./CodePromptModal.jsx";
+import ChangePasswordModal from "./ChangePasswordModal.jsx";
 
-const intro = "El segundo factor es opcional. Actívalo para que tu inicio de sesión pida un código adicional.";
+const intro =
+  "Cambia tu contraseña y, si quieres, activa un segundo factor para tu inicio de sesión.";
 
 const cardClass = "rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mb-4";
 
@@ -27,6 +30,7 @@ const SecuritySettings = () => {
   const [sendingEmail, setSendingEmail] = useState(false);
   const [showTotpDisable, setShowTotpDisable] = useState(false);
   const [showEmailDisable, setShowEmailDisable] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const { data: status } = useQuery({
     queryKey: ["security", "status"],
@@ -252,6 +256,27 @@ const SecuritySettings = () => {
         </div>
       </section>
 
+      <section className={`${cardClass} lg:col-span-2`}>
+        <div className="flex items-center gap-3">
+          <span className="grid place-items-center w-10 h-10 shrink-0 rounded-full bg-ate-bg-badge">
+            <Lock size={18} className="text-ate-text-primary" />
+          </span>
+          <div className="flex-1">
+            <span className="block text-ate-sm font-semibold text-ate-text-primary">Contraseña</span>
+            <span className="block text-ate-2xs text-ate-text-hint">
+              Cámbiala cuando quieras. Te pediremos tu contraseña actual.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowPassword(true)}
+            className="shrink-0 rounded-ate-lg bg-ate-ink text-white text-ate-2xs font-semibold px-3 ue-touch-target"
+          >
+            Cambiar
+          </button>
+        </div>
+      </section>
+
       {showTotpDisable && (
         <CodePromptModal
           title="Desactivar app de autenticación"
@@ -274,6 +299,16 @@ const SecuritySettings = () => {
             await securityService.disableEmail(emailCode);
             push("Código por email desactivado", "success");
             await refresh();
+          }}
+        />
+      )}
+
+      {showPassword && (
+        <ChangePasswordModal
+          onClose={() => setShowPassword(false)}
+          onSubmit={async (currentPassword, newPassword) => {
+            await securityService.changePassword(currentPassword, newPassword);
+            push("Contraseña actualizada", "success");
           }}
         />
       )}

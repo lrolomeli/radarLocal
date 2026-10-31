@@ -1,3 +1,4 @@
+import bcrypt from "bcryptjs";
 import totpService from "./totpService.js";
 import emailOtpService from "./emailOtpService.js";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors/AppError.js";
@@ -74,6 +75,36 @@ async function disableTotp(db, uid, token) {
   return { enabled: false };
 }
 
+async function changePassword(db, uid, currentPassword, newPassword) {
+  const user = await userRepo.findByUid(db, uid);
+  if (!user) throw new NotFoundError("Usuario no encontrado");
+  if (!currentPassword || !newPassword) {
+    throw new ValidationError("La contraseña actual y la nueva son requeridas");
+  }
+  if (String(newPassword).length < 6) {
+    throw new ValidationError("La nueva contraseña debe tener al menos 6 caracteres");
+  }
+  if (String(newPassword).length > 128) {
+    throw new ValidationError("La nueva contraseña no puede exceder 128 caracteres");
+  }
+  if (!user.password_hash) {
+    throw new ValidationError("Tu cuenta no tiene una contraseña configurada", "password_not_set");
+  }
+  if (!(await bcrypt.compare(String(currentPassword), user.password_hash))) {
+    throw new ValidationError("La contraseña actual no es correcta", "invalid_current_password");
+  }
+  if (await bcrypt.compare(String(newPassword), user.password_hash)) {
+    throw new ValidationError(
+      "La nueva contraseña debe ser diferente a la actual",
+      "password_unchanged"
+    );
+  }
+
+  const passwordHash = await bcrypt.hash(String(newPassword), 10);
+  await userRepo.updatePassword(db, uid, passwordHash);
+  return { message: "Contraseña actualizada" };
+}
+
 async function resetUserSecondFactor(db, actorUid, uid) {
   if (uid === actorUid) {
     throw new ForbiddenError("No puedes resetear tu propio segundo factor", "cannot_reset_self");
@@ -135,6 +166,7 @@ export {
   enableEmailOtp,
   sendEmailOtpDisableCode,
   disableEmailOtp,
+  changePassword,
   resetUserSecondFactor,
 };
 export default {
@@ -146,5 +178,6 @@ export default {
   enableEmailOtp,
   sendEmailOtpDisableCode,
   disableEmailOtp,
+  changePassword,
   resetUserSecondFactor,
 };

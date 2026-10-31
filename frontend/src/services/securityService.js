@@ -2,6 +2,11 @@ import { apiClient } from "./apiClient.js";
 
 export const securityService = {
   status: () => apiClient.get("/profile/security/status"),
+  changePassword: (currentPassword, newPassword) =>
+    apiClient.post("/profile/security/password", {
+      current_password: currentPassword,
+      new_password: newPassword,
+    }),
   resendVerificationEmail: () => apiClient.post("/auth/resend-verification"),
   totpSetup: () => apiClient.post("/profile/security/totp/setup"),
   totpVerify: (totp) => apiClient.post("/profile/security/totp/verify", { totp }),

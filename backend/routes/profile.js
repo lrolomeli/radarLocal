@@ -89,6 +89,17 @@ export default () => {
     res.json(await accountSecurityService.securityStatus(req.db, req.user.uid));
   }));
 
+  router.post("/profile/security/password", authenticate, authLimiter, asyncHandler(async (req, res) => {
+    res.json(
+      await accountSecurityService.changePassword(
+        req.db,
+        req.user.uid,
+        req.body.current_password,
+        req.body.new_password
+      )
+    );
+  }));
+
   router.post("/profile/security/email/enable", authenticate, authLimiter, asyncHandler(async (req, res) => {
     res.json(await accountSecurityService.enableEmailOtp(req.db, req.user.uid));
   }));
