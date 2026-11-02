@@ -1,6 +1,6 @@
 # Plan: Consentimiento y reclamo de perfiles de negocios
 
-> **Estado:** En implementación.
+> **Estado:** Implementado — commit `e4016b1`.
 
 ## 1. Contexto
 
@@ -134,16 +134,16 @@ Evidencia de aceptación:
 
 ## 7. Criterios de aceptación
 
-- [ ] Un negocio puede estar `approved` sin usuario vinculado.
-- [ ] El alta de autoservicio exige términos de negocio y guarda evidencia.
-- [ ] Un negocio creado por el super admin queda `unverified`.
-- [ ] Se puede reclamar con o sin cuenta.
-- [ ] El super admin aprueba o rechaza manualmente.
-- [ ] Al aprobar, el perfil deja de mostrar "no verificado".
-- [ ] El QR apunta a `/cuenta/negocios/nuevo` y se descarga en PNG.
-- [ ] Registro, repartidor, alta y reclamo guardan evidencia versionada.
-- [ ] `npm run lint` y las pruebas pasan.
+- [x] Un negocio puede estar `approved` sin usuario vinculado.
+- [x] El alta de autoservicio exige términos de negocio y guarda evidencia.
+- [x] Un negocio creado por el super admin queda `unverified`.
+- [x] Se puede reclamar con o sin cuenta.
+- [x] El super admin aprueba o rechaza manualmente.
+- [x] Al aprobar, el perfil deja de mostrar "no verificado".
+- [x] El QR apunta a `/cuenta/negocios/nuevo` y se descarga en PNG.
+- [x] Registro, repartidor, alta y reclamo guardan evidencia versionada.
+- [x] `npm run lint` y las pruebas pasan.
 
 ## 8. Commits
 
-- Pendiente.
+- `e4016b1` — feat: consentimiento y reclamo de perfiles de negocios.
