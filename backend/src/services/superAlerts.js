@@ -4,6 +4,7 @@ import {
   superDriverRequestsLink,
   superCustomerLink,
   superBusinessRequestsLink,
+  superBusinessClaimsLink,
 } from "../../helpers/appLinks.js";
 import { superTelegramEntries } from "../../helpers/telegram.js";
 
@@ -127,11 +128,22 @@ async function notifyReturnFailed(db, { orderId, driverName }) {
   });
 }
 
+async function notifyBusinessClaim(db, business, claim) {
+  const name = claim.claimant_name || claim.phone;
+  return send(db, {
+    event: "business_claim",
+    body: `🏪 ${name} (${claim.phone}) reclama el perfil de "${business.name}"`,
+    link: superBusinessClaimsLink(),
+    linkLabel: "Revisar reclamo",
+  });
+}
+
 export {
   notifyOrderCreated,
   notifyOrderCancelledByCustomer,
   notifyDriverRequest,
   notifyBusinessRequest,
+  notifyBusinessClaim,
   notifyFraudReport,
   notifyNoDriverAvailable,
   notifyOrderReleased,
@@ -145,6 +157,7 @@ export default {
   notifyOrderCancelledByCustomer,
   notifyDriverRequest,
   notifyBusinessRequest,
+  notifyBusinessClaim,
   notifyFraudReport,
   notifyNoDriverAvailable,
   notifyOrderReleased,

@@ -33,6 +33,8 @@ const payload = (overrides = {}) => ({
   hours: { enabled: false, schedules: [], dayScheduleIds: {} },
   timezone: "America/Mexico_City",
   delivery_time_estimate: "30-45 min",
+  terms_accepted: true,
+  terms_version: "1.0",
   ...overrides,
 });
 

@@ -5,6 +5,7 @@ import { authLimiter } from "../middleware/rateLimiter.js";
 import { validate } from "../helpers/validate.js";
 import { asyncHandler } from "../src/utils/asyncHandler.js";
 import authService from "../src/services/authService.js";
+import legalService from "../src/services/legalService.js";
 
 const registerRules = validate({
   email: { required: true, type: "email", maxLength: 255 },
@@ -14,6 +15,7 @@ const registerRules = validate({
   phone: { required: true, pattern: /^\d{10}$/ },
   phone_token: { required: true, maxLength: 64 },
   terms_accepted: { required: true, type: "boolean" },
+  terms_version: { required: true, maxLength: 20 },
 });
 
 const loginRules = validate({
@@ -46,7 +48,9 @@ export default () => {
   }));
 
   router.post("/auth/register", authLimiter, registerRules, asyncHandler(async (req, res) => {
-    const result = await authService.register(req.db, req.body);
+    const result = await req.tx((q) =>
+      authService.register(q, req.body, legalService.requestMeta(req))
+    );
     if (!result.email_verified) {
       await sendVerificationEmail(req.db, {
         email: result.email,

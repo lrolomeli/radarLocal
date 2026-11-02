@@ -70,6 +70,17 @@ Reglas específicas del backend (Express + PostgreSQL, ES modules). No aplican a
 - **Visibilidad:** un negocio inactivo no aparece en directorio, mapa, búsqueda ni storefront; su panel administrativo sí es accesible para sus admins.
 - **Notificaciones:** al crear o re-solicitar se avisa al super admin por correo, WhatsApp, Telegram y SSE (`business_request`); al publicar se avisa por correo a los admins del negocio.
 
+## Consentimiento y reclamo de negocios
+
+- **Separación:** `businesses.consent_status` (`unverified`/`pending`/`approved`) autoriza el uso de datos; `business_members` es solo la vinculación operativa a una cuenta. Un negocio puede estar `approved` sin usuario vinculado.
+- **Alta de autoservicio:** `POST /api/businesses` exige `terms_accepted: true` y `terms_version` igual a la versión vigente de `business_terms`. Guarda `legal_acceptances` (`context = business_create`) y marca `consent_status = approved`, `consent_source = self_registration` dentro de la misma transacción.
+- **Alta por super admin:** crea el negocio en `unverified`. El consentimiento se obtiene después con un reclamo aprobado o con `PUT /_super/businesses/:id` (`consent_status = approved`, `consent_source = offline`).
+- **Reclamo:** `POST /api/businesses/:slug/claim` usa `authenticateOptional`, acepta reclamantes con o sin cuenta y exige términos de negocio. Crea `business_claims` en `pending` y pasa el negocio a `pending`. Un solo reclamo pendiente por negocio.
+- **Aprobación manual:** `GET /_super/business-claims` y `PUT /_super/business-claims/:id` (`action: approve|reject`). Aprobar marca `consent_status = approved`, `consent_source = claim`; si el reclamo tiene `user_id`, lo agrega a `business_members` como `admin`. Rechazar devuelve el negocio a `unverified`.
+- **Versiones legales:** `src/legal/versions.js` es la fuente de verdad. El cliente envía su `terms_version`; si no coincide, el backend responde `400 terms_version_mismatch`.
+- **Evidencia:** `legal_acceptances` guarda `document`, `version`, `context`, `subject_type`, `subject_id`, `ip`, `user_agent` y `accepted_at`. Se registra en registro (`client_terms` + `privacy`), solicitud de repartidor (`driver_terms`), alta de negocio (`business_terms`) y reclamo (`business_terms`).
+- **Visibilidad:** `storefrontService` expone `consent_status`; la página pública muestra "Perfil no verificado" hasta que el negocio esté `approved`.
+
 ## Home: visibilidad y orden manual
 
 - **Columnas:** `businesses.home_hidden` (oculto del home) y `businesses.home_position` (orden manual). Un negocio oculto sigue visible en `/negocios`, `/mapa` y la búsqueda; solo desaparece del home.

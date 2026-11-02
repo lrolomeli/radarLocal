@@ -24,4 +24,5 @@ export const driverService = {
   completeReturn: (id, code) => apiClient.post(`/driver/fraud-reports/${id}/complete`, { code }),
 };
 
-export const requestDriver = () => apiClient.post("/profile/become-driver");
+export const requestDriver = (payload = {}) =>
+  apiClient.post("/profile/become-driver", payload);

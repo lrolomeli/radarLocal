@@ -6,6 +6,7 @@ import { useToast } from "../contexts/ToastContext.jsx";
 import { apiClient } from "../services/apiClient.js";
 import { readFrom } from "../utils/authRedirect.js";
 import { usePageMeta } from "../hooks/usePageMeta.js";
+import terms from "../content/legal/terms.js";
 import { AuthShell, Field, PasswordField, inputClass, primaryBtn, secondaryBtn } from "../components/ui.jsx";
 
 const STEPS = ["Teléfono", "Verifica", "Tus datos", "Contraseña"];
@@ -159,6 +160,7 @@ const RegisterPage = () => {
       email,
       password,
       terms_accepted: true,
+      terms_version: terms.version,
     });
     login(data.token, data);
     if (data.welcome_coupon) {

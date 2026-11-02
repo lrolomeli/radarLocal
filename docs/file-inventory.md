@@ -121,10 +121,11 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `index.js` | Router `/api/_super`: centraliza `authenticate` + `requireSuperAdmin`, expone `POST /security/verify`, `GET /dashboard` y exige `X-Super-Key` en las mutaciones antes de montar dashboard, businesses, offices, units, orders, users, settings, coupons y suggestions. |
+| `index.js` | Router `/api/_super`: centraliza `authenticate` + `requireSuperAdmin`, expone `POST /security/verify`, `GET /dashboard` y exige `X-Super-Key` en las mutaciones antes de montar dashboard, businesses, business-claims, offices, units, orders, users, settings, coupons y suggestions. |
 | `dashboard.js` | `GET /dashboard`: conteos y listas cortas para el dashboard de escritorio (pedidos activos, negocios por publicar, usuarios recientes y solicitudes de repartidor). |
 | `offices.js` | CRUD de oficinas de Aytencargo (`GET/POST/PUT/DELETE /offices`) con nombre, dirección, lat/lng, teléfono, horario y activa. |
-| `businesses.js` | CRUD de negocios (slug, horario, `reputation_exempt`, `orders_paused`, `home_hidden`, configuración `direct_*`), publicación/despublicación con `publication_pending`, datos del solicitante, miembros y subida de logo/banner; `PUT /businesses/home-order` guarda el orden manual completo del home; requiere super admin. |
+| `businesses.js` | CRUD de negocios (slug, horario, `reputation_exempt`, `orders_paused`, `home_hidden`, consentimiento, configuración `direct_*`), publicación/despublicación con `publication_pending`, datos del solicitante, miembros y subida de logo/banner; `PUT /businesses/home-order` guarda el orden manual completo del home; requiere super admin. |
+| `businessClaims.js` | `GET /business-claims` (filtrable por `status`) e `GET /businesses/:id/claims`; `PUT /business-claims/:id` aprueba o rechaza manualmente un reclamo y actualiza `consent_status` del negocio. |
 | `orders.js` | Lista paginada de pedidos globales con búsqueda (`q`), filtros `active`/`status`/`business_id`/`driver_id`/`from`/`to`, `limit`/`offset` y envelope `{ orders, total, limit, offset, has_more }`; el detalle (`/:id`) devuelve contactos completos. Ejecuta `accept`, `delivered` y `unfulfilled`. |
 | `units.js` | CRUD de unidades de venta, con reset de presets y validación de key/step. |
 | `users.js` | Listado y consulta de usuarios, `promote`, asignar/quitar negocio, `make-driver`, `driver-level` (nivel de reputación), suspensión manual (`suspension`), reset de segundo factor (`reset-second-factor`, alias `reset-totp`) y eliminación definitiva. |
@@ -375,7 +376,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `DirectoryPage.jsx` | Directorio público en `/negocios`: buscador de negocios, ubicación y lista de `BusinessCard`. |
 | `HomePage.jsx` | Home + landing: hero de marca o saludo, pedidos en curso justo debajo del saludo, buscador de negocios y productos, previsualización del mapa con logos y botón circular de ubicación, carrusel “Cerca de ti”, aviso de negocio faltante con CTA de WhatsApp, pilas de productos y secciones de marca para invitados (incluye `BrandVision` con el buzón de sugerencias). |
 | `AboutPage.jsx` | Página pública `/nosotros`: origen del emprendimiento, visión de reparto justo, quiénes somos, principios y buzón de sugerencias; enlaza al alta de negocio. |
-| `LegalPage.jsx` | Página pública de documentos legales (`/terminos`, `/aviso-de-privacidad`): renderiza las secciones de `content/legal/` con tokens `ate-*`. |
+| `LegalPage.jsx` | Página pública de documentos legales (`/terminos`, `/terminos-repartidor`, `/terminos-negocio`, `/aviso-de-privacidad`): renderiza las secciones de `content/legal/` con tokens `ate-*`. |
 | `LoginPage.jsx` | Inicio de sesión por teléfono/correo y contraseña, con elección de segundo factor (TOTP o email) y aviso de email verificado. |
 | `MapPage.jsx` | Mapa de negocios a pantalla completa (ocupa todo el alto bajo el header, sin card de conteo) con pines de logos; encuadra 500 m alrededor de la ubicación efectiva (o la default) y permite alejar/desplazar manualmente. Al entrar sin ubicación abre automáticamente el modal de ubicación (sin botones manuales en la vista) y el negocio seleccionado se muestra con `SelectedBusinessCard` superpuesto abajo. |
 | `MyOrdersPage.jsx` | Lista los pedidos del cliente con tabs `En curso` / `Finalizados` (entregados, no surtidos y cancelados), estado, repartidor en curso, modificación y cancelación, escuchando SSE y con refresco de respaldo. |
@@ -434,16 +435,20 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `UnitsPage.jsx` | Gestión de unidades globales de venta: crear, editar step/visibilidad, eliminar y restablecer. |
 | `SettingsPage.jsx` | Ajustes globales: modo de comisión, comisión Aytencargo, comisión a negocios, días de gracia/suspensión por mora, cupón de lealtad, reputación, envío por bloques, máximo de artículos, repartidores y timeout. |
 | `BusinessActionsModal.jsx` | Modal de gestión de negocio: usuarios asignados, publicar/despublicar, pausar/reanudar pedidos, exención de reputación, ocultar/mostrar en el home, entrar al panel, ver página y eliminar. |
+| `QrShareCard.jsx` | Modal con QR descargable y link copiable al formulario de alta de negocio (`/cuenta/negocios/nuevo?src=qr`). |
 | `BusinessStatusChips.jsx` | Chips reutilizables de estado de negocio (Activo/Inactivo, Por publicar, Pausado, Sin límite, Venta directa, Oculto del home). |
 | `CouponsPage.jsx` | CRUD de cupones de envío gratis (código manual, descripción, negocio opcional, expiración y activo) con conteo de canjes. |
 | `SuggestionsPage.jsx` | Bandeja de solo lectura en `/super/sugerencias`: buscador, nombre o “Anónimo”, contacto enlazable, mensaje, fecha y datos de la cuenta cuando aplica. |
+| `ClaimsPage.jsx` | Reclamos de perfiles en `/super/reclamos`: lista pendientes/todos, datos del solicitante, link de WhatsApp, aprobación y rechazo manual con motivo. |
 | `UsersPage.jsx` | Lista simple de usuarios (nombre, teléfono, correo y chips de rol); al tocar una card abre `UserActionsModal`. Conserva buscador y filtro "Solicitudes". |
 
 ### `frontend/src/content/legal/`
 
 | Archivo | Función |
 |---|---|
-| `terms.js` | Términos y Condiciones del Servicio (clientes, negocios y repartidores) con `version`/`lastUpdated` y secciones. |
+| `terms.js` | Términos y Condiciones para clientes con `version`/`lastUpdated` y secciones. |
+| `driverTerms.js` | Términos y Condiciones para repartidores. |
+| `businessTerms.js` | Términos y Condiciones para negocios: autorización de perfil, uso de marca, comisiones, reclamo y baja. |
 | `privacy.js` | Aviso de Privacidad (LFPDPPP) con `version`/`lastUpdated` y secciones. |
 
 ### `frontend/src/components/`
@@ -451,6 +456,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `PrivateRoute.jsx` | Guardia de ruta que exige sesión y redirige a login preservando el origen. |
+| `DriverTermsDialog.jsx` | Modal de aceptación de los Términos para Repartidores antes de enviar la solicitud. |
 | `ErrorBoundary.jsx` | Captura errores de render y muestra una pantalla de recuperación con recarga. |
 | `RoleRoute.jsx` | Guardia de ruta por rol (`superadmin`, `admin`, `driver`) que redirige si no está permitido. |
 | `ui.jsx` | Primitivas de UI compartidas: `AuthShell` (con volver por historial), `Field`, `PasswordField` (toggle de visibilidad), `inputClass` y botones primario/secundario. |
@@ -505,6 +511,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `storefront/BusinessMap.jsx` | Mapa Google con pines de negocios (logo circular sin badge si `logoPins`, 48–64 px, círculo verde/gris como fallback), ubicación del usuario, selección por tamaño, `fitPins`, `focusRadiusKm` (zoom calculado según el tamaño del contenedor) y modo `preview` con gesto cooperativo; fallback si falta API key. |
 | `storefront/SelectedBusinessCard.jsx` | Tarjeta compartida del negocio seleccionado en el mapa: logo circular, nombre/estado, sombra suave y CTA pastilla “Ver negocio”. Se usa en el home y en `/mapa`. |
 | `storefront/BusinessMenuModal.jsx` | Bottom-sheet del menú del negocio: páginas en orden, contador y botón de descarga individual por página con `downloadImage`. |
+| `storefront/ClaimBusinessModal.jsx` | Formulario público para reclamar un perfil: nombre, WhatsApp, correo, relación, mensaje y aceptación de Términos para Negocios; funciona con o sin sesión. |
 | `storefront/ProductCard.jsx` | Card de producto del catálogo en grid (2 columnas): con `showImage` **y** foto muestra la imagen `aspect-square` protagonista, destacado, overlay "Agotado" y botón de carrito junto al precio; sin `showImage` o sin foto muestra solo nombre en serif display, precio, destacado, estado agotado y botón de carrito. Ambos abren el `ProductSheet` y se deshabilitan si está agotado o la tienda está pausada (`paused`). |
 | `storefront/ProductSheet.jsx` | Bottom-sheet de producto: selector de opciones/variantes, cantidad, nota y agregar al carrito con `variant_label`. Sin imagen no se renderiza el bloque de foto; el botón de cerrar se mantiene visible. |
 | `storefront/GroupingPicker.jsx` | Modal "Elige una presentación" con los productos de un agrupador; la miniatura solo se muestra si el producto tiene imagen. |
@@ -587,7 +594,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `AddressFields.jsx` | Campos de dirección reutilizables con búsqueda de CP, selector de colonia y variantes. |
 | `AddressSearch.jsx` | Autocompletado de calle/número con Google Places (New) restringido a Jalisco y parseo a campos de dirección. |
-| `BusinessCreateForm.jsx` | Formulario de alta en dos pasos compartido por super admin y autoservicio: paso 1 nombre, slug y categoría; paso 2 domicilio completo y pin en el mapa. Solo envía `{ name, slug, category, address }`; marca, horario, envíos y descripción se configuran después. El pin inicia bloqueado y se edita con “Editar pin” → “Listo”. |
+| `BusinessCreateForm.jsx` | Formulario de alta en dos pasos compartido por super admin y autoservicio: paso 1 nombre, slug y categoría; paso 2 domicilio completo y pin en el mapa. Con `requireTerms` exige aceptar los Términos para Negocios y envía `terms_accepted` + `terms_version`; marca, horario, envíos y descripción se configuran después. El pin inicia bloqueado y se edita con “Editar pin” → “Listo”. |
 | `MapSection.jsx` | Mapa con pin central, geocodificación de la dirección y botones (geolocalización, buscar dirección); props `onPinChange`, `geocodeSetsValues`, `readOnly`, `pinLocked`, `pinEditing`, `onEditPin` y `onDoneEditPin`. Al bloquearse ignora gestos/zoom y muestra “Editar pin”; en edición muestra “Listo”. |
 
 ### `frontend/src/ui/`

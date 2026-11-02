@@ -61,6 +61,7 @@ const NewBusinessPage = () => {
         submitLabel="Enviar solicitud de activación"
         savingLabel="Enviando solicitud…"
         onSubmit={create}
+        requireTerms
       />
     </main>
   );

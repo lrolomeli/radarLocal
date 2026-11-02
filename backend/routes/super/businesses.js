@@ -137,6 +137,24 @@ export default () => {
     if (req.body.catalog_images_enabled !== undefined) {
       fields.catalog_images_enabled = req.body.catalog_images_enabled === true;
     }
+    if (req.body.consent_status !== undefined) {
+      const status = String(req.body.consent_status);
+      if (!["unverified", "pending", "approved"].includes(status)) {
+        return res.status(400).json({ error: "Estado de consentimiento inválido" });
+      }
+      fields.consent_status = status;
+      if (status === "approved") {
+        fields.consent_source = ["self_registration", "claim", "offline"].includes(req.body.consent_source)
+          ? req.body.consent_source
+          : "offline";
+        fields.consent_approved_at = new Date();
+        fields.consent_approved_by = req.user.uid;
+      } else {
+        fields.consent_source = null;
+        fields.consent_approved_at = null;
+        fields.consent_approved_by = null;
+      }
+    }
     if (req.body.category !== undefined) fields.category = cleanCategory(req.body.category);
     if (req.body.hours !== undefined) fields.hours = normalizeHours(req.body.hours);
     if (req.body.delivery_time_estimate !== undefined) {

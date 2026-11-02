@@ -18,10 +18,10 @@ valide la aceptación.
 
 | # | Punto | Elección |
 |---|---|---|
-| D1 | Alcance de los T&C | Un documento para los tres roles: clientes, negocios y repartidores |
+| D1 | Alcance de los T&C | Tres documentos separados: clientes, repartidores y negocios |
 | D2 | Aviso de privacidad | Documento separado (LFPDPPP) |
-| D3 | Captura de la aceptación | Solo mensaje + links (sin checkbox), se envía `terms_accepted: true` |
-| D4 | Evidencia en BD | No se persiste; solo se valida en el registro |
+| D3 | Captura de la aceptación | Mensaje + links y checkbox en el flujo de cada rol |
+| D4 | Evidencia en BD | `legal_acceptances` con documento, versión, contexto, IP y user-agent |
 | D5 | Ubicación de los links | En el registro y en el home + landing unificado |
 | D6 | Apertura de los documentos | Nueva pestaña (`target="_blank"`) para no perder el wizard |
 | D7 | Pagos | Hoy solo efectivo y transferencia; pago en línea futuro |
@@ -33,27 +33,37 @@ valide la aceptación.
 ## 3. Cambios
 
 - **Contenido**
-  - `frontend/src/content/legal/terms.js`: Términos y Condiciones (3 roles), con `version` y
+  - `frontend/src/content/legal/terms.js`: Términos para clientes, con `version` y
     `lastUpdated`.
+  - `frontend/src/content/legal/driverTerms.js`: Términos para repartidores.
+  - `frontend/src/content/legal/businessTerms.js`: Términos para negocios.
   - `frontend/src/content/legal/privacy.js`: Aviso de Privacidad (LFPDPPP).
 - **Frontend**
-  - `frontend/src/pages/LegalPage.jsx` (nuevo): página pública, fuera de `ClientLayout`, con
-    tokens `ate-*`, render genérico de secciones y "Última actualización".
-  - `App.jsx`: rutas públicas `/terminos` y `/aviso-de-privacidad`.
-  - `RegisterPage.jsx`: aviso con links en el paso final y `terms_accepted: true` en el POST.
+  - `frontend/src/pages/LegalPage.jsx`: render genérico de los 4 documentos.
+  - `App.jsx`: rutas públicas `/terminos`, `/terminos-repartidor`, `/terminos-negocio` y
+    `/aviso-de-privacidad`.
+  - `RegisterPage.jsx`: aviso con links en el paso final y `terms_accepted` + `terms_version`.
+  - `AccountPage.jsx`: aceptación de términos de repartidor antes de la solicitud.
+  - `shared/BusinessCreateForm.jsx`: aceptación de términos de negocio en el alta.
 - **Backend**
-  - `routes/auth.js`: `terms_accepted: { required: true, type: "boolean" }` en `registerRules`.
-  - `src/services/authService.js`: `termsAccepted()` estricto (`=== true`).
+  - `src/legal/versions.js`: versión vigente por documento.
+  - `src/services/legalService.js` y `src/repositories/legalAcceptanceRepository.js`.
+  - `routes/auth.js` y `src/services/authService.js`: validación y evidencia en el registro.
+  - `routes/profile.js`: evidencia de términos de repartidor.
+  - `helpers/business.js` + `routes/businesses.js`: evidencia de términos de negocio.
 - **Tests**
-  - `tests/helpers/api.js`: `terms_accepted: true` en `registerUser`.
+  - `tests/helpers/api.js`: `terms_accepted` + `terms_version` en `registerUser`.
   - `tests/integration/auth.test.js`: campo en los POST inline + test de rechazo sin el campo.
+  - `tests/integration/business-claims.test.js`: evidencia de los tres roles.
 
 ## 4. Criterios de aceptación
 
 - [ ] Al registrarse se muestra el aviso con links a `/terminos` y `/aviso-de-privacidad`.
-- [ ] Ambos documentos son accesibles sin sesión y se renderizan con tokens `ate-*`.
+- [ ] Existen 3 documentos separados y se muestran en el flujo de cada rol.
+- [ ] Los 4 documentos son accesibles sin sesión y se renderizan con tokens `ate-*`.
 - [ ] `POST /auth/register` sin `terms_accepted: true` responde `400`.
-- [ ] El registro normal (con `terms_accepted: true`) sigue funcionando.
+- [ ] El registro normal (con `terms_accepted` y `terms_version`) sigue funcionando.
+- [ ] Cada aceptación queda en `legal_acceptances` con versión, contexto e IP.
 - [ ] `npm run lint` y tests del backend y lint + build del frontend pasan.
 
 ## 5. Verificación

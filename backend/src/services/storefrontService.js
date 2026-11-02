@@ -82,6 +82,7 @@ async function listDirectory(db, { lat, lng, search, home = false } = {}) {
     timezone: business.timezone,
     products_count: business.products_count,
     reputation_exempt: business.reputation_exempt === true,
+    consent_status: business.consent_status || "unverified",
     ...decorate(business, validOrigin),
   }));
 
@@ -347,6 +348,7 @@ async function getStorefront(db, slug, { lat, lng } = {}) {
       hours: normalizeHours(business.hours),
       delivery_time_estimate: business.delivery_time_estimate || null,
       reputation_exempt: business.reputation_exempt === true,
+      consent_status: business.consent_status || "unverified",
       catalog_images_enabled: business.catalog_images_enabled !== false,
       direct_sales_enabled: effectiveDirectSales(business),
       pickup_enabled: effectivePickup(business),

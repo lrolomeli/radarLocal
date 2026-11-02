@@ -34,6 +34,7 @@ const superCustomerLink = (user) => {
 };
 
 const superBusinessRequestsLink = () => `${appUrl()}/super/negocios?view=pending`;
+const superBusinessClaimsLink = () => `${appUrl()}/super/reclamos`;
 
 const adminBusinessBrandLink = (business) => `${appUrl()}/admin/${business.id}/marca`;
 
@@ -50,6 +51,7 @@ export {
   superDriverRequestsLink,
   superCustomerLink,
   superBusinessRequestsLink,
+  superBusinessClaimsLink,
   adminBusinessBrandLink,
 };
 export default {
@@ -65,5 +67,6 @@ export default {
   superDriverRequestsLink,
   superCustomerLink,
   superBusinessRequestsLink,
+  superBusinessClaimsLink,
   adminBusinessBrandLink,
 };

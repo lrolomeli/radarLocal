@@ -9,6 +9,7 @@ import settingsRepo from "../repositories/settingsRepository.js";
 import couponService from "./couponService.js";
 import totpService from "./totpService.js";
 import emailOtpService from "./emailOtpService.js";
+import legalService from "./legalService.js";
 import { normalizePhone } from "../utils/phone.js";
 
 import {
@@ -47,11 +48,9 @@ async function checkPhone(db, phone) {
   return { exists: !!existing };
 }
 
-async function register(db, payload) {
+async function register(db, payload, meta = {}) {
   const { email, password, first_name, last_name, phone, phone_token } = payload;
-  if (!termsAccepted(payload)) {
-    throw new ValidationError("Debes aceptar los Términos de Servicio");
-  }
+  legalService.assertAccepted(payload, "client_terms");
 
   const normalizedPhone = normalizePhone(phone);
   if (!normalizedPhone || normalizedPhone.length !== 10) {
@@ -99,6 +98,23 @@ async function register(db, payload) {
     firstName: first_name || "",
     lastName: last_name || "",
     phone: normalizedPhone,
+  });
+
+  await legalService.record(db, {
+    userId: uid,
+    document: "client_terms",
+    context: "register",
+    subjectType: "user",
+    subjectId: uid,
+    ...meta,
+  });
+  await legalService.record(db, {
+    userId: uid,
+    document: "privacy",
+    context: "register",
+    subjectType: "user",
+    subjectId: uid,
+    ...meta,
   });
 
   const welcomeRedemption = await couponService.grantWelcome(db, uid);
@@ -339,10 +355,6 @@ async function getMe(db, uid) {
     reputation: await buildReputation(db, user),
     roles,
   };
-}
-
-function termsAccepted(payload) {
-  return payload.terms_accepted === true;
 }
 
 export {

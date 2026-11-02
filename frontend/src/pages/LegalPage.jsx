@@ -1,9 +1,16 @@
 import { AuthShell } from "../components/ui.jsx";
 import { usePageMeta } from "../hooks/usePageMeta.js";
 import terms from "../content/legal/terms.js";
+import driverTerms from "../content/legal/driverTerms.js";
+import businessTerms from "../content/legal/businessTerms.js";
 import privacy from "../content/legal/privacy.js";
 
-const DOCUMENTS = { terms, privacy };
+const DOCUMENTS = {
+  terms,
+  driverTerms,
+  businessTerms,
+  privacy,
+};
 
 const LegalPage = ({ document }) => {
   const doc = DOCUMENTS[document] || terms;

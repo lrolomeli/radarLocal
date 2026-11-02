@@ -12,6 +12,15 @@ const BusinessStatusChips = ({ business, className = "" }) => (
     {business.publication_pending && (
       <span className={`${chipClass} text-ate-amber border-ate-amber/40`}>Por publicar</span>
     )}
+    {business.consent_status === "approved" ? (
+      <span className={`${chipClass} text-ate-green border-ate-green/40`}>Autorizado</span>
+    ) : business.consent_status === "pending" ? (
+      <span className={`${chipClass} text-ate-amber border-ate-amber/40`}>
+        Consentimiento en revisión
+      </span>
+    ) : (
+      <span className={`${chipClass} text-ate-red border-ate-red/40`}>Sin verificar</span>
+    )}
     {business.orders_paused && (
       <span className={`${chipClass} text-ate-amber border-ate-amber/40`}>Pausado</span>
     )}

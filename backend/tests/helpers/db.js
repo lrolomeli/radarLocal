@@ -34,6 +34,8 @@ const DATA_TABLES = [
   "products",
   "categories",
   "business_members",
+  "business_claims",
+  "legal_acceptances",
   "drivers",
   "businesses",
   "addresses",

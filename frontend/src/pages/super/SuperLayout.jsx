@@ -27,6 +27,7 @@ const TABS = [
   { to: "/super/ordenes", label: "Órdenes", icon: Inbox },
   { to: "/super/usuarios", label: "Usuarios", icon: Users },
   { to: "/super/negocios", label: "Negocios", icon: Store },
+  { to: "/super/reclamos", label: "Reclamos", icon: ShieldCheck },
   { to: "/super/oficinas", label: "Oficinas", icon: MapPin },
   { to: "/super/unidades", label: "Unidades", icon: Ruler },
   { to: "/super/cupones", label: "Cupones", icon: Ticket },

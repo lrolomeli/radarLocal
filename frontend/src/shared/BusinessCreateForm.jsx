@@ -5,6 +5,7 @@ import AddressFields from "./AddressFields.jsx";
 import AddressSearch from "./AddressSearch.jsx";
 import { BUSINESS_ADDRESS_FIELDS } from "../utils/addressFields.js";
 import { BUSINESS_CATEGORIES } from "../utils/businessCategories.js";
+import businessTerms from "../content/legal/businessTerms.js";
 import { slugify } from "../utils/slug.js";
 
 const MapSection = lazy(() => import("./MapSection.jsx"));
@@ -32,11 +33,13 @@ const BusinessCreateForm = ({
   submitLabel = "Crear negocio",
   savingLabel = "Creando…",
   onSubmit,
+  requireTerms = false,
 }) => {
   const { push } = useToast();
 
   const [form, setForm] = useState(initialForm);
   const [address, setAddress] = useState(initialAddress);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [colonias, setColonias] = useState([]);
   const [cpLoading, setCpLoading] = useState(false);
   const [mapCenter, setMapCenter] = useState(null);
@@ -179,6 +182,10 @@ const BusinessCreateForm = ({
       setError(invalid);
       return;
     }
+    if (requireTerms && !termsAccepted) {
+      setError("Debes aceptar los Términos para Negocios");
+      return;
+    }
 
     setError("");
     setSaving(true);
@@ -188,6 +195,12 @@ const BusinessCreateForm = ({
         slug: form.slug,
         category: form.category,
         address,
+        ...(requireTerms
+          ? {
+              terms_accepted: true,
+              terms_version: businessTerms.version,
+            }
+          : {}),
       });
     } catch (err) {
       setError(err.message);
@@ -304,6 +317,38 @@ const BusinessCreateForm = ({
             />
           </Suspense>
         </section>
+      )}
+
+      {requireTerms && step === 2 && (
+        <label className="flex items-start gap-2 rounded-ate-lg bg-ate-bg-card border border-ate-border p-3 text-ate-xs text-ate-text-secondary">
+          <input
+            type="checkbox"
+            checked={termsAccepted}
+            onChange={(event) => setTermsAccepted(event.target.checked)}
+            className="mt-0.5 h-4 w-4 shrink-0"
+          />
+          <span>
+            Acepto los{" "}
+            <a
+              href="/terminos-negocio"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-ate-text-link font-semibold"
+            >
+              Términos para Negocios
+            </a>{" "}
+            y el{" "}
+            <a
+              href="/aviso-de-privacidad"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-ate-text-link font-semibold"
+            >
+              Aviso de Privacidad
+            </a>
+            . Declaro contar con facultades para autorizar la publicación del negocio.
+          </span>
+        </label>
       )}
 
       {error && <p className="text-ate-sm text-ate-red m-0">{error}</p>}

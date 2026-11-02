@@ -88,7 +88,10 @@ describe("alertas por Telegram", () => {
   });
 
   it("alerta la solicitud para ser repartidor", async () => {
-    const res = await http.post("/api/profile/become-driver").set(bearer(customer.token));
+    const res = await http
+      .post("/api/profile/become-driver")
+      .set(bearer(customer.token))
+      .send({ terms_accepted: true, terms_version: "1.0" });
     expect(res.status).toBe(200);
 
     const rows = await telegramRows("driver_request");

@@ -49,6 +49,7 @@ const LocationPage = lazy(() => import("./pages/admin/LocationPage.jsx"));
 const AdminOrdersPage = lazy(() => import("./pages/admin/OrdersPage.jsx"));
 
 const BusinessesPage = lazy(() => import("./pages/super/BusinessesPage.jsx"));
+const ClaimsPage = lazy(() => import("./pages/super/ClaimsPage.jsx"));
 const BusinessForm = lazy(() => import("./pages/super/BusinessForm.jsx"));
 const OfficesPage = lazy(() => import("./pages/super/OfficesPage.jsx"));
 const SuperDashboardPage = lazy(() => import("./pages/super/DashboardPage.jsx"));
@@ -106,6 +107,8 @@ function DeliveryApp() {
         <Route path="/auth/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
         <Route path="/auth/register" element={<GuestRoute><RegisterPage /></GuestRoute>} />
         <Route path="/terminos" element={<LegalPage document="terms" />} />
+        <Route path="/terminos-repartidor" element={<LegalPage document="driverTerms" />} />
+        <Route path="/terminos-negocio" element={<LegalPage document="businessTerms" />} />
         <Route path="/aviso-de-privacidad" element={<LegalPage document="privacy" />} />
         <Route path="/verify-email/:token" element={<VerifyEmailPage />} />
 
@@ -226,6 +229,7 @@ function DeliveryApp() {
           <Route path="usuarios" element={<UsersPage />} />
           <Route path="negocios" element={<BusinessesPage />} />
           <Route path="negocios/nuevo" element={<BusinessForm />} />
+          <Route path="reclamos" element={<ClaimsPage />} />
           <Route path="oficinas" element={<OfficesPage />} />
           <Route path="unidades" element={<UnitsPage />} />
           <Route path="catalogo" element={<Navigate to="/super/negocios" replace />} />

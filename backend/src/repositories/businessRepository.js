@@ -26,6 +26,10 @@ const BUSINESS_FIELDS = [
   "created_by",
   "publication_requested_at",
   "published_at",
+  "consent_status",
+  "consent_source",
+  "consent_approved_at",
+  "consent_approved_by",
 ];
 
 const JSONB_FIELDS = new Set(["address", "hours"]);
@@ -206,7 +210,8 @@ async function listForUser(db, uid) {
             b.self_fulfillment_status, b.self_fulfillment_requested_at,
             b.self_fulfillment_approved_at, b.pickup_enabled,
             b.fulfillment_suspended_reason, b.fulfillment_suspended_at,
-            b.publication_requested_at, b.published_at, b.created_by, m.role
+            b.publication_requested_at, b.published_at, b.created_by, m.role,
+            b.consent_status, b.consent_source, b.consent_approved_at
      FROM businesses b
      JOIN business_members m ON m.business_id = b.id
      WHERE m.user_id = $1 AND m.role = 'admin'
@@ -222,6 +227,20 @@ async function findPendingByCreator(db, uid) {
      WHERE created_by = $1 AND active = false AND publication_requested_at IS NOT NULL
      LIMIT 1`,
     [uid]
+  );
+  return rows[0] || null;
+}
+
+async function setConsent(db, id, { status, source = null, approvedBy = null }) {
+  const { rows } = await db(
+    `UPDATE businesses
+     SET consent_status = $2::varchar,
+         consent_source = $3::varchar,
+         consent_approved_at = CASE WHEN $2::varchar = 'approved' THEN now() ELSE NULL END,
+         consent_approved_by = CASE WHEN $2::varchar = 'approved' THEN $4::varchar ELSE NULL END
+     WHERE id = $1
+     RETURNING *`,
+    [id, status, source, approvedBy]
   );
   return rows[0] || null;
 }
@@ -268,6 +287,7 @@ export {
   findPendingByCreator,
   requestPublication,
   removeOwnDraft,
+  setConsent,
 };
 export default {
   create,
@@ -287,4 +307,5 @@ export default {
   findPendingByCreator,
   requestPublication,
   removeOwnDraft,
+  setConsent,
 };

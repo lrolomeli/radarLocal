@@ -13,6 +13,7 @@ import {
   MessageSquare,
   TrendingUp,
   MessageCircle,
+  ShieldCheck,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext.jsx";
 import Logo from "../layout/Logo.jsx";
@@ -38,6 +39,7 @@ const GROUPS = [
     label: "Catálogo",
     items: [
       { to: "/super/negocios", label: "Negocios", icon: Store },
+      { to: "/super/reclamos", label: "Reclamos", icon: ShieldCheck },
       { to: "/super/oficinas", label: "Oficinas", icon: MapPin },
       { to: "/super/unidades", label: "Unidades", icon: Ruler },
       { to: "/super/cupones", label: "Cupones", icon: Ticket },

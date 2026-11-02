@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useParams, useNavigate, Link, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Store, MapPin, AlertTriangle, ShoppingCart, Shapes, Clock, ChevronRight, BookOpen } from "lucide-react";
+import { Store, MapPin, AlertTriangle, ShoppingCart, Shapes, Clock, ChevronRight, BookOpen, BadgeCheck, ShieldAlert } from "lucide-react";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { useCart } from "../contexts/CartContext.jsx";
@@ -24,6 +24,7 @@ import GroupingPicker from "../components/storefront/GroupingPicker.jsx";
 import ProductSheet from "../components/storefront/ProductSheet.jsx";
 import BusinessMenuModal from "../components/storefront/BusinessMenuModal.jsx";
 import CatalogRequestNotice from "../components/storefront/CatalogRequestNotice.jsx";
+import ClaimBusinessModal from "../components/storefront/ClaimBusinessModal.jsx";
 import ErrorState from "../ui/ErrorState.jsx";
 import BusinessHours, { BusinessHoursWeek } from "../components/storefront/BusinessHours.jsx";
 import BusinessLogo from "../ui/BusinessLogo.jsx";
@@ -39,12 +40,14 @@ const BusinessPage = () => {
   const cart = useCart();
   const { location } = useEffectiveLocation();
   const { data: addresses, isLoading: loadingAddresses } = useAddresses({ enabled: isLoggedIn });
+  const [searchParams] = useSearchParams();
   const [activeCategory, setActiveCategory] = useState("");
   const [pickerGrouping, setPickerGrouping] = useState(null);
   const [sheetProduct, setSheetProduct] = useState(null);
   const [hoursOpen, setHoursOpen] = useState(false);
   const [addressWizardOpen, setAddressWizardOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [claimOpen, setClaimOpen] = useState(false);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["storefront", "business", slug, location?.lat, location?.lng],
@@ -53,6 +56,16 @@ const BusinessPage = () => {
 
   const metaBusiness = data?.business;
   const { setTitle } = useHeaderTitle();
+
+  useEffect(() => {
+    if (
+      searchParams.get("reclamar") === "1" &&
+      metaBusiness &&
+      metaBusiness.consent_status !== "approved"
+    ) {
+      setClaimOpen(true);
+    }
+  }, [searchParams, metaBusiness]);
 
   usePageMeta({
     title: metaBusiness?.name,
@@ -280,6 +293,44 @@ const BusinessPage = () => {
               .join(", ")}
           </p>
         )}
+
+        <div className="mt-4 text-left">
+          {business.consent_status === "approved" ? (
+            <p className="m-0 inline-flex items-center gap-1.5 rounded-ate-lg border border-ate-border bg-ate-bg-card px-3 py-2 text-ate-2xs font-semibold text-ate-text-secondary">
+              <BadgeCheck size={14} className="text-ate-green" />
+              Comercio aliado · información autorizada por el negocio
+            </p>
+          ) : business.consent_status === "pending" ? (
+            <div className="flex items-start gap-2 rounded-ate-lg border border-ate-border bg-ate-bg-badge p-3">
+              <Clock size={16} className="mt-0.5 shrink-0 text-ate-text-hint" />
+              <p className="m-0 text-ate-xs text-ate-text-secondary">
+                Reclamo en revisión. Te contactaremos para verificar la información del negocio.
+              </p>
+            </div>
+          ) : (
+            <div className="rounded-ate-lg border border-ate-border bg-ate-bg-badge p-3">
+              <div className="flex items-start gap-2">
+                <ShieldAlert size={16} className="mt-0.5 shrink-0 text-ate-amber" />
+                <div>
+                  <p className="m-0 text-ate-xs font-semibold text-ate-text-primary">
+                    Perfil no verificado
+                  </p>
+                  <p className="m-0 mt-0.5 text-ate-2xs text-ate-text-secondary">
+                    La información puede no estar actualizada. Si eres el dueño o representante,
+                    autoriza el perfil para mantenerlo al día.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setClaimOpen(true)}
+                className="mt-2 w-full ue-touch-target rounded-ate-lg bg-ate-ink px-3 py-2 text-ate-2xs font-bold text-white"
+              >
+                ¿Eres el dueño? Reclama este perfil
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="px-4">
@@ -508,6 +559,15 @@ const BusinessPage = () => {
           onClose={() => setMenuOpen(false)}
         />
       )}
+
+      <ClaimBusinessModal
+        open={claimOpen}
+        business={business}
+        onClose={() => setClaimOpen(false)}
+        onSubmitted={() =>
+          queryClient.invalidateQueries({ queryKey: ["storefront", "business", slug] })
+        }
+      />
     </div>
   );
 };

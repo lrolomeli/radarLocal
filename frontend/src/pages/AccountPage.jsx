@@ -8,6 +8,8 @@ import { requestDriver } from "../services/driverService.js";
 import { useAddressGate } from "../hooks/useAddressGate.js";
 import AddressWizard from "../components/address/AddressWizard.jsx";
 import ChangePasswordModal from "../components/security/ChangePasswordModal.jsx";
+import DriverTermsDialog from "../components/DriverTermsDialog.jsx";
+import driverTerms from "../content/legal/driverTerms.js";
 import { securityService } from "../services/securityService.js";
 import { secondaryBtn } from "../components/ui.jsx";
 import { formatPrice } from "../utils/units.js";
@@ -21,6 +23,7 @@ const AccountPage = () => {
   const gate = useAddressGate();
   const [justRequested, setJustRequested] = useState(false);
   const [sending, setSending] = useState(false);
+  const [showDriverTerms, setShowDriverTerms] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   const name = `${user?.first_name || ""} ${user?.last_name || ""}`.trim() || "Usuario";
@@ -54,12 +57,21 @@ const AccountPage = () => {
     }
   };
 
-  const requestDriverAccount = async () => {
+  const requestDriverAccount = () => {
     if (requested || sending) return;
+    setShowDriverTerms(true);
+  };
+
+  const submitDriverRequest = async () => {
+    if (sending) return;
     setSending(true);
     try {
-      const { message } = await requestDriver();
+      const { message } = await requestDriver({
+        terms_accepted: true,
+        terms_version: driverTerms.version,
+      });
       setJustRequested(true);
+      setShowDriverTerms(false);
       push(message, "info", 8000);
       refreshUser();
     } catch (err) {
@@ -285,6 +297,13 @@ const AccountPage = () => {
           }}
         />
       )}
+
+      <DriverTermsDialog
+        open={showDriverTerms}
+        loading={sending}
+        onClose={() => setShowDriverTerms(false)}
+        onAccept={submitDriverRequest}
+      />
 
       <AddressWizard {...gate.gateProps} />
     </main>

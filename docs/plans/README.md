@@ -57,6 +57,7 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `pending/location-onboarding-modal.md` | Parcialmente descartado — modal de ubicación solo para acciones explícitas; sin onboarding automático |
 | `pending/ios-safari-geolocation-fix.md` | En implementación — diagnóstico y ayuda de permisos de geolocalización (Fases 1-2 hechas; falta verificación manual) |
 | `pending/terminos-condiciones.md` | En implementación — Términos y Condiciones, Aviso de Privacidad y aceptación en el registro |
+| `pending/reclamo-perfiles-negocios.md` | En implementación — consentimiento, reclamo de perfiles y QR de alta |
 | `pending/address-location-first.md` | En implementación — código completo; pendiente verificación manual con Places API |
 | `done/pin-bloqueado-mapa.md` | Implementado — commit `d13f3b0`; pin bloqueado con “Editar pin”/“Listo” en mapas de domicilio |
 | `pending/home-landing-unificado.md` | En implementación — home + landing en aytencargo.com, mapa con logos, ubicación explícita y registro/domicilio express |

@@ -64,6 +64,7 @@ const MIGRATIONS = [
   { name: "business-catalog-images", file: "migrations/business-catalog-images.sql" },
   { name: "business-home-order", file: "migrations/business-home-order.sql" },
   { name: "business-intelligence", file: "migrations/business-intelligence.sql" },
+  { name: "business-consent", file: "migrations/business-consent.sql" },
 ];
 
 const runSetup = async (pool) => {

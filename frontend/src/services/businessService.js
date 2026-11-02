@@ -18,6 +18,10 @@ export const businessService = {
   uploadBanner: (id, file) => uploadImage(`/_super/businesses/${id}/banner`, file),
   publicList: () => apiClient.get("/businesses"),
   publicBySlug: (slug) => apiClient.get(`/businesses/${slug}`),
+  claim: (slug, payload) => apiClient.post(`/businesses/${slug}/claim`, payload),
+  claims: (status) =>
+    apiClient.get(`/_super/business-claims${status ? `?status=${encodeURIComponent(status)}` : ""}`),
+  reviewClaim: (id, payload) => apiClient.put(`/_super/business-claims/${id}`, payload),
 };
 
 export async function uploadBusinessImages(businessId, { logo, banner } = {}) {

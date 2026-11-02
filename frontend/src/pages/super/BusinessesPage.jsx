@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, ExternalLink, ListOrdered, Plus, Search, Store, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink, ListOrdered, Plus, QrCode, Search, Store, X } from "lucide-react";
 import { businessService } from "../../services/businessService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { useOrderEvents } from "../../hooks/useOrderEvents.js";
@@ -10,6 +10,7 @@ import EmptyState from "../../ui/EmptyState.jsx";
 import BusinessLogo from "../../ui/BusinessLogo.jsx";
 import BusinessStatusChips from "../../components/super/BusinessStatusChips.jsx";
 import BusinessActionsModal from "../../components/super/BusinessActionsModal.jsx";
+import QrShareCard from "../../components/super/QrShareCard.jsx";
 import { BUSINESS_CATEGORIES, categoryLabel } from "../../utils/businessCategories.js";
 
 const STATUS_FILTERS = [
@@ -55,6 +56,7 @@ const BusinessesPage = () => {
   const [selectedBusiness, setSelectedBusiness] = useState(null);
   const [homeOrderMode, setHomeOrderMode] = useState(false);
   const [homeOrderSaving, setHomeOrderSaving] = useState(false);
+  const [showQr, setShowQr] = useState(false);
 
   const { data: businesses, isLoading } = useQuery({
     queryKey: ["super", "businesses"],
@@ -318,7 +320,14 @@ const BusinessesPage = () => {
 
   return (
     <div className="pb-24">
-      <div className="flex justify-end mb-2">
+      <div className="flex justify-end gap-1.5 mb-2">
+        <button
+          type="button"
+          onClick={() => setShowQr(true)}
+          className="ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-text-primary text-ate-2xs font-semibold px-3 py-2 inline-flex items-center gap-1"
+        >
+          <QrCode size={14} /> Compartir alta
+        </button>
         <button
           type="button"
           onClick={() => setHomeOrderMode(true)}
@@ -516,6 +525,8 @@ const BusinessesPage = () => {
         }}
         onCancel={() => setToUnpublish(null)}
       />
+
+      <QrShareCard open={showQr} onClose={() => setShowQr(false)} />
     </div>
   );
 };

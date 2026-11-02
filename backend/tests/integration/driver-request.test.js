@@ -30,7 +30,11 @@ beforeEach(async () => {
   user = await registerUser(app, { phone: "3366660002", first: "Cli" });
 });
 
-const requestDriver = () => http.post("/api/profile/become-driver").set(bearer(user.token));
+const requestDriver = () =>
+  http
+    .post("/api/profile/become-driver")
+    .set(bearer(user.token))
+    .send({ terms_accepted: true, terms_version: "1.0" });
 
 describe("solicitud para ser repartidor", () => {
   it("registra la solicitud, notifica al super admin y es idempotente", async () => {
