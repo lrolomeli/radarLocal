@@ -24,6 +24,7 @@ const GROUPS = [
     items: [
       { to: "/super", label: "Dashboard", icon: LayoutDashboard, end: true },
       { to: "/super/ordenes", label: "Órdenes", icon: Inbox },
+      { to: "/super/solicitudes", label: "Solicitudes", icon: MessageSquare },
       { to: "/super/sugerencias", label: "Sugerencias", icon: MessageSquare },
       { to: "/super/usuarios", label: "Usuarios", icon: Users },
     ],

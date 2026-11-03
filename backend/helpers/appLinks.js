@@ -13,6 +13,15 @@ const superOrdersLink = (order) => `${appUrl()}/super/ordenes/${order.id}`;
 const staffOrderLink = (order, role) =>
   role === "business" ? adminOrdersLink(order) : superOrdersLink(order);
 
+const adminOrderRequestLink = (request) =>
+  `${appUrl()}/admin/${request.business_id}/solicitudes?request=${request.id}`;
+
+const superOrderRequestLink = (request) =>
+  `${appUrl()}/super/solicitudes?request=${request.id}`;
+
+const staffOrderRequestLink = (request, role) =>
+  role === "business" ? adminOrderRequestLink(request) : superOrderRequestLink(request);
+
 const driverAvailableLink = () => `${appUrl()}/repartidor/solicitudes`;
 
 const driverReputationLink = () => `${appUrl()}/repartidor/historial`;
@@ -44,6 +53,9 @@ export {
   adminOrdersLink,
   superOrdersLink,
   staffOrderLink,
+  adminOrderRequestLink,
+  superOrderRequestLink,
+  staffOrderRequestLink,
   driverAvailableLink,
   driverReputationLink,
   driverReturnsLink,
@@ -60,6 +72,9 @@ export default {
   adminOrdersLink,
   superOrdersLink,
   staffOrderLink,
+  adminOrderRequestLink,
+  superOrderRequestLink,
+  staffOrderRequestLink,
   driverAvailableLink,
   driverReputationLink,
   driverReturnsLink,

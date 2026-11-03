@@ -48,14 +48,14 @@ Tabla de referencia para saber qué documento leer según el objetivo de la conv
 | Reglas de diseño UI (tokens `ate-*`, paleta, layout, guards) | `docs/rules/design-rules.md` |
 | Historial de planes (implementados, en progreso, pendientes, descartados) | `docs/plans/README.md` |
 | Consentimiento y reclamo de perfiles de negocios | `docs/plans/done/reclamo-perfiles-negocios.md` |
-| Contratos de API (agrupadores y variantes de producto) | `docs/api-contract/groupings.md` |
+| Contratos de API (agrupadores, variantes y solicitudes de pedido libre) | `docs/api-contract/groupings.md`, `docs/api-contract/order-requests.md` |
 | Estructura de sociedad con socio comercial (fases, figuras, borradores de contrato) | `docs/plans/pending/estructura-socio.md`, `docs/legal/` |
 | Roles y responsabilidades (áreas, KPIs, RACI, contratación futura) | `docs/legal/responsabilidades.md` |
 | Despliegue y CI (Docker, nginx, GitHub Actions) | `README.md`, `docs/commands.md` |
 
 ### Documentación por agregar (nodos futuros)
 
-Existen en `gs-ecom` pero aún no se portan a `ecomdelivery`: `architecture.md`, `docs/flows/`, `docs/specs/patterns.md`, `docs/external-services/`, `docs/requirements/`. De `docs/api-contract/` ya existe `groupings.md`. Al crear cada documento, agregar su fila al índice.
+Existen en `gs-ecom` pero aún no se portan a `ecomdelivery`: `architecture.md`, `docs/flows/`, `docs/specs/patterns.md`, `docs/external-services/`, `docs/requirements/`. De `docs/api-contract/` ya existen `groupings.md` y `order-requests.md`. Al crear cada documento, agregar su fila al índice.
 
 ## Cómo editar este documento
 

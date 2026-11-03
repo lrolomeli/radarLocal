@@ -25,6 +25,7 @@ export const createTestPool = () => new Pool({ ...baseConfig(), database: TEST_D
 
 const DATA_TABLES = [
   "notifications",
+  "order_requests",
   "external_sales",
   "driver_ratings",
   "order_products",

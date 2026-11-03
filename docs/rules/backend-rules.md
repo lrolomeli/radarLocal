@@ -126,6 +126,31 @@ Reglas específicas del backend (Express + PostgreSQL, ES modules). No aplican a
 - **Suspensión:** 1 punto negativo vigente → 1 semana; ≥2 → permanente. `users.suspended` / `suspension_reason` / `suspended_until` / `suspended_permanent`; `services/suspension.js` (`isSuspended`, `lockAndAssertNotSuspended`) centraliza la evaluación. Al expirar la fecha se considera inactiva sin tarea programada. Se **permite** login y `/me`; se **bloquean** `quote`/`create`/`update` (middleware `requireNotSuspended` + defensa en `orderService`). Cancelar y leer pedidos sigue permitido.
 - **Fraude y devoluciones:** `POST /driver/orders/:id/report-fraud` (multipart, `arrived`, descripción + capturas) marca el pedido `unfulfilled` **sin restaurar stock** y crea una tarea en `fraud_reports` (`pending_return`). `POST /driver/fraud-reports/:id/complete` con el `orders.delivery_code` (que se entrega en oficinas) completa: sanciona al cliente (recálculo de suspensión) y paga al repartidor (`delivery_fee` + `commission_share%` + 1 punto). Si pasa `driver_return_timeout_days` (default 3, expiración lazy al listar), el reporte pasa a `failed`: sin pago ni sanción al cliente y el repartidor pierde 1 punto (con bloqueo si llega a 0). El punto negativo es **definitivo e irrevocable**; el historial vive en `fraud_reports` y nunca se borra.
 
+## Solicitudes de pedido libre
+
+- **Entidad separada:** `order_requests` (folio `SOL-*`). No son pedidos: no tocan `orders`,
+  productos, stock, reparto, comisión, reputación ni analítica. No aplican límite de reputación ni
+  máximo de artículos.
+- **Solo usuarios logueados:** `POST /api/order-requests` exige `authenticate` + `requireNotSuspended`.
+  El cliente solo envía `business_id` y `message`; `contact_phone` se toma de `users.phone` como
+  snapshot.
+- **Validación:** mensaje de 5 a 1000 caracteres; máximo 5 solicitudes por usuario en 60 minutos
+  (además del `orderRequestLimiter` por IP). El negocio debe estar `active`, sin `orders_paused` y
+  sin `commission_blocked`.
+- **Estados:** `pending` → `attended` / `cancelled` (se permite reabrir a `pending`). Al atender o
+  cancelar se guarda `handled_by` y `handled_at`; `internal_note` es privada del negocio/super.
+- **Rutas:** `GET /api/order-requests/mine`; bandeja del negocio en
+  `/api/admin/businesses/:id/order-requests` (con `pending-count` y `POST .../:requestId/status`);
+  bandeja global en `/api/_super/order-requests` (filtros `status`, `business_id`, `q`, paginación)
+  y `POST /api/_super/order-requests/:id/status`. Las mutaciones del super exigen `X-Super-Key`.
+- **SSE:** `order_request_created` / `order_request_updated` a `super`, `business:<id>` y
+  `user:<uid>`.
+- **Notificaciones:** admins del negocio por correo + WhatsApp; super admins por WhatsApp + Telegram.
+  Sin WhatsApp automático al cliente. La bitácora `notifications` guarda `order_request_id`.
+- **UI:** el formulario vive en la página del negocio para usuarios logueados; los invitados solo
+  ven el CTA de WhatsApp. La confirmación informa que la respuesta llegará desde el número oficial
+  **33 2892 3965** (`VITE_OFFICIAL_WHATSAPP`, default `523328923965`).
+
 ## Errores y validación
 
 - Lanzar `AppError` y subclases (`Unauthorized`, `Forbidden`, `NotFound`, `Conflict`, `Validation`, `TooManyRequests`).

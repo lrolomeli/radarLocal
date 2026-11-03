@@ -8,6 +8,7 @@ const EVENT_QUERY_KEYS = [
   ["orders", "detail"],
   ["orders", "super"],
   ["orders", "admin"],
+  ["order-requests"],
   ["driver", "requests"],
   ["driver", "available"],
   ["driver", "active"],
@@ -71,6 +72,8 @@ export const useOrderEvents = ({ onEvent, enabled = true } = {}) => {
       order_modified: handle("order_modified"),
       order_available: handle("order_available"),
       orders_changed: handle("orders_changed"),
+      order_request_created: handle("order_request_created"),
+      order_request_updated: handle("order_request_updated"),
       driver_request: handleDriverRequest,
       business_request: handleBusinessRequest,
     };

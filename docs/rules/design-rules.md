@@ -68,6 +68,25 @@ Escala: `text-ate-3xs` (11px), `text-ate-2xs` (12px), `text-ate-xs` (13px), `tex
 - La hoja de detalle del producto, los agrupadores y las páginas de menú conservan sus imágenes.
 - En la home, los negocios sin imágenes y los productos sin foto no entran a los stacks de **Productos**; el negocio sigue visible en directorio, mapa y “Cerca de ti”. El buscador sí los muestra, sin recuadro de imagen.
 
+## Solicitudes de pedido libre
+
+- **Página del negocio:** la card `CatalogRequestNotice` ("¿Qué vas a llevar?") incluye un textarea
+  para usuarios logueados (máx. 1000 caracteres, contador y botón **Enviar solicitud**). Los
+  invitados ven el aviso para iniciar sesión; el CTA **Pedir por WhatsApp** se conserva siempre.
+  El texto explica que el costo y la entrega se confirman por WhatsApp.
+- **Confirmación:** `OrderRequestConfirmationModal` informa el folio y que la respuesta llegará por
+  WhatsApp desde el número oficial **33 2892 3965**. Acciones: **Ver mis solicitudes** y
+  **Seguir explorando**.
+- **Cliente:** “Mis pedidos” agrega la tab **Solicitudes** con `OrderRequestCard` (folio, negocio,
+  mensaje, estado y fecha).
+- **Negocio:** la tab **Solicitudes** muestra un punto rojo mientras haya pendientes. Cada tarjeta
+  incluye mensaje, cliente/teléfono, enlace de WhatsApp, nota interna y acciones
+  **Atendida / Cancelar / Reabrir**.
+- **Super admin:** la tab **Solicitudes** (móvil y sidebar) lista todas las solicitudes con
+  buscador, filtros por estado/negocio y paginación. Mismas acciones que el negocio.
+- **Estados visuales:** Pendiente (`ate-amber-bg`/`ate-amber`), Atendida (`ate-green`), Cancelada
+  (`ate-bg-badge`/`ate-text-secondary`). No usar colores fuera de la paleta.
+
 ## Bordes, radii y sombras
 
 | Clase | Valor | Uso |

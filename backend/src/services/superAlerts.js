@@ -5,11 +5,17 @@ import {
   superCustomerLink,
   superBusinessRequestsLink,
   superBusinessClaimsLink,
+  superOrderRequestLink,
 } from "../../helpers/appLinks.js";
 import { superTelegramEntries } from "../../helpers/telegram.js";
 
-const send = (db, { event, orderId = null, body, link, linkLabel }) =>
-  dispatch(db, { event, orderId, entries: superTelegramEntries({ body, link, linkLabel }) });
+const send = (db, { event, orderId = null, orderRequestId = null, body, link, linkLabel }) =>
+  dispatch(db, {
+    event,
+    orderId,
+    orderRequestId,
+    entries: superTelegramEntries({ body, link, linkLabel }),
+  });
 
 const orderLabel = (order) => `${order.order_number} · ${order.business_name}`;
 
@@ -128,6 +134,19 @@ async function notifyReturnFailed(db, { orderId, driverName }) {
   });
 }
 
+async function notifyOrderRequestCreated(db, request) {
+  const clientName =
+    [request.client_first_name, request.client_last_name].filter(Boolean).join(" ") || "Cliente";
+  const preview = String(request.message || "").replace(/\s+/g, " ").slice(0, 160);
+  return send(db, {
+    event: "order_request_created",
+    orderRequestId: request.id,
+    body: `💬 Nueva solicitud ${request.request_number} · ${request.business_name} · ${clientName}: ${preview}`,
+    link: superOrderRequestLink(request),
+    linkLabel: "Ver solicitud",
+  });
+}
+
 async function notifyBusinessClaim(db, business, claim) {
   const name = claim.claimant_name || claim.phone;
   return send(db, {
@@ -144,6 +163,7 @@ export {
   notifyDriverRequest,
   notifyBusinessRequest,
   notifyBusinessClaim,
+  notifyOrderRequestCreated,
   notifyFraudReport,
   notifyNoDriverAvailable,
   notifyOrderReleased,
@@ -158,6 +178,7 @@ export default {
   notifyDriverRequest,
   notifyBusinessRequest,
   notifyBusinessClaim,
+  notifyOrderRequestCreated,
   notifyFraudReport,
   notifyNoDriverAvailable,
   notifyOrderReleased,

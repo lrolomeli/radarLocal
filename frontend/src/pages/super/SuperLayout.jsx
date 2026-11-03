@@ -25,6 +25,7 @@ import SuperSidebar from "../../components/super/SuperSidebar.jsx";
 const TABS = [
   { to: "/super", label: "Inicio", icon: LayoutDashboard },
   { to: "/super/ordenes", label: "Órdenes", icon: Inbox },
+  { to: "/super/solicitudes", label: "Solicitudes", icon: MessageSquare },
   { to: "/super/usuarios", label: "Usuarios", icon: Users },
   { to: "/super/negocios", label: "Negocios", icon: Store },
   { to: "/super/reclamos", label: "Reclamos", icon: ShieldCheck },

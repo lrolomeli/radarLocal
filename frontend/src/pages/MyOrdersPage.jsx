@@ -1,11 +1,13 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ShoppingBag, Pencil, XCircle } from "lucide-react";
+import { ShoppingBag, Pencil, XCircle, MessageSquare } from "lucide-react";
 import { orderService } from "../services/orderService.js";
+import { orderRequestService } from "../services/orderRequestService.js";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { useOrderEvents } from "../hooks/useOrderEvents.js";
 import OrderCard from "../components/orders/OrderCard.jsx";
+import OrderRequestCard from "../components/orders/OrderRequestCard.jsx";
 import { ACTIVE_ORDER_STATUSES } from "../utils/orders.js";
 import ModifyOrderModal from "../components/orders/ModifyOrderModal.jsx";
 import EmptyState from "../ui/EmptyState.jsx";
@@ -15,19 +17,31 @@ const FINISHED_ORDER_STATUSES = ["delivered", "unfulfilled", "cancelled"];
 const TABS = [
   { value: "active", label: "En curso" },
   { value: "finished", label: "Finalizados" },
+  { value: "requests", label: "Solicitudes" },
 ];
 
 const MyOrdersPage = () => {
   const queryClient = useQueryClient();
   const { push } = useToast();
+  const [searchParams] = useSearchParams();
   const [modifying, setModifying] = useState(null);
-  const [tab, setTab] = useState("active");
+  const [tab, setTab] = useState(searchParams.get("tab") === "requests" ? "requests" : "active");
+
+  useEffect(() => {
+    if (searchParams.get("tab") === "requests") setTab("requests");
+  }, [searchParams]);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["orders", "mine"] });
 
   const { data: orders, isLoading } = useQuery({
     queryKey: ["orders", "mine"],
     queryFn: () => orderService.mine(),
+    refetchInterval: 15000,
+  });
+
+  const { data: requests, isLoading: loadingRequests } = useQuery({
+    queryKey: ["order-requests", "mine"],
+    queryFn: () => orderRequestService.mine(),
     refetchInterval: 15000,
   });
 
@@ -38,14 +52,21 @@ const MyOrdersPage = () => {
     FINISHED_ORDER_STATUSES.includes(order.status)
   );
   const visibleOrders = tab === "active" ? activeOrders : finishedOrders;
-  const activeCount = activeOrders.length;
-  const finishedCount = finishedOrders.length;
+  const counts = {
+    active: activeOrders.length,
+    finished: finishedOrders.length,
+    requests: (requests || []).length,
+  };
 
   useOrderEvents({
     onEvent: (event, payload) => {
       const number = payload?.order?.order_number;
       if (event === "order_status_changed" && number) {
         push(`Tu pedido ${number} cambió de estado`, "info", 4000);
+      }
+      const requestNumber = payload?.request?.request_number;
+      if (event === "order_request_updated" && requestNumber) {
+        push(`Tu solicitud ${requestNumber} cambió de estado`, "info", 4000);
       }
     },
   });
@@ -61,6 +82,8 @@ const MyOrdersPage = () => {
     }
   };
 
+  const loading = tab === "requests" ? loadingRequests : isLoading;
+
   return (
     <div className="min-h-screen bg-ate-bg-page pb-10">
       <main className="px-4 pt-2 animate-fade-slide-up">
@@ -68,7 +91,7 @@ const MyOrdersPage = () => {
 
         <div className="flex gap-1.5 overflow-x-auto pb-3 -mb-1">
           {TABS.map((item) => {
-            const count = item.value === "active" ? activeCount : finishedCount;
+            const count = counts[item.value] || 0;
             return (
               <button
                 key={item.value}
@@ -87,12 +110,39 @@ const MyOrdersPage = () => {
           })}
         </div>
 
-        {isLoading ? (
+        {loading ? (
           <div className="space-y-3">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="h-48 rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse" />
+              <div
+                key={i}
+                className="h-48 rounded-ate-lg bg-ate-bg-card border border-ate-border animate-skeleton-pulse"
+              />
             ))}
           </div>
+        ) : tab === "requests" ? (
+          requests?.length ? (
+            <ul className="list-none p-0 m-0 space-y-3">
+              {requests.map((request) => (
+                <li key={request.id}>
+                  <OrderRequestCard request={request} view="customer" />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState
+              icon={MessageSquare}
+              title="No tienes solicitudes."
+              description="Cuando pidas algo que no está en el menú, aparecerá aquí."
+              action={
+                <Link
+                  to="/"
+                  className="inline-block rounded-ate-lg bg-ate-ink text-white text-ate-sm font-semibold px-4 ue-touch-target leading-[3rem] no-underline"
+                >
+                  Explorar negocios
+                </Link>
+              }
+            />
+          )
         ) : visibleOrders.length ? (
           <ul className="list-none p-0 m-0 space-y-3">
             {visibleOrders.map((order) => (

@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { NavLink, Navigate, Outlet, useParams, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Store, ChevronDown, ChevronLeft, ChevronRight, ShoppingBag, Inbox, Menu, Clock, MapPin, UtensilsCrossed, EyeOff } from "lucide-react";
+import { Store, ChevronDown, ChevronLeft, ChevronRight, ShoppingBag, Inbox, Menu, Clock, MapPin, UtensilsCrossed, EyeOff, MessageSquare } from "lucide-react";
 import { adminService } from "../../services/adminService.js";
 import { orderService } from "../../services/orderService.js";
+import { orderRequestService } from "../../services/orderRequestService.js";
 import { useBack } from "../../hooks/useBack.js";
 import { useOrderEvents } from "../../hooks/useOrderEvents.js";
 import { useMobileMenu } from "../../contexts/MobileMenuContext.jsx";
@@ -13,6 +14,7 @@ import { usePageMeta } from "../../hooks/usePageMeta.js";
 
 const TABS = [
   { to: "pedidos", label: "Pedidos", icon: Inbox },
+  { to: "solicitudes", label: "Solicitudes", icon: MessageSquare },
   { to: "productos", label: "Productos", icon: ShoppingBag },
   { to: "menu", label: "Menú", icon: UtensilsCrossed },
   { to: "tienda", label: "Tienda", icon: Store },
@@ -47,6 +49,11 @@ const AdminLayout = () => {
     tabPage * TABS_PER_PAGE + TABS_PER_PAGE
   );
   const ordersVisible = visibleTabs.some((item) => item.to === "pedidos");
+  const requestsVisible = visibleTabs.some((item) => item.to === "solicitudes");
+  const ordersTabPage = Math.floor(TABS.findIndex((item) => item.to === "pedidos") / TABS_PER_PAGE);
+  const requestsTabPage = Math.floor(
+    TABS.findIndex((item) => item.to === "solicitudes") / TABS_PER_PAGE
+  );
 
   useEffect(() => {
     const index = TABS.findIndex((item) => item.to === tab);
@@ -74,7 +81,23 @@ const AdminLayout = () => {
     select: (data) => Number(data?.count) || 0,
   });
 
-  useOrderEvents({ enabled: Boolean(business?.id) && tab !== "pedidos" });
+  const { data: pendingRequestCount = 0 } = useQuery({
+    queryKey: ["order-requests", "admin-pending", business?.id],
+    queryFn: () => orderRequestService.businessPendingCount(business.id),
+    enabled: Boolean(business?.id),
+    select: (data) => Number(data?.count) || 0,
+  });
+
+  useOrderEvents({
+    enabled: Boolean(business?.id) && !["pedidos", "solicitudes"].includes(tab),
+  });
+
+  const hasPendingLeft =
+    (pendingStoreCount > 0 && !ordersVisible && ordersTabPage < tabPage) ||
+    (pendingRequestCount > 0 && !requestsVisible && requestsTabPage < tabPage);
+  const hasPendingRight =
+    (pendingStoreCount > 0 && !ordersVisible && ordersTabPage > tabPage) ||
+    (pendingRequestCount > 0 && !requestsVisible && requestsTabPage > tabPage);
 
   if (isLoading) {
     return <AdminSkeleton />;
@@ -193,15 +216,15 @@ const AdminLayout = () => {
               type="button"
               onClick={() => setTabPage((page) => Math.max(0, page - 1))}
               aria-label={
-                pendingStoreCount > 0 && !ordersVisible
-                  ? "Ver secciones anteriores, hay pedidos nuevos"
+                hasPendingLeft
+                  ? "Ver secciones anteriores, hay pedidos o solicitudes nuevas"
                   : "Ver secciones anteriores"
               }
               className="ue-touch-target grid w-11 shrink-0 place-items-center border-none bg-transparent p-0 text-ate-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ate-border-strong"
             >
               <span className="relative inline-flex">
                 <ChevronLeft size={20} />
-                {pendingStoreCount > 0 && !ordersVisible && (
+                {hasPendingLeft && (
                   <span
                     aria-hidden="true"
                     className="absolute -right-1.5 -top-1.5 h-2 w-2 rounded-full bg-ate-red ring-2 ring-ate-bg-card"
@@ -233,10 +256,19 @@ const AdminLayout = () => {
                       className="absolute -right-1.5 -top-1.5 h-2 w-2 rounded-full bg-ate-red ring-2 ring-ate-bg-card"
                     />
                   )}
+                  {to === "solicitudes" && pendingRequestCount > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -right-1.5 -top-1.5 h-2 w-2 rounded-full bg-ate-red ring-2 ring-ate-bg-card"
+                    />
+                  )}
                 </span>
                 {label}
                 {to === "pedidos" && pendingStoreCount > 0 && (
                   <span className="sr-only">, {pendingStoreCount} pedidos nuevos</span>
+                )}
+                {to === "solicitudes" && pendingRequestCount > 0 && (
+                  <span className="sr-only">, {pendingRequestCount} solicitudes nuevas</span>
                 )}
               </NavLink>
             ))}
@@ -249,7 +281,15 @@ const AdminLayout = () => {
               aria-label="Ver más secciones"
               className="ue-touch-target grid w-11 shrink-0 place-items-center border-none bg-transparent p-0 text-ate-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ate-border-strong"
             >
-              <ChevronRight size={20} />
+              <span className="relative inline-flex">
+                <ChevronRight size={20} />
+                {hasPendingRight && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -right-1.5 -top-1.5 h-2 w-2 rounded-full bg-ate-red ring-2 ring-ate-bg-card"
+                  />
+                )}
+              </span>
             </button>
           )}
         </nav>

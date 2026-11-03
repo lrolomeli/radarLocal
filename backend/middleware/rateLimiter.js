@@ -38,6 +38,11 @@ const suggestionLimiter = createLimiter(
   10,
   "Recibimos muchas sugerencias desde esta red. Intenta de nuevo más tarde."
 );
+const orderRequestLimiter = createLimiter(
+  60 * 60 * 1000,
+  10,
+  "Recibimos muchas solicitudes desde esta red. Intenta de nuevo más tarde."
+);
 
 function buildAll() {
   // Limiters are module-level singletons; nothing to build.
@@ -52,6 +57,7 @@ export {
   authLimiter,
   smsIpLimiter,
   suggestionLimiter,
+  orderRequestLimiter,
   buildAll,
   shutdownRateLimitStore,
 };

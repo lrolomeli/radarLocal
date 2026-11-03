@@ -504,7 +504,7 @@ const BusinessPage = () => {
           ))}
         </div>
 
-        <CatalogRequestNotice businessName={business.name} />
+        <CatalogRequestNotice business={business} />
       </div>
 
       {cartHere && (

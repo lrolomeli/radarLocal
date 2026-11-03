@@ -105,6 +105,7 @@ services:
         VITE_BRAND_NAME: ${VITE_BRAND_NAME:-Aytencargo}
         VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}
         VITE_SUPPORT_WHATSAPP: ${VITE_SUPPORT_WHATSAPP:-}
+        VITE_OFFICIAL_WHATSAPP: ${VITE_OFFICIAL_WHATSAPP:-523328923965}
     restart: unless-stopped
     depends_on:
       backend:

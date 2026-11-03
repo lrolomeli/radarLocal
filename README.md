@@ -69,6 +69,11 @@ muestran solo con nombre y precio, agrupados por categoría; el negocio sigue vi
 directorio y mapa, pero sus productos no aparecen en la portada. El buscador de productos sí los
 conserva sin recuadro de imagen.
 
+Los usuarios logueados pueden enviar una **solicitud de pedido libre** a cualquier negocio, tenga o
+no productos, desde la card "¿Qué vas a llevar?" de su página. La solicitud aparece en la tab
+**Solicitudes** del panel del negocio y de `/super/solicitudes`, se resuelve por WhatsApp desde el
+número oficial **33 2892 3965** y no genera pedido, comisión ni reparto.
+
 Si el cliente elige **asignación automática** y no hay repartidores, el pedido se crea con un
 **envío estimado** (bloques por defecto 250 m / $5 más 5% de comisión del repartidor) y se
 ajusta cuando un repartidor acepta. Mientras espera, el repartidor acumula puntos extra de nivel.

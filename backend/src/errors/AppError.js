@@ -37,8 +37,8 @@ class ValidationError extends AppError {
 }
 
 class TooManyRequestsError extends AppError {
-  constructor(message = "Demasiadas peticiones") {
-    super(message, 429);
+  constructor(message = "Demasiadas peticiones", code) {
+    super(message, 429, code);
   }
 }
 

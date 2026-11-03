@@ -11,6 +11,7 @@ import dashboardRoutes from "./dashboard.js";
 import officesRoutes from "./offices.js";
 import unitsRoutes from "./units.js";
 import ordersRoutes from "./orders.js";
+import orderRequestsRoutes from "./orderRequests.js";
 import usersRoutes from "./users.js";
 import settingsRoutes from "./settings.js";
 import couponsRoutes from "./coupons.js";
@@ -35,6 +36,7 @@ export default () => {
   router.use(officesRoutes());
   router.use(unitsRoutes());
   router.use(ordersRoutes());
+  router.use(orderRequestsRoutes());
   router.use(usersRoutes());
   router.use(settingsRoutes());
   router.use(couponsRoutes());

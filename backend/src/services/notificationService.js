@@ -89,11 +89,11 @@ async function sendWhatsApp({ recipient, body, link }) {
   return { status: "sent" };
 }
 
-async function persist(db, event, orderId, results) {
+async function persist(db, event, orderId, results, orderRequestId = null) {
   if (!results.length) return;
   const values = [];
   const placeholders = results.map((item, index) => {
-    const base = index * 7;
+    const base = index * 8;
     values.push(
       item.channel,
       event,
@@ -101,12 +101,13 @@ async function persist(db, event, orderId, results) {
       item.role || null,
       orderId || null,
       item.subject ? String(item.subject).slice(0, 255) : null,
-      item.body || null
+      item.body || null,
+      orderRequestId || null
     );
-    return `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5}, $${base + 6}, $${base + 7})`;
+    return `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5}, $${base + 6}, $${base + 7}, $${base + 8})`;
   });
   await db(
-    `INSERT INTO notifications (channel, event, recipient, recipient_role, order_id, subject, body)
+    `INSERT INTO notifications (channel, event, recipient, recipient_role, order_id, subject, body, order_request_id)
      VALUES ${placeholders.join(", ")}`,
     values
   );
@@ -116,10 +117,12 @@ async function persist(db, event, orderId, results) {
       `UPDATE notifications SET status = $1, error = $2
        WHERE id = (
          SELECT id FROM notifications
-         WHERE event = $3 AND channel = $4 AND recipient IS NOT DISTINCT FROM $5 AND order_id IS NOT DISTINCT FROM $6
+         WHERE event = $3 AND channel = $4 AND recipient IS NOT DISTINCT FROM $5
+           AND order_id IS NOT DISTINCT FROM $6
+           AND order_request_id IS NOT DISTINCT FROM $7
          ORDER BY id DESC LIMIT 1
        )`,
-      [item.status, item.error || null, event, item.channel, item.recipient || null, orderId || null]
+      [item.status, item.error || null, event, item.channel, item.recipient || null, orderId || null, orderRequestId || null]
     );
   }
 }
@@ -130,7 +133,7 @@ const sendByChannel = (entry) => {
   return sendWhatsApp(entry);
 };
 
-async function dispatch(db, { event, orderId, entries }) {
+async function dispatch(db, { event, orderId, orderRequestId = null, entries }) {
   const results = [];
   for (const entry of entries) {
     let status = "skipped";
@@ -145,7 +148,7 @@ async function dispatch(db, { event, orderId, entries }) {
     }
     results.push({ ...entry, status, error });
   }
-  await persist(db, event, orderId, results);
+  await persist(db, event, orderId, results, orderRequestId);
 
   for (const item of results) {
     if (item.status !== "sent") {

@@ -47,6 +47,7 @@ const SchedulePage = lazy(() => import("./pages/admin/SchedulePage.jsx"));
 const StorePage = lazy(() => import("./pages/admin/StorePage.jsx"));
 const LocationPage = lazy(() => import("./pages/admin/LocationPage.jsx"));
 const AdminOrdersPage = lazy(() => import("./pages/admin/OrdersPage.jsx"));
+const AdminRequestsPage = lazy(() => import("./pages/admin/RequestsPage.jsx"));
 
 const BusinessesPage = lazy(() => import("./pages/super/BusinessesPage.jsx"));
 const ClaimsPage = lazy(() => import("./pages/super/ClaimsPage.jsx"));
@@ -54,6 +55,7 @@ const BusinessForm = lazy(() => import("./pages/super/BusinessForm.jsx"));
 const OfficesPage = lazy(() => import("./pages/super/OfficesPage.jsx"));
 const SuperDashboardPage = lazy(() => import("./pages/super/DashboardPage.jsx"));
 const SuperOrdersPage = lazy(() => import("./pages/super/OrdersPage.jsx"));
+const SuperRequestsPage = lazy(() => import("./pages/super/RequestsPage.jsx"));
 const SuperOrderDetailPage = lazy(() => import("./pages/super/OrderDetailPage.jsx"));
 const UsersPage = lazy(() => import("./pages/super/UsersPage.jsx"));
 const UnitsPage = lazy(() => import("./pages/super/UnitsPage.jsx"));
@@ -226,6 +228,7 @@ function DeliveryApp() {
           <Route index element={<SuperDashboardPage />} />
           <Route path="ordenes" element={<SuperOrdersPage />} />
           <Route path="ordenes/:id" element={<SuperOrderDetailPage />} />
+          <Route path="solicitudes" element={<SuperRequestsPage />} />
           <Route path="usuarios" element={<UsersPage />} />
           <Route path="negocios" element={<BusinessesPage />} />
           <Route path="negocios/nuevo" element={<BusinessForm />} />
@@ -251,6 +254,7 @@ function DeliveryApp() {
         >
           <Route path=":businessId" element={<AdminBusinessRedirect />} />
           <Route path=":businessId/pedidos" element={<AdminOrdersPage />} />
+          <Route path=":businessId/solicitudes" element={<AdminRequestsPage />} />
           <Route path=":businessId/ordenes" element={<AdminOrdersRedirect />} />
           <Route path=":businessId/productos" element={<ProductsPage />} />
           <Route path=":businessId/lista" element={<AdminProductsRedirect />} />
