@@ -12,7 +12,7 @@ import { apiLimiter, buildAll, shutdownRateLimitStore } from "../../middleware/r
 import { channelCount, publishLocal, shutdownEvents } from "../../src/services/eventsService.js";
 import driverService from "../../src/services/driverService.js";
 import { alertUnacceptedOrders } from "../../src/services/orderAlerts.js";
-import businessCommissionService from "../../src/services/businessCommissionService.js";
+import platformFeeService from "../../src/services/platformFeeService.js";
 import { errorHandler } from "../../middleware/errorHandler.js";
 import phoneRoutes from "../../routes/phone.js";
 import authRoutes from "../../routes/auth.js";
@@ -297,8 +297,8 @@ export function startWorker(pool) {
   if (driverOffersTimer.unref) driverOffersTimer.unref();
 
   const businessCommissionTimer = setInterval(() => {
-    businessCommissionService
-      .suspendOverdueBusinesses((text, params) => pool.query(text, params))
+    platformFeeService
+      .suspendOverdue((text, params) => pool.query(text, params))
       .catch((err) => console.error(`[business-commission] ${err.message}`));
   }, 6 * 60 * 60 * 1000);
   if (businessCommissionTimer.unref) businessCommissionTimer.unref();

@@ -57,8 +57,8 @@ const businessTerms = {
     {
       title: "7. Comisiones y pagos",
       paragraphs: [
-        "La Plataforma puede cobrar una comisión sobre los pedidos, conforme a la tasa vigente y a las condiciones que se informen al Negocio. La tasa puede ser cero durante una etapa promocional.",
-        "En pedidos de entrega propia o pickup, el Negocio acumula la comisión que corresponda y deberá pagarla en los plazos informados. El impago puede suspender la entrega propia y el pickup.",
+        "La Plataforma cobra una comisión del 5% sobre el subtotal de productos, conforme a la tasa vigente y a las condiciones que se informen al Negocio. La tasa puede cambiar y se informará con antelación.",
+        "En pedidos de entrega propia o pickup, el Negocio acumula la comisión por pedido entregado y deberá pagarla en los plazos informados. El impago puede suspender la cuenta y la recepción de pedidos nuevos.",
         "Los pagos y ajustes se registran en el panel del Negocio y pueden ser revisados con soporte.",
       ],
     },

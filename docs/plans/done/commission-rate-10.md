@@ -1,6 +1,7 @@
 # Plan: comisión 10% por defecto y precio público calculado al vuelo
 
-> **Estado:** Implementado — commit `674f9b4`.
+> **Estado:** Implementado — commit `674f9b4`. Sustituido por la comisión unificada al cumplidor
+> (`comision-unificada-cumplidor.md`): la comisión de Aytencargo quedó en 5%.
 
 ## 1. Contexto
 

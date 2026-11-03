@@ -7,7 +7,7 @@ import businessRepo from "../../src/repositories/businessRepository.js";
 import businessNotifications from "../../src/services/businessNotifications.js";
 import { effectiveDirectSales, effectivePickup } from "../../src/services/storeFulfillmentService.js";
 import businessSelfFulfillmentService from "../../src/services/businessSelfFulfillmentService.js";
-import businessCommissionService from "../../src/services/businessCommissionService.js";
+import platformFeeService from "../../src/services/platformFeeService.js";
 import {
   SLUG_RE,
   RESERVED_SLUGS,
@@ -197,7 +197,10 @@ export default () => {
   router.get("/businesses/:id/commission", asyncHandler(async (req, res) => {
     const business = await businessRepo.findById(req.db, req.params.id);
     if (!business) return res.status(404).json({ error: "Negocio no encontrado" });
-    const ledger = await businessCommissionService.getLedger(req.db, business.id);
+    const ledger = await platformFeeService.getLedger(req.db, {
+      fulfillerType: "business",
+      fulfillerId: String(business.id),
+    });
     res.json({
       business: withStatus(business),
       commission: ledger,
@@ -207,10 +210,10 @@ export default () => {
   router.post("/businesses/:id/commission-payments", asyncHandler(async (req, res) => {
     const business = await businessRepo.findById(req.db, req.params.id);
     if (!business) return res.status(404).json({ error: "Negocio no encontrado" });
-    const ledger = await businessCommissionService.registerPayment(
+    const ledger = await platformFeeService.registerPayment(
       req.db,
       req.tx,
-      business.id,
+      { fulfillerType: "business", fulfillerId: String(business.id) },
       req.body || {},
       req.user.uid
     );

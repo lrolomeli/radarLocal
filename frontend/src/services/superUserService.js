@@ -24,4 +24,7 @@ export const superUserService = {
     }),
   remove: (uid) => apiClient.post(`/_super/users/${uid}/delete`),
   resetSecondFactor: (uid) => apiClient.post(`/_super/users/${uid}/reset-second-factor`),
+  getDriverCommission: (uid) => apiClient.get(`/_super/users/${uid}/commission`),
+  registerDriverCommissionPayment: (uid, payload) =>
+    apiClient.post(`/_super/users/${uid}/commission-payments`, payload),
 };

@@ -47,7 +47,7 @@ function loadAllows(load, businessId, maxActive) {
 
 async function availableDrivers(
   db,
-  { business, address, subtotal = 0, mode, excludeDriverId = null } = {}
+  { business, address, subtotal = 0, excludeDriverId = null } = {}
 ) {
   const drivers = await driverRepo.listNotifiable(db);
   const config = await settingsRepo.getDriverConfig(db);
@@ -60,7 +60,7 @@ async function availableDrivers(
     .filter((driver) => loadAllows(loads.get(driver.user_id), business.id, config.maxActiveOrders))
     .map((driver) => {
       const route = driverRouteDistances(driver, target);
-      const fee = computeDriverFeeBreakdown(driver, route.total_km, { subtotal, mode });
+      const fee = computeDriverFeeBreakdown(driver, route.total_km, { subtotal });
       return {
         id: driver.user_id,
         first_name: driver.first_name,
@@ -76,7 +76,10 @@ async function availableDrivers(
         total_distance_km: route.total_km,
         service_radius_km: Number(driver.service_radius_km),
         delivery_fee: fee.total,
+        service_amount: fee.service_amount,
         distance_fee: fee.distance_fee,
+        driver_commission: fee.driver_commission,
+        commission_rate: fee.commission_rate,
         risk_fee: fee.risk_fee,
         risk_fee_rate: fee.risk_rate,
       };
@@ -91,14 +94,16 @@ async function availableDrivers(
     );
 }
 
-async function resolveDriverForCheckout(
-  db,
-  driverId,
-  { business, address, subtotal = 0, mode }
-) {
+async function resolveDriverForCheckout(db, driverId, { business, address, subtotal = 0 }) {
   const driver = await driverRepo.findByUserId(db, driverId);
   if (!driver || !driver.active) {
     throw new ForbiddenError("El repartidor no está activo", "driver_unavailable");
+  }
+  if (driver.commission_blocked) {
+    throw new ForbiddenError(
+      "El repartidor tiene una comisión pendiente de pago",
+      "driver_commission_blocked"
+    );
   }
   if (!driver.is_available) {
     throw new ForbiddenError("El repartidor no está disponible", "driver_unavailable");
@@ -127,7 +132,7 @@ async function resolveDriverForCheckout(
   }
 
   const route = driverRouteDistances(driver, target);
-  const fee = computeDriverFeeBreakdown(driver, route.total_km, { subtotal, mode });
+  const fee = computeDriverFeeBreakdown(driver, route.total_km, { subtotal });
   return {
     driver,
     route,

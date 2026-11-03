@@ -179,7 +179,7 @@ async function getOverview(db, filters) {
     };
   }
   kpis.business_commission_collected = round2(collected.collected);
-  kpis.business_commission_accrued = kpis.business_revenue;
+  kpis.business_commission_accrued = kpis.commission_revenue;
 
   const days = periodDays(filters);
   const valuation = computeValuation({ totals, settings, days, external, previousTotals });

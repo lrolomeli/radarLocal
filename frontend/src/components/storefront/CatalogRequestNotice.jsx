@@ -9,8 +9,8 @@ const CatalogRequestNotice = ({ businessName }) => {
     queryKey: ["config"],
     queryFn: () => storefrontService.config(),
   });
-  const commissionRate = Number(config?.commission_rate);
-  const hasCommissionRate = Number.isFinite(commissionRate);
+  const commissionRate = Number(config?.platform_fee_rate ?? config?.commission_rate);
+  const hasCommissionRate = Number.isFinite(commissionRate) && commissionRate > 0;
 
   return (
     <section className="mt-5 rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 text-center">

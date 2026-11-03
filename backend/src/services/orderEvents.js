@@ -12,6 +12,10 @@ function serializeOrder(
     subtotal: Number(order.subtotal),
     delivery_fee: Number(order.delivery_fee),
     delivery_fee_estimated: order.delivery_fee_estimated === true,
+    service_amount:
+      order.service_amount === null || order.service_amount === undefined
+        ? Number(order.delivery_fee) || 0
+        : Number(order.service_amount),
     driver_wait_bonus_points: Number(order.driver_wait_bonus_points) || 0,
     total: Number(order.total),
     commission_amount: Number(order.commission_amount) || 0,
@@ -19,12 +23,29 @@ function serializeOrder(
       order.commission_rate === null || order.commission_rate === undefined
         ? null
         : Number(order.commission_rate),
-    commission_mode: order.commission_mode || "platform",
+    commission_mode: order.commission_mode || "driver_risk",
     risk_fee_rate:
       order.risk_fee_rate === null || order.risk_fee_rate === undefined
         ? null
         : Number(order.risk_fee_rate),
     risk_fee_amount: Number(order.risk_fee_amount) || 0,
+    driver_commission_rate:
+      order.risk_fee_rate === null || order.risk_fee_rate === undefined
+        ? null
+        : Number(order.risk_fee_rate),
+    driver_commission_amount: Number(order.risk_fee_amount) || 0,
+    platform_fee_rate:
+      order.platform_fee_rate === null || order.platform_fee_rate === undefined
+        ? order.commission_rate === null || order.commission_rate === undefined
+          ? null
+          : Number(order.commission_rate)
+        : Number(order.platform_fee_rate),
+    platform_fee_amount:
+      order.platform_fee_amount === null || order.platform_fee_amount === undefined
+        ? Number(order.commission_amount) || 0
+        : Number(order.platform_fee_amount),
+    fulfiller_type: order.fulfiller_type || null,
+    fulfiller_id: order.fulfiller_id || null,
     business_commission_rate:
       order.business_commission_rate === null || order.business_commission_rate === undefined
         ? null
@@ -124,12 +145,26 @@ function driverOrderSummary(order) {
     items_count: order.items_count,
     subtotal: Number(order.subtotal),
     delivery_fee: Number(order.delivery_fee),
-    commission_mode: order.commission_mode || "platform",
+    service_amount:
+      order.service_amount === null || order.service_amount === undefined
+        ? Number(order.delivery_fee) || 0
+        : Number(order.service_amount),
+    commission_mode: order.commission_mode || "driver_risk",
     risk_fee_rate:
       order.risk_fee_rate === null || order.risk_fee_rate === undefined
         ? null
         : Number(order.risk_fee_rate),
     risk_fee_amount: Number(order.risk_fee_amount) || 0,
+    driver_commission_rate:
+      order.risk_fee_rate === null || order.risk_fee_rate === undefined
+        ? null
+        : Number(order.risk_fee_rate),
+    driver_commission_amount: Number(order.risk_fee_amount) || 0,
+    platform_fee_rate:
+      order.platform_fee_rate === null || order.platform_fee_rate === undefined
+        ? null
+        : Number(order.platform_fee_rate),
+    platform_fee_amount: Number(order.platform_fee_amount) || 0,
     total: Number(order.total),
     payment_method: order.payment_method,
     created_at: order.created_at,

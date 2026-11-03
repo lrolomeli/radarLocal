@@ -27,7 +27,8 @@ async function getProfile(db, uid) {
     delivery_block_meters: pricing.delivery_block_meters,
     delivery_block_price: pricing.delivery_block_price,
     risk_fee_pct: pricing.risk_fee_pct,
-    commission_mode: await settingsRepo.getCommissionMode(db),
+    commission_pct: pricing.risk_fee_pct,
+    commission_blocked: Boolean(driver?.commission_blocked),
     offer_timeout_minutes: await settingsRepo.getDriverOfferTimeoutMinutes(db),
     level: progress.level,
     level_points: progress.levelPoints,
@@ -73,6 +74,7 @@ async function setAvailability(db, uid, payload) {
     delivery_block_meters: pricing.delivery_block_meters,
     delivery_block_price: pricing.delivery_block_price,
     risk_fee_pct: pricing.risk_fee_pct,
+    commission_pct: pricing.risk_fee_pct,
   };
 }
 
@@ -86,7 +88,8 @@ async function setZone(db, uid, payload) {
       payload.delivery_block_meters ?? driver.delivery_block_meters,
     delivery_block_price:
       payload.delivery_block_price ?? driver.delivery_block_price,
-    risk_fee_pct: payload.risk_fee_pct ?? driver.risk_fee_pct,
+    risk_fee_pct:
+      payload.risk_fee_pct ?? payload.commission_pct ?? driver.risk_fee_pct,
   });
 
   const lat = toNum(payload.base_latitude);

@@ -1,6 +1,8 @@
 # Plan: modo de comisión configurable y tarifa por bloques del repartidor
 
-> **Estado:** Implementado — commit `27d6e73`.
+> **Estado:** Implementado — commit `27d6e73`. Sustituido por la comisión unificada al cumplidor
+> (`comision-unificada-cumplidor.md`): se retiró el modo `platform` y la comisión de repartidor
+> quedó en 5%.
 
 ## 1. Contexto
 

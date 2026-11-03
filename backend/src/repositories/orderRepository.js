@@ -66,8 +66,9 @@ async function createOrder(q, data) {
   const { rows } = await q(
      `INSERT INTO orders
        (order_number, user_id, business_id, status, address_id, items_count,
-        subtotal, delivery_fee, delivery_fee_estimated, total, commission_amount, commission_rate,
-        commission_mode, risk_fee_rate, risk_fee_amount,
+        subtotal, delivery_fee, delivery_fee_estimated, service_amount, total,
+        commission_amount, commission_rate, commission_mode, risk_fee_rate, risk_fee_amount,
+        platform_fee_rate, platform_fee_amount, fulfiller_type, fulfiller_id,
         business_commission_rate, business_commission_amount, driver_wait_bonus_points,
         fulfillment_channel, reputation_amount, pricing_mode,
         discount_amount, discount_kind, coupon_redemption_id,
@@ -75,8 +76,9 @@ async function createOrder(q, data) {
         payment_method, delivery_code)
      VALUES
        ('AYT-' || lpad(nextval('order_number_seq')::text, 6, '0'), $1, $2, 'pending', $3, $4,
-        $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20,
-        $21, $22, $23, $24, $25, $26, lpad((floor(random() * 1000000))::int::text, 6, '0'))
+        $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18,
+        $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30,
+        $31, lpad((floor(random() * 1000000))::int::text, 6, '0'))
      RETURNING *`,
     [
       data.user_id,
@@ -86,12 +88,17 @@ async function createOrder(q, data) {
       data.subtotal,
       data.delivery_fee,
       data.delivery_fee_estimated === true,
+      data.service_amount ?? data.delivery_fee ?? 0,
       data.total,
       data.commission_amount || 0,
       data.commission_rate ?? null,
       data.commission_mode || "driver_risk",
       data.risk_fee_rate ?? null,
       data.risk_fee_amount || 0,
+      data.platform_fee_rate ?? null,
+      data.platform_fee_amount || 0,
+      data.fulfiller_type || null,
+      data.fulfiller_id || null,
       data.business_commission_rate ?? null,
       data.business_commission_amount || 0,
       data.driver_wait_bonus_points || 0,
@@ -331,7 +338,7 @@ async function setDriverPoints(q, id, { points, finalized }) {
 async function updateTotals(
   q,
   id,
-  { items_count, subtotal, delivery_fee, delivery_fee_estimated, total, commission_amount, commission_rate, commission_mode, risk_fee_rate, risk_fee_amount, business_commission_rate, business_commission_amount, driver_wait_bonus_points, reputation_amount, pricing_mode, address_id, discount_amount, discount_kind, coupon_redemption_id }
+  { items_count, subtotal, delivery_fee, delivery_fee_estimated, service_amount, total, commission_amount, commission_rate, commission_mode, risk_fee_rate, risk_fee_amount, platform_fee_rate, platform_fee_amount, fulfiller_type, fulfiller_id, business_commission_rate, business_commission_amount, driver_wait_bonus_points, reputation_amount, pricing_mode, address_id, discount_amount, discount_kind, coupon_redemption_id }
 ) {
   const setClauses = [
     "items_count = $1",
@@ -352,6 +359,11 @@ async function updateTotals(
     "business_commission_amount = $16",
     "delivery_fee_estimated = $17",
     "driver_wait_bonus_points = $18",
+    "service_amount = $19",
+    "platform_fee_rate = $20",
+    "platform_fee_amount = $21",
+    "fulfiller_type = $22",
+    "fulfiller_id = $23",
     "updated_at = now()",
   ];
   const values = [
@@ -373,6 +385,11 @@ async function updateTotals(
     business_commission_amount || 0,
     delivery_fee_estimated === true,
     driver_wait_bonus_points || 0,
+    service_amount ?? delivery_fee ?? 0,
+    platform_fee_rate ?? null,
+    platform_fee_amount || 0,
+    fulfiller_type || null,
+    fulfiller_id || null,
   ];
   if (address_id !== undefined) {
     setClauses.push(`address_id = $${values.length + 1}`);

@@ -333,7 +333,7 @@ const OverviewTab = ({ query }) => {
               </dd>
             </div>
             <div>
-              <dt className="text-ate-text-hint">Comisión de negocios devengada</dt>
+              <dt className="text-ate-text-hint">Comisión devengada</dt>
               <dd className="font-bold text-ate-text-primary m-0">
                 {formatPrice(kpis.business_commission_accrued)}
               </dd>

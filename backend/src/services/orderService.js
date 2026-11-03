@@ -5,8 +5,7 @@ import notificationService from "./notificationService.js";
 import superAlerts from "./superAlerts.js";
 import driverService from "./driverService.js";
 import driverAutoAssignService from "./driverAutoAssignService.js";
-import businessCommissionService from "./businessCommissionService.js";
-import { isSelfFulfilledChannel } from "./storeFulfillmentService.js";
+import platformFeeService from "./platformFeeService.js";
 import { validateAndPrice, listAvailableDrivers, OUT_OF_RANGE_MESSAGE } from "./orderCheckoutService.js";
 import couponService from "./couponService.js";
 import { isBusinessAdmin, loadOrderForUser, applyStock } from "./orderAccess.js";
@@ -32,13 +31,20 @@ async function quote(db, user, payload) {
     distance_km: result.distanceKm,
     items_count: result.itemsCount,
     subtotal: result.subtotal,
-    commission_amount: result.commissionAmount,
-    commission_rate: result.commissionRate,
-    commission_mode: result.commissionMode,
+    service_amount: result.serviceAmount,
+    commission_amount: result.platformFeeAmount,
+    commission_rate: result.platformFeeRate,
+    commission_mode: "driver_risk",
     risk_fee_rate: result.riskFeeRate,
     risk_fee_amount: result.riskFeeAmount,
-    business_commission_rate: result.businessCommissionRate,
-    business_commission_amount: result.businessCommissionAmount,
+    driver_commission_rate: result.riskFeeRate,
+    driver_commission_amount: result.riskFeeAmount,
+    platform_fee_rate: result.platformFeeRate,
+    platform_fee_amount: result.platformFeeAmount,
+    fulfiller_type: result.fulfillerType,
+    fulfiller_id: result.fulfillerId,
+    business_commission_rate: null,
+    business_commission_amount: 0,
     fulfillment_channel: result.fulfillmentChannel,
     driver_id: result.requestedDriverId,
     auto_assign: result.autoAssign === true,
@@ -83,14 +89,19 @@ async function create(db, tx, user, payload) {
       subtotal: priced.subtotal,
       delivery_fee: priced.deliveryFee,
       delivery_fee_estimated: priced.deliveryFeeEstimated === true,
+      service_amount: priced.serviceAmount,
       total: priced.total,
-      commission_amount: priced.commissionAmount,
-      commission_rate: priced.commissionRate,
-      commission_mode: priced.commissionMode,
+      commission_amount: priced.platformFeeAmount,
+      commission_rate: priced.platformFeeRate,
+      commission_mode: "driver_risk",
       risk_fee_rate: priced.riskFeeRate,
       risk_fee_amount: priced.riskFeeAmount,
-      business_commission_rate: priced.businessCommissionRate,
-      business_commission_amount: priced.businessCommissionAmount,
+      platform_fee_rate: priced.platformFeeRate,
+      platform_fee_amount: priced.platformFeeAmount,
+      fulfiller_type: priced.fulfillerType,
+      fulfiller_id: priced.fulfillerId,
+      business_commission_rate: null,
+      business_commission_amount: 0,
       fulfillment_channel: priced.fulfillmentChannel,
       discount_amount: priced.discountAmount,
       discount_kind: priced.discountKind,
@@ -103,15 +114,6 @@ async function create(db, tx, user, payload) {
     });
     await orderRepo.insertItems(q, order.id, priced.items);
     await couponService.syncOrderDiscount(q, null, priced.couponRedemptionId, order.id);
-    if (isSelfFulfilledChannel(priced.fulfillmentChannel)) {
-      await businessCommissionService.createCharge(q, {
-        businessId: priced.business.id,
-        orderId: order.id,
-        subtotal: priced.subtotal,
-        rate: priced.businessCommissionRate,
-        graceDays: priced.businessCommissionGraceDays,
-      });
-    }
     return { created: order, result: priced };
   });
 
@@ -187,7 +189,7 @@ async function cancel(db, tx, user, orderId) {
   const updated = await tx(async (q) => {
     await applyStock(q, order.business_id, order.items, "restore");
     await couponService.restoreForOrder(q, order);
-    await businessCommissionService.cancelCharge(q, order.id);
+    await platformFeeService.cancelCharge(q, order.id);
     return orderRepo.updateStatus(q, order.id, {
       status: "cancelled",
       driver_id: null,
@@ -237,27 +239,24 @@ async function update(db, tx, user, orderId, payload) {
     await applyStock(q, order.business_id, priced.items, "decrement");
     await orderRepo.deleteItems(q, order.id);
     await orderRepo.insertItems(q, order.id, priced.items);
-    if (isSelfFulfilledChannel(priced.fulfillmentChannel)) {
-      await businessCommissionService.updateCharge(q, {
-        orderId: order.id,
-        subtotal: priced.subtotal,
-        rate: priced.businessCommissionRate,
-        graceDays: priced.businessCommissionGraceDays,
-      });
-    }
     await orderRepo.updateTotals(q, order.id, {
       items_count: priced.itemsCount,
       subtotal: priced.subtotal,
       delivery_fee: priced.deliveryFee,
       delivery_fee_estimated: priced.deliveryFeeEstimated === true,
+      service_amount: priced.serviceAmount,
       total: priced.total,
-      commission_amount: priced.commissionAmount,
-      commission_rate: priced.commissionRate,
-      commission_mode: priced.commissionMode,
+      commission_amount: priced.platformFeeAmount,
+      commission_rate: priced.platformFeeRate,
+      commission_mode: "driver_risk",
       risk_fee_rate: priced.riskFeeRate,
       risk_fee_amount: priced.riskFeeAmount,
-      business_commission_rate: priced.businessCommissionRate,
-      business_commission_amount: priced.businessCommissionAmount,
+      platform_fee_rate: priced.platformFeeRate,
+      platform_fee_amount: priced.platformFeeAmount,
+      fulfiller_type: priced.fulfillerType,
+      fulfiller_id: priced.fulfillerId,
+      business_commission_rate: null,
+      business_commission_amount: 0,
       driver_wait_bonus_points: order.driver_wait_bonus_points,
       discount_amount: priced.discountAmount,
       discount_kind: priced.discountKind,
@@ -324,6 +323,7 @@ async function deliver(db, user, orderId) {
     status: "delivered",
     delivered_at: new Date(),
   });
+  await platformFeeService.createChargeOnDelivery(db, updated);
   await awardReputation(db, updated);
   await couponService.grantLoyalty(db, updated.user_id);
   await driverService.awardDeliveryPoints(db, updated, { stars: 5 });
@@ -344,7 +344,7 @@ async function unfulfill(db, tx, user, orderId, reason) {
   const updated = await tx(async (q) => {
     await applyStock(q, order.business_id, order.items, "restore");
     await couponService.restoreForOrder(q, order);
-    await businessCommissionService.cancelCharge(q, order.id);
+    await platformFeeService.cancelCharge(q, order.id);
     return orderRepo.updateStatus(q, order.id, {
       status: "unfulfilled",
       unfulfilled_reason: reason ? String(reason).slice(0, 500) : null,

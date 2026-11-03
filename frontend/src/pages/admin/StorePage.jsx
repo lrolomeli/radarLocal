@@ -575,6 +575,11 @@ const StorePage = () => {
                 : " por decisión de Aytencargo."}
             </span>
           )}
+          {business.commission_blocked && (
+            <span className="block text-ate-2xs text-ate-red mt-1">
+              Cuenta suspendida por comisión pendiente de pago.
+            </span>
+          )}
           {commission && Number(commission.balance) > 0 && (
             <span className="mt-1 block text-ate-2xs text-ate-text-secondary">
               Saldo pendiente:{" "}
@@ -602,8 +607,8 @@ const StorePage = () => {
             </h2>
             <p className="text-ate-xs text-ate-text-hint m-0 mt-0.5">
               El cliente podrá elegir entre la entrega de Aytencargo, la entrega directa de la
-              tienda o recoger en tienda. En entrega propia y pickup no se cobra comisión al
-              cliente; se acumula 5% al negocio.
+              tienda o recoger en tienda. La comisión de Aytencargo se cobra igual en ambos
+              canales: sobre el subtotal de productos y al cumplidor.
             </p>
           </div>
           <Toggle

@@ -36,13 +36,17 @@ export const computeServiceCommission = (subtotal, rate = DEFAULT_COMMISSION_RAT
   return Math.ceil(round(base * (percent / 100)));
 };
 
-export const computeBusinessCommission = (subtotal, rate = 5) => {
+export const computePlatformFee = (subtotal, rate = 0) => {
   const base = Number(subtotal);
   const percent = Number(rate);
   if (!Number.isFinite(base) || base <= 0) return 0;
   if (!Number.isFinite(percent) || percent <= 0) return 0;
   return Math.ceil(round(base * (Math.min(percent, 100) / 100)));
 };
+
+// Alias histórico: la comisión de negocio y la comisión de plataforma usan la misma base.
+export const computeBusinessCommission = (subtotal, rate = 0) =>
+  computePlatformFee(subtotal, rate);
 
 export const computeRiskFee = (subtotal, rate = 0) => {
   const base = Number(subtotal);
@@ -52,12 +56,17 @@ export const computeRiskFee = (subtotal, rate = 0) => {
   return Math.ceil(round(base * (Math.min(percent, 100) / 100)));
 };
 
+// La comisión del repartidor reemplaza al antiguo "riesgo".
+export const computeDriverCommission = (subtotal, rate = 0) => computeRiskFee(subtotal, rate);
+
 export default {
   COMMISSION_MODES,
   DEFAULT_COMMISSION_MODE,
   DEFAULT_COMMISSION_RATE,
   normalizeCommissionMode,
   computeServiceCommission,
+  computePlatformFee,
   computeRiskFee,
+  computeDriverCommission,
   computeBusinessCommission,
 };

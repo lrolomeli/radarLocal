@@ -59,7 +59,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetData(pool);
   await pool.query(
-    "INSERT INTO settings (key, value) VALUES ('commission_rate','15'), ('commission_mode','platform'), ('store_commission_rate','5'), ('business_commission_rate','5') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value"
+    "INSERT INTO settings (key, value) VALUES ('platform_fee_rate','15') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value"
   );
   customer = await registerUser(app, { phone: "3355550001", first: "Cliente" });
   admin = await registerUser(app, { phone: "3355550002", first: "Admin" });
@@ -96,11 +96,11 @@ describe("canal de venta directa por tienda", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.fulfillment_channel).toBe("store");
-    expect(res.body.commission_rate).toBe(0);
-    expect(res.body.commission_amount).toBe(0);
+    expect(res.body.commission_rate).toBe(15);
+    expect(res.body.commission_amount).toBe(1);
+    expect(res.body.platform_fee_amount).toBe(1);
     expect(res.body.delivery_fee).toBe(10);
-    expect(res.body.business_commission_rate).toBe(5);
-    expect(res.body.business_commission_amount).toBe(1);
+    expect(res.body.business_commission_amount).toBe(0);
   });
 
   it("cotiza la tienda con envío por bloques propio", async () => {
@@ -159,8 +159,9 @@ describe("canal de venta directa por tienda", () => {
 
     expect(created.status).toBe(201);
     expect(created.body.fulfillment_channel).toBe("store");
-    expect(created.body.commission_rate).toBe(0);
-    expect(created.body.business_commission_amount).toBe(1);
+    expect(created.body.commission_rate).toBe(15);
+    expect(created.body.platform_fee_amount).toBe(1);
+    expect(created.body.business_commission_amount).toBe(0);
     expect(created.body.driver_id).toBeNull();
 
     const available = await http
@@ -230,7 +231,7 @@ describe("canal de venta directa por tienda", () => {
     expect(created.body.commission_rate).toBe(15);
 
     await pool.query(
-      "INSERT INTO settings (key, value) VALUES ('commission_rate','20') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value"
+      "INSERT INTO settings (key, value) VALUES ('platform_fee_rate','20') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value"
     );
 
     const fetched = await http
@@ -253,10 +254,11 @@ describe("canal de venta directa por tienda", () => {
     expect(res.status).toBe(200);
     expect(res.body.fulfillment_channel).toBe("pickup");
     expect(res.body.address_id).toBeNull();
-    expect(res.body.commission_amount).toBe(0);
+    expect(res.body.commission_amount).toBe(1);
+    expect(res.body.platform_fee_amount).toBe(1);
     expect(res.body.delivery_fee).toBe(0);
-    expect(res.body.business_commission_amount).toBe(1);
-    expect(res.body.total).toBe(res.body.subtotal);
+    expect(res.body.business_commission_amount).toBe(0);
+    expect(res.body.total).toBe(Number(res.body.subtotal) + 1);
   });
 
   it("crea pickup y lo gestiona el admin de la tienda hasta entregado", async () => {
@@ -271,7 +273,8 @@ describe("canal de venta directa por tienda", () => {
     expect(created.status).toBe(201);
     expect(created.body.fulfillment_channel).toBe("pickup");
     expect(created.body.address_id).toBeNull();
-    expect(created.body.business_commission_amount).toBe(1);
+    expect(created.body.platform_fee_amount).toBe(1);
+    expect(created.body.business_commission_amount).toBe(0);
 
     const accepted = await http
       .post(`/api/admin/businesses/${business.id}/orders/${created.body.id}/status`, {

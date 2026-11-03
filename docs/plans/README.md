@@ -123,7 +123,8 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/repartidor-solicitudes-ui.md` | Implementado — tab Solicitudes, header compacto y detalle en bottom sheet (commit `12ce780`) |
 | `done/repartidor-nivel-reputacion.md` | Implementado — nivel por puntos, reputación por calificaciones e insignias (commit `1e3c8f1`) |
 | `done/checkout-entrega-repartidor.md` | Implementado — paso `/carrito/entrega` con modalidad/repartidor, autoasignación y checkout como resumen (commit `27d6e73`) |
-| `pending/modelo-efectivo-repartidores.md` | Pendiente — validación de demanda sin cobro, comisión 10% al repartidor, 3% a negocios con contrato y markup a no contratados |
+| `pending/comision-unificada-cumplidor.md` | Implementado — comisión de Aytencargo 5% al cumplidor, comisión de repartidores 5%, ledger por pedido entregado y suspensión por mora |
+| `pending/modelo-efectivo-repartidores.md` | Pendiente — validación de demanda sin cobro; el modelo de comisión fue sustituido por `comision-unificada-cumplidor.md` |
 | `done/home-negocio-faltante.md` | Implementado — card en la home para pedir por WhatsApp un negocio que no aparece, si está en el rango de cobertura (commit `5e46f7f`) |
 | `done/buzon-sugerencias-y-nosotros.md` | Implementado — sección de visión en la landing, página `/nosotros` y buzón de sugerencias con bandeja de solo lectura en super admin (commit `5e46f7f`) |
 | `done/catalogo-sin-imagenes.md` | Implementado — ajuste por negocio para mostrar el catálogo solo con nombre y precio (commit `22b876f`) |

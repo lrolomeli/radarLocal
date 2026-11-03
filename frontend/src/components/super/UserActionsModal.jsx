@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Clock,
   Lock,
@@ -19,6 +19,7 @@ import Sheet from "../../ui/Sheet.jsx";
 import DriverLevelBadge from "../driver/DriverLevelBadge.jsx";
 import DriverRatingSummary from "../driver/DriverRatingSummary.jsx";
 import { DRIVER_MAX_LEVEL } from "../../utils/driverLevel.js";
+import { formatPrice } from "../../utils/units.js";
 
 const sectionClass = "rounded-ate-lg border border-ate-border bg-ate-bg-card p-3.5";
 const sectionTitleClass = "flex items-center gap-1.5 text-ate-xs font-bold text-ate-text-primary m-0 mb-2.5";
@@ -31,6 +32,73 @@ const formatDate = (value) => {
   if (!value) return null;
   return new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short" }).format(
     new Date(value)
+  );
+};
+
+const DriverCommission = ({ uid }) => {
+  const [ledger, setLedger] = useState(null);
+  const [amount, setAmount] = useState("");
+  const [error, setError] = useState("");
+
+  const load = () => {
+    superUserService
+      .getDriverCommission(uid)
+      .then(setLedger)
+      .catch((err) => setError(err.message));
+  };
+
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uid]);
+
+  const pay = async () => {
+    setError("");
+    try {
+      const next = await superUserService.registerDriverCommissionPayment(uid, {
+        amount: Number(amount),
+        method: "cash",
+      });
+      setLedger(next);
+      setAmount("");
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  if (!ledger) return null;
+
+  return (
+    <div className="rounded-ate-md bg-ate-bg-badge border border-ate-border p-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-ate-2xs text-ate-text-secondary">Comisión pendiente</span>
+        <span className="text-ate-2xs font-bold text-ate-text-primary">
+          {formatPrice(ledger.balance)}
+        </span>
+      </div>
+      {Number(ledger.overdue) > 0 && (
+        <span className="block text-ate-2xs text-ate-red mt-1">
+          Vencido: {formatPrice(ledger.overdue)}
+        </span>
+      )}
+      {Number(ledger.balance) > 0 && (
+        <div className="mt-2 flex gap-1.5">
+          <input
+            type="number"
+            min="0"
+            step="0.5"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder="Monto"
+            className="h-9 flex-1 px-2 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-2xs text-ate-text-primary"
+          />
+          <button type="button" onClick={pay} className={`${secondaryBtn} py-1.5`}>
+            Registrar pago
+          </button>
+        </div>
+      )}
+      {error && <span className="block text-ate-2xs text-ate-red mt-1">{error}</span>}
+    </div>
   );
 };
 
@@ -269,6 +337,7 @@ const UserActionsModal = ({
                     Guardar
                   </button>
                 </div>
+                <DriverCommission uid={user.uid} />
               </div>
             ) : (
               <button type="button" onClick={makeDriver} className={`${secondaryBtn} inline-flex items-center gap-1`}>

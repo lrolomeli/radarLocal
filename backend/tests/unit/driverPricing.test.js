@@ -28,29 +28,21 @@ describe("tarifa del repartidor por bloques", () => {
     expect(normalizeDriverPricing({})).toMatchObject({
       delivery_block_meters: 250,
       delivery_block_price: 5,
-      risk_fee_pct: 10,
+      risk_fee_pct: 5,
     });
   });
 });
 
-describe("desglose envío + riesgo", () => {
-  it("suma riesgo solo en modo driver_risk", () => {
-    const platform = computeDriverFeeBreakdown(driver, 1, { subtotal: 100, mode: "platform" });
-    expect(platform).toEqual({
-      distance_fee: 20,
-      risk_fee: 0,
-      risk_rate: null,
-      total: 20,
-    });
-
-    const risk = computeDriverFeeBreakdown(driver, 1, {
-      subtotal: 105,
-      mode: "driver_risk",
-    });
-    expect(risk).toEqual({
+describe("desglose envío + comisión del repartidor", () => {
+  it("suma la comisión del repartidor sobre el subtotal", () => {
+    const breakdown = computeDriverFeeBreakdown(driver, 1, { subtotal: 105 });
+    expect(breakdown).toEqual({
       distance_fee: 20,
       risk_fee: 11,
       risk_rate: 10,
+      driver_commission: 11,
+      commission_rate: 10,
+      service_amount: 31,
       total: 31,
     });
   });

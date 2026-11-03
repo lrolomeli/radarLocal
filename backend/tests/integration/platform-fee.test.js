@@ -1,10 +1,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "@jest/globals";
-import businessCommissionService from "../../src/services/businessCommissionService.js";
+import platformFeeService from "../../src/services/platformFeeService.js";
 import {
   api,
   bearer,
   createAddress,
   createBusiness,
+  createDriver,
   createProduct,
   makeSuperAdmin,
   registerUser,
@@ -18,6 +19,7 @@ let http;
 let superAdmin;
 let customer;
 let admin;
+let driverUser;
 let business;
 let product;
 let address;
@@ -51,7 +53,16 @@ const enableSelfFulfillment = async (overrides = {}) => {
 const createStoreOrder = () =>
   http.post("/api/orders", orderPayload({ fulfillment_channel: "store" })).set(bearer(customer.token));
 
-const getCommission = () =>
+const deliverStoreOrder = async (orderId) => {
+  for (const status of ["accepted", "on_the_way", "delivered"]) {
+    const res = await http
+      .post(`/api/admin/businesses/${business.id}/orders/${orderId}/status`, { status })
+      .set(bearer(admin.token));
+    if (res.status !== 200) throw new Error(`No se pudo avanzar a ${status}: ${res.body?.error}`);
+  }
+};
+
+const getBusinessCommission = () =>
   http.get(`/api/_super/businesses/${business.id}/commission`).set(bearer(superAdmin.token));
 
 beforeAll(async () => {
@@ -66,22 +77,24 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetData(pool);
   await pool.query(
-    "INSERT INTO settings (key, value) VALUES ('business_commission_rate','5') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value"
+    "INSERT INTO settings (key, value) VALUES ('platform_fee_rate','5'), ('platform_fee_auto_suspend','1'), ('platform_fee_grace_days','7') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value"
   );
   superAdmin = await registerUser(app, { phone: "3399990001", first: "Super" });
   await makeSuperAdmin(pool, superAdmin.uid);
   customer = await registerUser(app, { phone: "3399990002", first: "Cliente" });
   admin = await registerUser(app, { phone: "3399990003", first: "Admin" });
+  driverUser = await registerUser(app, { phone: "3399990004", first: "Driver" });
   business = await createBusiness(pool);
   product = await createProduct(pool, business.id, { price: 100 });
   address = await createAddress(pool, customer.uid);
+  await createDriver(pool, driverUser.uid);
   await pool.query(
     "INSERT INTO business_members (user_id, business_id, role) VALUES ($1, $2, 'admin')",
     [admin.uid, business.id]
   );
 });
 
-describe("tienda independiente y comisión del negocio", () => {
+describe("comisión unificada al cumplidor", () => {
   it("solicita y aprueba el permiso de tienda independiente", async () => {
     const requested = await http
       .post(`/api/admin/businesses/${business.id}/self-fulfillment-request`)
@@ -97,32 +110,29 @@ describe("tienda independiente y comisión del negocio", () => {
     expect(approved.body.self_fulfillment_approved_at).not.toBeNull();
   });
 
-  it("genera 5% al crear una venta directa y lo revierte al cancelar", async () => {
+  it("no genera cargo al crear y sí al entregar una venta directa", async () => {
     await enableSelfFulfillment();
 
     const created = await createStoreOrder();
     expect(created.status).toBe(201);
-    expect(created.body.business_commission_rate).toBe(5);
-    expect(created.body.business_commission_amount).toBe(5);
-    expect(created.body.commission_amount).toBe(0);
+    expect(created.body.platform_fee_rate).toBe(5);
+    expect(created.body.platform_fee_amount).toBe(5);
 
-    const withCharge = await getCommission();
-    expect(withCharge.status).toBe(200);
-    expect(withCharge.body.commission.balance).toBe(5);
-    expect(withCharge.body.commission.overdue).toBe(0);
+    const before = await getBusinessCommission();
+    expect(before.status).toBe(200);
+    expect(before.body.commission.balance).toBe(0);
 
-    const cancelled = await http
-      .post(`/api/orders/${created.body.id}/cancel`)
-      .set(bearer(customer.token));
-    expect(cancelled.status).toBe(200);
+    await deliverStoreOrder(created.body.id);
 
-    const after = await getCommission();
-    expect(after.body.commission.balance).toBe(0);
+    const after = await getBusinessCommission();
+    expect(after.body.commission.balance).toBe(5);
+    expect(after.body.commission.overdue).toBe(0);
   });
 
   it("registra pagos y rechaza sobrepagos", async () => {
     await enableSelfFulfillment();
-    await createStoreOrder();
+    const created = await createStoreOrder();
+    await deliverStoreOrder(created.body.id);
 
     const partial = await http
       .post(`/api/_super/businesses/${business.id}/commission-payments`, {
@@ -152,26 +162,27 @@ describe("tienda independiente y comisión del negocio", () => {
     expect(total.body.balance).toBe(0);
   });
 
-  it("suspende por mora y restaura al liquidar", async () => {
+  it("suspende la cuenta por mora y la restaura al liquidar", async () => {
     await enableSelfFulfillment();
     const created = await createStoreOrder();
+    await deliverStoreOrder(created.body.id);
     await pool.query(
-      "UPDATE business_commission_charges SET due_at = now() - interval '1 day' WHERE order_id = $1",
+      "UPDATE platform_fee_charges SET due_at = now() - interval '1 day' WHERE order_id = $1",
       [created.body.id]
     );
 
-    const suspended = await businessCommissionService.suspendOverdueBusinesses(query);
+    const suspended = await platformFeeService.suspendOverdue(query);
     expect(suspended).toBe(1);
 
-    const detail = await http
-      .get(`/api/_super/businesses/${business.id}`)
-      .set(bearer(superAdmin.token));
-    expect(detail.body.self_fulfillment_status).toBe("suspended");
-    expect(detail.body.fulfillment_suspended_reason).toBe("commission_overdue");
+    const blocked = await pool.query(
+      "SELECT commission_blocked FROM businesses WHERE id = $1",
+      [business.id]
+    );
+    expect(blocked.rows[0].commission_blocked).toBe(true);
 
-    const blocked = await createStoreOrder();
-    expect(blocked.status).toBe(403);
-    expect(blocked.body.code).toBe("self_fulfillment_not_approved");
+    const blockedOrder = await createStoreOrder();
+    expect(blockedOrder.status).toBe(403);
+    expect(blockedOrder.body.code).toBe("business_commission_blocked");
 
     const paid = await http
       .post(`/api/_super/businesses/${business.id}/commission-payments`, { amount: 5 })
@@ -179,10 +190,53 @@ describe("tienda independiente y comisión del negocio", () => {
     expect(paid.status).toBe(201);
     expect(paid.body.restored).toBe(true);
 
-    const restored = await http
-      .get(`/api/_super/businesses/${business.id}`)
+    const restored = await pool.query(
+      "SELECT commission_blocked FROM businesses WHERE id = $1",
+      [business.id]
+    );
+    expect(restored.rows[0].commission_blocked).toBe(false);
+  });
+
+  it("no genera cargo en pedidos cancelados", async () => {
+    await enableSelfFulfillment();
+    const created = await createStoreOrder();
+    expect(created.status).toBe(201);
+
+    const cancelled = await http
+      .post(`/api/orders/${created.body.id}/cancel`)
+      .set(bearer(customer.token));
+    expect(cancelled.status).toBe(200);
+
+    const ledger = await getBusinessCommission();
+    expect(ledger.body.commission.balance).toBe(0);
+  });
+
+  it("registra el ledger del repartidor con el mismo modelo", async () => {
+    const created = await http
+      .post("/api/orders", orderPayload())
+      .set(bearer(customer.token));
+    expect(created.status).toBe(201);
+
+    await platformFeeService.createChargeOnDelivery(query, {
+      id: created.body.id,
+      platform_fee_amount: 5,
+      fulfiller_type: "driver",
+      fulfiller_id: driverUser.uid,
+      delivered_at: new Date(),
+      payment_method: "cash",
+    });
+
+    const ledger = await platformFeeService.getLedger(query, {
+      fulfillerType: "driver",
+      fulfillerId: driverUser.uid,
+    });
+    expect(ledger.balance).toBe(5);
+
+    const paid = await http
+      .post(`/api/_super/users/${driverUser.uid}/commission-payments`, { amount: 5 })
       .set(bearer(superAdmin.token));
-    expect(restored.body.self_fulfillment_status).toBe("approved");
+    expect(paid.status).toBe(201);
+    expect(paid.body.balance).toBe(0);
   });
 
   it("permite suspender y restaurar manualmente", async () => {
@@ -202,16 +256,5 @@ describe("tienda independiente y comisión del negocio", () => {
       .set(bearer(superAdmin.token));
     expect(restored.status).toBe(200);
     expect(restored.body.self_fulfillment_status).toBe("approved");
-  });
-
-  it("no genera cargo en pedidos con repartidor de Aytencargo", async () => {
-    const created = await http
-      .post("/api/orders", orderPayload())
-      .set(bearer(customer.token));
-    expect(created.status).toBe(201);
-    expect(created.body.business_commission_amount).toBe(0);
-
-    const commission = await getCommission();
-    expect(commission.body.commission.balance).toBe(0);
   });
 });

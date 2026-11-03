@@ -77,8 +77,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `business.js` | Helpers de negocio compartidos por las dos altas: `SLUG_RE`, `RESERVED_SLUGS`, `cleanCategory`, `validateBusinessPayload`, `validateNewBusiness` (mínimos nombre/slug), `parseDirectSalesFields` (configuración de venta directa) y `buildBusinessCreateData` (mapeo y normalización de campos). |
 | `distance.js` | Calcula la distancia en km entre dos coordenadas con la fórmula de Haversine. |
 | `delivery.js` | Calcula el envío por distancia: `ceil(distancia_m / blockMeters) × blockPrice` (no depende de la cantidad ni del tipo de producto); `blockMeters`/`blockPrice` son configurables (defaults 100 m / $4). |
-| `pricing.js` | Modos de comisión (`platform`/`driver_risk`), `computeServiceCommission`, `computeRiskFee` (riesgo con techo a entero) y `DEFAULT_COMMISSION_RATE`. Los precios se manejan a base. |
-| `driverPricing.js` | Tarifa del repartidor por bloques (`ceil(distancia_m / delivery_block_meters) × delivery_block_price`), `risk_fee_pct`, cobertura por radio y desglose envío + riesgo. Defaults: 250 m / $5 / 10%. |
+| `pricing.js` | Comisión de plataforma (`computePlatformFee`), comisión del repartidor (`computeDriverCommission`), `computeRiskFee` (alias histórico) y `DEFAULT_COMMISSION_RATE` legacy. Los precios se manejan a base. |
+| `driverPricing.js` | Tarifa del repartidor por bloques (`ceil(distancia_m / delivery_block_meters) × delivery_block_price`), `risk_fee_pct` (comisión del repartidor), cobertura por radio y desglose servicio + comisión. Defaults: 250 m / $5 / 5%. |
 | `reputation.js` | Reputación del cliente: `levelThreshold` (umbral acumulado `25·2^(nivel-1)`), `reputationLevel` (nivel por umbrales), `reputationLimit` (`min(1000, 125 + 25·Σ)`) y `reputationProgress` (piso del nivel y puntos para el siguiente). |
 | `driverReputation.js` | Nivel del repartidor: umbral `20n + 2n²`, cálculo de nivel/progreso, puntos por entrega según estrellas y tiempo, penalizaciones y `commissionShare`. |
 | `images.js` | Procesa y guarda imágenes subidas con `sharp` (rota EXIF, redimensiona por tipo, WebP q80) en `frontend/public/images/<slug>/<subdir>` y devuelve su URL pública; expone `MAX_UPLOAD_BYTES`, `imageFileFilter` y `removeImageFile` (borrado seguro dentro de `/images`). |
@@ -93,7 +93,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `auth.js` | `/api/auth/*` y `/api/me`: registro, login con segundo factor (TOTP o email), envío de código por email, verificación de email, reenvío y perfil con roles. |
-| `businesses.js` | `/api/config` (tarifas de envío y `commission_rate`), `POST /api/businesses` (alta de negocio por autoservicio), `/api/businesses` (acepta `?home=1` con orden manual y sin ocultos), `/api/businesses/featured`, `/api/businesses/product-stacks`, `/api/businesses/products` (búsqueda), `/api/map/businesses` y detalle por slug. |
+| `businesses.js` | `/api/config` (tarifas de envío y `platform_fee_rate`), `POST /api/businesses` (alta de negocio por autoservicio), `/api/businesses` (acepta `?home=1` con orden manual y sin ocultos), `/api/businesses/featured`, `/api/businesses/product-stacks`, `/api/businesses/products` (búsqueda), `/api/map/businesses` y detalle por slug. |
 | `driver.js` | `/api/driver/*`: perfil con nivel/reputación, disponibilidad, zona/precio, solicitudes directas, activos, historial, accept/reject/release, transiciones, entrega con código, `unfulfilled`, recolección en bloque, fraude y devoluciones. |
 | `orders.js` | `/api/orders/*`: cotización, creación, listado, detalle, edición, cancelación, calificación del repartidor (`/:id/rating`) y SSE `/events`. |
 | `coupons.js` | `/api/coupons/mine` (mis créditos) y `/api/coupons/redeem` (canje de código). |
@@ -129,7 +129,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `orders.js` | Lista paginada de pedidos globales con búsqueda (`q`), filtros `active`/`status`/`business_id`/`driver_id`/`from`/`to`, `limit`/`offset` y envelope `{ orders, total, limit, offset, has_more }`; el detalle (`/:id`) devuelve contactos completos. Ejecuta `accept`, `delivered` y `unfulfilled`. |
 | `units.js` | CRUD de unidades de venta, con reset de presets y validación de key/step. |
 | `users.js` | Listado y consulta de usuarios, `promote`, asignar/quitar negocio, `make-driver`, `driver-level` (nivel de reputación), suspensión manual (`suspension`), reset de segundo factor (`reset-second-factor`, alias `reset-totp`) y eliminación definitiva. |
-| `settings.js` | `GET/PUT /settings`: lee y actualiza settings globales (comisión Aytencargo, comisión de venta directa `store_commission_rate`, envío por bloques `delivery_block_meters`/`delivery_block_price`, límites de reputación, ajustes de repartidor/oficina y cada cuántas entregas se otorga el cupón de lealtad). La comisión de servicio se calcula al vuelo; no hay recálculo ni columna derivada. |
+| `settings.js` | `GET/PUT /settings`: lee y actualiza settings globales (comisión de Aytencargo `platform_fee_rate`, gracia `platform_fee_grace_days`, auto-suspensión `platform_fee_auto_suspend`, envío por bloques `delivery_block_meters`/`delivery_block_price`, límites de reputación, ajustes de repartidor/oficina y cada cuántas entregas se otorga el cupón de lealtad). La comisión se calcula al vuelo; no hay recálculo ni columna derivada. |
 | `coupons.js` | CRUD del super admin para `/_super/coupons` (código manual, descripción, negocio opcional, expiración y activo) con conteo de canjes; los cupones de sistema (bienvenida/lealtad) son de solo lectura (solo activar/desactivar). |
 | `suggestions.js` | `GET /_super/suggestions`: bandeja de solo lectura con búsqueda por mensaje, nombre, contacto o datos de la cuenta; devuelve nombre/contacto resueltos y metadatos de la cuenta. |
 | `analytics.js` | `GET /_super/analytics/{overview,growth,operations,businesses,valuation}`: métricas, series, productos, demanda, retención, ROI por negocio, insights y valoración con filtros de periodo/negocio. |
@@ -156,7 +156,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `groupingRepository.js` | CRUD de agrupadores por negocio y asignación/reemplazo de sus productos vía `grouping_products` (many-to-many). |
 | `officeRepository.js` | CRUD de `offices`: todas, activas, por id, crear, actualizar y eliminar. |
 | `menuImageRepository.js` | CRUD de `business_menu_images`: listar ordenado, crear lote, eliminar y persistir el orden de las páginas del menú. |
-| `settingsRepository.js` | Lee settings globales (modo de comisión `getCommissionMode`, comisión, máximo de artículos por pedido `getOrderMaxItems`, config del repartidor con `maxActiveOrders`, timeout de estancados, timeout de ofertas `getDriverOfferTimeoutMinutes` y `getLoyaltyCouponOrders`) y hace upsert de valores. |
+| `settingsRepository.js` | Lee settings globales (comisión de plataforma `getPlatformFeeConfig`, máximo de artículos por pedido `getOrderMaxItems`, config del repartidor con `maxActiveOrders`, timeout de estancados, timeout de ofertas `getDriverOfferTimeoutMinutes` y `getLoyaltyCouponOrders`) y hace upsert de valores. |
 | `couponRepository.js` | CRUD de `coupons` (con conteo de canjes y cupones de sistema `system_kind`/`covers_service`, `findSystemCoupon`) y de `coupon_redemptions`: crear, buscar por código, listar por usuario, créditos disponibles por negocio (deduplicados por código), contar por cupón/usuario, marcar usado y restaurar. |
 | `suggestionRepository.js` | Crea sugerencias (con `user_id` opcional) y lista la bandeja con datos resueltos de la cuenta, búsqueda y orden por fecha descendente. |
 | `analyticsRepository.js` | Agregados de inteligencia de negocio: totales, series, top productos, productos sin venta, demanda por hora/día, zonas, pedidos perdidos, retención/cohortes, ROI por negocio y ventas externas por negocio. |
@@ -171,7 +171,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `aiService.js` | Integración con Gemini: parsea catálogos de texto a JSON y extrae texto de imágenes. |
 | `authService.js` | Registro/login con bcrypt+JWT, segundo factor multi-método (TOTP/email) con ticket de 10 min, roles del usuario, verificación de email y perfil (`getMe` con `reputation` y factores). |
 | `driverService.js` | Fachada del repartidor: reexporta perfil, solicitudes, disponibles, activos, transiciones, entregas, expiraciones y reputación. |
-| `driverProfileService.js` | Perfil, disponibilidad, zona/precio por bloques y riesgo, modo de comisión vigente, nivel actual, progreso al siguiente nivel y reputación del repartidor. |
+| `driverProfileService.js` | Perfil, disponibilidad, zona/precio por bloques y comisión del repartidor, bloqueo por comisión pendiente, nivel actual, progreso al siguiente nivel y reputación del repartidor. |
 | `driverRequestService.js` | Solicitudes directas (`listRequests`), disponibles (`listAvailable`), resúmenes con distancias/ganancia y notificación al repartidor elegido. |
 | `driverDeliveryService.js` | Aceptar, rechazar, liberar, avanzar estados, entregar con código y marcar no surtido; calcula envío al aceptar y expone `earnings`. |
 | `driverExpiryService.js` | Expira ofertas directas y libera pedidos estancados, con recálculo de totales, penalizaciones y alertas. |
@@ -184,14 +184,14 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `eventsService.js` | Pub/sub SSE local con canales, heartbeat y `publishLocal`; `publish` reenvía eventos entre workers del cluster por IPC. |
 | `hoursService.js` | Normaliza y evalúa horarios de negocio por timezone; valida apertura con `validateBusinessHours`. |
 | `notificationService.js` | Envía y registra notificaciones por email (SMTP), WhatsApp (Twilio) y Telegram: pedidos, estados, modificaciones, espera de repartidor y solicitudes de repartidor. Los correos de suspensión/devolución viven en `suspensionNotifications.js`; los de negocio en `businessNotifications.js`; los del repartidor en `driverNotificationService.js`. |
-| `orderCheckoutService.js` | `validateAndPrice` (cotización, stock, cupones, reputación, envío por bloques, riesgo según `commission_mode` y flag `auto_assign`) y `listAvailableDrivers` para el paso de entrega. |
+| `orderCheckoutService.js` | `validateAndPrice` (cotización, stock, cupones, reputación, servicio del repartidor/negocio, comisión de Aytencargo y flag `auto_assign`) y `listAvailableDrivers` para el paso de entrega. |
 | `driverAutoAssignService.js` | Autoasignación: ofrece pedidos `auto_assign` pendientes al mejor repartidor disponible al crear la orden o al habilitar disponibilidad, con reserva atómica de `requested_driver_id` y notificación SSE/email. |
 | `businessNotifications.js` | Avisos de negocios: solicitud de alta/activación al super admin y publicación a los admins del negocio. |
-| `businessCommissionService.js` | Cargos del 5% por pedido, cancelación, saldo FIFO, pagos manuales, mora y suspensión/restauración. |
+| `platformFeeService.js` | Cargos de la comisión de Aytencargo por pedido entregado, cancelación, saldo FIFO por cumplidor (repartidor o negocio), pagos manuales, mora, suspensión y reactivación. |
 | `businessSelfFulfillmentService.js` | Solicitud, aprobación, rechazo, suspensión y restauración del permiso de tienda independiente/pickup. |
 | `superAlerts.js` | Alertas inmediatas al grupo del operador por Telegram (mensaje corto + enlace): pedido nuevo, cancelación del cliente, no surtido, solicitud de repartidor o de negocio, fraude, sin repartidor en zona, liberado por inactividad, devolución fallida, cliente suspendido y pendiente sin aceptar. |
 | `orderAlerts.js` | `alertUnacceptedOrders`: avisa al grupo cuando un pedido pendiente supera `ORDER_PENDING_ALERT_MINUTES` sin repartidor; idempotente por `orders.alerted_pending_at`. |
-| `orderEvents.js` | Serializa pedidos (detalle y resumen, incluyendo `fulfillment_channel`, `commission_mode`, `risk_fee_rate`/`risk_fee_amount` y `commission_rate`) y publica eventos SSE a super, negocio, cliente y repartidores. |
+| `orderEvents.js` | Serializa pedidos (detalle y resumen, incluyendo `fulfillment_channel`, `service_amount`, `platform_fee_rate`/`platform_fee_amount`, `driver_commission_rate`/`driver_commission_amount` y `fulfiller_type`/`fulfiller_id`) y publica eventos SSE a super, negocio, cliente y repartidores. |
 | `discountService.js` | Resuelve el descuento del pedido a partir de un cupón: los de bienvenida condonan envío + comisión y los de envío/lealtad solo el envío; valida el crédito y devuelve `discount_kind`/`discount_amount`. |
 | `couponService.js` | Cupones: canje manual por código (`redeem`, bloqueado para los cupones de sistema), mis créditos (`listMine`), disponibilidad por negocio, otorgamiento automático (`grantWelcome` al registrarse y `grantLoyalty` cada N entregas), sincronización del crédito al pedido y restauración al cancelar/no surtir. |
 | `orderAccess.js` | Acceso a pedidos y stock: `loadOrderForUser` (proyección por rol), `applyStock` (descuento/reposición) e `isBusinessAdmin`. |
@@ -239,10 +239,10 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/driver-level-rating.sql` | Agrega nivel, agregados de reputación y `driver_ratings`; migra niveles y actualiza el tope a 150. |
 | `migrations/driver-level-points.sql` | Agrega `level_points`, puntos por pedido, progreso de nivel y limpia bloqueos automáticos. |
 | `migrations/order-auto-assign.sql` | Agrega `orders.auto_assign` e índice parcial para pedidos pendientes autoasignables. |
-| `migrations/commission-mode.sql` | Agrega `commission_mode` y snapshots de riesgo en `orders`, tarifa por bloques y `risk_fee_pct` en `drivers` (defaults 250 m, $5 y 10%), y el setting `commission_mode`. |
-| `migrations/business-commissions-pickup.sql` | Agrega permiso de tienda independiente y pickup en `businesses`, snapshots de comisión de negocio en `orders`, tablas de cargos/pagos y settings del 5%. |
+| `migrations/commission-mode.sql` | (Histórica) Agregó `commission_mode`, snapshots de riesgo y `risk_fee_pct` en `drivers` (default 5% tras la migración de comisión unificada). |
+| `migrations/business-commissions-pickup.sql` | (Histórica) Permiso de tienda independiente/pickup y primer ledger de comisión de negocio; sustituido por `platform-fee.sql`. |
 | `migrations/pending-order-estimate-wait-bonus.sql` | Agrega `orders.delivery_fee_estimated` y `orders.driver_wait_bonus_points`. |
-| `migrations/pricing-commission.sql` | (Superada) Antes creaba el setting `commission_rate` y `products.public_price`; ahora es no-op. La comisión sale de `DEFAULT_COMMISSION_RATE` y el precio público se calcula al vuelo. |
+| `migrations/pricing-commission.sql` | (Superada) Antes creaba `commission_rate` y `products.public_price`; ahora es no-op. La comisión sale de `platform_fee_rate`. |
 | `migrations/delivery-fee.sql` | (Superada) Creaba los settings del envío compuesto; `delivery-flat-rate.sql` los elimina al pasar el envío a tarifa fija por bloques de 100 m. |
 | `migrations/delivery-flat-rate.sql` | Elimina los settings `delivery_meters_per_peso`, `delivery_peso_per_product` y `delivery_peso_per_kg`. |
 | `migrations/delivery-block-config.sql` | Agrega los settings `delivery_block_meters` (default 100) y `delivery_block_price` (default 4) para el envío configurable por bloques. |
@@ -272,7 +272,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/welcome-coupon-backfill.sql` | Otorga el cupón de bienvenida a usuarios existentes sin canje previo (cuentas creadas antes del otorgamiento automático); idempotente. |
 | `migrations/business-self-service.sql` | Agrega `businesses.created_by`, `publication_requested_at` y `published_at`; backfill de `published_at` y índice único parcial para una solicitud pendiente por cuenta. |
 | `migrations/business-direct-sales.sql` | Agrega `businesses.direct_sales_enabled` y la configuración de envío propio (`direct_delivery_mode`, `direct_delivery_fixed_fee`, `direct_delivery_block_meters`, `direct_delivery_block_price`, `direct_delivery_max_distance_km`, `direct_delivery_time_estimate`). |
-| `migrations/order-fulfillment-channel.sql` | Agrega `orders.fulfillment_channel` (`aytencargo`/`store`) y `orders.commission_rate` (snapshot de la tasa aplicada). |
+| `migrations/order-fulfillment-channel.sql` | Agrega `orders.fulfillment_channel` (`aytencargo`/`store`) y `orders.commission_rate` (snapshot histórico de la tasa aplicada). |
 | `migrations/business-menu-images.sql` | Crea `business_menu_images` (páginas del menú del negocio, ordenadas por `position`). |
 | `migrations/email-otp.sql` | Agrega `users.email_otp_enabled` y la tabla `email_otp_codes` para códigos de login/desactivación. |
 | `migrations/reset-second-factors.sql` | Apaga y limpia TOTP/email OTP en todas las cuentas existentes (migración única). |
@@ -319,12 +319,12 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `integration/orders.test.js` | Cotización con envío compuesto, creación con totales del servidor, productos, edición/cancelación y notificaciones. |
 | `integration/settings.test.js` | Settings del super admin: actualización de la comisión y precio con comisión calculado al vuelo en el storefront público. |
 | `integration/commission-mode.test.js` | Modo `platform`/`driver_risk`, bloques, redondeo del riesgo, aceptación, autoasignación, venta directa y snapshots. |
-| `integration/business-commission.test.js` | Tienda independiente: solicitud/aprobación, cargo del 5%, cancelación, pagos, mora y suspensión/restauración. |
+| `integration/platform-fee.test.js` | Comisión unificada: cargo al entregar, cancelación, pagos FIFO, mora, suspensión/reactivación y ledger del repartidor. |
 | `integration/pending-order-estimate.test.js` | Envío estimado en autoasignación, bono por espera, declinar con −20 y reoferta, y cancelación. |
 | `integration/twilioWebhook.test.js` | Webhook de Event Streams de Twilio Verify: firma obligatoria, persistencia de delivered/undelivered, idempotencia y 503 sin configurar. |
 | `integration/telegram-alerts.test.js` | Canal Telegram: pedido nuevo, sin repartidor en zona, cancelación, solicitud de repartidor y alerta idempotente de pendientes sin aceptar. |
 | `integration/business-self-service.test.js` | Alta de negocio inactivo, roles, solicitud pendiente única, cancelación, publicación por super admin y storefront público. |
-| `integration/store-direct-sales.test.js` | Canal de venta directa: cotización con 5%, envío fijo/bloques, rango propio, snapshot, exclusión de drivers y gestión del pedido por el admin de la tienda. |
+| `integration/store-direct-sales.test.js` | Canal de venta directa: cotización con la misma comisión de Aytencargo, envío fijo/bloques, rango propio, snapshot, exclusión de drivers y gestión del pedido por el admin de la tienda. |
 | `integration/business-menu.test.js` | Menú del negocio: subida multipart, orden, borrado, exposición pública, límite de 20 páginas y acceso restringido al admin. |
 | `integration/business-catalog-images.test.js` | Catálogo con/sin imágenes: default, toggle del admin, storefront público, exclusión de stacks, búsqueda con flag y acceso denegado. |
 | `integration/business-home-order.test.js` | Home manual: ocultar negocios, orden absoluto con cerrados, alta al final y validación de permisos/payload del orden. |
@@ -403,7 +403,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `OrdersPage.jsx` | Lista de pedidos del negocio con filtros, marcado de "no surtido" y avance de pedidos de venta directa (`Aceptar → En camino → Entregado`) y pickup (`Aceptar → Entregado`). |
 | `ProductsPage.jsx` | CRUD de productos: búsqueda, filtro por categoría, stock, selección múltiple, agotar/disponer, borrado, descarga de imagen, importar/exportar CSV, importar con IA, modo Reordenar con flechas en una columna y botón Copiar lista. Tocar una tarjeta abre el formulario completo (`ProductForm`); no hay edición rápida ni botón lápiz. Los productos sin imagen se muestran sin bloque de foto ("sin imagen" no existe); la tarjeta y la lista de reordenar quedan con nombre, categoría, stock y precio. El alta se hace con el botón primario `+` al inicio de la fila del buscador; no hay botón flotante inferior. |
 | `SchedulePage.jsx` | Horario del negocio: editor de rangos y zona horaria, con `ApplyChangesBar` cuando hay cambios. |
-| `StorePage.jsx` | Tienda del negocio: toggle "Tienda activa", ajuste de catálogo con/sin imágenes (`catalog_images_enabled`, auto-guardado), marca, URL/slug, tiempo de entrega, solicitud de tienda independiente, estado/saldo del 5%, venta directa y pickup con envío propio; un único `ApplyChangesBar` para los ajustes con cambios. |
+| `StorePage.jsx` | Tienda del negocio: toggle "Tienda activa", ajuste de catálogo con/sin imágenes (`catalog_images_enabled`, auto-guardado), marca, URL/slug, tiempo de entrega, solicitud de tienda independiente, estado/saldo de la comisión de Aytencargo, venta directa y pickup con envío propio; un único `ApplyChangesBar` para los ajustes con cambios. |
 | `MenuPage.jsx` | Menú del negocio: subida múltiple de imágenes (hasta 20), miniaturas, orden con flechas, descarga y eliminación por página. |
 
 ### `frontend/src/pages/driver/`
@@ -433,7 +433,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `ExternalSalesPage.jsx` | Ventas externas en `/super/ventas-externas`: resumen, filtros por periodo/negocio/canal/búsqueda, tabla paginada, alta/edición manual e importación CSV con preview. |
 | `OfficesPage.jsx` | CRUD de oficinas en `/super/oficinas`: formulario con mapa, teléfono, horario, activa y listado en grid. |
 | `UnitsPage.jsx` | Gestión de unidades globales de venta: crear, editar step/visibilidad, eliminar y restablecer. |
-| `SettingsPage.jsx` | Ajustes globales: modo de comisión, comisión Aytencargo, comisión a negocios, días de gracia/suspensión por mora, cupón de lealtad, reputación, envío por bloques, máximo de artículos, repartidores y timeout. |
+| `SettingsPage.jsx` | Ajustes globales: comisión de Aytencargo, días de gracia/suspensión por mora, cupón de lealtad, reputación, envío por bloques, máximo de artículos, repartidores y timeout. |
 | `BusinessActionsModal.jsx` | Modal de gestión de negocio: usuarios asignados, publicar/despublicar, pausar/reanudar pedidos, exención de reputación, ocultar/mostrar en el home, entrar al panel, ver página y eliminar. |
 | `QrShareCard.jsx` | Modal con QR descargable y link copiable al formulario de alta de negocio (`/cuenta/negocios/nuevo?src=qr`). |
 | `BusinessStatusChips.jsx` | Chips reutilizables de estado de negocio (Activo/Inactivo, Por publicar, Pausado, Sin límite, Venta directa, Oculto del home). |
@@ -581,7 +581,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `superOfficeService.js` | API super de oficinas (`/_super/offices`): listar, crear, editar y eliminar. |
 | `superUserService.js` | API super de usuarios/roles, reset de segundo factor, descarte de solicitudes de repartidor y eliminación definitiva de usuarios. |
 | `superKeyStore.js` | Persistencia en localStorage de la clave del panel (`ecd_super_key`) y evento `ecd:super-key-invalid` para volver a pedirla. |
-| `superSettingsService.js` | API super de settings globales (`/_super/settings`): leer y actualizar el modo de comisión y las comisiones. |
+| `superSettingsService.js` | API super de settings globales (`/_super/settings`): leer y actualizar la comisión de Aytencargo y su política de mora. |
 | `couponService.js` | API cliente de cupones: mis créditos (`/coupons/mine`) y canje (`/coupons/redeem`). |
 | `suggestionService.js` | API del buzón: enviar (`POST /suggestions`) y listar en super admin (`GET /_super/suggestions?q=`). |
 | `superCouponService.js` | API super de cupones (`/_super/coupons`): listar, crear, actualizar y eliminar. |
@@ -634,7 +634,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `hours.js` | Horarios en modo lectura: `WEEK_DAYS` (Lunes→Domingo), `todayDayKey(timezone)` (día actual con `Intl`), `daySchedule(hours, dayKey)` y `scheduleLabel(schedule)` (rango o "Cerrado"). |
 | `messages.js` | Mensajes compartidos de UI (`OUT_OF_RANGE_MESSAGE`, `BUSINESS_WITHOUT_LOCATION_MESSAGE`, `ADDRESS_REQUIRED_NOTICE`, `ADDRESS_REQUIRED_GUEST_NOTICE`, `BUSINESS_PAUSED_MESSAGE`). |
 | `orders.js` | Estados de pedido activos (`ACTIVE_ORDER_STATUSES`) y helper `isActiveOrder`, compartidos por home y carrito. |
-| `pricing.js` | Helpers de UI de precios: `isDriverRiskMode`, `showsServiceLine` (oculta Servicio en `driver_risk`), `isOrderServiceMode` y `getDeliveryBreakdown`. |
+| `pricing.js` | Helpers de UI de precios: `isDriverRiskMode`, `showsServiceLine` (muestra la comisión de Aytencargo cuando es > 0), `isOrderServiceMode` y `getDeliveryBreakdown`. |
 | `postalCode.js` | Consulta de códigos postales en API externa y normalización de colonias/municipio. |
 | `slug.js` | `slugify` compartido para nombre/URL de negocio (formularios de alta y edición de URL). |
 | `units.js` | Unidades fallback, búsqueda de unidad, formateo de precios MXN y precio con unidad. |

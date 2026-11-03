@@ -210,6 +210,7 @@ async function listForUser(db, uid) {
             b.self_fulfillment_status, b.self_fulfillment_requested_at,
             b.self_fulfillment_approved_at, b.pickup_enabled,
             b.fulfillment_suspended_reason, b.fulfillment_suspended_at,
+            b.commission_blocked, b.commission_blocked_at,
             b.publication_requested_at, b.published_at, b.created_by, m.role,
             b.consent_status, b.consent_source, b.consent_approved_at
      FROM businesses b

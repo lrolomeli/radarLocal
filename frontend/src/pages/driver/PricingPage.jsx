@@ -12,7 +12,7 @@ const inputClass =
 const pricingToValues = (profile) => ({
   blockMeters: String(profile?.delivery_block_meters ?? "250"),
   blockPrice: String(profile?.delivery_block_price ?? "5"),
-  riskPct: String(profile?.risk_fee_pct ?? "10"),
+  commissionPct: String(profile?.commission_pct ?? profile?.risk_fee_pct ?? "5"),
 });
 
 const PricingPage = () => {
@@ -46,19 +46,19 @@ const PricingPage = () => {
     return blocks * price;
   };
 
-  const riskPreview = 500 * (Math.max(0, Number(values.riskPct) || 0) / 100);
+  const commissionPreview = 500 * (Math.max(0, Number(values.commissionPct) || 0) / 100);
 
   const save = async () => {
     const blockMeters = parseInt(values.blockMeters, 10);
     const blockPrice = Number(values.blockPrice);
-    const riskPct = Number(values.riskPct);
+    const commissionPct = Number(values.commissionPct);
     if (!Number.isInteger(blockMeters) || blockMeters < 1 || blockMeters > 10000) {
       return push("El bloque debe ser un entero entre 1 y 10000 metros", "error");
     }
     if (!Number.isFinite(blockPrice) || blockPrice < 0 || blockPrice > 100000) {
       return push("El precio por bloque debe ser un número entre 0 y 100000", "error");
     }
-    if (!Number.isFinite(riskPct) || riskPct < 0 || riskPct > 100) {
+    if (!Number.isFinite(commissionPct) || commissionPct < 0 || commissionPct > 100) {
       return push("El porcentaje de servicio debe estar entre 0 y 100", "error");
     }
     setSaving(true);
@@ -66,12 +66,12 @@ const PricingPage = () => {
       await driverService.setZone({
         delivery_block_meters: blockMeters,
         delivery_block_price: blockPrice,
-        risk_fee_pct: riskPct,
+        commission_pct: commissionPct,
       });
       const next = {
         blockMeters: String(blockMeters),
         blockPrice: String(blockPrice),
-        riskPct: String(riskPct),
+        commissionPct: String(commissionPct),
       };
       setValues(next);
       setBaseline(next);
@@ -151,9 +151,8 @@ const PricingPage = () => {
           <ShieldAlert size={14} /> Comisión por servicio
         </h2>
         <p className="text-ate-2xs text-ate-text-hint m-0 mb-3">
-          {profile?.commission_mode === "driver_risk"
-            ? "La plataforma no cobra comisión. Este porcentaje se suma a tu envío sobre el subtotal de productos y se redondea hacia arriba."
-            : "Este porcentaje se usará cuando la plataforma active el modo de comisión del repartidor. Se calcula sobre el subtotal y se redondea hacia arriba."}
+          La plataforma no cobra comisión hoy. Este porcentaje se suma a tu envío sobre el subtotal
+          de productos y se redondea hacia arriba.
         </p>
         <label className="block">
           <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
@@ -165,12 +164,12 @@ const PricingPage = () => {
             max="100"
             step="0.5"
             inputMode="decimal"
-            value={values.riskPct}
-            onChange={(e) => update("riskPct", e.target.value)}
+            value={values.commissionPct}
+            onChange={(e) => update("commissionPct", e.target.value)}
             className={`${inputClass} max-w-40`}
           />
           <span className="block text-ate-2xs text-ate-text-hint mt-1">
-            Ejemplo: en un pedido de $500 cobrarías {formatPrice(Math.ceil(riskPreview))} por servicio.
+            Ejemplo: en un pedido de $500 cobrarías {formatPrice(Math.ceil(commissionPreview))} por servicio.
           </span>
         </label>
       </section>

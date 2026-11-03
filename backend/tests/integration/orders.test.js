@@ -31,6 +31,9 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await resetData(pool);
+  await pool.query(
+    "INSERT INTO settings (key, value) VALUES ('platform_fee_rate','5') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value"
+  );
   customer = await registerUser(app, { phone: "3322220001", first: "Cliente" });
   business = await createBusiness(pool);
   product = await createProduct(pool, business.id, { price: 5 });
@@ -57,7 +60,8 @@ describe("orders", () => {
     expect(res.status).toBe(200);
     expect(res.body.subtotal).toBe(40);
     expect(res.body.delivery_fee).toBe(0);
-    expect(res.body.total).toBe(40);
+    expect(res.body.platform_fee_amount).toBe(2);
+    expect(res.body.total).toBe(42);
     expect(res.body.items_count).toBe(8);
     expect(res.body.distance_km).toBeGreaterThan(0);
   });
@@ -98,7 +102,8 @@ describe("orders", () => {
     expect(res.body.order_number).toMatch(/^AYT-\d{6}$/);
     expect(res.body.subtotal).toBe(40);
     expect(res.body.delivery_fee).toBe(0);
-    expect(res.body.total).toBe(40);
+    expect(res.body.platform_fee_amount).toBe(2);
+    expect(res.body.total).toBe(42);
     expect(res.body.payment_method).toBe("cash");
     expect(res.body.items[0].note).toBe("sin bolsa");
     expect(res.body.business.slug).toBe(business.slug);
@@ -293,7 +298,8 @@ describe("orders", () => {
     expect(modified.status).toBe(200);
     expect(modified.body.items_count).toBe(8);
     expect(modified.body.delivery_fee).toBe(0);
-    expect(modified.body.total).toBe(40);
+    expect(modified.body.platform_fee_amount).toBe(2);
+    expect(modified.body.total).toBe(42);
   });
 
   it("impide modificar o cancelar órdenes ajenas", async () => {
@@ -498,7 +504,7 @@ describe("orders", () => {
 describe("comisión de servicio", () => {
   beforeEach(async () => {
     await pool.query(
-      `INSERT INTO settings (key, value) VALUES ('commission_rate','10'), ('commission_mode','platform')
+      `INSERT INTO settings (key, value) VALUES ('platform_fee_rate','10')
        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`
     );
   });

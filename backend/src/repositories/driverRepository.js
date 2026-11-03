@@ -57,6 +57,7 @@ async function updateZone(db, uid, fields) {
     delivery_block_meters: "delivery_block_meters",
     delivery_block_price: "delivery_block_price",
     risk_fee_pct: "risk_fee_pct",
+    commission_pct: "risk_fee_pct",
   };
   const setClauses = [];
   const values = [];
@@ -80,12 +81,13 @@ async function listNotifiable(db) {
   const { rows } = await db(
     `SELECT d.user_id, d.base_latitude, d.base_longitude,
             d.service_radius_km, d.delivery_block_meters, d.delivery_block_price,
-            d.risk_fee_pct,
+            d.risk_fee_pct, d.commission_blocked,
             d.level, d.level_points, d.rating_average, d.rating_count,
             u.email, u.first_name, u.last_name
      FROM drivers d
      JOIN users u ON u.uid = d.user_id
      WHERE d.active = true AND d.is_available = true
+       AND d.commission_blocked = false
        AND d.base_latitude IS NOT NULL AND d.base_longitude IS NOT NULL`
   );
   return rows;

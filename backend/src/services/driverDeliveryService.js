@@ -9,6 +9,7 @@ import { emitOrder, broadcastDrivers, serializeOrder } from "./orderEvents.js";
 import { earningsBreakdown } from "./driverSummary.js";
 import { expireStalledOrders } from "./driverExpiryService.js";
 import { estimateOrderDelivery, recalculateOrderTotals } from "./orderPricingService.js";
+import platformFeeService from "./platformFeeService.js";
 import driverAutoAssignService from "./driverAutoAssignService.js";
 import notificationService from "./notificationService.js";
 import superAlerts from "./superAlerts.js";
@@ -60,6 +61,12 @@ async function acceptOrder(db, tx, user, orderId) {
   const driver = await driverRepo.findByUserId(db, user.uid);
   if (!driver || !driver.active) {
     throw new ForbiddenError("No eres repartidor activo", "not_a_driver");
+  }
+  if (driver.commission_blocked) {
+    throw new ForbiddenError(
+      "Tienes una comisión pendiente de pago",
+      "driver_commission_blocked"
+    );
   }
   if (!driver.is_available) {
     throw new ForbiddenError(
@@ -341,6 +348,7 @@ async function deliverOrder(db, user, orderId, code) {
     delivered_at: new Date(),
   });
   const full = await orderRepo.findById(db, updated.id);
+  await platformFeeService.createChargeOnDelivery(db, full);
   await awardCustomerReputation(db, full);
   await couponService.grantLoyalty(db, full.user_id);
   await awardDeliveryPoints(db, full, { stars: 5 });
@@ -359,6 +367,7 @@ async function unfulfillOrder(db, tx, user, orderId, reason) {
     for (const item of order.items || []) {
       if (item.stock_tracked) await productRepo.restoreStock(q, item.product_id, item.quantity);
     }
+    await platformFeeService.cancelCharge(q, order.id);
     return orderRepo.updateStatus(q, order.id, {
       status: "unfulfilled",
       unfulfilled_reason: reason

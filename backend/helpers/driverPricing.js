@@ -1,12 +1,12 @@
 import { haversine } from "./distance.js";
-import { computeRiskFee, COMMISSION_MODES, normalizeCommissionMode } from "./pricing.js";
+import { computeRiskFee } from "./pricing.js";
 import { ValidationError } from "../src/errors/AppError.js";
 
 const DEFAULT_PRICING = {
   service_radius_km: 0.5,
   delivery_block_meters: 250,
   delivery_block_price: 5,
-  risk_fee_pct: 10,
+  risk_fee_pct: 5,
 };
 
 const ALLOWED_FACTORS = [1, 1.5, 2];
@@ -77,22 +77,24 @@ function computeDriverFee(driver, distanceKm) {
   return round2(blocks * pricing.delivery_block_price);
 }
 
-function computeDriverFeeBreakdown(driver, distanceKm, { subtotal = 0, mode } = {}) {
+function computeDriverFeeBreakdown(driver, distanceKm, { subtotal = 0 } = {}) {
   const pricing = normalizeDriverPricing(driver);
-  const commissionMode = normalizeCommissionMode(mode);
   const distanceFee = computeDriverFee(driver, distanceKm);
-  const isDriverRisk = commissionMode === COMMISSION_MODES.DRIVER_RISK;
-  const riskFee = isDriverRisk ? computeRiskFee(subtotal, pricing.risk_fee_pct) : 0;
+  const driverCommission = computeRiskFee(subtotal, pricing.risk_fee_pct);
+  const serviceAmount = round2(distanceFee + driverCommission);
   return {
     distance_fee: distanceFee,
-    risk_fee: riskFee,
-    risk_rate: isDriverRisk ? pricing.risk_fee_pct : null,
-    total: round2(distanceFee + riskFee),
+    risk_fee: driverCommission,
+    risk_rate: pricing.risk_fee_pct,
+    driver_commission: driverCommission,
+    commission_rate: pricing.risk_fee_pct,
+    service_amount: serviceAmount,
+    total: serviceAmount,
   };
 }
 
-function estimateDriverFeeBreakdown(distanceKm, { subtotal = 0, mode } = {}) {
-  return computeDriverFeeBreakdown(DEFAULT_PRICING, distanceKm, { subtotal, mode });
+function estimateDriverFeeBreakdown(distanceKm, { subtotal = 0 } = {}) {
+  return computeDriverFeeBreakdown(DEFAULT_PRICING, distanceKm, { subtotal });
 }
 
 function driverRouteDistances(driver, order) {

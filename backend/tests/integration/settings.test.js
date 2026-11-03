@@ -42,58 +42,53 @@ describe("super: comisión y precios públicos", () => {
 
   it("actualiza la comisión global", async () => {
     const res = await http
-      .put("/api/_super/settings", { commission_rate: 5 })
+      .put("/api/_super/settings", { platform_fee_rate: 5 })
       .set(bearer(superAdmin.token));
     expect(res.status).toBe(200);
-    expect(res.body.commission_rate).toBe(5);
+    expect(res.body.platform_fee_rate).toBe(5);
 
     const get = await http.get("/api/_super/settings").set(bearer(superAdmin.token));
-    expect(get.body.commission_rate).toBe(5);
+    expect(get.body.platform_fee_rate).toBe(5);
   });
 
-  it("actualiza la comisión a negocios y su política de mora", async () => {
+  it("actualiza la política de mora de la comisión", async () => {
     const res = await http
       .put("/api/_super/settings", {
-        business_commission_rate: 6,
-        business_commission_grace_days: 10,
-        business_commission_auto_suspend: false,
+        platform_fee_grace_days: 10,
+        platform_fee_auto_suspend: false,
       })
       .set(bearer(superAdmin.token));
     expect(res.status).toBe(200);
 
     const get = await http.get("/api/_super/settings").set(bearer(superAdmin.token));
-    expect(get.body.business_commission_rate).toBe(6);
-    expect(get.body.business_commission_grace_days).toBe(10);
-    expect(get.body.business_commission_auto_suspend).toBe(false);
+    expect(get.body.platform_fee_grace_days).toBe(10);
+    expect(get.body.platform_fee_auto_suspend).toBe(false);
 
     const invalid = await http
-      .put("/api/_super/settings", { business_commission_grace_days: 999 })
+      .put("/api/_super/settings", { platform_fee_grace_days: 999 })
       .set(bearer(superAdmin.token));
     expect(invalid.status).toBe(400);
-    expect(invalid.body.code).toBe("invalid_business_commission_grace_days");
+    expect(invalid.body.code).toBe("invalid_platform_fee_grace_days");
   });
 
-  it("actualiza la comisión de venta directa", async () => {
+  it("retira la comisión de venta directa", async () => {
     const res = await http
       .put("/api/_super/settings", { store_commission_rate: 5 })
       .set(bearer(superAdmin.token));
-    expect(res.status).toBe(200);
-    expect(res.body.store_commission_rate).toBe(5);
-
-    const get = await http.get("/api/_super/settings").set(bearer(superAdmin.token));
-    expect(get.body.store_commission_rate).toBe(5);
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe("nothing_to_update");
   });
 
   it("rechaza comisiones inválidas", async () => {
     const bad = await http
-      .put("/api/_super/settings", { commission_rate: 150 })
+      .put("/api/_super/settings", { platform_fee_rate: 150 })
       .set(bearer(superAdmin.token));
     expect(bad.status).toBe(400);
   });
 
   it("el storefront muestra el precio base del producto", async () => {
     await http
-      .put("/api/_super/settings", { commission_rate: 5 })
+      .put("/api/_super/settings", { platform_fee_rate: 5 })
       .set(bearer(superAdmin.token));
     await createProduct(pool, business.id, { name: "Pechuga", price: 27, unit: "kg" });
 

@@ -1,7 +1,8 @@
 # Plan: modelo de efectivo y monetización (repartidores y negocios)
 
-> **Estado:** Pendiente — diseñado. **No se cobra todavía** y no se implementa código
-> hasta validar la demanda (Fase 0).
+> **Estado:** Pendiente — parcialmente sustituido. La comisión al cumplidor (5% a repartidor o
+> negocio) y su ledger viven en `comision-unificada-cumplidor.md`. Este documento conserva las
+> fases de crédito, cobro al repartidor y cobertura.
 
 ## 1. Contexto
 

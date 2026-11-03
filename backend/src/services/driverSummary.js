@@ -1,7 +1,5 @@
 import { haversine } from "../../helpers/distance.js";
 import { driverRouteDistances } from "../../helpers/driverPricing.js";
-import { commissionShare } from "../../helpers/driverReputation.js";
-import settingsRepo from "../repositories/settingsRepository.js";
 
 const toNum = (value) => {
   if (value === null || value === undefined || value === "") return null;
@@ -21,18 +19,17 @@ export const distanceFromBase = (driver, order) => {
 };
 
 export async function earningsBreakdown(db, order, { deliveryFee, riskFee } = {}) {
-  const config = await settingsRepo.getDriverConfig(db);
   const fee = deliveryFee === undefined ? Number(order.delivery_fee) || 0 : Number(deliveryFee) || 0;
-  const risk =
+  const driverCommission =
     riskFee === undefined ? Number(order.risk_fee_amount) || 0 : Number(riskFee) || 0;
-  const distanceFee = round2(Math.max(0, fee - risk));
-  const commission = commissionShare(order.commission_amount, config.commissionShare);
+  const distanceFee = round2(Math.max(0, fee - driverCommission));
   return {
     distance_fee: distanceFee,
-    risk_fee: risk,
+    driver_commission: driverCommission,
+    service_amount: fee,
+    risk_fee: driverCommission,
     delivery_fee: fee,
-    commission,
-    total: Math.round((fee + commission) * 100) / 100,
+    total: fee,
   };
 }
 
@@ -75,12 +72,23 @@ export async function toSummary(
     items_count: order.items_count,
     subtotal: Number(order.subtotal),
     delivery_fee: deliveryFee,
-    commission_mode: order.commission_mode || "platform",
+    service_amount: earnings.service_amount,
+    commission_mode: order.commission_mode || "driver_risk",
     risk_fee_rate:
       riskRateOverride ?? (order.risk_fee_rate === null || order.risk_fee_rate === undefined
         ? null
         : Number(order.risk_fee_rate)),
     risk_fee_amount: earnings.risk_fee,
+    driver_commission_rate:
+      riskRateOverride ?? (order.risk_fee_rate === null || order.risk_fee_rate === undefined
+        ? null
+        : Number(order.risk_fee_rate)),
+    driver_commission_amount: earnings.driver_commission,
+    platform_fee_rate:
+      order.platform_fee_rate === null || order.platform_fee_rate === undefined
+        ? null
+        : Number(order.platform_fee_rate),
+    platform_fee_amount: Number(order.platform_fee_amount) || 0,
     total: Number(order.total),
     earnings: earnings.total,
     earnings_breakdown: earnings,

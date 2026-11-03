@@ -30,8 +30,8 @@ const orderPayload = (overrides = {}) => ({
   ...overrides,
 });
 
-const setMode = (mode) =>
-  http.put("/api/_super/settings", { commission_mode: mode }).set(bearer(superAdmin.token));
+const setPlatformFee = (rate) =>
+  http.put("/api/_super/settings", { platform_fee_rate: rate }).set(bearer(superAdmin.token));
 
 beforeAll(async () => {
   ({ app, pool } = await setupTestApp());
@@ -45,7 +45,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetData(pool);
   await pool.query(
-    "INSERT INTO settings (key, value) VALUES ('commission_rate','15'), ('store_commission_rate','5') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value"
+    "INSERT INTO settings (key, value) VALUES ('platform_fee_rate','5') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value"
   );
   superAdmin = await registerUser(app, { phone: "3388880001", first: "Super" });
   await makeSuperAdmin(pool, superAdmin.uid);
@@ -57,70 +57,50 @@ beforeEach(async () => {
   await createDriver(pool, driverUser.uid, {
     blockMeters: 10000,
     blockPrice: 10,
-    riskPct: 10,
+    riskPct: 5,
   });
 });
 
-describe("modo de comisión configurable", () => {
-  it("guarda y valida el modo de comisión", async () => {
-    const updated = await setMode("driver_risk");
+describe("comisión unificada de Aytencargo", () => {
+  it("guarda y valida la tasa de comisión", async () => {
+    const updated = await setPlatformFee(5);
     expect(updated.status).toBe(200);
-    expect(updated.body.commission_mode).toBe("driver_risk");
+    expect(updated.body.platform_fee_rate).toBe(5);
 
     const get = await http.get("/api/_super/settings").set(bearer(superAdmin.token));
-    expect(get.body.commission_mode).toBe("driver_risk");
+    expect(get.body.platform_fee_rate).toBe(5);
 
-    const config = await http.get("/api/config");
-    expect(config.body.commission_mode).toBe("driver_risk");
-
-    const invalid = await setMode("otro");
+    const invalid = await setPlatformFee(150);
     expect(invalid.status).toBe(400);
-    expect(invalid.body.code).toBe("invalid_commission_mode");
+    expect(invalid.body.code).toBe("invalid_platform_fee_rate");
   });
 
-  it("usa driver_risk y sin comisión por defecto", async () => {
-    const config = await http.get("/api/config");
-    expect(config.body.commission_mode).toBe("driver_risk");
-
-    const res = await http
-      .post("/api/orders/quote", orderPayload({ driver_id: undefined }))
-      .set(bearer(customer.token));
-    expect(res.status).toBe(200);
-    expect(res.body.commission_mode).toBe("driver_risk");
-    expect(res.body.commission_amount).toBe(0);
-    expect(res.body.business_commission_amount).toBe(0);
-    expect(res.body.total).toBe(res.body.subtotal);
-  });
-
-  it("en modo platform mantiene comisión de plataforma y envío por bloques", async () => {
-    await setMode("platform");
-    const res = await http.post("/api/orders/quote", orderPayload()).set(bearer(customer.token));
-
-    expect(res.status).toBe(200);
-    expect(res.body.commission_mode).toBe("platform");
-    expect(res.body.commission_amount).toBe(15);
-    expect(res.body.risk_fee_amount).toBe(0);
-    expect(res.body.delivery_fee).toBe(10);
-    expect(res.body.total).toBe(125);
-  });
-
-  it("en modo driver_risk no cobra comisión y suma riesgo sobre el subtotal", async () => {
-    await setMode("driver_risk");
-
+  it("cobra 5% de Aytencargo y 5% del repartidor sobre el subtotal", async () => {
     const res = await http.post("/api/orders/quote", orderPayload()).set(bearer(customer.token));
 
     expect(res.status).toBe(200);
     expect(res.body.commission_mode).toBe("driver_risk");
-    expect(res.body.commission_amount).toBe(0);
-    expect(res.body.commission_rate).toBeNull();
-    expect(res.body.risk_fee_rate).toBe(10);
-    expect(res.body.risk_fee_amount).toBe(10);
-    expect(res.body.delivery_fee).toBe(20);
+    expect(res.body.platform_fee_rate).toBe(5);
+    expect(res.body.platform_fee_amount).toBe(5);
+    expect(res.body.driver_commission_rate).toBe(5);
+    expect(res.body.driver_commission_amount).toBe(5);
+    expect(res.body.delivery_fee).toBe(15);
+    expect(res.body.service_amount).toBe(15);
     expect(res.body.total).toBe(120);
   });
 
-  it("redondea el riesgo hacia arriba", async () => {
-    await setMode("driver_risk");
+  it("mantiene el mismo total con una tasa de plataforma distinta", async () => {
+    await setPlatformFee(10);
+    const res = await http.post("/api/orders/quote", orderPayload()).set(bearer(customer.token));
+
+    expect(res.body.platform_fee_amount).toBe(10);
+    expect(res.body.driver_commission_amount).toBe(5);
+    expect(res.body.service_amount).toBe(15);
+    expect(res.body.total).toBe(125);
+  });
+
+  it("redondea la comisión de Aytencargo hacia arriba", async () => {
+    await setPlatformFee(5);
     const oddProduct = await createProduct(pool, business.id, { name: "Caro", price: 105 });
 
     const res = await http
@@ -131,106 +111,50 @@ describe("modo de comisión configurable", () => {
       .set(bearer(customer.token));
 
     expect(res.body.subtotal).toBe(105);
-    expect(res.body.risk_fee_amount).toBe(11);
-    expect(res.body.delivery_fee).toBe(21);
-    expect(res.body.total).toBe(126);
+    expect(res.body.platform_fee_amount).toBe(6);
+    expect(res.body.driver_commission_amount).toBe(6);
+    expect(res.body.service_amount).toBe(16);
+    expect(res.body.total).toBe(127);
   });
 
-  it("crea y acepta el pedido con el riesgo del repartidor", async () => {
-    await setMode("driver_risk");
-
+  it("crea el pedido con los snapshots de servicio y comisión", async () => {
     const created = await http.post("/api/orders", orderPayload()).set(bearer(customer.token));
+
     expect(created.status).toBe(201);
-    expect(created.body.commission_mode).toBe("driver_risk");
-    expect(created.body.commission_amount).toBe(0);
-    expect(created.body.risk_fee_amount).toBe(10);
-    expect(created.body.delivery_fee).toBe(20);
+    expect(created.body.platform_fee_rate).toBe(5);
+    expect(created.body.platform_fee_amount).toBe(5);
+    expect(created.body.service_amount).toBe(15);
+    expect(created.body.driver_commission_amount).toBe(5);
     expect(created.body.total).toBe(120);
-
-    const accepted = await http
-      .post(`/api/driver/orders/${created.body.id}/accept`)
-      .set(bearer(driverUser.token));
-    expect(accepted.status).toBe(200);
-    expect(accepted.body.delivery_fee).toBe(20);
-    expect(accepted.body.total).toBe(120);
-    expect(accepted.body.earnings_breakdown.risk_fee).toBe(10);
-    expect(accepted.body.earnings_breakdown.commission).toBe(0);
-    expect(accepted.body.earnings_breakdown.total).toBe(20);
+    expect(created.body.fulfiller_type).toBe("driver");
   });
 
-  it("lista al repartidor con el riesgo incluido cuando se envía el subtotal", async () => {
-    await setMode("driver_risk");
-
-    const res = await http
-      .get(
-        `/api/orders/available-drivers?business_id=${business.id}&address_id=${address.id}&subtotal=100`
-      )
-      .set(bearer(customer.token));
-
-    expect(res.status).toBe(200);
-    expect(res.body[0].delivery_fee).toBe(20);
-    expect(res.body[0].distance_fee).toBe(10);
-    expect(res.body[0].risk_fee).toBe(10);
-  });
-
-  it("mantiene la venta directa sin comisión al cliente en modo driver_risk", async () => {
-    await setMode("driver_risk");
-    await http
-      .put("/api/_super/settings", { business_commission_rate: 5 })
-      .set(bearer(superAdmin.token));
-    await pool.query(
-      `UPDATE businesses SET direct_sales_enabled = true,
-        self_fulfillment_status = 'approved',
-        direct_delivery_mode = 'fixed', direct_delivery_fixed_fee = 10
-       WHERE id = $1`,
-      [business.id]
-    );
-
-    const res = await http
-      .post("/api/orders/quote", orderPayload({ fulfillment_channel: "store" }))
-      .set(bearer(customer.token));
-
-    expect(res.status).toBe(200);
-    expect(res.body.fulfillment_channel).toBe("store");
-    expect(res.body.commission_mode).toBe("platform");
-    expect(res.body.commission_amount).toBe(0);
-    expect(res.body.business_commission_amount).toBe(5);
-    expect(res.body.delivery_fee).toBe(10);
-    expect(res.body.total).toBe(110);
-  });
-
-  it("conserva el snapshot del pedido al cambiar de modo", async () => {
-    await setMode("platform");
+  it("conserva el snapshot al cambiar la tasa", async () => {
     const created = await http.post("/api/orders", orderPayload()).set(bearer(customer.token));
-    expect(created.body.commission_mode).toBe("platform");
-    expect(created.body.commission_amount).toBe(15);
-
-    await setMode("driver_risk");
+    await setPlatformFee(20);
 
     const fetched = await http
       .get(`/api/orders/${created.body.id}`)
       .set(bearer(customer.token));
-    expect(fetched.body.commission_mode).toBe("platform");
-    expect(fetched.body.commission_amount).toBe(15);
-    expect(fetched.body.total).toBe(125);
+    expect(fetched.body.platform_fee_rate).toBe(5);
+    expect(fetched.body.platform_fee_amount).toBe(5);
   });
 
-  it("valida y guarda el porcentaje de riesgo del repartidor", async () => {
-    const updated = await http
-      .put("/api/driver/zone")
-      .set(bearer(driverUser.token))
-      .send({ risk_fee_pct: 7.5, delivery_block_meters: 200, delivery_block_price: 4 });
+  it("aplica la misma comisión a la venta directa", async () => {
+    await pool.query(
+      "UPDATE businesses SET self_fulfillment_status = 'approved', direct_sales_enabled = true, direct_delivery_mode = 'fixed', direct_delivery_fixed_fee = 10 WHERE id = $1",
+      [business.id]
+    );
 
-    expect(updated.status).toBe(200);
-    expect(updated.body.risk_fee_pct).toBe(7.5);
-    expect(updated.body.delivery_block_meters).toBe(200);
-    expect(updated.body.delivery_block_price).toBe(4);
+    const res = await http
+      .post("/api/orders/quote", orderPayload({ driver_id: undefined, fulfillment_channel: "store" }))
+      .set(bearer(customer.token));
 
-    const invalid = await http
-      .put("/api/driver/zone")
-      .set(bearer(driverUser.token))
-      .send({ risk_fee_pct: 101 });
-    expect(invalid.status).toBe(400);
-    expect(invalid.body.code).toBe("invalid_risk_fee_pct");
+    expect(res.status).toBe(200);
+    expect(res.body.fulfillment_channel).toBe("store");
+    expect(res.body.platform_fee_amount).toBe(5);
+    expect(res.body.delivery_fee).toBe(10);
+    expect(res.body.service_amount).toBe(10);
+    expect(res.body.total).toBe(115);
   });
 });

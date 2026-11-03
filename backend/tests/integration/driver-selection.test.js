@@ -108,7 +108,9 @@ describe("selección de repartidor", () => {
     expect(created.body.requested_driver_id).toBe(chosen.uid);
     expect(created.body.driver_id).toBeNull();
     expect(created.body.delivery_fee).toBe(selected.delivery_fee);
-    expect(created.body.total).toBe(created.body.subtotal + created.body.delivery_fee);
+    expect(created.body.total).toBe(
+      created.body.subtotal + created.body.delivery_fee + created.body.platform_fee_amount
+    );
 
     const { rows: notifications } = await pool.query(
       "SELECT recipient FROM notifications WHERE order_id = $1 AND event = 'order_available'",

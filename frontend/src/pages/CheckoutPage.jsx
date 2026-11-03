@@ -20,7 +20,7 @@ import { useLocation as useGeoLocation } from "../contexts/LocationContext.jsx";
 import { useAddresses } from "../hooks/useAddressGate.js";
 import { orderService } from "../services/orderService.js";
 import { formatPrice } from "../utils/units.js";
-import { getDeliveryBreakdown, isDriverRiskMode } from "../utils/pricing.js";
+import { getDeliveryBreakdown } from "../utils/pricing.js";
 import { formatAddress } from "../utils/addressFields.js";
 import HeaderAction from "../components/layout/HeaderAction.jsx";
 import AddressWizard from "../components/address/AddressWizard.jsx";
@@ -41,8 +41,8 @@ const OrderSummary = ({
   deliveryBreakdown,
   total,
 }) => {
-  const driverRisk = isDriverRiskMode(quote?.commission_mode);
-  const showsService = !driverRisk && Number(quote?.commission_amount) > 0;
+  const platformFee = Number(quote?.platform_fee_amount ?? quote?.commission_amount) || 0;
+  const showsPlatformFee = platformFee > 0;
   return (
   <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
     <h2 className="text-ate-sm font-bold text-ate-text-primary m-0 mb-2">Resumen</h2>
@@ -51,18 +51,10 @@ const OrderSummary = ({
         <dt className="text-ate-text-secondary">Productos</dt>
         <dd className="text-ate-text-primary m-0">{formatPrice(quote?.subtotal ?? subtotal)}</dd>
       </div>
-      {showsService && (
-        <div className="flex justify-between">
-          <dt className="text-ate-text-secondary">Servicio</dt>
-          <dd className="text-ate-text-primary m-0">
-            {quoting ? "…" : formatPrice(quote?.commission_amount ?? 0)}
-          </dd>
-        </div>
-      )}
       {!pickupChannel && (
         <div className="flex justify-between">
           <dt className="text-ate-text-secondary">
-            Envío {storeChannel ? "(tienda)" : "(Aytencargo)"}
+            Servicio
             {quote?.delivery_fee_estimated ? " estimado" : ""}{" "}
             {quote?.items_count ? (
               <span className="text-ate-text-hint">({quote.items_count} artículos)</span>
@@ -79,6 +71,14 @@ const OrderSummary = ({
             {!quoting && quote?.delivery_fee_estimated && (
               <span className="block text-ate-2xs text-ate-text-hint">estimado</span>
             )}
+          </dd>
+        </div>
+      )}
+      {showsPlatformFee && (
+        <div className="flex justify-between">
+          <dt className="text-ate-text-secondary">Comisión Aytencargo</dt>
+          <dd className="text-ate-text-primary m-0">
+            {quoting ? "…" : formatPrice(platformFee)}
           </dd>
         </div>
       )}

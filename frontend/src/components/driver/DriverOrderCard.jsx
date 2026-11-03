@@ -185,10 +185,9 @@ const DriverOrderCard = ({ order, children }) => {
 
       {breakdown && (
         <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-ate-2xs text-ate-text-hint">
-          <span>Envío {formatPrice(breakdown.delivery_fee)}</span>
-          {Number(breakdown.commission) > 0 && (
-            <span>Comisión {formatPrice(breakdown.commission)}</span>
-          )}
+          <span>
+            Servicio {formatPrice(breakdown.service_amount ?? breakdown.delivery_fee)}
+          </span>
         </div>
       )}
 

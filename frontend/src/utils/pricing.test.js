@@ -13,21 +13,11 @@ describe("pricing", () => {
     expect(isOrderServiceMode("driver_risk")).toBe(false);
   });
 
-  it("muestra la línea de servicio solo en order_service con comisión", () => {
-    expect(
-      showsServiceLine({
-        pricing_mode: "order_service",
-        commission_mode: "platform",
-        commission_amount: 3,
-      })
-    ).toBe(true);
-    expect(
-      showsServiceLine({
-        pricing_mode: "order_service",
-        commission_mode: "driver_risk",
-        commission_amount: 3,
-      })
-    ).toBe(false);
+  it("muestra la línea de comisión cuando hay comisión de Aytencargo", () => {
+    expect(showsServiceLine({ platform_fee_amount: 3 })).toBe(true);
+    expect(showsServiceLine({ commission_amount: 3 })).toBe(true);
+    expect(showsServiceLine({ platform_fee_amount: 0 })).toBe(false);
+    expect(showsServiceLine({})).toBe(false);
   });
 
   it("calcula envío gratis y descuento restante con cupón", () => {

@@ -132,8 +132,9 @@ async function getCollectedBusinessCommission(db, filters = {}) {
   const values = [];
   const clauses = [];
   if (filters.businessId) {
-    values.push(filters.businessId);
-    clauses.push(`business_id = $${values.length}`);
+    clauses.push("fulfiller_type = 'business'");
+    values.push(String(filters.businessId));
+    clauses.push(`fulfiller_id = $${values.length}`);
   }
   if (filters.from) {
     values.push(filters.from);
@@ -143,10 +144,10 @@ async function getCollectedBusinessCommission(db, filters = {}) {
     values.push(filters.to);
     clauses.push(`created_at < ($${values.length}::date + interval '1 day')`);
   }
-  const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
+  const where = `WHERE ${clauses.join(" AND ")}`;
   const { rows } = await db(
     `SELECT COALESCE(SUM(amount), 0)::numeric AS collected
-     FROM business_commission_payments
+     FROM platform_fee_payments
      ${where}`,
     values
   );

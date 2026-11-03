@@ -143,7 +143,7 @@ export async function createDriver(
     radius = 5,
     blockMeters = 250,
     blockPrice = 5,
-    riskPct = 10,
+    riskPct = 5,
   } = {}
 ) {
   const { rows } = await pool.query(

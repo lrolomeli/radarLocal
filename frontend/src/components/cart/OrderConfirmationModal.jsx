@@ -72,8 +72,10 @@ const OrderConfirmationModal = ({ order }) => {
           </div>
           {showsServiceLine(order) && (
             <div className="flex justify-between">
-              <dt className="text-ate-text-secondary">Servicio</dt>
-              <dd className="text-ate-text-primary m-0">{formatPrice(order.commission_amount)}</dd>
+              <dt className="text-ate-text-secondary">Comisión Aytencargo</dt>
+              <dd className="text-ate-text-primary m-0">
+                {formatPrice(order.platform_fee_amount ?? order.commission_amount)}
+              </dd>
             </div>
           )}
           <div className="flex justify-between">
@@ -88,7 +90,7 @@ const OrderConfirmationModal = ({ order }) => {
           </div>
           {!pickup && (
             <div className="flex justify-between">
-              <dt className="text-ate-text-secondary">Envío</dt>
+              <dt className="text-ate-text-secondary">Servicio</dt>
               <dd className="text-ate-text-primary m-0 text-right">
                 {unassigned && !order.delivery_fee_estimated ? (
                   <span className="text-ate-text-hint font-semibold">Por asignar</span>

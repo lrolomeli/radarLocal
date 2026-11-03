@@ -6,12 +6,11 @@ import { useToast } from "../../contexts/ToastContext.jsx";
 import ApplyChangesBar from "../../ui/ApplyChangesBar.jsx";
 
 const settingsToValues = (settings) => ({
-  commissionMode: settings.commission_mode || "driver_risk",
-  rate: String(settings.commission_rate ?? ""),
-  storeRate: String(settings.store_commission_rate ?? "5"),
-  businessRate: String(settings.business_commission_rate ?? "0"),
-  graceDays: String(settings.business_commission_grace_days ?? "7"),
-  autoSuspend: settings.business_commission_auto_suspend !== false,
+  rate: String(settings.platform_fee_rate ?? settings.commission_rate ?? 5),
+  graceDays: String(
+    settings.platform_fee_grace_days ?? settings.business_commission_grace_days ?? 7
+  ),
+  autoSuspend: settings.platform_fee_auto_suspend !== false,
   maxActive: String(settings.driver_max_active_orders ?? "3"),
   stallTimeout: String(settings.driver_stall_timeout_minutes ?? "30"),
   offerTimeout: String(settings.driver_offer_timeout_minutes ?? "10"),
@@ -24,10 +23,7 @@ const settingsToValues = (settings) => ({
 const SettingsPage = () => {
   const queryClient = useQueryClient();
   const { push } = useToast();
-  const [commissionMode, setCommissionMode] = useState("driver_risk");
-  const [rate, setRate] = useState("");
-  const [storeRate, setStoreRate] = useState("5");
-  const [businessRate, setBusinessRate] = useState("0");
+  const [rate, setRate] = useState("0");
   const [graceDays, setGraceDays] = useState("7");
   const [autoSuspend, setAutoSuspend] = useState(true);
   const [maxActive, setMaxActive] = useState("3");
@@ -49,10 +45,7 @@ const SettingsPage = () => {
     if (!settings || initializedRef.current) return;
     initializedRef.current = true;
     const values = settingsToValues(settings);
-    setCommissionMode(values.commissionMode);
     setRate(values.rate);
-    setStoreRate(values.storeRate);
-    setBusinessRate(values.businessRate);
     setGraceDays(values.graceDays);
     setAutoSuspend(values.autoSuspend);
     setMaxActive(values.maxActive);
@@ -65,10 +58,7 @@ const SettingsPage = () => {
   }, [settings]);
 
   const currentValues = {
-    commissionMode,
     rate,
-    storeRate,
-    businessRate,
     graceDays,
     autoSuspend,
     maxActive,
@@ -85,15 +75,7 @@ const SettingsPage = () => {
   const save = async () => {
     const parsedRate = parseFloat(rate);
     if (Number.isNaN(parsedRate) || parsedRate < 0 || parsedRate > 100) {
-      return push("La comisión debe estar entre 0 y 100", "error");
-    }
-    const parsedStoreRate = parseFloat(storeRate);
-    if (Number.isNaN(parsedStoreRate) || parsedStoreRate < 0 || parsedStoreRate > 100) {
-      return push("La comisión de venta directa debe estar entre 0 y 100", "error");
-    }
-    const parsedBusinessRate = parseFloat(businessRate);
-    if (Number.isNaN(parsedBusinessRate) || parsedBusinessRate < 0 || parsedBusinessRate > 100) {
-      return push("La comisión a negocios debe estar entre 0 y 100", "error");
+      return push("La comisión de Aytencargo debe estar entre 0 y 100", "error");
     }
     const parsedGraceDays = parseInt(graceDays, 10);
     if (!Number.isInteger(parsedGraceDays) || parsedGraceDays < 0 || parsedGraceDays > 365) {
@@ -135,12 +117,9 @@ const SettingsPage = () => {
     setSaving(true);
     try {
       await superSettingsService.update({
-        commission_mode: commissionMode,
-        commission_rate: parsedRate,
-        store_commission_rate: parsedStoreRate,
-        business_commission_rate: parsedBusinessRate,
-        business_commission_grace_days: parsedGraceDays,
-        business_commission_auto_suspend: autoSuspend,
+        platform_fee_rate: parsedRate,
+        platform_fee_grace_days: parsedGraceDays,
+        platform_fee_auto_suspend: autoSuspend,
         order_max_items: parsedMaxItems,
         driver_max_active_orders: parsedMax,
         driver_stall_timeout_minutes: parsedTimeout,
@@ -179,25 +158,10 @@ const SettingsPage = () => {
           </h2>
         </div>
         <p className="text-ate-xs text-ate-text-secondary mt-0 mb-3">
-          Los productos se muestran a <strong>precio base</strong>. En modo plataforma se agrega una
-          línea «Servicio» = ceil(subtotal × comisión / 100). En modo repartidor no hay comisión de
-          plataforma: cada repartidor suma su porcentaje de servicio al envío.
+          Los productos se muestran a <strong>precio base</strong>. La comisión de Aytencargo se
+          cobra al cumplidor (repartidor en Aytencargo o negocio en autogestión) sobre el subtotal
+          de productos. El cliente paga productos + servicio + comisión.
         </p>
-        <div className="grid grid-cols-2 gap-3 mb-3">
-          <label className="block">
-            <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
-              Modo de comisión
-            </span>
-            <select
-              value={commissionMode}
-              onChange={(e) => setCommissionMode(e.target.value)}
-              className={inputClass}
-            >
-              <option value="platform">Comisión de la plataforma</option>
-              <option value="driver_risk">Comisión del repartidor</option>
-            </select>
-          </label>
-        </div>
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
             <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
@@ -211,31 +175,10 @@ const SettingsPage = () => {
               inputMode="decimal"
               value={rate}
               onChange={(e) => setRate(e.target.value)}
-              disabled={commissionMode === "driver_risk"}
-              className="w-full px-3 py-2 rounded-ate-sm border border-ate-border bg-ate-bg-badge text-ate-sm text-ate-text-primary outline-none focus:border-ate-border-strong disabled:opacity-50"
-            />
-            {commissionMode === "driver_risk" && (
-              <span className="block text-ate-2xs text-ate-text-hint mt-1">
-                No se cobra comisión de plataforma en pedidos Aytencargo.
-              </span>
-            )}
-          </label>
-          <label className="block">
-            <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
-              Comisión a negocios (%)
-            </span>
-            <input
-              type="number"
-              min="0"
-              max="100"
-              step="0.5"
-              inputMode="decimal"
-              value={businessRate}
-              onChange={(e) => setBusinessRate(e.target.value)}
-              className="w-full px-3 py-2 rounded-ate-sm border border-ate-border bg-ate-bg-badge text-ate-sm text-ate-text-primary outline-none focus:border-ate-border-strong"
+              className={inputClass}
             />
             <span className="block text-ate-2xs text-ate-text-hint mt-1">
-              Aplica a entrega propia y pickup.
+              0% = sin comisión. Aplica igual a Aytencargo y autogestión.
             </span>
           </label>
         </div>

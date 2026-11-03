@@ -164,14 +164,16 @@ const OrderCard = ({
         </div>
         {showsServiceLine(order) && (
           <div className="flex justify-between">
-            <dt className="text-ate-text-secondary">Servicio</dt>
-            <dd className="text-ate-text-primary m-0">{formatPrice(order.commission_amount)}</dd>
+            <dt className="text-ate-text-secondary">Comisión Aytencargo</dt>
+            <dd className="text-ate-text-primary m-0">
+              {formatPrice(order.platform_fee_amount ?? order.commission_amount)}
+            </dd>
           </div>
         )}
         {order.fulfillment_channel !== "pickup" && (
           <div className="flex justify-between">
             <dt className="text-ate-text-secondary">
-              Envío {order.delivery_fee_estimated ? "estimado " : ""}({order.items_count} artículos)
+              Servicio {order.delivery_fee_estimated ? "estimado " : ""}({order.items_count} artículos)
             </dt>
             <dd className="text-ate-text-primary m-0">
               {unassignedDelivery && !order.delivery_fee_estimated ? (

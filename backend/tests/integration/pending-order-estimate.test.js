@@ -55,13 +55,17 @@ describe("envío estimado y espera", () => {
     expect(quote.status).toBe(200);
     expect(quote.body.delivery_fee_estimated).toBe(true);
     expect(quote.body.delivery_fee).toBeGreaterThan(0);
-    expect(quote.body.total).toBe(quote.body.subtotal + quote.body.delivery_fee);
+    expect(quote.body.total).toBe(
+      quote.body.subtotal + quote.body.delivery_fee + quote.body.platform_fee_amount
+    );
 
     const created = await createAutoOrder();
     expect(created.status).toBe(201);
     expect(created.body.delivery_fee_estimated).toBe(true);
     expect(created.body.delivery_fee).toBe(quote.body.delivery_fee);
-    expect(created.body.total).toBe(created.body.subtotal + created.body.delivery_fee);
+    expect(created.body.total).toBe(
+      created.body.subtotal + created.body.delivery_fee + created.body.platform_fee_amount
+    );
   });
 
   it("reemplaza el envío estimado por el real al aceptar", async () => {
@@ -76,7 +80,9 @@ describe("envío estimado y espera", () => {
       .set(bearer(driver.token));
     expect(accepted.status).toBe(200);
     expect(accepted.body.delivery_fee_estimated).toBe(false);
-    expect(accepted.body.total).toBe(accepted.body.subtotal + accepted.body.delivery_fee);
+    expect(accepted.body.total).toBe(
+      accepted.body.subtotal + accepted.body.delivery_fee + accepted.body.platform_fee_amount
+    );
   });
 
   it("acumula bono por espera y lo paga al entregar", async () => {

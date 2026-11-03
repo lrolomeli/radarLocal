@@ -1,6 +1,8 @@
 # Plan: canal de venta directa por tienda
 
-> **Estado:** Implementado — commit `17ab1f8` (repo `ecomdelivery`).
+> **Estado:** Implementado — commit `17ab1f8` (repo `ecomdelivery`). La comisión del 5% al
+> cliente fue sustituida por la comisión unificada al cumplidor
+> (`comision-unificada-cumplidor.md`).
 
 ## 1. Contexto
 

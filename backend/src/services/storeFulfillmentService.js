@@ -5,6 +5,7 @@ import { isBusinessAdmin, loadOrderForUser } from "./orderAccess.js";
 import { ConflictError, ForbiddenError } from "../errors/AppError.js";
 import settingsRepo from "../repositories/settingsRepository.js";
 import orderRepo from "../repositories/orderRepository.js";
+import platformFeeService from "./platformFeeService.js";
 
 const AYTENCARGO = "aytencargo";
 const STORE = "store";
@@ -110,6 +111,9 @@ async function advanceStoreOrder(db, user, orderId, nextStatus) {
 
   const updated = await orderRepo.updateStatus(db, order.id, fields);
   const full = await orderRepo.findById(db, updated.id);
+  if (status === "delivered") {
+    await platformFeeService.createChargeOnDelivery(db, full);
+  }
   emitOrder(full, "order_status_changed");
   await notificationService.notifyOrderStatusChanged(db, full, { actorUid: user.uid });
   return serializeOrder(full);

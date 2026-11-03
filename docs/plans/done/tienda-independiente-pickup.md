@@ -1,6 +1,7 @@
 # Plan: tienda independiente, pickup y comisión del 5%
 
-> **Estado:** Implementado — commit `27d6e73`.
+> **Estado:** Implementado — commit `27d6e73`. El cargo del 5% al negocio fue sustituido por la
+> comisión unificada al cumplidor (`comision-unificada-cumplidor.md`).
 
 ## 1. Contexto
 

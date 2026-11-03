@@ -1,10 +1,5 @@
 import { haversine } from "../../helpers/distance.js";
-import {
-  COMMISSION_MODES,
-  computeBusinessCommission,
-  computeServiceCommission,
-  normalizeCommissionMode,
-} from "../../helpers/pricing.js";
+import { computePlatformFee } from "../../helpers/pricing.js";
 import { estimateDriverFeeBreakdown } from "../../helpers/driverPricing.js";
 import { isWithinHours } from "./hoursService.js";
 import { assertWithinReputationLimit, getReputation } from "./orderReputation.js";
@@ -35,6 +30,12 @@ const toNum = (value) => {
 async function loadBusinessForCheckout(db, businessId) {
   const business = await businessRepo.findById(db, businessId);
   if (!business || !business.active) throw new NotFoundError("Negocio no encontrado");
+  if (business.commission_blocked) {
+    throw new ForbiddenError(
+      "El negocio tiene una comisión pendiente de pago",
+      "business_commission_blocked"
+    );
+  }
   if (business.orders_paused) {
     throw new ForbiddenError(
       "El negocio no está aceptando pedidos por ahora. Pronto estaremos de vuelta.",
@@ -194,22 +195,16 @@ async function resolveOrderFees(db, context) {
     subtotal,
     distanceKm,
     payload,
-    existingOrder,
     selfFulfilled,
     fulfillmentChannel,
   } = context;
 
   const requestedDriverId = payload.driver_id ? String(payload.driver_id) : null;
   const autoAssign = !selfFulfilled && !requestedDriverId && payload.auto_assign === true;
-  const commissionMode = selfFulfilled
-    ? COMMISSION_MODES.PLATFORM
-    : normalizeCommissionMode(
-        existingOrder?.commission_mode ?? (await settingsRepo.getCommissionMode(db))
-      );
-  const businessCommissionConfig = selfFulfilled
-    ? await settingsRepo.getBusinessCommissionConfig(db)
-    : null;
-  let commissionRate = null;
+  const platformFeeConfig = await settingsRepo.getPlatformFeeConfig(db);
+  const platformFeeRate = platformFeeConfig.rate;
+  const platformFeeAmount = computePlatformFee(subtotal, platformFeeRate);
+
   let deliveryFee = 0;
   let deliveryFeeEstimated = false;
   let riskFeeRate = null;
@@ -217,70 +212,54 @@ async function resolveOrderFees(db, context) {
   let selectedDriver = null;
 
   if (selfFulfilled) {
-    ({ commissionRate, deliveryFee } = await resolveChannelPricing(
+    ({ deliveryFee } = await resolveChannelPricing(
       db,
       business,
       fulfillmentChannel,
       distanceKm
     ));
-  } else if (commissionMode === COMMISSION_MODES.DRIVER_RISK) {
-    if (requestedDriverId) {
-      const resolved = await driverAvailabilityService.resolveDriverForCheckout(
-        db,
-        requestedDriverId,
-        { business, address, subtotal, mode: commissionMode }
-      );
-      selectedDriver = resolved.driver;
-      deliveryFee = resolved.deliveryFee;
-      riskFeeRate = resolved.feeBreakdown.risk_rate;
-      riskFeeAmount = resolved.feeBreakdown.risk_fee;
-    }
-  } else {
-    commissionRate = await settingsRepo.getCommissionRate(db);
-    if (requestedDriverId) {
-      const resolved = await driverAvailabilityService.resolveDriverForCheckout(
-        db,
-        requestedDriverId,
-        { business, address, subtotal, mode: commissionMode }
-      );
-      selectedDriver = resolved.driver;
-      deliveryFee = resolved.deliveryFee;
-    }
+  } else if (requestedDriverId) {
+    const resolved = await driverAvailabilityService.resolveDriverForCheckout(
+      db,
+      requestedDriverId,
+      { business, address, subtotal }
+    );
+    selectedDriver = resolved.driver;
+    deliveryFee = resolved.deliveryFee;
+    riskFeeRate = resolved.feeBreakdown.risk_rate;
+    riskFeeAmount = resolved.feeBreakdown.risk_fee;
   }
 
   if (!selfFulfilled && !requestedDriverId && autoAssign) {
-    const estimate = estimateDriverFeeBreakdown(distanceKm, {
-      subtotal,
-      mode: commissionMode,
-    });
+    const estimate = estimateDriverFeeBreakdown(distanceKm, { subtotal });
     deliveryFee = estimate.total;
     deliveryFeeEstimated = true;
     riskFeeRate = estimate.risk_rate;
     riskFeeAmount = estimate.risk_fee;
   }
 
-  const commissionAmount = selfFulfilled
-    ? 0
-    : commissionMode === COMMISSION_MODES.DRIVER_RISK
-    ? 0
-    : computeServiceCommission(subtotal, commissionRate);
-  const businessCommissionRate = selfFulfilled ? businessCommissionConfig.rate : null;
-  const businessCommissionAmount = selfFulfilled
-    ? computeBusinessCommission(subtotal, businessCommissionConfig.rate)
-    : 0;
+  const serviceAmount = Math.round(deliveryFee * 100) / 100;
+  const fulfillerType = selfFulfilled ? "business" : "driver";
+  const fulfillerId = selfFulfilled
+    ? String(business.id)
+    : selectedDriver?.user_id
+    ? String(selectedDriver.user_id)
+    : null;
 
   return {
-    commissionRate,
+    commissionRate: platformFeeRate,
+    commissionAmount: platformFeeAmount,
     deliveryFee,
     deliveryFeeEstimated,
     riskFeeRate,
     riskFeeAmount,
     selectedDriver,
-    commissionMode,
-    commissionAmount,
-    businessCommissionRate,
-    businessCommissionAmount,
-    businessCommissionGraceDays: businessCommissionConfig?.graceDays ?? null,
+    serviceAmount,
+    platformFeeRate,
+    platformFeeAmount,
+    platformFeeGraceDays: platformFeeConfig.graceDays,
+    fulfillerType,
+    fulfillerId,
     requestedDriverId,
     autoAssign,
   };
@@ -327,7 +306,7 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null, exis
 
   const discount = await resolveDiscount(db, user, {
     businessId,
-    commissionAmount: fees.commissionAmount,
+    commissionAmount: fees.platformFeeAmount,
     deliveryFee: fees.deliveryFee,
     payload,
     excludeOrderId,
@@ -336,7 +315,7 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null, exis
 
   const total =
     Math.round(
-      (subtotal + fees.commissionAmount + fees.deliveryFee - discount.discountAmount) * 100
+      (subtotal + fees.serviceAmount + fees.platformFeeAmount - discount.discountAmount) * 100
     ) / 100;
   const reputationAmount = subtotal;
   const reputation = business.reputation_exempt
@@ -351,15 +330,21 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null, exis
     subtotal,
     deliveryFee: fees.deliveryFee,
     deliveryFeeEstimated: fees.deliveryFeeEstimated,
+    serviceAmount: fees.serviceAmount,
     total,
-    commissionAmount: fees.commissionAmount,
-    commissionRate: fees.commissionRate,
-    commissionMode: fees.commissionMode,
+    commissionAmount: fees.platformFeeAmount,
+    commissionRate: fees.platformFeeRate,
+    commissionMode: "driver_risk",
     riskFeeRate: fees.riskFeeRate,
     riskFeeAmount: fees.riskFeeAmount,
-    businessCommissionRate: fees.businessCommissionRate,
-    businessCommissionAmount: fees.businessCommissionAmount,
-    businessCommissionGraceDays: fees.businessCommissionGraceDays,
+    platformFeeRate: fees.platformFeeRate,
+    platformFeeAmount: fees.platformFeeAmount,
+    platformFeeGraceDays: fees.platformFeeGraceDays,
+    fulfillerType: fees.fulfillerType,
+    fulfillerId: fees.fulfillerId,
+    businessCommissionRate: null,
+    businessCommissionAmount: 0,
+    businessCommissionGraceDays: null,
     fulfillmentChannel,
     requestedDriverId: fees.requestedDriverId,
     autoAssign: fees.autoAssign,
@@ -391,12 +376,10 @@ async function listAvailableDrivers(db, user, payload = {}) {
       "address_without_location"
     );
   }
-  const commissionMode = await settingsRepo.getCommissionMode(db);
   return driverAvailabilityService.availableDrivers(db, {
     business,
     address,
     subtotal: Number(payload.subtotal) || 0,
-    mode: commissionMode,
   });
 }
 

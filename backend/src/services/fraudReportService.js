@@ -1,4 +1,3 @@
-import { commissionShare } from "../../helpers/driverReputation.js";
 import { saveImageFile } from "../../helpers/images.js";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors/AppError.js";
 import fraudReportRepo from "../repositories/fraudReportRepository.js";
@@ -11,6 +10,7 @@ import suspensionNotifications from "./suspensionNotifications.js";
 import { broadcastDrivers, emitOrder, serializeOrder } from "./orderEvents.js";
 import driverService from "./driverService.js";
 import driverRatingService from "./driverRatingService.js";
+import platformFeeService from "./platformFeeService.js";
 
 const MAX_EVIDENCE = 5;
 const SUSPENSION_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -117,6 +117,7 @@ async function reportFraud(db, tx, user, orderId, { reason, files = [] } = {}) {
       reason: text.slice(0, 1000),
       evidenceUrls,
     });
+    await platformFeeService.cancelCharge(q, order.id);
     await orderRepo.updateStatus(q, order.id, {
       status: "unfulfilled",
       unfulfilled_reason: `Reporte de fraude, pendiente de devolución: ${text.slice(0, 300)}`,
@@ -151,12 +152,8 @@ async function completeReturn(db, tx, user, reportId, { code } = {}) {
     throw new ValidationError("El código de devolución no es correcto", "invalid_delivery_code");
   }
 
-  const driverConfig = await settingsRepo.getDriverConfig(db);
   const payout =
-    Math.round(
-      (toNum(order.delivery_fee) + commissionShare(order.commission_amount, driverConfig.commissionShare)) *
-        100
-    ) / 100;
+    Math.round(toNum(order.service_amount ?? order.delivery_fee) * 100) / 100;
 
   const completed = await tx(async (q) => fraudReportRepo.complete(q, report.id, payout));
   if (!completed) throw new ConflictError("La devolución ya no está pendiente", "invalid_status");

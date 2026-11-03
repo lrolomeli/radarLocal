@@ -319,23 +319,17 @@ describe("repartidores", () => {
     expect(accepted.status).toBe(200);
   });
 
-  it("expone el desglose de ganancia (envío + comisión)", async () => {
-    await http
-      .put("/api/_super/settings", { commission_rate: 5, commission_mode: "platform" })
-      .set(bearer(await superAdminToken()));
-
-    const order = await newOrder();
+  it("expone el desglose de ganancia (servicio + comisión)", async () => {
+    await newOrder();
     const driver = await registerUser(app, { phone: "3333330025", first: "Repa" });
     await createDriver(pool, driver.uid);
 
     const list = await http.get("/api/driver/orders/available").set(bearer(driver.token));
     expect(list.body).toHaveLength(1);
     const summary = list.body[0];
-    expect(summary.earnings_breakdown.delivery_fee).toBeGreaterThan(0);
-    expect(summary.earnings_breakdown.commission).toBeGreaterThan(0);
-    expect(summary.earnings).toBe(
-      Math.round((summary.earnings_breakdown.delivery_fee + summary.earnings_breakdown.commission) * 100) / 100
-    );
+    expect(summary.earnings_breakdown.service_amount).toBeGreaterThan(0);
+    expect(summary.earnings_breakdown.driver_commission).toBeGreaterThan(0);
+    expect(summary.earnings).toBe(summary.earnings_breakdown.service_amount);
   });
 
   it("permite agrupar varios pedidos del mismo negocio hasta el tope", async () => {

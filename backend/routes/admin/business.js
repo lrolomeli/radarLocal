@@ -7,7 +7,7 @@ import businessNotifications from "../../src/services/businessNotifications.js";
 import superAlerts from "../../src/services/superAlerts.js";
 import { publish } from "../../src/services/eventsService.js";
 import businessSelfFulfillmentService from "../../src/services/businessSelfFulfillmentService.js";
-import businessCommissionService from "../../src/services/businessCommissionService.js";
+import platformFeeService from "../../src/services/platformFeeService.js";
 import {
   SLUG_RE,
   RESERVED_SLUGS,
@@ -35,7 +35,10 @@ export default () => {
   router.get(
     "/businesses/:id/commission",
     asyncHandler(async (req, res) => {
-      const ledger = await businessCommissionService.getLedger(req.db, req.params.id);
+      const ledger = await platformFeeService.getLedger(req.db, {
+        fulfillerType: "business",
+        fulfillerId: String(req.params.id),
+      });
       res.json(ledger);
     })
   );
