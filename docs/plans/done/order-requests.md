@@ -1,6 +1,6 @@
 # Solicitudes de pedido libre
 
-> **Estado:** Implementado — pendiente commit
+> **Estado:** Implementado — commit `7ea2991`
 
 ## Contexto
 
