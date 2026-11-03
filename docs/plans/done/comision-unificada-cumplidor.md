@@ -1,7 +1,7 @@
 # Plan: comisión unificada al cumplidor
 
 > **Estado:** Implementado — comisión de Aytencargo al **5%** y comisión de repartidores forzada a
-> **5%**. Pendiente de commit.
+> **5%**. Commit `21a8dde`.
 
 ## 1. Contexto
 
