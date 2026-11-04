@@ -6,6 +6,9 @@ import { orderService } from "../../services/orderService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { useOrderEvents } from "../../hooks/useOrderEvents.js";
 import { useHighlightOrder } from "../../hooks/useHighlightOrder.js";
+import { useChatUnread } from "../../hooks/useChatUnread.js";
+import ChatButton from "../../components/chat/ChatButton.jsx";
+import ChatThreadModal from "../../components/chat/ChatThreadModal.jsx";
 import OrderCard from "../../components/orders/OrderCard.jsx";
 import UnfulfilledModal from "../../components/orders/UnfulfilledModal.jsx";
 
@@ -25,6 +28,11 @@ const AdminOrdersPage = () => {
   const [status, setStatus] = useState("");
   const [unfulfilling, setUnfulfilling] = useState(null);
   const [advancing, setAdvancing] = useState(null);
+  const [chatOrder, setChatOrder] = useState(null);
+  const { orders: orderUnread } = useChatUnread({
+    scope: "business",
+    businessId: business.id,
+  });
 
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: ["orders", "admin", business.id] });
@@ -92,6 +100,11 @@ const AdminOrdersPage = () => {
                   ["store", "pickup"].includes(order.fulfillment_channel)
                 }
               >
+                <ChatButton
+                  onClick={() => setChatOrder(order)}
+                  count={orderUnread[order.id] || 0}
+                  className="flex-1"
+                />
                 {["store", "pickup"].includes(order.fulfillment_channel) &&
                   order.status === "pending" && (
                   <button
@@ -165,6 +178,12 @@ const AdminOrdersPage = () => {
           }}
         />
       )}
+
+      <ChatThreadModal
+        open={Boolean(chatOrder)}
+        reference={chatOrder ? { type: "order", referenceId: chatOrder.id } : null}
+        onClose={() => setChatOrder(null)}
+      />
     </div>
   );
 };

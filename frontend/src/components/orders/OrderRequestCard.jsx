@@ -8,6 +8,7 @@ import {
   Store,
   XCircle,
 } from "lucide-react";
+import ChatButton from "../chat/ChatButton.jsx";
 
 const STATUS = {
   pending: {
@@ -66,6 +67,8 @@ const OrderRequestCard = ({
   view = "business",
   onStatus,
   onSaveNote,
+  onChat,
+  chatUnread = 0,
   busy = false,
 }) => {
   const [noteOpen, setNoteOpen] = useState(false);
@@ -116,6 +119,7 @@ const OrderRequestCard = ({
       <div className="flex flex-wrap items-center justify-between gap-2 mt-3">
         <span className="text-ate-2xs text-ate-text-hint">{formatDate(request.created_at)}</span>
         <div className="flex flex-wrap gap-2">
+          {onChat && <ChatButton onClick={onChat} count={chatUnread} />}
           {!staff && request.business?.slug && (
             <Link to={`/${request.business.slug}`} className={`${secondaryButton} text-ate-text-primary`}>
               <Store size={14} aria-hidden="true" /> Ver negocio

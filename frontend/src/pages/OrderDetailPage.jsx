@@ -6,6 +6,9 @@ import { orderService } from "../services/orderService.js";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { useBack } from "../hooks/useBack.js";
 import { useOrderEvents } from "../hooks/useOrderEvents.js";
+import { useChatUnread } from "../hooks/useChatUnread.js";
+import ChatButton from "../components/chat/ChatButton.jsx";
+import ChatThreadModal from "../components/chat/ChatThreadModal.jsx";
 import OrderCard from "../components/orders/OrderCard.jsx";
 import ModifyOrderModal from "../components/orders/ModifyOrderModal.jsx";
 import DriverRatingCard from "../components/orders/DriverRatingCard.jsx";
@@ -16,6 +19,8 @@ const OrderDetailPage = () => {
   const { push } = useToast();
   const goBack = useBack();
   const [modifying, setModifying] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const { orders: orderUnread } = useChatUnread({ scope: "client" });
 
   const {
     data: order,
@@ -73,6 +78,11 @@ const OrderDetailPage = () => {
     <div className="min-h-screen bg-ate-bg-page pb-10">
       <main className="px-4 pt-2 animate-fade-slide-up">
         <OrderCard order={order} showBusiness showDriver showAddress showDeliveryCode showProgress customerView>
+          <ChatButton
+            onClick={() => setChatOpen(true)}
+            count={orderUnread[order.id] || 0}
+            className="flex-1"
+          />
           {order.status === "pending" && (
             <>
               <button
@@ -99,6 +109,12 @@ const OrderDetailPage = () => {
       {modifying && (
         <ModifyOrderModal order={order} onClose={() => setModifying(false)} onSaved={refresh} />
       )}
+
+      <ChatThreadModal
+        open={chatOpen}
+        reference={{ type: "order", referenceId: order.id }}
+        onClose={() => setChatOpen(false)}
+      />
     </div>
   );
 };

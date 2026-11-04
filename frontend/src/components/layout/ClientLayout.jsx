@@ -26,6 +26,8 @@ const resolveHeader = (pathname) => {
       return { showBack: true, title: "Resumen del pedido" };
     case "/mis-ordenes":
       return { showBack: true, title: "Mis pedidos" };
+    case "/mensajes":
+      return { showBack: true, title: "Mensajes" };
     case "/cuenta":
       return { showBack: true, title: "Mi cuenta" };
     case "/cuenta/direcciones":
@@ -75,6 +77,10 @@ const PAGE_META = {
   "/mis-ordenes": {
     title: "Mis pedidos",
     description: "Consulta el estado de tus pedidos activos y tu historial.",
+  },
+  "/mensajes": {
+    title: "Mensajes",
+    description: "Conversaciones de tus pedidos y solicitudes.",
   },
   "/cuenta": {
     title: "Mi cuenta",

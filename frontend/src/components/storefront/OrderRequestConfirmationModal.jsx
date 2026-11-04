@@ -18,7 +18,8 @@ const OrderRequestConfirmationModal = ({ request, onClose }) => (
         </p>
       )}
       <p className="text-ate-sm text-ate-text-secondary text-center mt-3 mb-0">
-        Recibimos tu solicitud. Te responderemos por WhatsApp desde nuestro número oficial{" "}
+        Recibimos tu solicitud. Te responderemos por el chat de la app o por WhatsApp desde
+        nuestro número oficial{" "}
         <a
           href={officialWhatsAppLink(
             `Hola, envié la solicitud ${

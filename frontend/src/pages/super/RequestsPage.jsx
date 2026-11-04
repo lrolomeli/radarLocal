@@ -6,6 +6,8 @@ import { orderRequestService } from "../../services/orderRequestService.js";
 import { businessService } from "../../services/businessService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { useOrderEvents } from "../../hooks/useOrderEvents.js";
+import { useChatUnread } from "../../hooks/useChatUnread.js";
+import ChatThreadModal from "../../components/chat/ChatThreadModal.jsx";
 import OrderRequestCard from "../../components/orders/OrderRequestCard.jsx";
 import EmptyState from "../../ui/EmptyState.jsx";
 
@@ -30,6 +32,8 @@ const SuperRequestsPage = () => {
   const [status, setStatus] = useState("");
   const [businessId, setBusinessId] = useState("");
   const [busy, setBusy] = useState(null);
+  const [chatRequest, setChatRequest] = useState(null);
+  const { orderRequests: requestUnread } = useChatUnread();
 
   const requestParam = searchParams.get("request");
 
@@ -100,8 +104,8 @@ const SuperRequestsPage = () => {
   return (
     <div className="pb-10 lg:pb-0">
       <p className="text-ate-xs text-ate-text-hint mt-0 mb-3">
-        Solicitudes de pedido libre de todos los negocios. Se confirman por WhatsApp y no pasan por
-        reparto, comisión ni analítica de pedidos.
+        Solicitudes de pedido libre de todos los negocios. Se confirman por WhatsApp o por el chat
+        y no pasan por reparto, comisión ni analítica de pedidos.
       </p>
 
       <div className="relative mb-3">
@@ -199,6 +203,8 @@ const SuperRequestsPage = () => {
                   busy={busy === request.id}
                   onStatus={(nextStatus) => update(request, nextStatus)}
                   onSaveNote={(note) => update(request, request.status, note)}
+                  onChat={() => setChatRequest(request)}
+                  chatUnread={requestUnread[request.id] || 0}
                 />
               </li>
             ))}
@@ -222,6 +228,14 @@ const SuperRequestsPage = () => {
           description="Las solicitudes de pedido libre aparecerán aquí en cuanto se envíen."
         />
       )}
+
+      <ChatThreadModal
+        open={Boolean(chatRequest)}
+        reference={
+          chatRequest ? { type: "order_request", referenceId: chatRequest.id } : null
+        }
+        onClose={() => setChatRequest(null)}
+      />
     </div>
   );
 };

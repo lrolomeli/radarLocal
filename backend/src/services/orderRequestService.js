@@ -1,4 +1,5 @@
 import { publish } from "./eventsService.js";
+import chatService from "./chatService.js";
 import orderRequestNotifications from "./orderRequestNotifications.js";
 import superAlerts from "./superAlerts.js";
 import businessRepo from "../repositories/businessRepository.js";
@@ -122,6 +123,12 @@ async function create(db, tx, user, payload) {
       contact_phone: account?.phone || null,
     })
   );
+
+  try {
+    await chatService.seedOrderRequestThread(db, created);
+  } catch (err) {
+    console.error(`[order-request-chat] ${err.message}`);
+  }
 
   const full = await orderRequestRepo.findById(db, created.id);
   const serialized = serializeRequest(full);

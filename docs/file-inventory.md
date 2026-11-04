@@ -97,6 +97,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `driver.js` | `/api/driver/*`: perfil con nivel/reputación, disponibilidad, zona/precio, solicitudes directas, activos, historial, accept/reject/release, transiciones, entrega con código, `unfulfilled`, recolección en bloque, fraude y devoluciones. |
 | `orders.js` | `/api/orders/*`: cotización, creación, listado, detalle, edición, cancelación, calificación del repartidor (`/:id/rating`) y SSE `/events`. |
 | `orderRequests.js` | `/api/order-requests` (crear solicitud de pedido libre) y `/api/order-requests/mine` (mis solicitudes). |
+| `chat.js` | Chat interno: resolver/crear hilo por pedido o solicitud, listar/enviar mensajes, marcar leído, bandeja (`inbox`) y mapa de no leídos (`unread`). |
 | `coupons.js` | `/api/coupons/mine` (mis créditos) y `/api/coupons/redeem` (canje de código). |
 | `suggestions.js` | `POST /api/suggestions`: buzón público con auth opcional, nombre/contacto opcionales y mensaje obligatorio (máx. 2000), protegido por rate limit. |
 | `phone.js` | `/api/phone/send-code` y `/api/phone/verify-code`: OTP por Twilio o fallback local, devuelve token. `/api/phone/twilio-events`: webhook de Event Streams con el estado de entrega de los SMS (firma validada, persistido). |
@@ -155,6 +156,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `fraudReportRepository.js` | CRUD de `fraud_reports` (tareas de devolución/historial): crear, listar por repartidor, pendientes expiradas y transiciones `complete`/`fail`. |
 | `orderRepository.js` | CRUD de pedidos y `order_products`, folio `AYT-*`, `delivery_code`, estados, totales, snapshot de `reputation_amount`, calificación del pedido (`driver_ratings`), nivel/reputación del repartidor, `findForSuper`/`countForSuper` y `countForBusiness`. |
 | `orderRequestRepository.js` | CRUD de `order_requests`: folio `SOL-*`, listados por usuario/negocio/super, conteos de pendientes y actualización de estado/nota. |
+| `chatRepository.js` | CRUD de `chat_threads`, `chat_messages` y `chat_reads`: contexto de hilo, mensajes, bandeja, mapa de no leídos y seed del mensaje original de solicitudes. |
 | `phoneVerificationRepository.js` | Persistencia de códigos/tokens de verificación telefónica y conteo reciente por número. |
 | `productRepository.js` | CRUD de productos por negocio, bulk delete/disponibilidad, opciones (`product_option_types`/`values`) y `attachGroupingIds` (agrupadores del producto). |
 | `groupingRepository.js` | CRUD de agrupadores por negocio y asignación/reemplazo de sus productos vía `grouping_products` (many-to-many). |
@@ -202,7 +204,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `orderReputation.js` | Regla del límite de reputación del cliente: `ACTIVE_ORDER_STATUSES`, `getReputation` (points/level/limit/outstanding/available) y `assertWithinReputationLimit` (saldo acumulado + subtotal). |
 | `storeFulfillmentService.js` | Canal de cumplimiento: resuelve `aytencargo`/`store`, calcula la tasa y envío propios, expone `maxDistanceForChannel` y gestiona el avance de pedidos de tienda (`pending → accepted → on_the_way → delivered`). |
 | `orderService.js` | Cotiza (tarifa/distancia/horario/pausa y canal `aytencargo`/`store`) y crea, modifica, cancela, acepta, entrega o declara pedidos; valida, descuenta y repone stock; rechaza negocios con `orders_paused`; al crear exige una dirección registrada con pin (`address_without_location`), sin verificación GPS de proximidad. Agrega la línea de servicio redondeada al subtotal y guarda `reputation_amount` = subtotal de productos base (sin servicio ni envío). Bloquea el pedido si el saldo pendiente acumulado (pedidos activos sin pagar + nueva base de reputación) supera el límite; crea/modifica bajo lock del usuario y rechaza cuentas suspendidas (`suspended`). |
-| `orderRequestService.js` | Solicitudes de pedido libre: validación del mensaje y negocio, límite de 5/hora, creación, listados, cambio de estado y avisos SSE/notificaciones. |
+| `orderRequestService.js` | Solicitudes de pedido libre: validación del mensaje y negocio, límite de 5/hora, creación, listados, cambio de estado y avisos SSE/notificaciones. Al crear siembra el hilo de chat con el mensaje original. |
+| `chatService.js` | Chat interno: acceso por cliente/negocio/super, resolución de hilos por pedido/solicitud, validación de mensajes (1–1000), bloqueo de chats cerrados, bandeja, no leídos y publicación SSE `chat_message`. |
 | `orderRequestNotifications.js` | Avisos de una nueva solicitud de pedido libre: correo + WhatsApp a admins del negocio y WhatsApp a super admins, con enlace a la bandeja. |
 | `fraudReportService.js` | Reporte de fraude y devoluciones: `reportFraud` (evidencia + pedido a `unfulfilled` sin reponer stock), `completeReturn` (código de oficina → sanción definitiva al cliente + pago/punto al repartidor), `expireStaleReturns` (timeout → fallo y penalización al repartidor) y `recomputeCustomerSuspension`. |
 | `suspension.js` | Evalúa si una cuenta está suspendida (`isSuspended`) y bloquea bajo lock al operar pedidos (`lockAndAssertNotSuspended`); centraliza la regla de suspensión temporal/permanente. |
@@ -388,7 +391,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `LoginPage.jsx` | Inicio de sesión por teléfono/correo y contraseña, con elección de segundo factor (TOTP o email) y aviso de email verificado. |
 | `MapPage.jsx` | Mapa de negocios a pantalla completa (ocupa todo el alto bajo el header, sin card de conteo) con pines de logos; encuadra 500 m alrededor de la ubicación efectiva (o la default) y permite alejar/desplazar manualmente. Al entrar sin ubicación abre automáticamente el modal de ubicación (sin botones manuales en la vista) y el negocio seleccionado se muestra con `SelectedBusinessCard` superpuesto abajo. |
 | `MyOrdersPage.jsx` | Lista los pedidos del cliente con tabs `En curso` / `Finalizados` (entregados, no surtidos y cancelados) y `Solicitudes` (pedidos libres con estado), estado, repartidor en curso, modificación y cancelación, escuchando SSE y con refresco de respaldo. |
-| `OrderDetailPage.jsx` | Detalle de un pedido (`/mis-ordenes/:id`): `OrderCard` con checkpoint (`showProgress`), datos completos, repartidor y acciones de modificar/cancelar si está pendiente. |
+| `OrderDetailPage.jsx` | Detalle de un pedido (`/mis-ordenes/:id`): `OrderCard` con checkpoint (`showProgress`), datos completos, repartidor, chat del pedido y acciones de modificar/cancelar si está pendiente. |
+| `MessagesPage.jsx` | Bandeja central del cliente en `/mensajes`: hilos de pedidos y solicitudes, último mensaje, estado cerrado y no leídos. |
 | `RegisterPage.jsx` | Registro en una sola pantalla: teléfono, código SMS, nombre, apellidos, correo y contraseña con toggle de visibilidad; aviso de Términos y Aviso de Privacidad. Conserva el flujo por pasos detrás de `SINGLE_SCREEN` para reactivarlo después. |
 | `VerifyEmailPage.jsx` | Verifica el email mediante el token de la URL y muestra éxito/error con acceso a login. |
 | `CouponsPage.jsx` | Página `/cupones`: canjea códigos de cupón y lista los créditos (bienvenida, lealtad y manuales) agrupados por código con conteo, estado, negocio y expiración. |
@@ -406,10 +410,11 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `AdminLayout.jsx` | Layout del panel de negocio: abre en Pedidos (`/admin/:businessId/pedidos`), selector de negocio, pestañas en carrusel de 3 con flechas, punto rojo de venta directa/solicitudes pendientes, banner de estado de publicación y guardia de roles con `Outlet`. |
+| `AdminLayout.jsx` | Layout del panel de negocio: abre en Pedidos (`/admin/:businessId/pedidos`), selector de negocio, pestañas en carrusel de 3 con flechas (Pedidos, Solicitudes, Mensajes, Productos, Menú, Tienda, Horarios, Ubicación), puntos rojos de venta directa/solicitudes/mensajes pendientes, banner de estado de publicación y guardia de roles con `Outlet`. |
 | `LocationPage.jsx` | Ubicación del negocio: dirección y pin en el mapa; el pin inicia bloqueado y se edita con “Editar pin” → “Listo”. Los cambios se aplican con `ApplyChangesBar`. |
-| `OrdersPage.jsx` | Lista de pedidos del negocio con filtros, marcado de "no surtido" y avance de pedidos de venta directa (`Aceptar → En camino → Entregado`) y pickup (`Aceptar → Entregado`). |
-| `RequestsPage.jsx` | Bandeja de solicitudes de pedido libre del negocio: filtros por estado, mensaje del cliente, WhatsApp, nota interna y acciones Atendida/Cancelada/Reabrir. |
+| `OrdersPage.jsx` | Lista de pedidos del negocio con filtros, chat por pedido, marcado de "no surtido" y avance de pedidos de venta directa (`Aceptar → En camino → Entregado`) y pickup (`Aceptar → Entregado`). |
+| `RequestsPage.jsx` | Bandeja de solicitudes de pedido libre del negocio: filtros por estado, mensaje del cliente, WhatsApp, chat, nota interna y acciones Atendida/Cancelada/Reabrir. |
+| `MessagesPage.jsx` | Bandeja central del negocio en `/admin/:businessId/mensajes`: hilos filtrados por negocio, cliente, folio, último mensaje y no leídos. |
 | `ProductsPage.jsx` | CRUD de productos: búsqueda, filtro por categoría, stock, selección múltiple, agotar/disponer, borrado, descarga de imagen, importar/exportar CSV, importar con IA, modo Reordenar con flechas en una columna y botón Copiar lista. Tocar una tarjeta abre el formulario completo (`ProductForm`); no hay edición rápida ni botón lápiz. Los productos sin imagen se muestran sin bloque de foto ("sin imagen" no existe); la tarjeta y la lista de reordenar quedan con nombre, categoría, stock y precio. El alta se hace con el botón primario `+` al inicio de la fila del buscador; no hay botón flotante inferior. |
 | `SchedulePage.jsx` | Horario del negocio: editor de rangos y zona horaria, con `ApplyChangesBar` cuando hay cambios. |
 | `StorePage.jsx` | Tienda del negocio: toggle "Tienda activa", ajuste de catálogo con/sin imágenes (`catalog_images_enabled`, auto-guardado), marca, URL/slug, tiempo de entrega, solicitud de tienda independiente, estado/saldo de la comisión de Aytencargo, venta directa y pickup con envío propio; un único `ApplyChangesBar` para los ajustes con cambios. |
@@ -435,9 +440,10 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `BusinessesPage.jsx` | Lista global de negocios con cards clickeables que abren `BusinessActionsModal`; nombre/logo enlazan a la página pública si está activo. Filtro `Solicitudes`, alta de negocio, confirmaciones de despublicar/eliminar y modo “Ordenar home” con flechas para el orden manual; sin acciones inline. |
 | `BusinessForm.jsx` | Wrapper de alta del super admin sobre `BusinessCreateForm`; crea el negocio publicado en dos pasos, sin membresía, y regresa a `/super/negocios`. |
 | `OrdersPage.jsx` | Lista global de pedidos con vista Activas por defecto, sin filtro de zona: filas resumidas tipo tabla, búsqueda server-side, filtros de negocio/fechas y paginación “Cargar más”. Muestra el canal de cumplimiento. |
-| `RequestsPage.jsx` | Bandeja global de solicitudes de pedido libre: buscador, filtros por estado/negocio, paginación, tarjetas con WhatsApp, nota interna y acciones de estado. |
-| `OrderDetailPage.jsx` | Detalle de pedido del super admin (`/super/ordenes/:id`): `SuperOrderCard` completo y acciones aceptar, entregar y no surtido. |
-| `SuperLayout.jsx` | Layout del super admin: header/tabs en móvil y sidebar + topbar en desktop; excepción de ancho completo solo en `/super`. Incluye la tab de Solicitudes. |
+| `RequestsPage.jsx` | Bandeja global de solicitudes de pedido libre: buscador, filtros por estado/negocio, paginación, tarjetas con WhatsApp, chat, nota interna y acciones de estado. |
+| `OrderDetailPage.jsx` | Detalle de pedido del super admin (`/super/ordenes/:id`): `SuperOrderCard` completo, chat del pedido y acciones aceptar, entregar y no surtido. |
+| `MessagesPage.jsx` | Bandeja central del super admin en `/super/mensajes`: todos los hilos de pedidos y solicitudes con negocio, cliente, folio, último mensaje y no leídos. |
+| `SuperLayout.jsx` | Layout del super admin: header/tabs en móvil y sidebar + topbar en desktop; excepción de ancho completo solo en `/super`. Incluye las tabs de Solicitudes y Mensajes con badge de no leídos. |
 | `DashboardPage.jsx` | Dashboard de escritorio con KPIs, pedidos activos, negocios por publicar, solicitudes de repartidor, usuarios recientes y accesos rápidos. Incluye accesos a Rentabilidad y Ventas externas. |
 | `IntelligencePage.jsx` | Inteligencia de negocio en `/super/inteligencia`: resumen (KPIs, tendencia, insights, márgenes), crecimiento (nuevos/recurrentes, recompra, cohortes), operación (productos, demanda, zonas, perdidos), ROI por negocio y valoración con supuestos. |
 | `ExternalSalesPage.jsx` | Ventas externas en `/super/ventas-externas`: resumen, filtros por periodo/negocio/canal/búsqueda, tabla paginada, alta/edición manual e importación CSV con preview. |
@@ -505,7 +511,10 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `location/LocationPromptModal.jsx` | Bottom-sheet con 3 opciones de ubicación (GPS, punto en el mapa o Estadio Jalisco por defecto) y paso de mapa con pin central; muestra `GeoPermissionHelp` si el permiso está bloqueado (`code 1`). |
 | `orders/ModifyOrderModal.jsx` | Modal para modificar un pedido pendiente: cantidades, notas y dirección, recalculando total. |
 | `orders/OrderCard.jsx` | Tarjeta reutilizable de pedido: número, estado, ítems, totales y extras configurables (`showBusiness`, `showDriver`, `showAddress`, `showDeliveryCode`, `showProgress`, `highlight`). Con `highlight` aplica el borde animado; con `showDriver` muestra nombre + teléfono del repartidor (llamar/WhatsApp) mientras está en curso. |
-| `orders/OrderRequestCard.jsx` | Tarjeta de solicitud de pedido libre: folio, negocio/cliente, mensaje, estado, WhatsApp, nota interna y acciones Atendida/Cancelada/Reabrir. Se usa en cliente, admin y super admin. |
+| `orders/OrderRequestCard.jsx` | Tarjeta de solicitud de pedido libre: folio, negocio/cliente, mensaje, estado, WhatsApp, chat, nota interna y acciones Atendida/Cancelada/Reabrir. Se usa en cliente, admin y super admin. |
+| `chat/ChatButton.jsx` | Botón compacto de chat con icono y badge de no leídos para tarjetas/detalles de pedidos y solicitudes. |
+| `chat/ChatThreadModal.jsx` | Modal de conversación: resuelve/abre el hilo, burbujas por rol, marcar leído, envío de texto y modo lectura si el pedido/solicitud está cerrado. |
+| `chat/ChatInbox.jsx` | Bandeja de hilos con búsqueda visual por rol: negocio/cliente, folio, último mensaje, fecha, estado cerrado y contador de no leídos. |
 | `orders/SuperOrderCard.jsx` | Card de pedido para super admin: cliente (nombre, teléfono, email, reputación, dirección y mapa), repartidor (nombre, contacto, nivel y estado), comercio con mapa, productos, totales y acciones. |
 | `orders/OrderProgress.jsx` | Checkpoint reutilizable: stepper de 5 pasos (realizado, aceptado, en la tienda, en camino, en la puerta) con avance a medio camino en el conector y la nota del estado. |
 | `orders/OrderStatusBadge.jsx` | Badge de color/etiqueta según estado del pedido; exporta `statusLabel`. |
@@ -565,7 +574,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `useAddressGate.js` | Consulta direcciones y expone `requireAddress`/gate para exigir dirección activa antes de una acción. |
 | `useBack.js` | Acción de volver compartida: regresa a la página anterior del historial (`navigate(-1)`) o al fallback contextual (`useBack("/ruta")`, default `/`) si no hay historial previo dentro de la app. |
 | `useEffectiveLocation.js` | Ubicación efectiva del cliente: dirección activa de la cuenta (con coordenadas) > `localStorage`; expone `isLoading` de auth/direcciones. |
-| `useOrderEvents.js` | Conexión SSE a `/events` que invalida queries de pedidos, solicitudes (`order-requests`), repartidor y dispara callbacks por evento (`business_request` incluido). |
+| `useOrderEvents.js` | Conexión SSE a `/events` que invalida queries de pedidos, solicitudes (`order-requests`), repartidor y chat (`chat_message` invalida `["chat"]`); dispara callbacks por evento (`business_request` incluido). |
+| `useChatUnread.js` | Consulta `GET /chat/unread` con `scope`/`businessId`, refresco de respaldo cada 30s y mapas de no leídos por pedido y solicitud. |
 | `useHighlightOrder.js` | Lee `?order=` y hace scroll + resaltado temporal de la tarjeta del pedido en las listas de admin/super. |
 | `useAddProductToCart.js` | Agrega 1 producto al carrito (home/buscador) sin bloquear por horario; bloquea si el negocio está pausado (`orders_paused`) y avisa con toast si está cerrado; navega al negocio. |
 | `useModalA11y.js` | Accesibilidad compartida de modales: `Escape`, focus trap, bloqueo de scroll con pila de modales, foco inicial y retorno de foco. |
@@ -584,6 +594,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `driverService.js` | API de repartidor: perfil, solicitudes, disponibles (compatibilidad), activo/historial, disponibilidad, zona/precio, acciones, recolección en bloque (`atStoreBatch`) y `requestDriver`. |
 | `orderService.js` | API de pedidos (cotización, crear, míos, modificar, cancelar), flujos super/admin, conteo de venta directa pendiente y cálculo de envío. |
 | `orderRequestService.js` | API de solicitudes de pedido libre: crear, mis solicitudes, bandeja y conteo del negocio, bandeja/filtros del super admin y cambio de estado. |
+| `chatService.js` | API de chat interno: resolver hilo, mensajes, enviar, marcar leído, bandeja y no leídos con `scope`/`business_id`. |
 | `productService.js` | API admin de productos: CRUD, bulk, importación/exportación CSV, soporte de imagen y opciones. |
 | `groupingService.js` | API admin de agrupadores por negocio (CRUD, imagen y asignación de productos). |
 | `session.js` | Reset de sesión: `resetSession()` borra carrito/ubicación de localStorage y emite `ecd:session-reset` para que los contexts reinicien su estado. |

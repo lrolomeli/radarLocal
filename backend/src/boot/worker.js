@@ -19,6 +19,7 @@ import authRoutes from "../../routes/auth.js";
 import profileRoutes from "../../routes/profile.js";
 import ordersRoutes from "../../routes/orders.js";
 import orderRequestRoutes from "../../routes/orderRequests.js";
+import chatRoutes from "../../routes/chat.js";
 import driverRoutes from "../../routes/driver.js";
 import superRoutes from "../../routes/super/index.js";
 import adminRoutes from "../../routes/admin/index.js";
@@ -272,6 +273,7 @@ export function createExpressApp(pool) {
   server.use("/api", profileRoutes());
   server.use("/api", ordersRoutes());
   server.use("/api", orderRequestRoutes());
+  server.use("/api", chatRoutes());
   server.use("/api", driverRoutes());
   server.use("/api/_super", superRoutes());
   server.use("/api/admin", adminRoutes());

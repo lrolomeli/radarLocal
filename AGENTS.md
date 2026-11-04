@@ -48,7 +48,7 @@ Tabla de referencia para saber qué documento leer según el objetivo de la conv
 | Reglas de diseño UI (tokens `ate-*`, paleta, layout, guards) | `docs/rules/design-rules.md` |
 | Historial de planes (implementados, en progreso, pendientes, descartados) | `docs/plans/README.md` |
 | Consentimiento y reclamo de perfiles de negocios | `docs/plans/done/reclamo-perfiles-negocios.md` |
-| Contratos de API (agrupadores, variantes y solicitudes de pedido libre) | `docs/api-contract/groupings.md`, `docs/api-contract/order-requests.md` |
+| Contratos de API (agrupadores, variantes, solicitudes de pedido libre y chat interno) | `docs/api-contract/groupings.md`, `docs/api-contract/order-requests.md`, `docs/api-contract/chat.md` |
 | Estructura de sociedad con socio comercial (fases, figuras, borradores de contrato) | `docs/plans/pending/estructura-socio.md`, `docs/legal/` |
 | Roles y responsabilidades (áreas, KPIs, RACI, contratación futura) | `docs/legal/responsabilidades.md` |
 | Despliegue y CI (Docker, nginx, GitHub Actions) | `README.md`, `docs/commands.md` |

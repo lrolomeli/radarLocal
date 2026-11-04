@@ -7,6 +7,7 @@ import { orderService } from "../../services/orderService.js";
 import { orderRequestService } from "../../services/orderRequestService.js";
 import { useBack } from "../../hooks/useBack.js";
 import { useOrderEvents } from "../../hooks/useOrderEvents.js";
+import { useChatUnread } from "../../hooks/useChatUnread.js";
 import { useMobileMenu } from "../../contexts/MobileMenuContext.jsx";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import BusinessLogo from "../../ui/BusinessLogo.jsx";
@@ -15,6 +16,7 @@ import { usePageMeta } from "../../hooks/usePageMeta.js";
 const TABS = [
   { to: "pedidos", label: "Pedidos", icon: Inbox },
   { to: "solicitudes", label: "Solicitudes", icon: MessageSquare },
+  { to: "mensajes", label: "Mensajes", icon: MessageSquare },
   { to: "productos", label: "Productos", icon: ShoppingBag },
   { to: "menu", label: "Menú", icon: UtensilsCrossed },
   { to: "tienda", label: "Tienda", icon: Store },
@@ -50,9 +52,13 @@ const AdminLayout = () => {
   );
   const ordersVisible = visibleTabs.some((item) => item.to === "pedidos");
   const requestsVisible = visibleTabs.some((item) => item.to === "solicitudes");
+  const messagesVisible = visibleTabs.some((item) => item.to === "mensajes");
   const ordersTabPage = Math.floor(TABS.findIndex((item) => item.to === "pedidos") / TABS_PER_PAGE);
   const requestsTabPage = Math.floor(
     TABS.findIndex((item) => item.to === "solicitudes") / TABS_PER_PAGE
+  );
+  const messagesTabPage = Math.floor(
+    TABS.findIndex((item) => item.to === "mensajes") / TABS_PER_PAGE
   );
 
   useEffect(() => {
@@ -74,6 +80,12 @@ const AdminLayout = () => {
 
   const business = businesses?.find((b) => b.id === Number(businessId));
 
+  const { total: chatUnread } = useChatUnread({
+    scope: "business",
+    businessId: business?.id,
+    enabled: Boolean(business?.id),
+  });
+
   const { data: pendingStoreCount = 0 } = useQuery({
     queryKey: ["orders", "admin", business?.id, "pending-store-count"],
     queryFn: () => orderService.businessPendingStoreCount(business.id),
@@ -89,15 +101,17 @@ const AdminLayout = () => {
   });
 
   useOrderEvents({
-    enabled: Boolean(business?.id) && !["pedidos", "solicitudes"].includes(tab),
+    enabled: Boolean(business?.id) && !["pedidos", "solicitudes", "mensajes"].includes(tab),
   });
 
   const hasPendingLeft =
     (pendingStoreCount > 0 && !ordersVisible && ordersTabPage < tabPage) ||
-    (pendingRequestCount > 0 && !requestsVisible && requestsTabPage < tabPage);
+    (pendingRequestCount > 0 && !requestsVisible && requestsTabPage < tabPage) ||
+    (chatUnread > 0 && !messagesVisible && messagesTabPage < tabPage);
   const hasPendingRight =
     (pendingStoreCount > 0 && !ordersVisible && ordersTabPage > tabPage) ||
-    (pendingRequestCount > 0 && !requestsVisible && requestsTabPage > tabPage);
+    (pendingRequestCount > 0 && !requestsVisible && requestsTabPage > tabPage) ||
+    (chatUnread > 0 && !messagesVisible && messagesTabPage > tabPage);
 
   if (isLoading) {
     return <AdminSkeleton />;
@@ -262,6 +276,12 @@ const AdminLayout = () => {
                       className="absolute -right-1.5 -top-1.5 h-2 w-2 rounded-full bg-ate-red ring-2 ring-ate-bg-card"
                     />
                   )}
+                  {to === "mensajes" && chatUnread > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -right-1.5 -top-1.5 h-2 w-2 rounded-full bg-ate-red ring-2 ring-ate-bg-card"
+                    />
+                  )}
                 </span>
                 {label}
                 {to === "pedidos" && pendingStoreCount > 0 && (
@@ -269,6 +289,9 @@ const AdminLayout = () => {
                 )}
                 {to === "solicitudes" && pendingRequestCount > 0 && (
                   <span className="sr-only">, {pendingRequestCount} solicitudes nuevas</span>
+                )}
+                {to === "mensajes" && chatUnread > 0 && (
+                  <span className="sr-only">, {chatUnread} mensajes nuevos</span>
                 )}
               </NavLink>
             ))}

@@ -29,6 +29,7 @@ const CartPage = lazy(() => import("./pages/CartPage.jsx"));
 const DeliveryStepPage = lazy(() => import("./pages/DeliveryStepPage.jsx"));
 const MyOrdersPage = lazy(() => import("./pages/MyOrdersPage.jsx"));
 const OrderDetailPage = lazy(() => import("./pages/OrderDetailPage.jsx"));
+const MessagesPage = lazy(() => import("./pages/MessagesPage.jsx"));
 const CouponsPage = lazy(() => import("./pages/CouponsPage.jsx"));
 const CheckoutPage = lazy(() => import("./pages/CheckoutPage.jsx"));
 const MapPage = lazy(() => import("./pages/MapPage.jsx"));
@@ -48,6 +49,7 @@ const StorePage = lazy(() => import("./pages/admin/StorePage.jsx"));
 const LocationPage = lazy(() => import("./pages/admin/LocationPage.jsx"));
 const AdminOrdersPage = lazy(() => import("./pages/admin/OrdersPage.jsx"));
 const AdminRequestsPage = lazy(() => import("./pages/admin/RequestsPage.jsx"));
+const AdminMessagesPage = lazy(() => import("./pages/admin/MessagesPage.jsx"));
 
 const BusinessesPage = lazy(() => import("./pages/super/BusinessesPage.jsx"));
 const ClaimsPage = lazy(() => import("./pages/super/ClaimsPage.jsx"));
@@ -59,6 +61,7 @@ const SuperRequestsPage = lazy(() => import("./pages/super/RequestsPage.jsx"));
 const SuperOrderDetailPage = lazy(() => import("./pages/super/OrderDetailPage.jsx"));
 const UsersPage = lazy(() => import("./pages/super/UsersPage.jsx"));
 const UnitsPage = lazy(() => import("./pages/super/UnitsPage.jsx"));
+const SuperMessagesPage = lazy(() => import("./pages/super/MessagesPage.jsx"));
 const SettingsPage = lazy(() => import("./pages/super/SettingsPage.jsx"));
 const SuperCouponsPage = lazy(() => import("./pages/super/CouponsPage.jsx"));
 const SuperSuggestionsPage = lazy(() => import("./pages/super/SuggestionsPage.jsx"));
@@ -195,6 +198,15 @@ function DeliveryApp() {
           />
 
           <Route
+            path="/mensajes"
+            element={
+              <PrivateRoute>
+                <MessagesPage />
+              </PrivateRoute>
+            }
+          />
+
+          <Route
             path="/carrito/entrega"
             element={
               <PrivateRoute>
@@ -229,6 +241,7 @@ function DeliveryApp() {
           <Route path="ordenes" element={<SuperOrdersPage />} />
           <Route path="ordenes/:id" element={<SuperOrderDetailPage />} />
           <Route path="solicitudes" element={<SuperRequestsPage />} />
+          <Route path="mensajes" element={<SuperMessagesPage />} />
           <Route path="usuarios" element={<UsersPage />} />
           <Route path="negocios" element={<BusinessesPage />} />
           <Route path="negocios/nuevo" element={<BusinessForm />} />
@@ -255,6 +268,7 @@ function DeliveryApp() {
           <Route path=":businessId" element={<AdminBusinessRedirect />} />
           <Route path=":businessId/pedidos" element={<AdminOrdersPage />} />
           <Route path=":businessId/solicitudes" element={<AdminRequestsPage />} />
+          <Route path=":businessId/mensajes" element={<AdminMessagesPage />} />
           <Route path=":businessId/ordenes" element={<AdminOrdersRedirect />} />
           <Route path=":businessId/productos" element={<ProductsPage />} />
           <Route path=":businessId/lista" element={<AdminProductsRedirect />} />

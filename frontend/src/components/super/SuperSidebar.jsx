@@ -16,6 +16,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext.jsx";
+import { useChatUnread } from "../../hooks/useChatUnread.js";
 import Logo from "../layout/Logo.jsx";
 
 const GROUPS = [
@@ -25,6 +26,7 @@ const GROUPS = [
       { to: "/super", label: "Dashboard", icon: LayoutDashboard, end: true },
       { to: "/super/ordenes", label: "Órdenes", icon: Inbox },
       { to: "/super/solicitudes", label: "Solicitudes", icon: MessageSquare },
+      { to: "/super/mensajes", label: "Mensajes", icon: MessageSquare },
       { to: "/super/sugerencias", label: "Sugerencias", icon: MessageSquare },
       { to: "/super/usuarios", label: "Usuarios", icon: Users },
     ],
@@ -56,6 +58,7 @@ const GROUPS = [
 
 const SuperSidebar = () => {
   const { user, logout } = useAuth();
+  const { total: chatUnread } = useChatUnread();
   const navigate = useNavigate();
   const name = `${user?.first_name || ""} ${user?.last_name || ""}`.trim() || "Super admin";
 
@@ -96,7 +99,12 @@ const SuperSidebar = () => {
                   }
                 >
                   <Icon size={16} />
-                  {label}
+                  <span className="flex-1">{label}</span>
+                  {to === "/super/mensajes" && chatUnread > 0 && (
+                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-ate-red px-1 text-ate-3xs font-bold text-white">
+                      {chatUnread > 99 ? "99+" : chatUnread}
+                    </span>
+                  )}
                 </NavLink>
               ))}
             </div>

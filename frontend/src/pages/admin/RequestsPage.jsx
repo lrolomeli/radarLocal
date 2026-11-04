@@ -5,6 +5,8 @@ import { Inbox } from "lucide-react";
 import { orderRequestService } from "../../services/orderRequestService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { useOrderEvents } from "../../hooks/useOrderEvents.js";
+import { useChatUnread } from "../../hooks/useChatUnread.js";
+import ChatThreadModal from "../../components/chat/ChatThreadModal.jsx";
 import OrderRequestCard from "../../components/orders/OrderRequestCard.jsx";
 import EmptyState from "../../ui/EmptyState.jsx";
 
@@ -23,6 +25,11 @@ const AdminRequestsPage = () => {
   const requestParam = searchParams.get("request");
   const [status, setStatus] = useState(requestParam ? "" : "pending");
   const [busy, setBusy] = useState(null);
+  const [chatRequest, setChatRequest] = useState(null);
+  const { orderRequests: requestUnread } = useChatUnread({
+    scope: "business",
+    businessId: business.id,
+  });
 
   const { data: requests, isLoading } = useQuery({
     queryKey: ["order-requests", "admin", business.id, status],
@@ -58,8 +65,8 @@ const AdminRequestsPage = () => {
   return (
     <div className="pb-10">
       <p className="text-ate-xs text-ate-text-hint mt-0 mb-3">
-        Pedidos libres de clientes que se confirman por WhatsApp. No pasan por el reparto ni por la
-        comisión de la plataforma.
+        Pedidos libres de clientes que se confirman por WhatsApp o por el chat. No pasan por el
+        reparto ni por la comisión de la plataforma.
       </p>
 
       <div className="flex gap-1.5 overflow-x-auto pb-3 -mb-1">
@@ -106,6 +113,8 @@ const AdminRequestsPage = () => {
                 busy={busy === request.id}
                 onStatus={(nextStatus) => update(request, nextStatus)}
                 onSaveNote={(note) => update(request, request.status, note)}
+                onChat={() => setChatRequest(request)}
+                chatUnread={requestUnread[request.id] || 0}
               />
             </li>
           ))}
@@ -117,6 +126,14 @@ const AdminRequestsPage = () => {
           description="Las solicitudes de tus clientes aparecerán aquí en cuanto las envíen."
         />
       )}
+
+      <ChatThreadModal
+        open={Boolean(chatRequest)}
+        reference={
+          chatRequest ? { type: "order_request", referenceId: chatRequest.id } : null
+        }
+        onClose={() => setChatRequest(null)}
+      />
     </div>
   );
 };

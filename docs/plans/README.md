@@ -134,3 +134,4 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/comision-unificada-cumplidor.md` | Implementado — comisión de Aytencargo 5% al cumplidor, comisión de repartidores 5%, ledger por pedido entregado y suspensión por mora (commit `21a8dde`) |
 | `done/deploy-smoke-check-contenedor.md` | Implementado — smoke check del deploy dentro del contenedor `backend` (`/opt/smoke`), sin depender de Node en el host (commit `6c90243`) |
 | `done/order-requests.md` | Implementado — solicitudes de pedido libre para negocios sin productos, bandeja negocio/super y confirmación por WhatsApp (commit `7ea2991`) |
+| `done/chat-pedidos.md` | Implementado — chat interno por pedido y solicitud con hilos, no leídos, bandejas y SSE (ver historial de git) |

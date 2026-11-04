@@ -18,6 +18,7 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { useBack } from "../../hooks/useBack.js";
+import { useChatUnread } from "../../hooks/useChatUnread.js";
 import { useMobileMenu } from "../../contexts/MobileMenuContext.jsx";
 import { usePageMeta } from "../../hooks/usePageMeta.js";
 import SuperSidebar from "../../components/super/SuperSidebar.jsx";
@@ -26,6 +27,7 @@ const TABS = [
   { to: "/super", label: "Inicio", icon: LayoutDashboard },
   { to: "/super/ordenes", label: "Órdenes", icon: Inbox },
   { to: "/super/solicitudes", label: "Solicitudes", icon: MessageSquare },
+  { to: "/super/mensajes", label: "Mensajes", icon: MessageSquare },
   { to: "/super/usuarios", label: "Usuarios", icon: Users },
   { to: "/super/negocios", label: "Negocios", icon: Store },
   { to: "/super/reclamos", label: "Reclamos", icon: ShieldCheck },
@@ -40,6 +42,7 @@ const TABS = [
 
 const SuperLayout = () => {
   const { openMenu } = useMobileMenu();
+  const { total: chatUnread } = useChatUnread();
   const { pathname } = useLocation();
   const goBack = useBack(pathname === "/super" ? "/" : "/super/negocios");
   const section = pathname.split("/")[2];
@@ -103,6 +106,11 @@ const SuperLayout = () => {
                 }
               >
                 <Icon size={14} /> {label}
+                {to === "/super/mensajes" && chatUnread > 0 && (
+                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-ate-red px-1 text-ate-3xs font-bold text-white">
+                    {chatUnread > 99 ? "99+" : chatUnread}
+                  </span>
+                )}
               </NavLink>
             ))}
           </nav>

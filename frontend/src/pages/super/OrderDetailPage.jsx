@@ -6,6 +6,9 @@ import { orderService } from "../../services/orderService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { useBack } from "../../hooks/useBack.js";
 import { useOrderEvents } from "../../hooks/useOrderEvents.js";
+import { useChatUnread } from "../../hooks/useChatUnread.js";
+import ChatButton from "../../components/chat/ChatButton.jsx";
+import ChatThreadModal from "../../components/chat/ChatThreadModal.jsx";
 import SuperOrderCard from "../../components/orders/SuperOrderCard.jsx";
 import UnfulfilledModal from "../../components/orders/UnfulfilledModal.jsx";
 
@@ -15,6 +18,8 @@ const SuperOrderDetailPage = () => {
   const { push } = useToast();
   const goBack = useBack("/super/ordenes");
   const [unfulfilling, setUnfulfilling] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const { orders: orderUnread } = useChatUnread();
 
   const { data: order, isLoading, isError, error } = useQuery({
     queryKey: ["orders", "super", "detail", id],
@@ -62,7 +67,14 @@ const SuperOrderDetailPage = () => {
     );
   }
 
-  const actions = [];
+  const actions = [
+    <ChatButton
+      key="chat"
+      onClick={() => setChatOpen(true)}
+      count={orderUnread[order.id] || 0}
+      className="flex-1"
+    />,
+  ];
   if (["store", "pickup"].includes(order.fulfillment_channel)) {
     actions.push(
       <span
@@ -133,6 +145,12 @@ const SuperOrderDetailPage = () => {
           }}
         />
       )}
+
+      <ChatThreadModal
+        open={chatOpen}
+        reference={{ type: "order", referenceId: order.id }}
+        onClose={() => setChatOpen(false)}
+      />
     </div>
   );
 };

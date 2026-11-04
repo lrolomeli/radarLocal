@@ -6,6 +6,9 @@ import { orderService } from "../services/orderService.js";
 import { orderRequestService } from "../services/orderRequestService.js";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { useOrderEvents } from "../hooks/useOrderEvents.js";
+import { useChatUnread } from "../hooks/useChatUnread.js";
+import ChatButton from "../components/chat/ChatButton.jsx";
+import ChatThreadModal from "../components/chat/ChatThreadModal.jsx";
 import OrderCard from "../components/orders/OrderCard.jsx";
 import OrderRequestCard from "../components/orders/OrderRequestCard.jsx";
 import { ACTIVE_ORDER_STATUSES } from "../utils/orders.js";
@@ -25,7 +28,12 @@ const MyOrdersPage = () => {
   const { push } = useToast();
   const [searchParams] = useSearchParams();
   const [modifying, setModifying] = useState(null);
+  const [chatOrder, setChatOrder] = useState(null);
+  const [chatRequest, setChatRequest] = useState(null);
   const [tab, setTab] = useState(searchParams.get("tab") === "requests" ? "requests" : "active");
+  const { orders: orderUnread, orderRequests: requestUnread } = useChatUnread({
+    scope: "client",
+  });
 
   useEffect(() => {
     if (searchParams.get("tab") === "requests") setTab("requests");
@@ -124,7 +132,12 @@ const MyOrdersPage = () => {
             <ul className="list-none p-0 m-0 space-y-3">
               {requests.map((request) => (
                 <li key={request.id}>
-                  <OrderRequestCard request={request} view="customer" />
+                  <OrderRequestCard
+                    request={request}
+                    view="customer"
+                    onChat={() => setChatRequest(request)}
+                    chatUnread={requestUnread[request.id] || 0}
+                  />
                 </li>
               ))}
             </ul>
@@ -148,6 +161,11 @@ const MyOrdersPage = () => {
             {visibleOrders.map((order) => (
               <li key={order.id}>
                 <OrderCard order={order} showBusiness showDriver showAddress showDeliveryCode customerView>
+                  <ChatButton
+                    onClick={() => setChatOrder(order)}
+                    count={orderUnread[order.id] || 0}
+                    className="flex-1"
+                  />
                   {order.status === "pending" && (
                     <>
                       <button
@@ -204,6 +222,17 @@ const MyOrdersPage = () => {
           onSaved={refresh}
         />
       )}
+
+      <ChatThreadModal
+        open={Boolean(chatOrder)}
+        reference={chatOrder ? { type: "order", referenceId: chatOrder.id } : null}
+        onClose={() => setChatOrder(null)}
+      />
+      <ChatThreadModal
+        open={Boolean(chatRequest)}
+        reference={chatRequest ? { type: "order_request", referenceId: chatRequest.id } : null}
+        onClose={() => setChatRequest(null)}
+      />
     </div>
   );
 };

@@ -43,6 +43,11 @@ const orderRequestLimiter = createLimiter(
   10,
   "Recibimos muchas solicitudes desde esta red. Intenta de nuevo más tarde."
 );
+const chatLimiter = createLimiter(
+  60 * 1000,
+  30,
+  "Enviaste muchos mensajes. Espera un momento e intenta de nuevo."
+);
 
 function buildAll() {
   // Limiters are module-level singletons; nothing to build.
@@ -58,6 +63,7 @@ export {
   smsIpLimiter,
   suggestionLimiter,
   orderRequestLimiter,
+  chatLimiter,
   buildAll,
   shutdownRateLimitStore,
 };

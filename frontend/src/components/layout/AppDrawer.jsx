@@ -14,11 +14,13 @@ import {
   LogIn,
   LogOut,
   MessageCircle,
+  MessageSquare,
   Heart,
 } from "lucide-react";
 import { useMobileMenu } from "../../contexts/MobileMenuContext.jsx";
 import { useAuth } from "../../contexts/AuthContext.jsx";
 import { useCart } from "../../contexts/CartContext.jsx";
+import { useChatUnread } from "../../hooks/useChatUnread.js";
 import { APP_NAME, supportLink } from "../../config.js";
 import Logo from "./Logo.jsx";
 
@@ -53,6 +55,7 @@ const AppDrawer = () => {
   const { isOpen, closeMenu } = useMobileMenu();
   const { isLoggedIn, isSuperAdmin, businessRoles, isDriver, user, logout } = useAuth();
   const { itemsCount } = useCart();
+  const { total: chatUnread } = useChatUnread({ scope: "client", enabled: isLoggedIn });
   const location = useLocation();
   const navigate = useNavigate();
   const closeRef = useRef(null);
@@ -158,6 +161,7 @@ const AppDrawer = () => {
           {isLoggedIn && (
             <Section title="Cuenta">
               <NavItem to="/mis-ordenes" icon={Inbox} label="Mis pedidos" active={isActive("/mis-ordenes")} onNavigate={go} />
+              <NavItem to="/mensajes" icon={MessageSquare} label="Mensajes" badge={chatUnread} active={isActive("/mensajes")} onNavigate={go} />
               <NavItem to="/cupones" icon={Ticket} label="Cupones" active={isActive("/cupones")} onNavigate={go} />
               <NavItem to="/cuenta" icon={User} label="Mi cuenta" active={location.pathname === "/cuenta"} onNavigate={go} />
             </Section>

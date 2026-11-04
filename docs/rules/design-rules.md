@@ -244,6 +244,17 @@ Definidas en `index.css`: `.animate-fade-slide-up`, `.animate-skeleton-pulse` (s
 - 404: ruta `*` renderiza `NotFoundPage`; un error de render lo captura `ErrorBoundary`.
 - Las páginas se cargan con `lazy`; el fallback de `Suspense` es un skeleton del shell.
 
+## Chat interno
+
+- **Hilos:** uno por pedido y uno por solicitud de texto. El cliente, el admin del negocio y el super admin comparten el mismo hilo.
+- **Entradas:** `ChatButton` (icono `MessageSquare` + etiqueta + badge de no leídos) en tarjetas/detalle de pedidos y en tarjetas de solicitudes. Añadir un botón de chat no elimina el de WhatsApp.
+- **Modal:** `ChatThreadModal` usa `Dialog variant="full"`; encabezado con folio, negocio, cliente y estado; lista de burbujas con scroll y campo de texto fijo al fondo. Propias a la derecha (`bg-ate-ink text-white`), ajenas a la izquierda (`bg-ate-bg-card border-ate-border`), con etiqueta “Cliente”, “Negocio” o “Aytencargo”.
+- **Texto:** solo texto, máximo 1000 caracteres. Enter envía; Shift+Enter hace salto de línea.
+- **Cerrado:** si el pedido/solicitud ya no está activo, el historial sigue visible y el campo de texto se reemplaza por el aviso “Este chat está cerrado…”. El backend rechaza mensajes nuevos con `chat_closed`.
+- **Bandejas:** `/mensajes` (cliente), `/admin/:businessId/mensajes` (negocio) y `/super/mensajes` (super admin). Muestran hilo, folio, último mensaje, fecha, estado cerrado y contador de no leídos.
+- **Badges:** el total de no leídos aparece en el drawer (cliente), la tab Mensajes (negocio) y el sidebar/tabs (super admin). Cada tarjeta usa su contador específico.
+- **SSE:** los mensajes nuevos actualizan el hilo, la bandeja y los badges sin recargar.
+
 ## Lo que NO debes hacer
 
 - ❌ No `shadow-lg`, `shadow-xl`, gradientes ni blur (`backdrop-blur` incluido).

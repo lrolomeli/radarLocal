@@ -24,6 +24,9 @@ export async function ensureTestDatabase() {
 export const createTestPool = () => new Pool({ ...baseConfig(), database: TEST_DB, max: 3 });
 
 const DATA_TABLES = [
+  "chat_reads",
+  "chat_messages",
+  "chat_threads",
   "notifications",
   "order_requests",
   "external_sales",

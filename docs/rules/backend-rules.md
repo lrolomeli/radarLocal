@@ -95,6 +95,17 @@ Reglas específicas del backend (Express + PostgreSQL, ES modules). No aplican a
 - **API pública:** `GET /api/config/late-night-modal` devuelve `enabled`, `title`, `body`, `cta` y `business` (`name`, `slug`, `banner`, `logo`). El negocio se resuelve con `findBySlug(activeOnly: true)`; si no existe o está inactivo, `enabled = false` y `business = null`.
 - **Uso:** el modal solo aparece si `enabled = true` y hay negocio activo; el CTA navega a `/{slug}`. El texto no se cachea en el cliente más allá de TanStack Query; al guardar en super admin se invalida `["late-night-modal"]`.
 
+## Chat interno
+
+- **Modelo:** `chat_threads` (un hilo por `thread_type` + `reference_id`, con `business_id` y `customer_id`), `chat_messages` (`sender_uid`, `sender_role` `customer|business|super`, `body`) y `chat_reads` (`thread_id`, `user_id`, `last_read_at`). `thread_type` es `order` u `order_request`.
+- **Solicitudes:** cada `order_request` crea su hilo y un primer mensaje con el texto original; la migración `chat.sql` hace el backfill de las existentes. Los pedidos del carrito crean el hilo al abrir el chat.
+- **Acceso:** cliente dueño (`customer_id`), admin del negocio (`business_members.role = admin`) o super admin. Los tres pueden leer y escribir en el mismo hilo.
+- **Activo:** se puede escribir solo si el pedido está en `pending`, `accepted`, `at_store`, `on_the_way` o `arrived`, y la solicitud está en `pending`. Cerrado = historial visible y `POST` responde `409 chat_closed`.
+- **API:** `POST /api/chat/threads` (`type`, `reference_id`), `GET /api/chat/threads/:id/messages`, `POST /api/chat/threads/:id/messages`, `POST /api/chat/threads/:id/read`, `GET /api/chat/inbox` y `GET /api/chat/unread`. `inbox/unread` aceptan `scope=client|business` y `business_id`.
+- **No leídos:** por usuario y por hilo; `GET /api/chat/unread` devuelve `{ total, orders, order_requests }`. Abrir el hilo actualiza `chat_reads`.
+- **SSE:** al enviar se publica `chat_message` a `super`, `business:{business_id}` y `user:{customer_id}`; el cliente invalida `["chat"]`.
+- **Límites:** mensajes de 1 a 1000 caracteres; `chatLimiter` limita 30 mensajes por minuto por IP.
+
 ## Repartidores
 
 - **Servicios:** `driverService.js` es una fachada; la lógica vive en `driverProfileService.js`, `driverRequestService.js`, `driverDeliveryService.js` y `driverExpiryService.js`. Nivel y reputación se gestionan en `driverLevelService.js` y `driverRatingService.js`. Las notificaciones propias del repartidor viven en `driverNotificationService.js`.

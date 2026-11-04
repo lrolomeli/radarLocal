@@ -66,6 +66,17 @@ export const useOrderEvents = ({ onEvent, enabled = true } = {}) => {
       handlerRef.current?.("business_request", payload);
     };
 
+    const handleChatMessage = (raw) => {
+      let payload = null;
+      try {
+        payload = JSON.parse(raw.data);
+      } catch {
+        payload = null;
+      }
+      queryClient.invalidateQueries({ queryKey: ["chat"] });
+      handlerRef.current?.("chat_message", payload);
+    };
+
     const listeners = {
       order_created: handle("order_created"),
       order_status_changed: handle("order_status_changed"),
@@ -76,6 +87,7 @@ export const useOrderEvents = ({ onEvent, enabled = true } = {}) => {
       order_request_updated: handle("order_request_updated"),
       driver_request: handleDriverRequest,
       business_request: handleBusinessRequest,
+      chat_message: handleChatMessage,
     };
     for (const [name, listener] of Object.entries(listeners)) {
       source.addEventListener(name, listener);
