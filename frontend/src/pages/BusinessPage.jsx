@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate, Link, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Store, MapPin, AlertTriangle, ShoppingCart, Shapes, Clock, ChevronRight, BookOpen, BadgeCheck, ShieldAlert } from "lucide-react";
+import { Store, MapPin, AlertTriangle, ShoppingCart, Shapes, Clock, ChevronRight, BookOpen, BadgeCheck, Info } from "lucide-react";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { useCart } from "../contexts/CartContext.jsx";
@@ -294,43 +294,6 @@ const BusinessPage = () => {
           </p>
         )}
 
-        <div className="mt-4 text-left">
-          {business.consent_status === "approved" ? (
-            <p className="m-0 inline-flex items-center gap-1.5 rounded-ate-lg border border-ate-border bg-ate-bg-card px-3 py-2 text-ate-2xs font-semibold text-ate-text-secondary">
-              <BadgeCheck size={14} className="text-ate-green" />
-              Comercio aliado · información autorizada por el negocio
-            </p>
-          ) : business.consent_status === "pending" ? (
-            <div className="flex items-start gap-2 rounded-ate-lg border border-ate-border bg-ate-bg-badge p-3">
-              <Clock size={16} className="mt-0.5 shrink-0 text-ate-text-hint" />
-              <p className="m-0 text-ate-xs text-ate-text-secondary">
-                Reclamo en revisión. Te contactaremos para verificar la información del negocio.
-              </p>
-            </div>
-          ) : (
-            <div className="rounded-ate-lg border border-ate-border bg-ate-bg-badge p-3">
-              <div className="flex items-start gap-2">
-                <ShieldAlert size={16} className="mt-0.5 shrink-0 text-ate-amber" />
-                <div>
-                  <p className="m-0 text-ate-xs font-semibold text-ate-text-primary">
-                    Perfil no verificado
-                  </p>
-                  <p className="m-0 mt-0.5 text-ate-2xs text-ate-text-secondary">
-                    La información puede no estar actualizada. Si eres el dueño o representante,
-                    autoriza el perfil para mantenerlo al día.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setClaimOpen(true)}
-                className="mt-2 w-full ue-touch-target rounded-ate-lg bg-ate-ink px-3 py-2 text-ate-2xs font-bold text-white"
-              >
-                ¿Eres el dueño? Reclama este perfil
-              </button>
-            </div>
-          )}
-        </div>
       </div>
 
       <div className="px-4">
@@ -505,6 +468,44 @@ const BusinessPage = () => {
         </div>
 
         <CatalogRequestNotice business={business} />
+
+        <div className="mt-6 text-left">
+          {business.consent_status === "approved" ? (
+            <p className="m-0 inline-flex items-center gap-1.5 rounded-ate-lg border border-ate-border bg-ate-bg-card px-3 py-2 text-ate-2xs font-semibold text-ate-text-secondary">
+              <BadgeCheck size={14} className="text-ate-green" />
+              Comercio aliado · información autorizada por el negocio
+            </p>
+          ) : business.consent_status === "pending" ? (
+            <div className="flex items-start gap-2 rounded-ate-lg border border-ate-border bg-ate-bg-badge p-3">
+              <Clock size={16} className="mt-0.5 shrink-0 text-ate-text-hint" />
+              <p className="m-0 text-ate-xs text-ate-text-secondary">
+                Reclamo en revisión. Te contactaremos para verificar la información del negocio.
+              </p>
+            </div>
+          ) : (
+            <div className="rounded-ate-lg border border-ate-border bg-ate-bg-badge p-3">
+              <div className="flex items-start gap-2">
+                <Info size={16} className="mt-0.5 shrink-0 text-ate-text-hint" />
+                <div>
+                  <p className="m-0 text-ate-xs font-semibold text-ate-text-primary">
+                    Perfil del negocio
+                  </p>
+                  <p className="m-0 mt-0.5 text-ate-2xs text-ate-text-secondary">
+                    La información de este perfil es pública. Si eres el dueño o representante,
+                    reclámalo para mantenerla al día.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setClaimOpen(true)}
+                className="mt-2 w-full ue-touch-target rounded-ate-lg bg-ate-ink px-3 py-2 text-ate-2xs font-bold text-white"
+              >
+                Reclamar perfil
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       {cartHere && (

@@ -79,7 +79,7 @@ Reglas específicas del backend (Express + PostgreSQL, ES modules). No aplican a
 - **Aprobación manual:** `GET /_super/business-claims` y `PUT /_super/business-claims/:id` (`action: approve|reject`). Aprobar marca `consent_status = approved`, `consent_source = claim`; si el reclamo tiene `user_id`, lo agrega a `business_members` como `admin`. Rechazar devuelve el negocio a `unverified`.
 - **Versiones legales:** `src/legal/versions.js` es la fuente de verdad. El cliente envía su `terms_version`; si no coincide, el backend responde `400 terms_version_mismatch`.
 - **Evidencia:** `legal_acceptances` guarda `document`, `version`, `context`, `subject_type`, `subject_id`, `ip`, `user_agent` y `accepted_at`. Se registra en registro (`client_terms` + `privacy`), solicitud de repartidor (`driver_terms`), alta de negocio (`business_terms`) y reclamo (`business_terms`).
-- **Visibilidad:** `storefrontService` expone `consent_status`; la página pública muestra "Perfil no verificado" hasta que el negocio esté `approved`.
+- **Visibilidad:** `storefrontService` expone `consent_status`; la página pública muestra el bloque de consentimiento al final (después de `CatalogRequestNotice`): "Comercio aliado" si está `approved`, "Reclamo en revisión" si está `pending` y "Perfil del negocio" con CTA "Reclamar perfil" si está `unverified`. No usar el término "no verificado".
 
 ## Home: visibilidad y orden manual
 
