@@ -149,9 +149,10 @@ async function notifyOrderRequestCreated(db, request) {
 
 async function notifyBusinessClaim(db, business, claim) {
   const name = claim.claimant_name || claim.phone;
+  const account = claim.user_id ? " · cuenta registrada" : "";
   return send(db, {
     event: "business_claim",
-    body: `🏪 ${name} (${claim.phone}) reclama el perfil de "${business.name}"`,
+    body: `🏪 ${name} (${claim.phone}) reclama el perfil de "${business.name}"${account}`,
     link: superBusinessClaimsLink(),
     linkLabel: "Revisar reclamo",
   });

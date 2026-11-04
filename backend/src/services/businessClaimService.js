@@ -2,6 +2,7 @@ import { ConflictError, NotFoundError, ValidationError } from "../errors/AppErro
 import { normalizePhone } from "../utils/phone.js";
 import businessRepo from "../repositories/businessRepository.js";
 import businessClaimRepo from "../repositories/businessClaimRepository.js";
+import userRepo from "../repositories/userRepository.js";
 import legalService from "./legalService.js";
 
 const RELATIONSHIPS = new Set(["owner", "manager", "representative", "other"]);
@@ -61,7 +62,23 @@ async function submitClaim(db, { business, user = null, payload, meta = {} }) {
 
   legalService.assertAccepted(payload, "business_terms");
 
-  const clean = validateClaim(payload);
+  let claimPayload = payload;
+  if (user) {
+    const account = await userRepo.findByUid(db, user.uid);
+    if (account) {
+      claimPayload = {
+        ...payload,
+        claimant_name:
+          [account.first_name, account.last_name].filter(Boolean).join(" ") ||
+          account.email ||
+          account.phone,
+        phone: account.phone,
+        email: account.email,
+      };
+    }
+  }
+
+  const clean = validateClaim(claimPayload);
 
   const acceptance = await legalService.record(db, {
     userId: user?.uid || null,

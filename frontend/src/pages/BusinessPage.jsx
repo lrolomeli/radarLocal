@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate, Link, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Store, MapPin, AlertTriangle, ShoppingCart, Shapes, Clock, ChevronRight, BookOpen, BadgeCheck, Info } from "lucide-react";
+import { Store, MapPin, AlertTriangle, ShoppingCart, Shapes, Clock, ChevronRight, BookOpen, BadgeCheck, Info, MessageCircle } from "lucide-react";
+import { catalogRequestLink } from "../config.js";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { useCart } from "../contexts/CartContext.jsx";
@@ -221,6 +222,7 @@ const BusinessPage = () => {
   const menuImages = business.menu_images || [];
   const catalogImages = business.catalog_images_enabled !== false;
   const cartHere = cart.businessId === business.id && cart.count > 0;
+  const whatsapp = catalogRequestLink(business.name);
 
   return (
     <div className={`min-h-screen bg-ate-bg-page ${cartHere ? "pb-[calc(7rem+env(safe-area-inset-bottom,0px))]" : "pb-10"}`}>
@@ -466,6 +468,19 @@ const BusinessPage = () => {
             </section>
           ))}
         </div>
+
+        {whatsapp && (
+          <div className="mt-5 flex justify-center">
+            <a
+              href={whatsapp}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="ue-touch-target inline-flex items-center justify-center gap-2 rounded-ate-pill border border-ate-border bg-ate-bg-card px-4 py-2.5 text-ate-sm font-semibold text-ate-text-primary no-underline"
+            >
+              <MessageCircle size={16} aria-hidden="true" /> Pedir por WhatsApp
+            </a>
+          </div>
+        )}
 
         <CatalogRequestNotice business={business} />
 

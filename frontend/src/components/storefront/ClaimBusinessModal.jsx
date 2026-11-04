@@ -16,7 +16,7 @@ const RELATIONSHIPS = [
 ];
 
 const ClaimBusinessModal = ({ open, business, onClose, onSubmitted }) => {
-  const { user } = useAuth();
+  const { user, isLoggedIn } = useAuth();
   const [form, setForm] = useState({
     claimant_name: "",
     phone: "",
@@ -45,6 +45,38 @@ const ClaimBusinessModal = ({ open, business, onClose, onSubmitted }) => {
   }, [open, user]);
 
   const setField = (key, value) => setForm((current) => ({ ...current, [key]: value }));
+
+  const accountName =
+    [user?.first_name, user?.last_name].filter(Boolean).join(" ") ||
+    user?.email ||
+    user?.phone ||
+    "";
+
+  const submitAccountClaim = async () => {
+    setError("");
+    const phone = String(user?.phone || "").replace(/\D/g, "").slice(0, 10);
+    if (phone.length !== 10) {
+      return setError("Tu cuenta no tiene un WhatsApp válido. Actualízalo en Mi cuenta.");
+    }
+
+    setLoading(true);
+    try {
+      await businessService.claim(business.slug, {
+        claimant_name: accountName,
+        phone,
+        email: user?.email || undefined,
+        relationship: "owner",
+        terms_accepted: true,
+        terms_version: businessTerms.version,
+      });
+      setDone(true);
+      onSubmitted?.();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const submit = async (event) => {
     event.preventDefault();
@@ -101,8 +133,8 @@ const ClaimBusinessModal = ({ open, business, onClose, onSubmitted }) => {
       {done ? (
         <div className="mt-5">
           <p className="m-0 rounded-ate-lg bg-ate-bg-card p-3 text-ate-sm text-ate-text-secondary">
-            Recibimos tu solicitud. Te contactaremos para verificar la información antes de
-            autorizar el perfil.
+            Recibimos tu solicitud para reclamar {business?.name || "este negocio"}. El equipo de
+            Aytencargo se pondrá en contacto contigo por WhatsApp.
           </p>
           <button
             type="button"
@@ -111,6 +143,67 @@ const ClaimBusinessModal = ({ open, business, onClose, onSubmitted }) => {
           >
             Entendido
           </button>
+        </div>
+      ) : isLoggedIn ? (
+        <div className="mt-4">
+          <p className="m-0 text-ate-sm text-ate-text-secondary">
+            Enviaremos tu solicitud con los datos de tu cuenta. El equipo de Aytencargo se pondrá
+            en contacto contigo por WhatsApp.
+          </p>
+
+          <div className="mt-3 rounded-ate-lg bg-ate-bg-badge p-3">
+            <p className="m-0 text-ate-2xs font-semibold text-ate-text-primary">
+              Datos de tu cuenta
+            </p>
+            <p className="m-0 mt-1 text-ate-xs text-ate-text-secondary">{accountName}</p>
+            <p className="m-0 text-ate-xs text-ate-text-secondary">
+              {[user?.phone, user?.email].filter(Boolean).join(" · ")}
+            </p>
+          </div>
+
+          <p className="m-0 mt-3 text-ate-2xs text-ate-text-hint">
+            Al enviar, aceptas los{" "}
+            <a
+              href="/terminos-negocio"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-ate-text-link font-semibold"
+            >
+              Términos para Negocios
+            </a>{" "}
+            y el{" "}
+            <a
+              href="/aviso-de-privacidad"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-ate-text-link font-semibold"
+            >
+              Aviso de Privacidad
+            </a>
+            .
+          </p>
+
+          {error && <p className="m-0 mt-3 text-ate-sm text-ate-red">{error}</p>}
+
+          <button
+            type="button"
+            onClick={submitAccountClaim}
+            disabled={loading}
+            className="mt-4 w-full ue-touch-target rounded-ate-lg bg-ate-ink px-4 py-3 text-ate-sm font-bold text-white disabled:opacity-50"
+          >
+            {loading ? "Enviando…" : "Enviar solicitud"}
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={loading}
+            className="mt-2 w-full ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card px-4 py-3 text-ate-sm font-semibold text-ate-text-primary disabled:opacity-50"
+          >
+            Cancelar
+          </button>
+          <p className="m-0 mt-3 text-center text-ate-3xs text-ate-text-hint">
+            Versión {businessTerms.version}
+          </p>
         </div>
       ) : (
         <form onSubmit={submit} className="mt-4 space-y-3" noValidate>

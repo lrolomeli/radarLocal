@@ -1,6 +1,8 @@
 # Plan: Consentimiento y reclamo de perfiles de negocios
 
 > **Estado:** Implementado — commit `e4016b1`.
+>
+> **Actualización 2026-11-04:** los usuarios con sesión reclaman con una confirmación de un botón (sin formulario) usando los datos de su cuenta; el super admin ve el chip “Cuenta registrada”. Los invitados conservan el formulario.
 
 ## 1. Contexto
 

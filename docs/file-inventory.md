@@ -449,7 +449,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `BusinessStatusChips.jsx` | Chips reutilizables de estado de negocio (Activo/Inactivo, Por publicar, Pausado, Sin límite, Venta directa, Oculto del home). |
 | `CouponsPage.jsx` | CRUD de cupones de envío gratis (código manual, descripción, negocio opcional, expiración y activo) con conteo de canjes. |
 | `SuggestionsPage.jsx` | Bandeja de solo lectura en `/super/sugerencias`: buscador, nombre o “Anónimo”, contacto enlazable, mensaje, fecha y datos de la cuenta cuando aplica. |
-| `ClaimsPage.jsx` | Reclamos de perfiles en `/super/reclamos`: lista pendientes/todos, datos del solicitante, link de WhatsApp, aprobación y rechazo manual con motivo. |
+| `ClaimsPage.jsx` | Reclamos de perfiles en `/super/reclamos`: lista pendientes/todos, datos del solicitante, chip “Cuenta registrada” y datos de la cuenta (`user_*`), link de WhatsApp, aprobación y rechazo manual con motivo. |
 | `UsersPage.jsx` | Lista simple de usuarios (nombre, teléfono, correo y chips de rol); al tocar una card abre `UserActionsModal`. Conserva buscador y filtro "Solicitudes". |
 
 ### `frontend/src/content/legal/`
@@ -522,8 +522,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `storefront/BusinessMap.jsx` | Mapa Google con pines de negocios (logo circular sin badge si `logoPins`, 48–64 px, círculo verde/gris como fallback), ubicación del usuario, selección por tamaño, `fitPins`, `focusRadiusKm` (zoom calculado según el tamaño del contenedor) y modo `preview` con gesto cooperativo; fallback si falta API key. |
 | `storefront/SelectedBusinessCard.jsx` | Tarjeta compartida del negocio seleccionado en el mapa: logo circular, nombre/estado, sombra suave y CTA pastilla “Ver negocio”. Se usa en el home y en `/mapa`. |
 | `storefront/BusinessMenuModal.jsx` | Bottom-sheet del menú del negocio: páginas en orden, contador y botón de descarga individual por página con `downloadImage`. |
-| `storefront/ClaimBusinessModal.jsx` | Formulario público para reclamar un perfil: nombre, WhatsApp, correo, relación, mensaje y aceptación de Términos para Negocios; funciona con o sin sesión. |
-| `storefront/CatalogRequestNotice.jsx` | Card “¿Qué vas a llevar?”: formulario de texto libre para usuarios logueados, aviso de inicio de sesión para invitados y CTA de WhatsApp para pedir productos fuera del catálogo. |
+| `storefront/ClaimBusinessModal.jsx` | Reclamo de perfil: con sesión muestra una confirmación sin campos con los datos de la cuenta y envía la solicitud; sin sesión conserva el formulario (nombre, WhatsApp, correo, relación, mensaje y aceptación de términos). Ambos flujos terminan en el aviso de contacto por WhatsApp. |
+| `storefront/CatalogRequestNotice.jsx` | Card “¿Qué vas a llevar?”: formulario de texto libre para usuarios logueados, aviso de inicio de sesión para invitados y nota de confirmación por WhatsApp. El CTA “Pedir por WhatsApp” vive en `BusinessPage`, centrado arriba de la card y después del catálogo. |
 | `storefront/OrderRequestForm.jsx` | Formulario de solicitud de pedido libre: textarea (máx. 1000), contador, validación y envío autenticado. |
 | `storefront/OrderRequestConfirmationModal.jsx` | Modal posterior al envío: folio, aviso de respuesta por WhatsApp desde el número oficial y accesos a Mis solicitudes o seguir explorando. |
 | `storefront/ProductCard.jsx` | Card de producto del catálogo en grid (2 columnas): con `showImage` **y** foto muestra la imagen `aspect-square` protagonista, destacado, overlay "Agotado" y botón de carrito junto al precio; sin `showImage` o sin foto muestra solo nombre en serif display, precio, destacado, estado agotado y botón de carrito. Ambos abren el `ProductSheet` y se deshabilitan si está agotado o la tienda está pausada (`paused`). |

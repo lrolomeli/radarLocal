@@ -155,14 +155,34 @@ describe("consentimiento de negocios", () => {
     expect(storefront.body.business.consent_status).toBe("approved");
   });
 
-  it("si el reclamante tiene cuenta, la aprobación lo agrega como admin", async () => {
+  it("si el reclamante tiene cuenta, usa sus datos y la aprobación lo agrega como admin", async () => {
     const business = await createBusiness(pool);
 
     const claim = await http
-      .post(`/api/businesses/${business.slug}/claim`, claimPayload({ phone: user.phone }))
+      .post(
+        `/api/businesses/${business.slug}/claim`,
+        claimPayload({
+          claimant_name: "Nombre del formulario",
+          phone: "3399999999",
+          email: "formulario@test.mx",
+        })
+      )
       .set(bearer(user.token));
     expect(claim.status).toBe(201);
     expect(claim.body.user_id).toBe(user.uid);
+    expect(claim.body.claimant_name).toBe("Cliente User");
+    expect(claim.body.phone).toBe(user.phone);
+    expect(claim.body.email).toBe(user.email);
+
+    const list = await http
+      .get("/api/_super/business-claims?status=pending")
+      .set(bearer(superAdmin.token));
+    const row = list.body.find((item) => item.id === claim.body.id);
+    expect(row.user_id).toBe(user.uid);
+    expect(row.user_first_name).toBe("Cliente");
+    expect(row.user_last_name).toBe("User");
+    expect(row.user_email).toBe(user.email);
+    expect(row.user_phone).toBe(user.phone);
 
     const approved = await superPut(`/api/_super/business-claims/${claim.body.id}`, {
       action: "approve",

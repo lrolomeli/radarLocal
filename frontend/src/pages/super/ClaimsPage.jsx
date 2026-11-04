@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, MessageCircle, ShieldCheck, X } from "lucide-react";
+import { Check, MessageCircle, ShieldCheck, UserCheck, X } from "lucide-react";
 import { businessService } from "../../services/businessService.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import EmptyState from "../../ui/EmptyState.jsx";
@@ -25,6 +25,12 @@ const formatDate = (value) =>
         new Date(value)
       )
     : "";
+
+const accountName = (claim) =>
+  [claim.user_first_name, claim.user_last_name].filter(Boolean).join(" ") ||
+  claim.user_email ||
+  claim.user_phone ||
+  "Cuenta sin nombre";
 
 const ClaimsPage = () => {
   const queryClient = useQueryClient();
@@ -118,6 +124,11 @@ const ClaimsPage = () => {
                   <p className="m-0 truncate text-ate-2xs text-ate-text-hint">
                     /{claim.business_slug} · {claim.business_consent_status}
                   </p>
+                  {claim.user_id && (
+                    <span className="mt-1 inline-flex items-center gap-1 rounded-ate-pill border border-ate-border bg-ate-bg-badge px-2 py-0.5 text-ate-3xs font-semibold text-ate-text-secondary">
+                      <UserCheck size={11} /> Cuenta registrada
+                    </span>
+                  )}
                 </div>
                 <span
                   className={`shrink-0 rounded-ate-pill border px-2 py-0.5 text-ate-3xs font-semibold ${
@@ -159,6 +170,17 @@ const ClaimsPage = () => {
                     {formatDate(claim.created_at)}
                   </dd>
                 </div>
+                {claim.user_id && (
+                  <div className="col-span-2">
+                    <dt className="m-0 text-ate-text-hint">Cuenta</dt>
+                    <dd className="m-0 font-semibold text-ate-text-primary">
+                      {accountName(claim)}
+                      {[claim.user_email, claim.user_phone].filter(Boolean).length > 0
+                        ? ` · ${[claim.user_email, claim.user_phone].filter(Boolean).join(" · ")}`
+                        : ""}
+                    </dd>
+                  </div>
+                )}
               </dl>
 
               {claim.email && (
