@@ -10,6 +10,7 @@ import { storefrontService } from "../services/storefrontService.js";
 import { orderService } from "../services/orderService.js";
 import { ACTIVE_ORDER_STATUSES } from "../utils/orders.js";
 import HomeHero from "../components/home/HomeHero.jsx";
+import LateNightStoreModal from "../components/home/LateNightStoreModal.jsx";
 import NearbyBusinesses from "../components/home/NearbyBusinesses.jsx";
 import BusinessRequestNotice from "../components/home/BusinessRequestNotice.jsx";
 import BrandSteps from "../components/home/BrandSteps.jsx";
@@ -144,6 +145,7 @@ const HomePage = () => {
       </main>
 
       <ProductSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
+      <LateNightStoreModal />
     </div>
   );
 };
