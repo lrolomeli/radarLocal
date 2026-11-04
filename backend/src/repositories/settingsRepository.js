@@ -27,6 +27,12 @@ const DEFAULTS = {
   driver_stall_timeout_minutes: 30,
   driver_offer_timeout_minutes: 10,
   loyalty_coupon_orders: 5,
+  late_night_modal_enabled: 1,
+  late_night_modal_title: "¿Te lo llevamos de la tienda?",
+  late_night_modal_body:
+    "¿Es tarde y no quieres salir? ¿Ya es la quinta vez que te mandan a la tienda? ¿Tienes trabajo que terminar?\n\nDinos qué necesitas que te llevemos de la tienda. No te limites por 5 pesos.",
+  late_night_modal_cta: "Abrir tienda de abarrotes",
+  late_night_modal_business_slug: "tiendita-abarrotes",
 };
 
 async function getAll(db) {
@@ -38,6 +44,18 @@ async function getNumber(db, key, fallback) {
   const { rows } = await db("SELECT value FROM settings WHERE key = $1", [key]);
   const parsed = parseFloat(rows[0]?.value);
   return Number.isNaN(parsed) ? fallback : parsed;
+}
+
+async function getString(db, key, fallback) {
+  const { rows } = await db("SELECT value FROM settings WHERE key = $1", [key]);
+  const value = rows[0]?.value;
+  return typeof value === "string" && value.trim() ? value : fallback;
+}
+
+async function getOptionalString(db, key, fallback = "") {
+  const { rows } = await db("SELECT value FROM settings WHERE key = $1", [key]);
+  const value = rows[0]?.value;
+  return typeof value === "string" ? value : fallback;
 }
 
 async function getOrderMaxItems(db) {
@@ -92,6 +110,27 @@ async function getBusinessCommissionConfig(db) {
 async function getLoyaltyCouponOrders(db) {
   const value = await getNumber(db, "loyalty_coupon_orders", DEFAULTS.loyalty_coupon_orders);
   return Number.isFinite(value) && value >= 1 ? Math.floor(value) : DEFAULTS.loyalty_coupon_orders;
+}
+
+async function getLateNightModalConfig(db) {
+  const [enabled, title, body, cta, businessSlug] = await Promise.all([
+    getNumber(db, "late_night_modal_enabled", DEFAULTS.late_night_modal_enabled),
+    getString(db, "late_night_modal_title", DEFAULTS.late_night_modal_title),
+    getString(db, "late_night_modal_body", DEFAULTS.late_night_modal_body),
+    getString(db, "late_night_modal_cta", DEFAULTS.late_night_modal_cta),
+    getOptionalString(
+      db,
+      "late_night_modal_business_slug",
+      DEFAULTS.late_night_modal_business_slug
+    ),
+  ]);
+  return {
+    enabled: enabled !== 0,
+    title,
+    body,
+    cta,
+    businessSlug: businessSlug.trim(),
+  };
 }
 
 async function getDriverConfig(db) {
@@ -167,6 +206,9 @@ export {
   getStoreCommissionRate,
   getBusinessCommissionConfig,
   getLoyaltyCouponOrders,
+  getLateNightModalConfig,
+  getString,
+  getOptionalString,
   getReputationConfig,
   getDriverConfig,
   getStallTimeoutMinutes,
@@ -186,6 +228,9 @@ export default {
   getStoreCommissionRate,
   getBusinessCommissionConfig,
   getLoyaltyCouponOrders,
+  getLateNightModalConfig,
+  getString,
+  getOptionalString,
   getReputationConfig,
   getDriverConfig,
   getStallTimeoutMinutes,

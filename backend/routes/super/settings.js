@@ -146,6 +146,61 @@ const collectFlags = (body, updates) => {
       : 0;
 };
 
+const collectLateNightModal = (body, updates) => {
+  if (body.late_night_modal_enabled !== undefined) {
+    updates.late_night_modal_enabled =
+      body.late_night_modal_enabled === true || body.late_night_modal_enabled === "true"
+        ? 1
+        : 0;
+  }
+
+  const textFields = [
+    {
+      key: "late_night_modal_title",
+      label: "El título del modal",
+      max: 120,
+      code: "invalid_late_night_modal_title",
+    },
+    {
+      key: "late_night_modal_body",
+      label: "El texto del modal",
+      max: 2000,
+      code: "invalid_late_night_modal_body",
+    },
+    {
+      key: "late_night_modal_cta",
+      label: "El texto del botón",
+      max: 60,
+      code: "invalid_late_night_modal_cta",
+    },
+  ];
+
+  for (const field of textFields) {
+    if (body[field.key] === undefined) continue;
+    const value = String(body[field.key] ?? "").trim();
+    if (!value || value.length > field.max) {
+      throw new ValidationError(
+        `${field.label} debe tener entre 1 y ${field.max} caracteres`,
+        field.code
+      );
+    }
+    updates[field.key] = value;
+  }
+
+  if (body.late_night_modal_business_slug !== undefined) {
+    const value = String(body.late_night_modal_business_slug ?? "")
+      .trim()
+      .toLowerCase();
+    if (value && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)) {
+      throw new ValidationError(
+        "El slug del negocio no es válido",
+        "invalid_late_night_modal_business_slug"
+      );
+    }
+    updates.late_night_modal_business_slug = value;
+  }
+};
+
 const collectReputation = async (db, body, updates) => {
   if (body.reputation_base_limit === undefined && body.reputation_max_order === undefined) return;
   const current = await settingsRepo.getReputationConfig(db);
@@ -196,6 +251,7 @@ const collectSettingsUpdates = async (db, body) => {
   collectIntegers(normalized, updates);
   collectFlags(normalized, updates);
   collectValuation(normalized, updates);
+  collectLateNightModal(normalized, updates);
   await collectReputation(db, normalized, updates);
   return updates;
 };
@@ -213,6 +269,7 @@ export default () => {
     const deliveryBlockMeters = await settingsRepo.getDeliveryBlockMeters(req.db);
     const deliveryBlockPrice = await settingsRepo.getDeliveryBlockPrice(req.db);
     const reputation = await settingsRepo.getReputationConfig(req.db);
+    const lateNightModal = await settingsRepo.getLateNightModalConfig(req.db);
     res.json({
       ...all,
       platform_fee_rate: platformFee.rate,
@@ -237,6 +294,11 @@ export default () => {
         limit_step: reputation.limitStep,
         max_order: reputation.maxOrder,
       },
+      late_night_modal_enabled: lateNightModal.enabled,
+      late_night_modal_title: lateNightModal.title,
+      late_night_modal_body: lateNightModal.body,
+      late_night_modal_cta: lateNightModal.cta,
+      late_night_modal_business_slug: lateNightModal.businessSlug,
     });
   }));
 

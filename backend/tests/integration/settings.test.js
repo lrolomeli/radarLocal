@@ -212,3 +212,90 @@ describe("super: comisión y precios públicos", () => {
     expect(quote.body.delivery_fee).toBe(0);
   });
 });
+
+describe("super: modal de la home", () => {
+  it("guarda y devuelve el texto y el negocio enlazado", async () => {
+    const res = await http
+      .put("/api/_super/settings", {
+        late_night_modal_enabled: true,
+        late_night_modal_title: "Título nuevo",
+        late_night_modal_body: "Línea 1\n\nLínea 2",
+        late_night_modal_cta: "Abrir negocio",
+        late_night_modal_business_slug: business.slug,
+      })
+      .set(bearer(superAdmin.token));
+    expect(res.status).toBe(200);
+
+    const get = await http.get("/api/_super/settings").set(bearer(superAdmin.token));
+    expect(get.body.late_night_modal_enabled).toBe(true);
+    expect(get.body.late_night_modal_title).toBe("Título nuevo");
+    expect(get.body.late_night_modal_body).toBe("Línea 1\n\nLínea 2");
+    expect(get.body.late_night_modal_cta).toBe("Abrir negocio");
+    expect(get.body.late_night_modal_business_slug).toBe(business.slug);
+  });
+
+  it("expone el banner del negocio activo en el endpoint público", async () => {
+    await pool.query("UPDATE businesses SET banner = $1 WHERE id = $2", [
+      "/images/test-banner.jpg",
+      business.id,
+    ]);
+    await http
+      .put("/api/_super/settings", { late_night_modal_business_slug: business.slug })
+      .set(bearer(superAdmin.token));
+
+    const res = await http.get("/api/config/late-night-modal");
+    expect(res.status).toBe(200);
+    expect(res.body.enabled).toBe(true);
+    expect(res.body.business).toEqual(
+      expect.objectContaining({
+        slug: business.slug,
+        banner: "/images/test-banner.jpg",
+      })
+    );
+  });
+
+  it("no muestra el modal si el negocio está inactivo", async () => {
+    await pool.query("UPDATE businesses SET active = false WHERE id = $1", [business.id]);
+    await http
+      .put("/api/_super/settings", { late_night_modal_business_slug: business.slug })
+      .set(bearer(superAdmin.token));
+
+    const res = await http.get("/api/config/late-night-modal");
+    expect(res.status).toBe(200);
+    expect(res.body.enabled).toBe(false);
+    expect(res.body.business).toBeNull();
+  });
+
+  it("no muestra el modal si el toggle está apagado", async () => {
+    await http
+      .put("/api/_super/settings", {
+        late_night_modal_enabled: false,
+        late_night_modal_business_slug: business.slug,
+      })
+      .set(bearer(superAdmin.token));
+
+    const res = await http.get("/api/config/late-night-modal");
+    expect(res.status).toBe(200);
+    expect(res.body.enabled).toBe(false);
+  });
+
+  it("rechaza textos vacíos o demasiado largos", async () => {
+    const emptyTitle = await http
+      .put("/api/_super/settings", { late_night_modal_title: " " })
+      .set(bearer(superAdmin.token));
+    expect(emptyTitle.status).toBe(400);
+    expect(emptyTitle.body.code).toBe("invalid_late_night_modal_title");
+
+    const longCta = await http
+      .put("/api/_super/settings", { late_night_modal_cta: "x".repeat(61) })
+      .set(bearer(superAdmin.token));
+    expect(longCta.status).toBe(400);
+    expect(longCta.body.code).toBe("invalid_late_night_modal_cta");
+
+    const badSlug = await http
+      .put("/api/_super/settings", { late_night_modal_business_slug: "slug inválido" })
+      .set(bearer(superAdmin.token));
+    expect(badSlug.status).toBe(400);
+    expect(badSlug.body.code).toBe("invalid_late_night_modal_business_slug");
+  });
+});

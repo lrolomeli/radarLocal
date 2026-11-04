@@ -175,6 +175,33 @@ export default () => {
     });
   }));
 
+  router.get("/config/late-night-modal", asyncHandler(async (req, res) => {
+    const config = await settingsRepo.getLateNightModalConfig(req.db);
+    let business = null;
+    if (config.businessSlug) {
+      const row = await businessRepo.findBySlug(req.db, config.businessSlug, {
+        activeOnly: true,
+      });
+      if (row) {
+        business = {
+          id: row.id,
+          name: row.name,
+          slug: row.slug,
+          banner: row.banner,
+          logo: row.logo,
+        };
+      }
+    }
+    const enabled = config.enabled && Boolean(business);
+    res.json({
+      enabled,
+      title: config.title,
+      body: config.body,
+      cta: config.cta,
+      business: enabled ? business : null,
+    });
+  }));
+
   router.get("/businesses", asyncHandler(async (req, res) => {
     const rows = await storefrontService.listDirectory(req.db, {
       lat: req.query.lat,

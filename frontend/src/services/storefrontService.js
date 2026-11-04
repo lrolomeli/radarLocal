@@ -12,6 +12,7 @@ const withLocation = ({ lat, lng } = {}) => {
 
 export const storefrontService = {
   config: () => apiClient.get("/config"),
+  lateNightModal: () => apiClient.get("/config/late-night-modal"),
   directory: ({ lat, lng, search, home } = {}) => {
     const params = new URLSearchParams();
     if (lat !== undefined && lng !== undefined && lat !== null && lng !== null) {

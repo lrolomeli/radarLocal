@@ -88,6 +88,12 @@ Reglas específicas del backend (Express + PostgreSQL, ES modules). No aplican a
 - **API:** `GET /api/businesses?home=1` filtra ocultos y ordena por `home_position, id`; `GET /api/businesses/product-stacks` usa el mismo orden y exclusión. El directorio, mapa y búsqueda no cambian.
 - **Mutaciones:** `PUT /api/_super/businesses/:id` acepta `home_hidden`. `PUT /api/_super/businesses/home-order` recibe `{ ids }` con la lista completa de negocios, sin duplicados, y persiste `0..N-1` dentro de una transacción.
 
+## Modal de la home
+
+- **Configuración:** claves en `settings`: `late_night_modal_enabled`, `late_night_modal_title`, `late_night_modal_body`, `late_night_modal_cta` y `late_night_modal_business_slug` (default `tiendita-abarrotes`). `GET/PUT /api/_super/settings` las expone y valida (título 120, texto 2000 y CTA 60 caracteres; slug con formato válido).
+- **API pública:** `GET /api/config/late-night-modal` devuelve `enabled`, `title`, `body`, `cta` y `business` (`name`, `slug`, `banner`, `logo`). El negocio se resuelve con `findBySlug(activeOnly: true)`; si no existe o está inactivo, `enabled = false` y `business = null`.
+- **Uso:** el modal solo aparece si `enabled = true` y hay negocio activo; el CTA navega a `/{slug}`. El texto no se cachea en el cliente más allá de TanStack Query; al guardar en super admin se invalida `["late-night-modal"]`.
+
 ## Repartidores
 
 - **Servicios:** `driverService.js` es una fachada; la lógica vive en `driverProfileService.js`, `driverRequestService.js`, `driverDeliveryService.js` y `driverExpiryService.js`. Nivel y reputación se gestionan en `driverLevelService.js` y `driverRatingService.js`. Las notificaciones propias del repartidor viven en `driverNotificationService.js`.

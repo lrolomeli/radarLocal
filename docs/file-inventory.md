@@ -93,7 +93,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `auth.js` | `/api/auth/*` y `/api/me`: registro, login con segundo factor (TOTP o email), envío de código por email, verificación de email, reenvío y perfil con roles. |
-| `businesses.js` | `/api/config` (tarifas de envío y `platform_fee_rate`), `POST /api/businesses` (alta de negocio por autoservicio), `/api/businesses` (acepta `?home=1` con orden manual y sin ocultos), `/api/businesses/featured`, `/api/businesses/product-stacks`, `/api/businesses/products` (búsqueda), `/api/map/businesses` y detalle por slug. |
+| `businesses.js` | `/api/config` (tarifas de envío y `platform_fee_rate`), `/api/config/late-night-modal` (texto y negocio enlazado del modal de la home), `POST /api/businesses` (alta de negocio por autoservicio), `/api/businesses` (acepta `?home=1` con orden manual y sin ocultos), `/api/businesses/featured`, `/api/businesses/product-stacks`, `/api/businesses/products` (búsqueda), `/api/map/businesses` y detalle por slug. |
 | `driver.js` | `/api/driver/*`: perfil con nivel/reputación, disponibilidad, zona/precio, solicitudes directas, activos, historial, accept/reject/release, transiciones, entrega con código, `unfulfilled`, recolección en bloque, fraude y devoluciones. |
 | `orders.js` | `/api/orders/*`: cotización, creación, listado, detalle, edición, cancelación, calificación del repartidor (`/:id/rating`) y SSE `/events`. |
 | `orderRequests.js` | `/api/order-requests` (crear solicitud de pedido libre) y `/api/order-requests/mine` (mis solicitudes). |
@@ -443,7 +443,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `ExternalSalesPage.jsx` | Ventas externas en `/super/ventas-externas`: resumen, filtros por periodo/negocio/canal/búsqueda, tabla paginada, alta/edición manual e importación CSV con preview. |
 | `OfficesPage.jsx` | CRUD de oficinas en `/super/oficinas`: formulario con mapa, teléfono, horario, activa y listado en grid. |
 | `UnitsPage.jsx` | Gestión de unidades globales de venta: crear, editar step/visibilidad, eliminar y restablecer. |
-| `SettingsPage.jsx` | Ajustes globales: comisión de Aytencargo, días de gracia/suspensión por mora, cupón de lealtad, reputación, envío por bloques, máximo de artículos, repartidores y timeout. |
+| `SettingsPage.jsx` | Ajustes globales: comisión de Aytencargo, días de gracia/suspensión por mora, cupón de lealtad, reputación, envío por bloques, máximo de artículos, repartidores, timeout y configuración del modal de la home (toggle, título, texto, botón y negocio enlazado). |
 | `BusinessActionsModal.jsx` | Modal de gestión de negocio: usuarios asignados, publicar/despublicar, pausar/reanudar pedidos, exención de reputación, ocultar/mostrar en el home, entrar al panel, ver página y eliminar. |
 | `QrShareCard.jsx` | Modal con QR descargable y link copiable al formulario de alta de negocio (`/cuenta/negocios/nuevo?src=qr`). |
 | `BusinessStatusChips.jsx` | Chips reutilizables de estado de negocio (Activo/Inactivo, Por publicar, Pausado, Sin límite, Venta directa, Oculto del home). |
@@ -589,7 +589,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `session.js` | Reset de sesión: `resetSession()` borra carrito/ubicación de localStorage y emite `ecd:session-reset` para que los contexts reinicien su estado. |
 | `offices.js` | Calcula la oficina más cercana a partir de la base del repartidor usando Haversine. |
 | `driverLevel.js` | Tope de nivel del repartidor (150), rangos e insignias (Bronce, Plata, Oro, Platino, Leyenda). |
-| `storefrontService.js` | API pública del storefront: config, directorio, destacados, stacks de productos, búsqueda de productos, pines de mapa y negocio por slug. |
+| `storefrontService.js` | API pública del storefront: config, modal de la home (`lateNightModal`), directorio, destacados, stacks de productos, búsqueda de productos, pines de mapa y negocio por slug. |
 | `securityService.js` | API self-service de seguridad: estado combinado, cambio de contraseña, TOTP y activación/desactivación de email OTP. |
 | `superDashboardService.js` | API del dashboard super admin (`GET /_super/dashboard`). |
 | `superAnalyticsService.js` | API de inteligencia de negocio (`/_super/analytics/*`) y ventas externas (`/_super/external-sales`, CRUD e importación CSV con preview). |

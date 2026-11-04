@@ -70,7 +70,14 @@ export async function resetData(pool) {
        ('driver_max_active_orders','3'),
        ('driver_stall_timeout_minutes','30'),
        ('driver_offer_timeout_minutes','10'),
-       ('loyalty_coupon_orders','5')
+       ('loyalty_coupon_orders','5'),
+       ('late_night_modal_enabled','1'),
+       ('late_night_modal_title','¿Te lo llevamos de la tienda?'),
+       ('late_night_modal_body','¿Es tarde y no quieres salir? ¿Ya es la quinta vez que te mandan a la tienda? ¿Tienes trabajo que terminar?
+
+Dinos qué necesitas que te llevemos de la tienda. No te limites por 5 pesos.'),
+       ('late_night_modal_cta','Abrir tienda de abarrotes'),
+       ('late_night_modal_business_slug','tiendita-abarrotes')
      ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`
   );
   await pool.query(
