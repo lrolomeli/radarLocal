@@ -1,6 +1,6 @@
 # Plan: tiendas de autoservicio con pickup y domicilio Aytencargo
 
-> **Estado:** En implementación — branch `feat/tiendas-autoservicio`.
+> **Estado:** Implementado — commit `06e5e4c`, branch `feat/tiendas-autoservicio`.
 
 ## 1. Contexto
 
