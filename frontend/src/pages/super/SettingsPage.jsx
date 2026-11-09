@@ -169,7 +169,7 @@ const SettingsPage = () => {
     setSaving(true);
     try {
       await superSettingsService.update({
-        platform_fee_rate: parsedRate,
+        platform_fee_rate: 0,
         platform_fee_grace_days: parsedGraceDays,
         platform_fee_auto_suspend: autoSuspend,
         order_max_items: parsedMaxItems,
@@ -223,62 +223,12 @@ const SettingsPage = () => {
       <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
         <div className="flex items-center gap-2 mb-3">
           <Percent size={16} className="text-ate-text-secondary" />
-          <h2 className="text-ate-sm font-bold text-ate-text-primary m-0">
-            Precio al público y comisión
-          </h2>
+          <h2 className="text-ate-sm font-bold text-ate-text-primary m-0">Cobro</h2>
         </div>
-        <p className="text-ate-xs text-ate-text-secondary mt-0 mb-3">
-          Los productos se muestran a <strong>precio base</strong>. La comisión de Aytencargo se
-          cobra al cumplidor (repartidor en Aytencargo o negocio en autogestión) sobre el subtotal
-          de productos. El cliente paga productos + servicio + comisión.
+        <p className="text-ate-xs text-ate-text-secondary mt-0 mb-0">
+          El cliente paga <strong>productos + servicio del repartidor</strong>. Aytencargo no cobra
+          comisión por pedido y el repartidor recibe el 100% de su servicio.
         </p>
-        <div className="grid grid-cols-2 gap-3">
-          <label className="block">
-            <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
-              Comisión Aytencargo (%)
-            </span>
-            <input
-              type="number"
-              min="0"
-              max="100"
-              step="0.5"
-              inputMode="decimal"
-              value={rate}
-              onChange={(e) => setRate(e.target.value)}
-              className={inputClass}
-            />
-            <span className="block text-ate-2xs text-ate-text-hint mt-1">
-              0% = sin comisión. Aplica igual a Aytencargo y autogestión.
-            </span>
-          </label>
-        </div>
-        <div className="grid grid-cols-2 gap-3 mt-3">
-          <label className="block">
-            <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
-              Días de gracia
-            </span>
-            <input
-              type="number"
-              min="0"
-              max="365"
-              step="1"
-              inputMode="numeric"
-              value={graceDays}
-              onChange={(e) => setGraceDays(e.target.value)}
-              className={inputClass}
-            />
-          </label>
-          <label className="flex items-center justify-between gap-3 rounded-ate-sm border border-ate-border bg-ate-bg-badge px-3 py-2">
-            <span className="text-ate-xs font-medium text-ate-text-secondary">
-              Suspender por mora
-            </span>
-            <input
-              type="checkbox"
-              checked={autoSuspend}
-              onChange={(e) => setAutoSuspend(e.target.checked)}
-            />
-          </label>
-        </div>
       </section>
 
       <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
@@ -287,8 +237,8 @@ const SettingsPage = () => {
           <h2 className="text-ate-sm font-bold text-ate-text-primary m-0">Cupón de lealtad</h2>
         </div>
         <p className="text-ate-xs text-ate-text-secondary mt-0 mb-3">
-          Cada N pedidos entregados, el cliente recibe un cupón de <strong>envío gratis</strong> (la
-          comisión sí se cobra). Se activa o desactiva el cupón en <strong>Cupones</strong>.
+          Cada N pedidos entregados, el cliente recibe un cupón de <strong>envío gratis</strong>.
+          Se activa o desactiva el cupón en <strong>Cupones</strong>.
         </p>
         <label className="block">
           <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">

@@ -46,10 +46,14 @@ const CartPage = () => {
   const hasOrderAddress = Boolean(
     (addresses || []).some((a) => a.latitude && a.longitude)
   );
+  // Solo se exige dirección aquí cuando el negocio únicamente reparte a domicilio.
+  // Si hay pickup disponible, el cliente puede elegirlo en el paso de entrega.
+  const requiresAddress =
+    business?.delivery_enabled === true && business?.pickup_enabled !== true;
 
   const goCheckout = () => {
     if (loadingAddresses) return;
-    if (!hasOrderAddress) {
+    if (requiresAddress && !hasOrderAddress) {
       setShowAddressRequired(true);
       return;
     }

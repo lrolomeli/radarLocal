@@ -1,5 +1,9 @@
 import { dispatch, appName } from "./notificationService.js";
-import { superBusinessRequestsLink, adminBusinessBrandLink } from "../../helpers/appLinks.js";
+import {
+  superBusinessesLink,
+  superBusinessRequestsLink,
+  adminBusinessBrandLink,
+} from "../../helpers/appLinks.js";
 
 async function resolveSuperAdmins(db) {
   const { rows } = await db(
@@ -35,6 +39,33 @@ async function notifyBusinessRequest(db, business, user) {
   return dispatch(db, { event: "business_request", orderId: null, entries });
 }
 
+async function notifyBusinessCreated(db, business, user) {
+  const supers = await resolveSuperAdmins(db);
+  const name = [user.first_name, user.last_name].filter(Boolean).join(" ") || user.email || user.phone;
+  const body = `${name} (${user.phone || user.email}) creó la tienda "${business.name}" (${business.slug}).`;
+  const link = superBusinessesLink();
+  const entries = [];
+  for (const person of supers) {
+    entries.push({
+      channel: "email",
+      recipient: person.email,
+      role: "super",
+      subject: "Nueva tienda creada",
+      body: `Hola ${person.first_name || ""}.\n\n${body}`,
+      link,
+      linkLabel: "Ver tienda",
+    });
+    entries.push({
+      channel: "whatsapp",
+      recipient: person.phone,
+      role: "super",
+      body,
+      link,
+    });
+  }
+  return dispatch(db, { event: "business_created", orderId: null, entries });
+}
+
 async function notifyBusinessPublished(db, business) {
   const { rows } = await db(
     `SELECT DISTINCT u.email, u.first_name
@@ -56,5 +87,5 @@ async function notifyBusinessPublished(db, business) {
   return dispatch(db, { event: "business_published", orderId: null, entries });
 }
 
-export { notifyBusinessRequest, notifyBusinessPublished };
-export default { notifyBusinessRequest, notifyBusinessPublished };
+export { notifyBusinessCreated, notifyBusinessRequest, notifyBusinessPublished };
+export default { notifyBusinessCreated, notifyBusinessRequest, notifyBusinessPublished };

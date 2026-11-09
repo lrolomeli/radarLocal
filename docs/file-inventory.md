@@ -74,7 +74,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `appLinks.js` | Construye los enlaces absolutos a la app (desde `APP_URL`) que se insertan en notificaciones: pedido del cliente/admin/super, solicitudes de pedido libre, pedidos disponibles, solicitud de repartidor o de negocio, reputación, devoluciones, cuenta y marca del negocio. |
 | `analytics.js` | Fechas, periodos, granularidad y filtros compartidos de inteligencia de negocio (`from`/`to`/`all`/`business_id`). |
-| `business.js` | Helpers de negocio compartidos por las dos altas: `SLUG_RE`, `RESERVED_SLUGS`, `cleanCategory`, `validateBusinessPayload`, `validateNewBusiness` (mínimos nombre/slug), `parseDirectSalesFields` (configuración de venta directa) y `buildBusinessCreateData` (mapeo y normalización de campos). |
+| `business.js` | Helpers de negocio compartidos por las dos altas: `SLUG_RE`, `RESERVED_SLUGS`, `cleanCategory`, `validateBusinessPayload`, `validateNewBusiness` (mínimos nombre/slug), `parseFulfillmentFields` (pickup/domicilio), `parseDirectSalesFields` (legacy) y `buildBusinessCreateData`. |
 | `distance.js` | Calcula la distancia en km entre dos coordenadas con la fórmula de Haversine. |
 | `delivery.js` | Calcula el envío por distancia: `ceil(distancia_m / blockMeters) × blockPrice` (no depende de la cantidad ni del tipo de producto); `blockMeters`/`blockPrice` son configurables (defaults 100 m / $4). |
 | `pricing.js` | Comisión de plataforma (`computePlatformFee`), comisión del repartidor (`computeDriverCommission`), `computeRiskFee` (alias histórico) y `DEFAULT_COMMISSION_RATE` legacy. Los precios se manejan a base. |
@@ -150,7 +150,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `addressRepository.js` | CRUD de direcciones del usuario; marca la activa y reasigna la más reciente al eliminar. |
-| `businessRepository.js` | CRUD de negocios (incluye `reputation_exempt`, `catalog_images_enabled`, `active`, `orders_paused`, `home_hidden`, `home_position`, `created_by`, `publication_requested_at` y `published_at`), solicitud pendiente por creador, búsqueda por slug, conteos, gestión de `business_members` y `reorderHome` (orden manual del home). |
+| `businessRepository.js` | CRUD de negocios (incluye `delivery_enabled`, `pickup_enabled`, `reputation_exempt`, `catalog_images_enabled`, `active`, `orders_paused`, `home_hidden`, `home_position`, `created_by`, `publication_requested_at` y `published_at`), búsqueda por slug, conteos, gestión de `business_members` y `reorderHome`. |
 | `categoryRepository.js` | CRUD de categorías por negocio, `ensure` por nombre y desasignación de productos al borrar. |
 | `driverRepository.js` | Alta/actualización de repartidores, disponibilidad, zona/precio por bloques y riesgo, nivel, listado notificable (con reputación), bloqueo e historial. |
 | `fraudReportRepository.js` | CRUD de `fraud_reports` (tareas de devolución/historial): crear, listar por repartidor, pendientes expiradas y transiciones `complete`/`fail`. |
@@ -190,7 +190,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `eventsService.js` | Pub/sub SSE local con canales, heartbeat y `publishLocal`; `publish` reenvía eventos entre workers del cluster por IPC. |
 | `hoursService.js` | Normaliza y evalúa horarios de negocio por timezone; valida apertura con `validateBusinessHours`. |
 | `notificationService.js` | Envía y registra notificaciones por email (SMTP), WhatsApp (Twilio) y Telegram: pedidos, estados, modificaciones, espera de repartidor, solicitudes de pedido libre y solicitudes de repartidor. Los correos de suspensión/devolución viven en `suspensionNotifications.js`; los de negocio en `businessNotifications.js`; los del repartidor en `driverNotificationService.js`. |
-| `orderCheckoutService.js` | `validateAndPrice` (cotización, stock, cupones, reputación, servicio del repartidor/negocio, comisión de Aytencargo y flag `auto_assign`) y `listAvailableDrivers` para el paso de entrega. |
+| `orderCheckoutService.js` | `validateAndPrice` (cotización, stock, cupones, reputación, servicio del repartidor, pickup sin envío, comisión de plataforma en 0 y flag `auto_assign`) y `listAvailableDrivers` para el paso de entrega. |
 | `driverAutoAssignService.js` | Autoasignación: ofrece pedidos `auto_assign` pendientes al mejor repartidor disponible al crear la orden o al habilitar disponibilidad, con reserva atómica de `requested_driver_id` y notificación SSE/email. |
 | `businessNotifications.js` | Avisos de negocios: solicitud de alta/activación al super admin y publicación a los admins del negocio. |
 | `platformFeeService.js` | Cargos de la comisión de Aytencargo por pedido entregado, cancelación, saldo FIFO por cumplidor (repartidor o negocio), pagos manuales, mora, suspensión y reactivación. |
@@ -202,7 +202,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `couponService.js` | Cupones: canje manual por código (`redeem`, bloqueado para los cupones de sistema), mis créditos (`listMine`), disponibilidad por negocio, otorgamiento automático (`grantWelcome` al registrarse y `grantLoyalty` cada N entregas), sincronización del crédito al pedido y restauración al cancelar/no surtir. |
 | `orderAccess.js` | Acceso a pedidos y stock: `loadOrderForUser` (proyección por rol), `applyStock` (descuento/reposición) e `isBusinessAdmin`. |
 | `orderReputation.js` | Regla del límite de reputación del cliente: `ACTIVE_ORDER_STATUSES`, `getReputation` (points/level/limit/outstanding/available) y `assertWithinReputationLimit` (saldo acumulado + subtotal). |
-| `storeFulfillmentService.js` | Canal de cumplimiento: resuelve `aytencargo`/`store`, calcula la tasa y envío propios, expone `maxDistanceForChannel` y gestiona el avance de pedidos de tienda (`pending → accepted → on_the_way → delivered`). |
+| `storeFulfillmentService.js` | Canales de cumplimiento: resuelve `aytencargo`/`pickup` (y el legacy `store` solo para pedidos históricos), expone los flags de entrega y gestiona el avance de pedidos pickup (`pending → accepted → delivered`). |
 | `orderService.js` | Cotiza (tarifa/distancia/horario/pausa y canal `aytencargo`/`store`) y crea, modifica, cancela, acepta, entrega o declara pedidos; valida, descuenta y repone stock; rechaza negocios con `orders_paused`; al crear exige una dirección registrada con pin (`address_without_location`), sin verificación GPS de proximidad. Agrega la línea de servicio redondeada al subtotal y guarda `reputation_amount` = subtotal de productos base (sin servicio ni envío). Bloquea el pedido si el saldo pendiente acumulado (pedidos activos sin pagar + nueva base de reputación) supera el límite; crea/modifica bajo lock del usuario y rechaza cuentas suspendidas (`suspended`). |
 | `orderRequestService.js` | Solicitudes de pedido libre: validación del mensaje y negocio, límite de 5/hora, creación, listados, cambio de estado y avisos SSE/notificaciones. Al crear siembra el hilo de chat con el mensaje original. |
 | `chatService.js` | Chat interno: acceso por cliente/negocio/super, resolución de hilos por pedido/solicitud, validación de mensajes (1–1000), bloqueo de chats cerrados, bandeja, no leídos y publicación SSE `chat_message`. |
@@ -293,6 +293,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/business-home-order.sql` | Agrega `businesses.home_hidden` y `businesses.home_position`, backfill del orden y índice para el home manual. |
 | `migrations/business-intelligence.sql` | Crea `external_sales` (ventas WhatsApp/otros canales), índices de analítica y settings de múltiplos para la valoración estimada. |
 | `migrations/order-requests.sql` | Crea `order_requests` (solicitudes de pedido libre), su secuencia de folios y `notifications.order_request_id`. |
+| `migrations/business-delivery-pickup.sql` | Agrega `businesses.delivery_enabled`, deja todas las tiendas en pickup, retira el canal `store` para pedidos nuevos y deja la comisión de plataforma en 0. |
 
 ### `backend/scripts/`
 
@@ -382,8 +383,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `AddressesPage.jsx` | Lista y gestiona direcciones del cliente (activar, editar, eliminar) con `AddressWizard` y confirmación. |
 | `BusinessPage.jsx` | Escaparate público de un negocio por slug: catálogo por categorías en grid de 2 columnas (con imágenes o solo nombre y precio según `catalog_images_enabled`), chip de horario junto al estado con detalle semanal expandible, card de menú con vista previa y visor descargable por página, agregar al carrito, barra de carrito, aviso "Pronto estaremos de vuelta" y add-to-cart bloqueado si la tienda está pausada (`orders_paused`), badge "Sin límite de reputación" si está exento, aviso clickeable cuando falta cuenta o domicilio con pin que abre `AddressWizard`, y formulario de solicitud de pedido libre para usuarios logueados. |
 | `CartPage.jsx` | Carrito: lista ítems con cantidad/nota, muestra solo el **subtotal** (precio base de productos) y dirige al paso de entrega o auth. Bloquea si el saldo pendiente (`["orders","mine"]`) más el subtotal de productos base supera el límite; no bloquea en negocios exentos (`reputation_exempt`). Sin domicilio con pin muestra `AddressRequiredModal`, que permite usar GPS o escribir la dirección sin salir del carrito. |
-| `DeliveryStepPage.jsx` | Paso `/carrito/entrega`: muestra la dirección activa como contexto, permite elegir modalidad (tienda/Aytencargo), repartidor específico o autoasignación, y continúa al resumen. Si no hay repartidores, preselecciona la autoasignación. |
-| `CheckoutPage.jsx` | Resumen del pedido: conserva edición de ubicación y cupón; modalidad y repartidor se muestran de solo lectura con enlace para cambiarlos. Cotiza y crea el pedido con `driver_id` específico o `auto_assign`. Si falta domicilio con pin muestra `AddressRequiredModal` con GPS rápido o captura manual. |
+| `DeliveryStepPage.jsx` | Paso `/carrito/entrega`: permite elegir entre domicilio con Aytencargo y pickup según la configuración del negocio, repartidor específico o autoasignación. Pickup omite dirección y repartidor. |
+| `CheckoutPage.jsx` | Resumen del pedido: conserva edición de ubicación y cupón; modalidad y repartidor se muestran de solo lectura con enlace para cambiarlos. Cotiza y crea el pedido con `driver_id` específico o `auto_assign`; no muestra comisión de plataforma. |
 | `DirectoryPage.jsx` | Directorio público en `/negocios`: buscador de negocios, ubicación y lista de `BusinessCard`. |
 | `HomePage.jsx` | Home + landing: hero de marca o saludo, pedidos en curso justo debajo del saludo, buscador de negocios y productos, previsualización del mapa con logos y botón circular de ubicación, carrusel “Cerca de ti”, aviso de negocio faltante con CTA de WhatsApp, pilas de productos y secciones de marca para invitados (incluye `BrandVision` con el buzón de sugerencias). |
 | `AboutPage.jsx` | Página pública `/nosotros`: origen del emprendimiento, visión de reparto justo, quiénes somos, principios y buzón de sugerencias; enlaza al alta de negocio. |
@@ -402,8 +403,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `MyBusinessesPage.jsx` | Panel de negocios para todo usuario logueado: lista con buscador, estado (`Publicado`/`En revisión`/`Borrador`), CTA para crear negocio y cancelación de solicitudes propias. |
-| `NewBusinessPage.jsx` | Wrapper de autoservicio sobre `BusinessCreateForm`: aviso de solicitud pendiente, alta inactiva y aviso al super admin. |
+| `MyBusinessesPage.jsx` | Panel de negocios para todo usuario logueado: lista con buscador, estado (`Publicada`/`Pausada`/`Despublicada`), CTA para crear tienda y acceso al panel. |
+| `NewBusinessPage.jsx` | Wrapper de autoservicio sobre `BusinessCreateForm`: crea la tienda publicada y redirige a cargar productos. |
 | `SecurityPage.jsx` | Página `/cuenta/seguridad` con el componente compartido `SecuritySettings`. |
 
 ### `frontend/src/pages/admin/`
@@ -417,7 +418,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `MessagesPage.jsx` | Bandeja central del negocio en `/admin/:businessId/mensajes`: hilos filtrados por negocio, cliente, folio, último mensaje y no leídos. |
 | `ProductsPage.jsx` | CRUD de productos: búsqueda, filtro por categoría, stock, selección múltiple, agotar/disponer, borrado, descarga de imagen, importar/exportar CSV, importar con IA, modo Reordenar con flechas en una columna y botón Copiar lista. Tocar una tarjeta abre el formulario completo (`ProductForm`); no hay edición rápida ni botón lápiz. Los productos sin imagen se muestran sin bloque de foto ("sin imagen" no existe); la tarjeta y la lista de reordenar quedan con nombre, categoría, stock y precio. El alta se hace con el botón primario `+` al inicio de la fila del buscador; no hay botón flotante inferior. |
 | `SchedulePage.jsx` | Horario del negocio: editor de rangos y zona horaria, con `ApplyChangesBar` cuando hay cambios. |
-| `StorePage.jsx` | Tienda del negocio: toggle "Tienda activa", ajuste de catálogo con/sin imágenes (`catalog_images_enabled`, auto-guardado), marca, URL/slug, tiempo de entrega, solicitud de tienda independiente, estado/saldo de la comisión de Aytencargo, venta directa y pickup con envío propio; un único `ApplyChangesBar` para los ajustes con cambios. |
+| `StorePage.jsx` | Tienda del negocio: toggle "Tienda activa", catálogo con/sin imágenes, marca, URL/slug, tiempo de entrega, toggles de pickup y domicilio con Aytencargo, bloque "Comparte tu tienda" (enlace, WhatsApp, QR y snippet) y `ApplyChangesBar`. |
 | `MenuPage.jsx` | Menú del negocio: subida múltiple de imágenes (hasta 20), miniaturas, orden con flechas, descarga y eliminación por página. |
 
 ### `frontend/src/pages/driver/`

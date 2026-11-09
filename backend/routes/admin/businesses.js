@@ -27,6 +27,7 @@ export default () => {
             hours: b.hours,
             timezone: b.timezone,
             delivery_time_estimate: b.delivery_time_estimate,
+            delivery_enabled: b.delivery_enabled === true,
             direct_sales_enabled: effectiveDirectSales(b),
             pickup_enabled: effectivePickup(b),
             self_fulfillment_status: b.self_fulfillment_status,

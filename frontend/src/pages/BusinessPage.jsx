@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate, Link, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Store, MapPin, AlertTriangle, ShoppingCart, Shapes, Clock, ChevronRight, BookOpen, BadgeCheck, Info, MessageCircle } from "lucide-react";
+import { Store, MapPin, AlertTriangle, ShoppingCart, Shapes, Clock, ChevronRight, BookOpen, BadgeCheck, Info, MessageCircle, Truck } from "lucide-react";
 import { catalogRequestLink } from "../config.js";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { useAuth } from "../contexts/AuthContext.jsx";
@@ -277,6 +277,21 @@ const BusinessPage = () => {
           <p className="inline-flex items-center gap-1 rounded-ate-pill bg-ate-bg-badge border border-ate-border px-2.5 py-1 text-ate-2xs font-semibold text-ate-text-secondary mt-2 mb-0">
             <Clock size={12} /> Tiempo de entrega: {business.delivery_time_estimate}
           </p>
+        )}
+
+        {(business.delivery_enabled || business.pickup_enabled) && (
+          <div className="flex flex-wrap items-center justify-center gap-1.5 mt-2">
+            {business.delivery_enabled && (
+              <span className="inline-flex items-center gap-1 rounded-ate-pill bg-ate-bg-badge border border-ate-border px-2.5 py-1 text-ate-2xs font-semibold text-ate-text-secondary">
+                <Truck size={12} /> Domicilio
+              </span>
+            )}
+            {business.pickup_enabled && (
+              <span className="inline-flex items-center gap-1 rounded-ate-pill bg-ate-bg-badge border border-ate-border px-2.5 py-1 text-ate-2xs font-semibold text-ate-text-secondary">
+                <Store size={12} /> Recoger en tienda
+              </span>
+            )}
+          </div>
         )}
 
         {hoursOpen && (

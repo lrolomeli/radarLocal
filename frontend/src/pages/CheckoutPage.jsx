@@ -36,13 +36,10 @@ const OrderSummary = ({
   quote,
   quoting,
   subtotal,
-  storeChannel,
   pickupChannel,
   deliveryBreakdown,
   total,
 }) => {
-  const platformFee = Number(quote?.platform_fee_amount ?? quote?.commission_amount) || 0;
-  const showsPlatformFee = platformFee > 0;
   return (
   <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4">
     <h2 className="text-ate-sm font-bold text-ate-text-primary m-0 mb-2">Resumen</h2>
@@ -74,14 +71,6 @@ const OrderSummary = ({
           </dd>
         </div>
       )}
-      {showsPlatformFee && (
-        <div className="flex justify-between">
-          <dt className="text-ate-text-secondary">Comisión Aytencargo</dt>
-          <dd className="text-ate-text-primary m-0">
-            {quoting ? "…" : formatPrice(platformFee)}
-          </dd>
-        </div>
-      )}
       {!quoting && deliveryBreakdown.remainingDiscount > 0 && (
         <div className="flex justify-between">
           <dt className="text-ate-text-savings">Descuento</dt>
@@ -105,13 +94,10 @@ const OrderSummary = ({
     <p className="text-ate-2xs text-ate-text-hint mt-2 mb-0">
       Pedido para <strong>{business.name}</strong>.
     </p>
-    {((storeChannel && business.direct_delivery_time_estimate) ||
-      business.delivery_time_estimate) && (
+    {business.delivery_time_estimate && (
       <p className="flex items-center gap-1.5 text-ate-2xs text-ate-text-secondary mt-1.5 mb-0">
         <Clock size={12} className="shrink-0" /> Tiempo de entrega:{" "}
-        {storeChannel && business.direct_delivery_time_estimate
-          ? business.direct_delivery_time_estimate
-          : business.delivery_time_estimate}
+        {business.delivery_time_estimate}
       </p>
     )}
   </section>
@@ -147,15 +133,11 @@ const CheckoutPage = () => {
   const [showConfirm, setShowConfirm] = useState(false);
   const [selected, setSelected] = useState("none");
 
+  const canDelivery = business?.delivery_enabled === true;
   const canPickup = business?.pickup_enabled === true;
   const pickup = channel === "pickup" && canPickup;
   const effectiveChannel =
-    channel === "store" && business?.direct_sales_enabled
-      ? "store"
-      : pickup
-      ? "pickup"
-      : "aytencargo";
-  const storeChannel = effectiveChannel === "store";
+    !canDelivery && canPickup ? "pickup" : pickup ? "pickup" : "aytencargo";
   const pickupChannel = effectiveChannel === "pickup";
   const autoMode = driverMode === "auto";
   const discount =
@@ -398,15 +380,11 @@ const CheckoutPage = () => {
             <div className="flex justify-between gap-3">
               <dt className="text-ate-text-secondary">Modalidad</dt>
               <dd className="text-ate-text-primary m-0 flex items-center gap-1.5">
-                {storeChannel || pickupChannel ? <Store size={14} /> : <Truck size={14} />}
-                {pickupChannel
-                  ? "Recoger en tienda"
-                  : storeChannel
-                  ? "Entrega de la tienda"
-                  : "Aytencargo"}
+                {pickupChannel ? <Store size={14} /> : <Truck size={14} />}
+                {pickupChannel ? "Recoger en tienda" : "Domicilio con Aytencargo"}
               </dd>
             </div>
-            {!storeChannel && !pickupChannel && (
+            {!pickupChannel && (
               <div className="flex justify-between gap-3">
                 <dt className="text-ate-text-secondary">Repartidor</dt>
                 <dd className="text-ate-text-primary m-0 text-right">
@@ -423,7 +401,7 @@ const CheckoutPage = () => {
                 </dd>
               </div>
             )}
-            {!storeChannel && !pickupChannel && driver && !autoMode && (
+            {!pickupChannel && driver && !autoMode && (
               <div className="flex justify-between gap-3">
                 <dt className="text-ate-text-secondary">Reputación</dt>
                 <dd className="text-ate-text-primary m-0">
@@ -462,8 +440,6 @@ const CheckoutPage = () => {
               <span className="block text-ate-2xs text-ate-text-hint">
                 {pickupChannel
                   ? "Paga en la tienda cuando recojas tu pedido."
-                  : storeChannel
-                  ? "Paga a la tienda cuando llegue tu pedido."
                   : "Paga al repartidor cuando llegue tu pedido."}
               </span>
             </span>
@@ -516,7 +492,6 @@ const CheckoutPage = () => {
           quote={quote}
           quoting={quoting}
           subtotal={subtotal}
-          storeChannel={storeChannel}
           pickupChannel={pickupChannel}
           deliveryBreakdown={deliveryBreakdown}
           total={total}
@@ -556,8 +531,6 @@ const CheckoutPage = () => {
           <p className="text-ate-sm text-ate-text-secondary mt-2 mb-5">
             {pickupChannel
               ? "Recogerás tu pedido en la tienda y pagarás al recoger."
-              : storeChannel
-              ? "La tienda gestionará la entrega de tu pedido."
               : autoMode
               ? "Enviaremos tu pedido al primer repartidor disponible de tu zona. El envío quedará fijo cuando acepte."
               : `${driverName || "El repartidor"} debe aceptar tu pedido. El envío de ${formatPrice(

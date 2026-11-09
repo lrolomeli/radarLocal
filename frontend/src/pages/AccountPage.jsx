@@ -217,7 +217,7 @@ const AccountPage = () => {
               ? businessRoles.length === 1
                 ? "1 negocio"
                 : `${businessRoles.length} negocios`
-              : "Crear negocio"}
+              : "Crear tienda"}
           </span>
           <ChevronRight size={18} className="text-ate-text-hint" />
         </Link>

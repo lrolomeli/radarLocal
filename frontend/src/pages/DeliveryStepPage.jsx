@@ -30,15 +30,11 @@ const DeliveryStepPage = () => {
   } = useCheckoutDraft();
   const { data: addresses, isLoading: loadingAddresses } = useAddresses();
 
-  const canStore = business?.direct_sales_enabled === true;
+  const canDelivery = business?.delivery_enabled === true;
   const canPickup = business?.pickup_enabled === true;
   const pickup = channel === "pickup" && canPickup;
   const effectiveChannel =
-    channel === "store" && canStore
-      ? "store"
-      : pickup
-      ? "pickup"
-      : "aytencargo";
+    !canDelivery && canPickup ? "pickup" : pickup ? "pickup" : "aytencargo";
   const selectedAddress = addresses?.find((address) => address.id === addressId) || null;
   const missingAddress =
     effectiveChannel !== "pickup" &&
@@ -54,6 +50,10 @@ const DeliveryStepPage = () => {
       addresses[0];
     if (preferred) setAddressId(preferred.id);
   }, [addresses, addressId, setAddressId]);
+
+  useEffect(() => {
+    if (!canDelivery && canPickup && channel !== "pickup") setChannel("pickup");
+  }, [canDelivery, canPickup, channel, setChannel]);
 
   const { data: availableDrivers, isLoading: loadingDrivers } = useQuery({
     queryKey: ["checkout-drivers", business?.id, addressId, effectiveChannel, subtotal],
@@ -92,10 +92,7 @@ const DeliveryStepPage = () => {
   const autoSelected = driverMode === "auto";
   const specificSelected = Boolean(selectedDriver);
   const hasDriverChoice =
-    effectiveChannel === "store" ||
-    effectiveChannel === "pickup" ||
-    autoSelected ||
-    specificSelected;
+    effectiveChannel === "pickup" || autoSelected || specificSelected;
   const canContinue = hasDriverChoice && !missingAddress && !loadingDrivers;
 
   const handleContinue = () => {
@@ -144,7 +141,14 @@ const DeliveryStepPage = () => {
                     </span>
                     {missingAddress && (
                       <span className="block text-ate-2xs text-ate-amber mt-0.5">
-                        Sin ubicación en el mapa. Vuelve al carrito para actualizarla.
+                        Necesitas una dirección con pin para este envío.{" "}
+                        <button
+                          type="button"
+                          onClick={() => navigate("/cuenta/direcciones")}
+                          className="font-semibold text-ate-text-link bg-transparent border-none p-0 cursor-pointer underline"
+                        >
+                          Agregar dirección
+                        </button>
                       </span>
                     )}
                   </>
@@ -172,47 +176,32 @@ const DeliveryStepPage = () => {
           </section>
         )}
 
-        {(business.direct_sales_enabled || business.pickup_enabled) && (
+        {(canDelivery || canPickup) && (
           <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mb-4">
             <h2 className="text-ate-sm font-bold text-ate-text-primary m-0 mb-2">
               ¿Cómo quieres recibir tu pedido?
             </h2>
             <div className="space-y-2">
-              <label className={optionClass}>
-                <input
-                  type="radio"
-                  name="fulfillment_channel"
-                  checked={effectiveChannel === "aytencargo"}
-                  onChange={() => setChannel("aytencargo")}
-                />
-                <Truck size={16} className="text-ate-text-secondary shrink-0" />
-                <span className="flex-1 min-w-0">
-                  <span className="block text-ate-xs font-semibold text-ate-text-primary">
-                    Entrega Aytencargo
+              {canDelivery && (
+                <label className={optionClass}>
+                  <input
+                    type="radio"
+                    name="fulfillment_channel"
+                    checked={effectiveChannel === "aytencargo"}
+                    onChange={() => setChannel("aytencargo")}
+                  />
+                  <Truck size={16} className="text-ate-text-secondary shrink-0" />
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-ate-xs font-semibold text-ate-text-primary">
+                      Domicilio con Aytencargo
+                    </span>
+                    <span className="block text-ate-2xs text-ate-text-hint">
+                      Elige un repartidor o deja que te asignemos uno.
+                    </span>
                   </span>
-                  <span className="block text-ate-2xs text-ate-text-hint">
-                    Elige un repartidor o deja que te asignemos uno.
-                  </span>
-                </span>
-              </label>
-              <label className={optionClass}>
-                <input
-                  type="radio"
-                  name="fulfillment_channel"
-                  checked={effectiveChannel === "store"}
-                  onChange={() => setChannel("store")}
-                />
-                <Store size={16} className="text-ate-text-secondary shrink-0" />
-                <span className="flex-1 min-w-0">
-                  <span className="block text-ate-xs font-semibold text-ate-text-primary">
-                    Entrega directa de la tienda
-                  </span>
-                  <span className="block text-ate-2xs text-ate-text-hint">
-                    La tienda gestiona la entrega. El envío lo pone el negocio.
-                  </span>
-                </span>
-              </label>
-              {business.pickup_enabled && (
+                </label>
+              )}
+              {canPickup && (
                 <label className={optionClass}>
                   <input
                     type="radio"

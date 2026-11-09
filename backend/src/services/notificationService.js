@@ -208,7 +208,13 @@ async function notifyOrderCreated(db, order) {
     });
   }
 
-  const isStoreOrder = ["store", "pickup"].includes(order.fulfillment_channel || "aytencargo");
+  const channel = order.fulfillment_channel || "aytencargo";
+  const businessIntro =
+    channel === "pickup"
+      ? `Entró un pedido para recoger en ${businessName}.`
+      : channel === "store"
+      ? `Entró un pedido de venta directa en ${businessName}. La entrega la gestiona la tienda.`
+      : `Entró un nuevo pedido en ${businessName}.`;
   for (const person of staff) {
     const link = staffOrderLink(order, person.role);
     if (person.role === "business") {
@@ -217,9 +223,7 @@ async function notifyOrderCreated(db, order) {
         recipient: person.email,
         role: person.role,
         subject: `Nuevo pedido ${order.order_number} en ${businessName}`,
-        body: isStoreOrder
-          ? `Hola ${person.first_name || ""}.\n\nEntró un pedido de venta directa o pickup en ${businessName}. La entrega la gestiona la tienda.\n\n${orderText(order, businessName)}`
-          : `Hola ${person.first_name || ""}.\n\nEntró un nuevo pedido en ${businessName}.\n\n${orderText(order, businessName)}`,
+        body: `Hola ${person.first_name || ""}.\n\n${businessIntro}\n\n${orderText(order, businessName)}`,
         link,
         linkLabel: "Ver pedido",
       });

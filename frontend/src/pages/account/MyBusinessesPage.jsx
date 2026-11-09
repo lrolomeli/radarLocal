@@ -12,12 +12,13 @@ import ConfirmDialog from "../../ui/ConfirmDialog.jsx";
 const roleLabel = (role) => (role === "super" ? "Super admin" : "Admin");
 
 const statusOf = (business) => {
-  if (business.active) return { label: "Publicado", tone: "text-ate-green border-ate-green/40" };
-  if (business.publication_requested_at) {
-    return { label: "En revisión", tone: "text-ate-amber border-ate-amber/40" };
+  if (business.active) {
+    return business.orders_paused
+      ? { label: "Pausada", tone: "text-ate-amber border-ate-amber/40" }
+      : { label: "Publicada", tone: "text-ate-green border-ate-green/40" };
   }
   if (business.published_at) {
-    return { label: "Despublicado", tone: "text-ate-text-hint border-ate-border" };
+    return { label: "Despublicada", tone: "text-ate-text-hint border-ate-border" };
   }
   return { label: "Borrador", tone: "text-ate-text-hint border-ate-border" };
 };
@@ -136,7 +137,7 @@ const MyBusinessesPage = () => {
         <EmptyState
           icon={Store}
           title={search ? "Sin resultados." : "Todavía no tienes negocios."}
-          description={search ? "Prueba con otro nombre." : "Crea el primero y envíalo a revisión."}
+          description={search ? "Prueba con otro nombre." : "Crea el primero y empieza a vender."}
         />
       )}
 
@@ -144,8 +145,8 @@ const MyBusinessesPage = () => {
         <div className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 w-[calc(100%-2.5rem)] max-w-[440px] rounded-ate-lg bg-ate-bg-card border border-ate-border p-3 flex items-start gap-2">
           <Clock size={16} className="text-ate-amber shrink-0 mt-0.5" />
           <p className="text-ate-2xs text-ate-text-secondary m-0">
-            Tu negocio <strong>{pending.name}</strong> está en revisión. Podrás crear otro cuando
-            se publique o canceles la solicitud.
+            Tu negocio <strong>{pending.name}</strong> está pendiente de publicación. Podrás crear
+            otro cuando se publique o canceles la solicitud.
           </p>
         </div>
       ) : (
@@ -153,7 +154,7 @@ const MyBusinessesPage = () => {
           to="/cuenta/negocios/nuevo"
           className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 w-[calc(100%-2.5rem)] max-w-[440px] ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold inline-flex items-center justify-center gap-2 no-underline shadow-ate-modal py-3"
         >
-          <Plus size={18} /> Crear negocio
+          <Plus size={18} /> Crear tienda
         </Link>
       )}
 

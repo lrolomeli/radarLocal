@@ -61,8 +61,8 @@ const AdminOrdersPage = () => {
   return (
     <div className="pb-10">
       <p className="text-ate-xs text-ate-text-hint mt-0 mb-3">
-        Los pedidos de Aytencargo los gestionan el super admin y los repartidores. Los pedidos de
-        venta directa y pickup los gestionas tú.
+        Los pedidos con repartidor de Aytencargo los gestionan el super admin y los repartidores.
+        Los pedidos para recoger en tienda los gestionas tú.
       </p>
 
       <div className="flex gap-1.5 overflow-x-auto pb-3 -mb-1">

@@ -1,11 +1,9 @@
 import { haversine } from "../../helpers/distance.js";
-import { computePlatformFee } from "../../helpers/pricing.js";
 import { estimateDriverFeeBreakdown } from "../../helpers/driverPricing.js";
 import { isWithinHours } from "./hoursService.js";
 import { assertWithinReputationLimit, getReputation } from "./orderReputation.js";
 import { resolveDiscount } from "./discountService.js";
 import {
-  canSelfFulfill,
   isPickupChannel,
   isSelfFulfilledChannel,
   isStoreChannel,
@@ -49,10 +47,10 @@ function assertChannelAllowed(business, { existingOrder, fulfillmentChannel }) {
   const pickup = isPickupChannel(fulfillmentChannel);
   const selfFulfilled = isSelfFulfilledChannel(fulfillmentChannel);
 
-  if (!existingOrder && isStoreChannel(fulfillmentChannel) && business.direct_sales_enabled !== true) {
+  if (!existingOrder && isStoreChannel(fulfillmentChannel)) {
     throw new ForbiddenError(
-      "Este negocio no tiene habilitada la venta directa",
-      "direct_sales_disabled"
+      "La entrega directa de la tienda ya no está disponible",
+      "store_channel_retired"
     );
   }
   if (!existingOrder && pickup && business.pickup_enabled !== true) {
@@ -61,10 +59,10 @@ function assertChannelAllowed(business, { existingOrder, fulfillmentChannel }) {
       "pickup_disabled"
     );
   }
-  if (!existingOrder && selfFulfilled && !canSelfFulfill(business)) {
+  if (!existingOrder && fulfillmentChannel === "aytencargo" && business.delivery_enabled !== true) {
     throw new ForbiddenError(
-      "Este negocio no tiene permiso para entrega propia o pickup",
-      "self_fulfillment_not_approved"
+      "Este negocio no tiene habilitado el envío a domicilio",
+      "delivery_disabled"
     );
   }
 
@@ -201,9 +199,9 @@ async function resolveOrderFees(db, context) {
 
   const requestedDriverId = payload.driver_id ? String(payload.driver_id) : null;
   const autoAssign = !selfFulfilled && !requestedDriverId && payload.auto_assign === true;
-  const platformFeeConfig = await settingsRepo.getPlatformFeeConfig(db);
-  const platformFeeRate = platformFeeConfig.rate;
-  const platformFeeAmount = computePlatformFee(subtotal, platformFeeRate);
+  // La plataforma ya no cobra comisión por pedido.
+  const platformFeeRate = 0;
+  const platformFeeAmount = 0;
 
   let deliveryFee = 0;
   let deliveryFeeEstimated = false;
@@ -257,7 +255,7 @@ async function resolveOrderFees(db, context) {
     serviceAmount,
     platformFeeRate,
     platformFeeAmount,
-    platformFeeGraceDays: platformFeeConfig.graceDays,
+    platformFeeGraceDays: 0,
     fulfillerType,
     fulfillerId,
     requestedDriverId,
@@ -273,7 +271,11 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null, exis
   if (!items.length) throw new ValidationError("El carrito está vacío", "empty_cart");
 
   const business = await loadBusinessForCheckout(db, businessId);
-  const fulfillmentChannel = resolveFulfillmentChannel(payload.fulfillment_channel, existingOrder);
+  const fulfillmentChannel = resolveFulfillmentChannel(
+    payload.fulfillment_channel,
+    existingOrder,
+    business
+  );
   const { pickup, selfFulfilled } = assertChannelAllowed(business, {
     existingOrder,
     fulfillmentChannel,

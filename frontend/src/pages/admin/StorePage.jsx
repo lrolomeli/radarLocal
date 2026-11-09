@@ -1,7 +1,8 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useOutletContext } from "react-router-dom";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, EyeOff, ImagePlus } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Copy, Download, EyeOff, ImagePlus, MessageCircle, QrCode } from "lucide-react";
+import QRCode from "qrcode";
 import { adminService } from "../../services/adminService.js";
 import { downloadImage } from "../../services/upload.js";
 import { useToast } from "../../contexts/ToastContext.jsx";
@@ -10,7 +11,6 @@ import ApplyChangesBar from "../../ui/ApplyChangesBar.jsx";
 import BusinessLogo from "../../ui/BusinessLogo.jsx";
 import { BUSINESS_CATEGORIES } from "../../utils/businessCategories.js";
 import { slugify } from "../../utils/slug.js";
-import { formatPrice } from "../../utils/units.js";
 
 const inputClass =
   "w-full h-12 px-4 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-sm text-ate-text-primary placeholder:text-ate-text-hint focus:outline-none focus:border-ate-border-strong";
@@ -52,76 +52,64 @@ const StorePage = () => {
   const [shippingEstimate, setShippingEstimate] = useState(initialShipping.estimate);
   const [shippingBaseline, setShippingBaseline] = useState(initialShipping);
 
-  const initialDirect = {
-    enabled: business.direct_sales_enabled === true,
-    mode: business.direct_delivery_mode || "fixed",
-    fixedFee: String(business.direct_delivery_fixed_fee ?? 0),
-    blockMeters: String(business.direct_delivery_block_meters ?? 100),
-    blockPrice: String(business.direct_delivery_block_price ?? 4),
-    maxDistance:
-      business.direct_delivery_max_distance_km === null ||
-      business.direct_delivery_max_distance_km === undefined
-        ? ""
-        : String(business.direct_delivery_max_distance_km),
-    estimate: business.direct_delivery_time_estimate || "",
-    pickupEnabled: business.pickup_enabled === true,
+  const initialDelivery = {
+    deliveryEnabled: business.delivery_enabled === true,
+    pickupEnabled: business.pickup_enabled !== false,
   };
-  const [directEnabled, setDirectEnabled] = useState(initialDirect.enabled);
-  const [directMode, setDirectMode] = useState(initialDirect.mode);
-  const [directFixedFee, setDirectFixedFee] = useState(initialDirect.fixedFee);
-  const [directBlockMeters, setDirectBlockMeters] = useState(initialDirect.blockMeters);
-  const [directBlockPrice, setDirectBlockPrice] = useState(initialDirect.blockPrice);
-  const [directMaxDistance, setDirectMaxDistance] = useState(initialDirect.maxDistance);
-  const [directEstimate, setDirectEstimate] = useState(initialDirect.estimate);
-  const [pickupEnabled, setPickupEnabled] = useState(initialDirect.pickupEnabled);
-  const [requesting, setRequesting] = useState(false);
+  const [deliveryEnabled, setDeliveryEnabled] = useState(initialDelivery.deliveryEnabled);
+  const [pickupEnabled, setPickupEnabled] = useState(initialDelivery.pickupEnabled);
   const [savingChanges, setSavingChanges] = useState(false);
-  const [directBaseline, setDirectBaseline] = useState(initialDirect);
+  const [deliveryBaseline, setDeliveryBaseline] = useState(initialDelivery);
+  const [copied, setCopied] = useState(false);
 
   const brandValues = { name, description, category };
   const brandHasChanges = JSON.stringify(brandValues) !== JSON.stringify(brandBaseline);
 
-  const directValues = {
-    enabled: directEnabled,
-    mode: directMode,
-    fixedFee: directFixedFee,
-    blockMeters: directBlockMeters,
-    blockPrice: directBlockPrice,
-    maxDistance: directMaxDistance,
-    estimate: directEstimate,
-    pickupEnabled,
-  };
-  const directHasChanges = JSON.stringify(directValues) !== JSON.stringify(directBaseline);
+  const deliveryValues = { deliveryEnabled, pickupEnabled };
+  const deliveryHasChanges =
+    JSON.stringify(deliveryValues) !== JSON.stringify(deliveryBaseline);
   const shippingHasChanges = shippingEstimate !== shippingBaseline.estimate;
   const urlHasChanges = slug !== urlBaseline;
-  const hasChanges = brandHasChanges || directHasChanges || shippingHasChanges || urlHasChanges;
+  const hasChanges = brandHasChanges || deliveryHasChanges || shippingHasChanges || urlHasChanges;
   const canApply =
     (!brandHasChanges || Boolean(name.trim())) && (!urlHasChanges || Boolean(slug));
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["admin", "businesses"] });
 
-  const selfFulfillmentStatus = business.self_fulfillment_status || "disabled";
-  const canSelfFulfill = selfFulfillmentStatus === "approved";
+  const storeUrl = `https://aytencargo.com/${slug || business.slug}`;
+  const shareText = `Pide en ${name || business.name}: ${storeUrl}`;
+  const [qrDataUrl, setQrDataUrl] = useState("");
 
-  const { data: commission } = useQuery({
-    queryKey: ["admin", business.id, "commission"],
-    queryFn: () => adminService.getCommission(business.id),
-    enabled: selfFulfillmentStatus !== "disabled",
-  });
+  useEffect(() => {
+    let active = true;
+    QRCode.toDataURL(storeUrl, { width: 320, margin: 1 })
+      .then((url) => {
+        if (active) setQrDataUrl(url);
+      })
+      .catch(() => {
+        if (active) setQrDataUrl("");
+      });
+    return () => {
+      active = false;
+    };
+  }, [storeUrl]);
 
-  const requestSelfFulfillment = async () => {
-    setRequesting(true);
+  const copyStoreLink = async () => {
     try {
-      await adminService.requestSelfFulfillment(business.id);
-      refresh();
-      queryClient.invalidateQueries({ queryKey: ["super", "businesses"] });
-      push("Solicitud de tienda independiente enviada", "success");
-    } catch (err) {
-      push(err.message, "error");
-    } finally {
-      setRequesting(false);
+      await navigator.clipboard.writeText(storeUrl);
+      setCopied(true);
+      push("Enlace copiado", "success");
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      push("No se pudo copiar el enlace", "error");
     }
   };
+
+  const shareWhatsApp = () => {
+    window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, "_blank", "noopener");
+  };
+
+  const shareSnippet = `<a href="${storeUrl}">Pedir en línea</a>`;
 
   const uploadBrand = async (type, file) => {
     if (!file) return;
@@ -225,41 +213,14 @@ const StorePage = () => {
       appliedShipping = { estimate: shippingEstimate };
     }
 
-    let appliedDirect = null;
-    if (directHasChanges) {
-      const parsedFixedFee = Number(directFixedFee);
-      if (!Number.isFinite(parsedFixedFee) || parsedFixedFee < 0 || parsedFixedFee > 10000) {
-        return push("La tarifa fija de la tienda debe estar entre 0 y 10000", "error");
+    let appliedDelivery = null;
+    if (deliveryHasChanges) {
+      if (!deliveryEnabled && !pickupEnabled) {
+        return push("Activa al menos una forma de entrega: pickup o domicilio", "error");
       }
-      const parsedBlockMeters = Number(directBlockMeters);
-      if (
-        !Number.isInteger(parsedBlockMeters) ||
-        parsedBlockMeters < 1 ||
-        parsedBlockMeters > 10000
-      ) {
-        return push("El tamaño del bloque de la tienda debe ser un entero entre 1 y 10000", "error");
-      }
-      const parsedBlockPrice = Number(directBlockPrice);
-      if (!Number.isFinite(parsedBlockPrice) || parsedBlockPrice < 0 || parsedBlockPrice > 10000) {
-        return push("El precio del bloque de la tienda debe estar entre 0 y 10000", "error");
-      }
-      const parsedDirectMax = directMaxDistance === "" ? null : Number(directMaxDistance);
-      if (
-        parsedDirectMax !== null &&
-        (!Number.isFinite(parsedDirectMax) || parsedDirectMax < 0 || parsedDirectMax > 999)
-      ) {
-        return push("El rango de entrega de la tienda debe estar entre 0 y 999 km", "error");
-      }
-
-      payload.direct_sales_enabled = directEnabled;
-      payload.direct_delivery_mode = directMode;
-      payload.direct_delivery_fixed_fee = parsedFixedFee;
-      payload.direct_delivery_block_meters = parsedBlockMeters;
-      payload.direct_delivery_block_price = parsedBlockPrice;
-      payload.direct_delivery_max_distance_km = parsedDirectMax;
-      payload.direct_delivery_time_estimate = directEstimate;
+      payload.delivery_enabled = deliveryEnabled;
       payload.pickup_enabled = pickupEnabled;
-      appliedDirect = { ...directValues };
+      appliedDelivery = { ...deliveryValues };
     }
 
     setUrlError("");
@@ -275,12 +236,12 @@ const StorePage = () => {
       }
       if (urlHasChanges) setUrlBaseline(slug);
       if (appliedShipping) setShippingBaseline(appliedShipping);
-      if (appliedDirect) setDirectBaseline(appliedDirect);
+      if (appliedDelivery) setDeliveryBaseline(appliedDelivery);
       const changed = [
         brandHasChanges,
         urlHasChanges,
         shippingHasChanges,
-        directHasChanges,
+        deliveryHasChanges,
       ].filter(Boolean).length;
       push(
         changed > 1
@@ -291,7 +252,7 @@ const StorePage = () => {
           ? "URL actualizada"
           : shippingHasChanges
           ? "Envíos actualizados"
-          : "Venta directa actualizada",
+          : "Entrega actualizada",
         "success"
       );
     } catch (err) {
@@ -332,8 +293,8 @@ const StorePage = () => {
           <EyeOff size={16} className="text-ate-text-hint shrink-0 mt-0.5" />
           <p className="text-ate-xs text-ate-text-secondary m-0">
             {publicationPending
-              ? "Tu tienda está en revisión. Cuando Aytencargo la publique aparecerá en la plataforma y podrá recibir pedidos."
-              : "Tu tienda no está publicada: no aparece en la plataforma ni acepta pedidos. Solicita la activación desde el aviso superior."}
+              ? "Tu tienda está pendiente de publicación. Cuando Aytencargo la publique aparecerá en la plataforma y podrá recibir pedidos."
+              : "Tu tienda no está publicada: no aparece en la plataforma ni acepta pedidos. Contacta a Aytencargo para publicarla."}
           </p>
         </div>
       )}
@@ -505,6 +466,74 @@ const StorePage = () => {
       </div>
 
       <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mt-4">
+        <h2 className="text-ate-md font-semibold text-ate-text-primary m-0">Comparte tu tienda</h2>
+        <p className="text-ate-xs text-ate-text-hint m-0 mt-0.5">
+          Usa este enlace en tu página, redes sociales o WhatsApp. Tus clientes pedirán directo
+          en tu tienda de Aytencargo.
+        </p>
+
+        <div className="mt-3 rounded-ate-md bg-ate-bg-input border border-ate-border p-3">
+          <span className="block text-ate-2xs font-semibold text-ate-text-hint">Tu enlace</span>
+          <span className="block text-ate-xs text-ate-text-primary break-all mt-0.5">{storeUrl}</span>
+        </div>
+
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={copyStoreLink}
+            className="inline-flex items-center justify-center gap-1.5 rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-xs font-semibold text-ate-text-primary px-3 py-2.5"
+          >
+            <Copy size={14} /> {copied ? "Copiado" : "Copiar enlace"}
+          </button>
+          <button
+            type="button"
+            onClick={shareWhatsApp}
+            className="inline-flex items-center justify-center gap-1.5 rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-xs font-semibold text-ate-text-primary px-3 py-2.5"
+          >
+            <MessageCircle size={14} /> WhatsApp
+          </button>
+        </div>
+
+        <div className="mt-3 flex items-center gap-3">
+          {qrDataUrl ? (
+            <img
+              src={qrDataUrl}
+              alt="Código QR de la tienda"
+              className="w-24 h-24 rounded-ate-md border border-ate-border bg-white p-1"
+            />
+          ) : (
+            <span className="grid place-items-center w-24 h-24 rounded-ate-md border border-dashed border-ate-border text-ate-text-hint">
+              <QrCode size={24} />
+            </span>
+          )}
+          <div className="min-w-0">
+            <span className="block text-ate-xs font-semibold text-ate-text-primary">Código QR</span>
+            <span className="block text-ate-2xs text-ate-text-hint">
+              Descárgalo para tu local o menú impreso.
+            </span>
+            {qrDataUrl && (
+              <a
+                href={qrDataUrl}
+                download={`${business.slug}-qr.png`}
+                className="mt-1 inline-flex items-center gap-1 text-ate-2xs font-semibold text-ate-text-link no-underline"
+              >
+                <Download size={12} /> Descargar QR
+              </a>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-3">
+          <span className="block text-ate-2xs font-semibold text-ate-text-hint mb-1">
+            Botón para tu página web
+          </span>
+          <code className="block rounded-ate-md bg-ate-bg-badge border border-ate-border p-2 text-ate-2xs text-ate-text-secondary break-all">
+            {shareSnippet}
+          </code>
+        </div>
+      </section>
+
+      <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mt-4">
         <h2 className="text-ate-md font-semibold text-ate-text-primary m-0">
           Envíos con Aytencargo
         </h2>
@@ -531,95 +560,13 @@ const StorePage = () => {
       </section>
 
       <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mt-4">
-        <h2 className="text-ate-md font-semibold text-ate-text-primary m-0">
-          Tienda independiente
-        </h2>
+        <h2 className="text-ate-md font-semibold text-ate-text-primary m-0">Entrega</h2>
         <p className="text-ate-xs text-ate-text-hint m-0 mt-0.5">
-          Para entregar por tu cuenta o permitir recoger en tienda necesitas la aprobación de
-          Aytencargo. En esas ventas el cliente no paga comisión y tú pagas 5% sobre el subtotal.
+          Elige cómo reciben sus pedidos tus clientes. Puedes ofrecer pickup, domicilio con
+          Aytencargo o ambos.
         </p>
 
-        <div className="mt-3 rounded-ate-md bg-ate-bg-badge border border-ate-border p-3">
-          <span className="block text-ate-2xs font-semibold text-ate-text-secondary">
-            Estado
-          </span>
-          <span className="block text-ate-sm font-bold text-ate-text-primary mt-0.5">
-            {selfFulfillmentStatus === "approved"
-              ? "Aprobada"
-              : selfFulfillmentStatus === "requested"
-              ? "Solicitud pendiente"
-              : selfFulfillmentStatus === "suspended"
-              ? "Suspendida"
-              : "No solicitada"}
-          </span>
-          {selfFulfillmentStatus === "disabled" && (
-            <button
-              type="button"
-              onClick={requestSelfFulfillment}
-              disabled={requesting}
-              className="mt-2 rounded-ate-lg bg-ate-ink text-white text-ate-2xs font-semibold px-3 py-1.5 disabled:opacity-50"
-            >
-              {requesting ? "Enviando…" : "Solicitar tienda independiente"}
-            </button>
-          )}
-          {selfFulfillmentStatus === "requested" && (
-            <span className="block text-ate-2xs text-ate-text-hint mt-1">
-              Un administrador de Aytencargo revisará tu solicitud.
-            </span>
-          )}
-          {selfFulfillmentStatus === "suspended" && (
-            <span className="block text-ate-2xs text-ate-red mt-1">
-              Entrega propia y pickup desactivados
-              {business.fulfillment_suspended_reason === "commission_overdue"
-                ? " por saldo vencido."
-                : " por decisión de Aytencargo."}
-            </span>
-          )}
-          {business.commission_blocked && (
-            <span className="block text-ate-2xs text-ate-red mt-1">
-              Cuenta suspendida por comisión pendiente de pago.
-            </span>
-          )}
-          {commission && Number(commission.balance) > 0 && (
-            <span className="mt-1 block text-ate-2xs text-ate-text-secondary">
-              Saldo pendiente:{" "}
-              <strong className="text-ate-text-primary">
-                {formatPrice(commission.balance)}
-              </strong>
-              {Number(commission.overdue) > 0 && (
-                <span className="text-ate-red"> · vencido {formatPrice(commission.overdue)}</span>
-              )}
-            </span>
-          )}
-          {commission && Number(commission.balance) < 0 && (
-            <span className="mt-1 block text-ate-2xs text-ate-green">
-              Saldo a favor: {formatPrice(commission.credit)}
-            </span>
-          )}
-        </div>
-      </section>
-
-      <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mt-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="text-ate-md font-semibold text-ate-text-primary m-0">
-              Venta directa y pickup
-            </h2>
-            <p className="text-ate-xs text-ate-text-hint m-0 mt-0.5">
-              El cliente podrá elegir entre la entrega de Aytencargo, la entrega directa de la
-              tienda o recoger en tienda. La comisión de Aytencargo se cobra igual en ambos
-              canales: sobre el subtotal de productos y al cumplidor.
-            </p>
-          </div>
-          <Toggle
-            active={directEnabled}
-            onToggle={setDirectEnabled}
-            disabled={!canSelfFulfill}
-            label="Venta directa activa"
-          />
-        </div>
-
-        <div className="mt-3 flex items-center justify-between gap-3">
+        <div className="mt-4 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <span className="block text-ate-xs font-medium text-ate-text-secondary">
               Recoger en tienda
@@ -631,129 +578,38 @@ const StorePage = () => {
           <Toggle
             active={pickupEnabled}
             onToggle={setPickupEnabled}
-            disabled={!canSelfFulfill}
             label="Recoger en tienda activo"
           />
         </div>
-        {!canSelfFulfill && (
-          <p className="text-ate-2xs text-ate-amber mt-2 mb-0">
-            Necesitas la aprobación de tienda independiente para activar estas opciones.
+
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <span className="block text-ate-xs font-medium text-ate-text-secondary">
+              Domicilio con Aytencargo
+            </span>
+            <span className="block text-ate-2xs text-ate-text-hint">
+              Un repartidor de Aytencargo lleva el pedido. El cliente paga el servicio del
+              repartidor; el negocio no paga comisión.
+            </span>
+          </div>
+          <Toggle
+            active={deliveryEnabled}
+            onToggle={setDeliveryEnabled}
+            label="Domicilio con Aytencargo activo"
+          />
+        </div>
+
+        {!pickupEnabled && !deliveryEnabled && (
+          <p className="text-ate-2xs text-ate-amber mt-3 mb-0">
+            Activa al menos una forma de entrega para recibir pedidos.
           </p>
         )}
 
-        {directEnabled && (
-          <>
-            <div className="mt-4 mb-3">
-              <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
-                Forma de cobrar el envío
-              </span>
-              <div className="flex gap-2">
-                {[
-                  { value: "fixed", label: "Monto fijo" },
-                  { value: "blocks", label: "Bloques de distancia" },
-                ].map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    onClick={() => setDirectMode(option.value)}
-                    className={`px-3 py-2 rounded-ate-pill text-ate-2xs font-semibold border ${
-                      directMode === option.value
-                        ? "bg-ate-ink text-white border-ate-black"
-                        : "bg-ate-bg-card border-ate-border text-ate-text-secondary"
-                    }`}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {directMode === "fixed" ? (
-              <label className="block mb-3">
-                <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
-                  Precio de envío ($)
-                </span>
-                <input
-                  className={inputClass}
-                  type="number"
-                  min="0"
-                  max="10000"
-                  step="0.5"
-                  inputMode="decimal"
-                  value={directFixedFee}
-                  onChange={(e) => setDirectFixedFee(e.target.value)}
-                />
-              </label>
-            ) : (
-              <div className="grid grid-cols-2 gap-3 mb-3">
-                <label className="block">
-                  <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
-                    Tamaño del bloque (m)
-                  </span>
-                  <input
-                    className={inputClass}
-                    type="number"
-                    min="1"
-                    max="10000"
-                    step="1"
-                    inputMode="numeric"
-                    value={directBlockMeters}
-                    onChange={(e) => setDirectBlockMeters(e.target.value)}
-                  />
-                </label>
-                <label className="block">
-                  <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
-                    Precio por bloque ($)
-                  </span>
-                  <input
-                    className={inputClass}
-                    type="number"
-                    min="0"
-                    max="10000"
-                    step="0.5"
-                    inputMode="decimal"
-                    value={directBlockPrice}
-                    onChange={(e) => setDirectBlockPrice(e.target.value)}
-                  />
-                </label>
-              </div>
-            )}
-
-            <div className="grid grid-cols-2 gap-3">
-              <label className="block">
-                <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
-                  Rango de entrega (km)
-                </span>
-                <input
-                  className={inputClass}
-                  type="number"
-                  min="0"
-                  max="999"
-                  step="0.1"
-                  inputMode="decimal"
-                  value={directMaxDistance}
-                  onChange={(e) => setDirectMaxDistance(e.target.value)}
-                  placeholder="Sin límite"
-                />
-                <span className="block text-ate-2xs text-ate-text-hint mt-1">
-                  Vacío = sin límite de distancia.
-                </span>
-              </label>
-              <label className="block">
-                <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
-                  Tiempo estimado
-                </span>
-                <input
-                  className={inputClass}
-                  type="text"
-                  maxLength={120}
-                  value={directEstimate}
-                  onChange={(e) => setDirectEstimate(e.target.value)}
-                  placeholder="Ej. 20-30 min"
-                />
-              </label>
-            </div>
-          </>
+        {deliveryEnabled && (
+          <p className="text-ate-2xs text-ate-text-hint mt-3 mb-0">
+            Si no hay repartidores disponibles, el pedido queda esperando y se asigna cuando uno
+            se conecte. El envío se calcula con la tarifa del repartidor.
+          </p>
         )}
       </section>
 

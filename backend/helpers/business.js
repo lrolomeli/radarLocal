@@ -88,6 +88,17 @@ const parseDirectSalesFields = (body) => {
   return { fields };
 };
 
+const parseFulfillmentFields = (body) => {
+  const fields = {};
+  if (body.delivery_enabled !== undefined) {
+    fields.delivery_enabled = body.delivery_enabled === true || body.delivery_enabled === "true";
+  }
+  if (body.pickup_enabled !== undefined) {
+    fields.pickup_enabled = body.pickup_enabled === true || body.pickup_enabled === "true";
+  }
+  return { fields };
+};
+
 const cleanDeliveryTime = (value) => {
   const text = String(value ?? "").trim();
   return text ? text.slice(0, DELIVERY_TIME_ESTIMATE_MAX) : null;
@@ -162,6 +173,7 @@ const buildBusinessCreateData = (body, overrides = {}) => ({
   timezone: body.timezone || "America/Mexico_City",
   delivery_time_estimate: cleanDeliveryTime(body.delivery_time_estimate),
   ...parseDirectSalesFields(body).fields,
+  ...parseFulfillmentFields(body).fields,
   ...overrides,
 });
 
@@ -173,6 +185,7 @@ export {
   DELIVERY_TIME_ESTIMATE_MAX,
   DIRECT_DELIVERY_MODES,
   parseDirectSalesFields,
+  parseFulfillmentFields,
   validateBusinessPayload,
   validateNewBusiness,
   buildBusinessCreateData,
@@ -185,6 +198,7 @@ export default {
   DELIVERY_TIME_ESTIMATE_MAX,
   DIRECT_DELIVERY_MODES,
   parseDirectSalesFields,
+  parseFulfillmentFields,
   validateBusinessPayload,
   validateNewBusiness,
   buildBusinessCreateData,

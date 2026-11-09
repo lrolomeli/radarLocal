@@ -60,8 +60,8 @@ describe("orders", () => {
     expect(res.status).toBe(200);
     expect(res.body.subtotal).toBe(40);
     expect(res.body.delivery_fee).toBe(0);
-    expect(res.body.platform_fee_amount).toBe(2);
-    expect(res.body.total).toBe(42);
+    expect(res.body.platform_fee_amount).toBe(0);
+    expect(res.body.total).toBe(40);
     expect(res.body.items_count).toBe(8);
     expect(res.body.distance_km).toBeGreaterThan(0);
   });
@@ -102,8 +102,8 @@ describe("orders", () => {
     expect(res.body.order_number).toMatch(/^AYT-\d{6}$/);
     expect(res.body.subtotal).toBe(40);
     expect(res.body.delivery_fee).toBe(0);
-    expect(res.body.platform_fee_amount).toBe(2);
-    expect(res.body.total).toBe(42);
+    expect(res.body.platform_fee_amount).toBe(0);
+    expect(res.body.total).toBe(40);
     expect(res.body.payment_method).toBe("cash");
     expect(res.body.items[0].note).toBe("sin bolsa");
     expect(res.body.business.slug).toBe(business.slug);
@@ -298,8 +298,8 @@ describe("orders", () => {
     expect(modified.status).toBe(200);
     expect(modified.body.items_count).toBe(8);
     expect(modified.body.delivery_fee).toBe(0);
-    expect(modified.body.platform_fee_amount).toBe(2);
-    expect(modified.body.total).toBe(42);
+    expect(modified.body.platform_fee_amount).toBe(0);
+    expect(modified.body.total).toBe(40);
   });
 
   it("impide modificar o cancelar órdenes ajenas", async () => {
@@ -501,7 +501,7 @@ describe("orders", () => {
   });
 });
 
-describe("comisión de servicio", () => {
+describe("cobro sin comisión de plataforma", () => {
   beforeEach(async () => {
     await pool.query(
       `INSERT INTO settings (key, value) VALUES ('platform_fee_rate','10')
@@ -509,8 +509,7 @@ describe("comisión de servicio", () => {
     );
   });
 
-  it("cotiza a precio base con línea de servicio redondeada", async () => {
-    // price 5 × 8 = 40 base; servicio ceil(40 × 0.10) = 4; sin repartidor, envío 0.
+  it("cotiza a precio base sin línea de comisión", async () => {
     const res = await http
       .post("/api/orders/quote", orderPayload({ items: [{ product_id: product.id, quantity: 8 }] }))
       .set(bearer(customer.token));
@@ -518,22 +517,13 @@ describe("comisión de servicio", () => {
     expect(res.status).toBe(200);
     expect(res.body.items[0].price).toBe(5);
     expect(res.body.subtotal).toBe(40);
-    expect(res.body.commission_amount).toBe(4);
+    expect(res.body.commission_amount).toBe(0);
+    expect(res.body.platform_fee_amount).toBe(0);
     expect(res.body.delivery_fee).toBe(0);
-    expect(res.body.total).toBe(44);
+    expect(res.body.total).toBe(40);
   });
 
-  it("redondea la comisión hacia arriba sin decimales", async () => {
-    // price 5 × 3 = 15 base; servicio ceil(1.5) = 2; sin repartidor, envío 0.
-    const res = await http
-      .post("/api/orders/quote", orderPayload({ items: [{ product_id: product.id, quantity: 3 }] }))
-      .set(bearer(customer.token));
-
-    expect(res.body.subtotal).toBe(15);
-    expect(res.body.commission_amount).toBe(2);
-  });
-
-  it("persiste la comisión y la base de reputación sobre el subtotal", async () => {
+  it("persiste la base de reputación sobre el subtotal", async () => {
     const res = await http
       .post("/api/orders", orderPayload({ items: [{ product_id: product.id, quantity: 8 }] }))
       .set(bearer(customer.token));
@@ -541,8 +531,9 @@ describe("comisión de servicio", () => {
     expect(res.status).toBe(201);
     expect(res.body.pricing_mode).toBe("order_service");
     expect(res.body.subtotal).toBe(40);
-    expect(res.body.commission_amount).toBe(4);
-    expect(res.body.total).toBe(44);
+    expect(res.body.commission_amount).toBe(0);
+    expect(res.body.platform_fee_amount).toBe(0);
+    expect(res.body.total).toBe(40);
     expect(res.body.reputation_amount).toBe(40);
   });
 });

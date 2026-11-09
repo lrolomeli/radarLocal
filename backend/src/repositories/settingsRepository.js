@@ -2,7 +2,7 @@ import { DEFAULT_COMMISSION_MODE, DEFAULT_COMMISSION_RATE } from "../../helpers/
 
 const DEFAULTS = {
   driver_notify_radius_km: 0.5,
-  platform_fee_rate: 5,
+  platform_fee_rate: 0,
   platform_fee_grace_days: 7,
   platform_fee_auto_suspend: 1,
   commission_rate: DEFAULT_COMMISSION_RATE,

@@ -23,7 +23,7 @@ const STATUS_FILTERS = [
 
 const FULFILLMENT_FILTERS = [
   { value: "", label: "Todos" },
-  { value: "direct", label: "Venta directa" },
+  { value: "delivery", label: "Domicilio" },
   { value: "pickup", label: "Pickup" },
   { value: "exempt", label: "Sin límite de reputación" },
   { value: "independent", label: "Tienda independiente" },
@@ -103,7 +103,7 @@ const BusinessesPage = () => {
       if (status === "pending" && !business.publication_pending) return false;
       if (status === "paused" && !business.orders_paused) return false;
       if (category && business.category !== category) return false;
-      if (fulfillment === "direct" && !business.direct_sales_enabled) return false;
+      if (fulfillment === "delivery" && !business.delivery_enabled) return false;
       if (fulfillment === "pickup" && !business.pickup_enabled) return false;
       if (fulfillment === "exempt" && !business.reputation_exempt) return false;
       if (

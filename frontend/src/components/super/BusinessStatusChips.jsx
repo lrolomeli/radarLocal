@@ -30,9 +30,9 @@ const BusinessStatusChips = ({ business, className = "" }) => (
     {business.home_hidden && (
       <span className={`${chipClass} text-ate-text-hint border-ate-border`}>Oculto del home</span>
     )}
-    {business.direct_sales_enabled && (
+    {business.delivery_enabled && (
       <span className={`${chipClass} text-ate-text-link border-ate-text-link/40`}>
-        Venta directa
+        Domicilio
       </span>
     )}
     {business.pickup_enabled && (

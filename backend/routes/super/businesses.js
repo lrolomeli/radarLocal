@@ -14,6 +14,7 @@ import {
   cleanCategory,
   cleanDeliveryTime,
   parseDirectSalesFields,
+  parseFulfillmentFields,
   validateBusinessPayload,
   validateNewBusiness,
   buildBusinessCreateData,
@@ -30,6 +31,7 @@ export default () => {
 
   const withStatus = (b) => ({
     ...b,
+    delivery_enabled: b.delivery_enabled === true,
     direct_sales_enabled: effectiveDirectSales(b),
     pickup_enabled: effectivePickup(b),
     publication_pending: Boolean(b.publication_pending ?? (b.active === false && b.publication_requested_at)),
@@ -62,6 +64,8 @@ export default () => {
       buildBusinessCreateData(req.body, {
         active: req.body.active !== false,
         reputation_exempt: req.body.reputation_exempt === true,
+        pickup_enabled: req.body.pickup_enabled !== false,
+        delivery_enabled: req.body.delivery_enabled === true,
         published_at: req.body.active === false ? null : new Date(),
       })
     );
@@ -161,6 +165,7 @@ export default () => {
       fields.delivery_time_estimate = cleanDeliveryTime(req.body.delivery_time_estimate);
     }
     Object.assign(fields, parseDirectSalesFields(req.body).fields);
+    Object.assign(fields, parseFulfillmentFields(req.body).fields);
 
     const business = await businessRepo.update(req.db, existing.id, fields);
     if (!existing.active && business.active) {

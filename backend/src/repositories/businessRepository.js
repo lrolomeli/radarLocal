@@ -9,6 +9,7 @@ const BUSINESS_FIELDS = [
   "hours",
   "timezone",
   "delivery_time_estimate",
+  "delivery_enabled",
   "direct_sales_enabled",
   "pickup_enabled",
   "direct_delivery_mode",
@@ -202,7 +203,7 @@ async function removeMember(db, businessId, userId) {
 async function listForUser(db, uid) {
   const { rows } = await db(
     `SELECT b.id, b.slug, b.name, b.description, b.category, b.logo, b.banner, b.address, b.hours,
-            b.timezone, b.delivery_time_estimate, b.active, b.orders_paused,
+            b.timezone, b.delivery_time_estimate, b.delivery_enabled, b.active, b.orders_paused,
             b.catalog_images_enabled,
             b.direct_sales_enabled, b.direct_delivery_mode, b.direct_delivery_fixed_fee,
             b.direct_delivery_block_meters, b.direct_delivery_block_price,

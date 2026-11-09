@@ -40,12 +40,6 @@ export default () => {
     if (await businessRepo.slugExists(req.db, cleanSlug)) {
       return res.status(409).json({ error: "Este slug ya está en uso" });
     }
-    if (await businessRepo.findPendingByCreator(req.db, req.user.uid)) {
-      return res.status(409).json({
-        error: "Ya tienes una solicitud de negocio pendiente",
-        code: "business_request_pending",
-      });
-    }
 
     let business;
     try {
@@ -53,12 +47,14 @@ export default () => {
         const created = await businessRepo.create(
           q,
           buildBusinessCreateData(req.body, {
-            active: false,
+            active: true,
             orders_paused: false,
             reputation_exempt: false,
+            delivery_enabled: false,
+            pickup_enabled: true,
             created_by: req.user.uid,
-            publication_requested_at: new Date(),
-            published_at: null,
+            publication_requested_at: null,
+            published_at: new Date(),
             consent_status: "approved",
             consent_source: "self_registration",
             consent_approved_at: new Date(),
@@ -77,12 +73,6 @@ export default () => {
         return created;
       });
     } catch (err) {
-      if (err.code === "23505" && err.constraint === "businesses_one_pending_request_per_user") {
-        return res.status(409).json({
-          error: "Ya tienes una solicitud de negocio pendiente",
-          code: "business_request_pending",
-        });
-      }
       if (err.code === "23505") {
         return res.status(409).json({ error: "Este slug ya está en uso" });
       }
@@ -91,19 +81,20 @@ export default () => {
 
     const user = await userRepo.findByUid(req.db, req.user.uid);
     try {
-      await businessNotifications.notifyBusinessRequest(req.db, business, user);
-      await superAlerts.notifyBusinessRequest(req.db, business, user);
+      await businessNotifications.notifyBusinessCreated(req.db, business, user);
+      await businessNotifications.notifyBusinessPublished(req.db, business);
+      await superAlerts.notifyBusinessCreated(req.db, business, user);
     } catch (err) {
-      console.error("[business-request] notification error:", err.message);
+      console.error("[business-created] notification error:", err.message);
     }
-    publish("super", "business_request", {
+    publish("super", "business_created", {
       business: { id: business.id, name: business.name, slug: business.slug },
       user: user
         ? { uid: user.uid, first_name: user.first_name, last_name: user.last_name }
         : { uid: req.user.uid },
     });
 
-    res.status(201).json({ ...business, publication_pending: true });
+    res.status(201).json({ ...business, publication_pending: false });
   }));
 
   router.post(
@@ -165,12 +156,11 @@ export default () => {
   );
 
   router.get("/config", asyncHandler(async (req, res) => {
-    const commissionRate = await settingsRepo.getCommissionRate(req.db);
     const commissionMode = await settingsRepo.getCommissionMode(req.db);
     const orderMaxItems = await settingsRepo.getOrderMaxItems(req.db);
     res.json({
       order_max_items: orderMaxItems,
-      commission_rate: commissionRate,
+      commission_rate: 0,
       commission_mode: commissionMode,
     });
   }));

@@ -18,12 +18,12 @@ const NewBusinessPage = () => {
   const pending = businessRoles.some(pendingLabel);
 
   const create = async (payload) => {
-    await businessService.createMine(payload);
+    const business = await businessService.createMine(payload);
     queryClient.invalidateQueries({ queryKey: ["admin", "businesses"] });
     queryClient.invalidateQueries({ queryKey: ["super", "businesses"] });
     await refreshUser();
-    push("Solicitud enviada. Revisaremos tu negocio para publicarlo.", "success", 8000);
-    navigate("/cuenta/negocios");
+    push("¡Tu tienda ya está publicada! Agrega tus primeros productos.", "success", 8000);
+    navigate(`/admin/${business.id}/productos`);
   };
 
   if (pending) {
@@ -51,15 +51,15 @@ const NewBusinessPage = () => {
 
   return (
     <main className="px-4 pt-4 pb-10 animate-fade-slide-up">
-      <h2 className="text-ate-xl font-bold text-ate-text-primary m-0">Nuevo negocio</h2>
+      <h2 className="text-ate-xl font-bold text-ate-text-primary m-0">Crea tu tienda</h2>
       <p className="text-ate-xs text-ate-text-hint mt-1 mb-4">
-        En dos pasos registra el nombre, la URL, la categoría y la ubicación. El negocio quedará en
-        revisión hasta que Aytencargo lo publique.
+        En dos pasos registra el nombre, la URL, la categoría y la ubicación. Tu tienda se publica
+        al instante y comienza recibiendo pedidos para recoger en el local.
       </p>
 
       <BusinessCreateForm
-        submitLabel="Enviar solicitud de activación"
-        savingLabel="Enviando solicitud…"
+        submitLabel="Crear mi tienda"
+        savingLabel="Creando tienda…"
         onSubmit={create}
         requireTerms
       />

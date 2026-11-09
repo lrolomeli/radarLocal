@@ -14,6 +14,7 @@ import {
   cleanCategory,
   cleanDeliveryTime,
   parseDirectSalesFields,
+  parseFulfillmentFields,
   validateBusinessPayload,
 } from "../../helpers/business.js";
 
@@ -99,18 +100,7 @@ export default () => {
       }
 
       Object.assign(fields, parseDirectSalesFields(req.body).fields);
-      if (req.body.pickup_enabled !== undefined) {
-        fields.pickup_enabled = req.body.pickup_enabled === true;
-      }
-      if (
-        (fields.direct_sales_enabled === true || fields.pickup_enabled === true) &&
-        existing.self_fulfillment_status !== "approved"
-      ) {
-        return res.status(403).json({
-          error: "Necesitas la aprobación de tienda independiente",
-          code: "self_fulfillment_not_approved",
-        });
-      }
+      Object.assign(fields, parseFulfillmentFields(req.body).fields);
 
       const business = await businessRepo.update(req.db, existing.id, fields);
       res.json({

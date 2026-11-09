@@ -45,23 +45,19 @@ Luego entra a `/super` (Órdenes, Usuarios, Negocios, Unidades, Catálogo, Ajust
 `SUPER_ADMIN_SECURITY_KEY` una vez y se recordará en el dispositivo hasta cerrar sesión. El super admin
 puede activar TOTP o código por email desde `/cuenta/seguridad`; ambos empiezan apagados y el login solo pide código si el usuario los activa. En escritorio, `/super` usa sidebar y dashboard; en móvil conserva las tabs. Las oficinas de devolución se administran en `/super/oficinas`.
 
-En `/super/ajustes` se define la **comisión de Aytencargo** (default **5%**) y su política de mora.
-Los productos se muestran siempre a **precio base**.
+Los productos se muestran siempre a **precio base**. **Aytencargo no cobra comisión por pedido**:
+el cliente paga `productos + servicio del repartidor`. El repartidor recibe el **100%** de su
+servicio y sigue definiendo su tarifa por bloques y su comisión como parte de su precio.
 
-- La comisión se cobra al **cumplidor**: repartidor en pedidos Aytencargo y negocio en
-  autogestión, sobre el subtotal de productos.
-- El cliente paga `productos + servicio + comisión`. El **servicio** es una sola línea que suma el
-  envío del repartidor y su comisión (default **5%**); en autogestión es el envío del negocio.
-- El repartidor define su comisión y su tarifa por tramo/km. El costo por tramo no cambia.
+Cualquier cuenta puede **crear su tienda y publicarla al instante** desde `/cuenta/negocios`.
+Toda tienda nace con **pickup** (recoger en el local). El negocio puede activar **domicilio con
+Aytencargo** desde `/admin/:id/tienda`; si lo activa, el cliente puede elegir entre domicilio o
+pickup. El pickup no requiere dirección ni envío y se paga al recoger.
 
-Un negocio puede solicitar ser **tienda independiente** desde `/admin/:id/tienda`. El super admin
-aprueba la solicitud y entonces puede habilitar **entrega propia** y **pickup**. En esos pedidos el
-cliente paga productos + envío propio (o nada si es pickup) + la misma comisión de Aytencargo. El
-negocio acumula el cargo y lo remite mensualmente. Si el saldo vence, se suspende la cuenta; los
-pedidos con repartidor de Aytencargo también quedan bloqueados hasta liquidar.
-
-Los pedidos de tienda y pickup no entran al pool de repartidores y los cierra el admin del negocio.
-El pickup no requiere dirección ni envío y se paga al recoger.
+Los pedidos de pickup no entran al pool de repartidores y los cierra el admin del negocio. Los
+pedidos con repartidor de Aytencargo conservan el flujo de reparto actual. El canal histórico de
+**entrega propia de la tienda** (`store`) queda retirado para pedidos nuevos y se conserva solo
+para pedidos antiguos.
 
 El admin del negocio puede desactivar las imágenes de su catálogo público desde
 `/admin/:id/tienda` (`catalog_images_enabled`, default activo). Sin imágenes, los productos se
@@ -85,7 +81,7 @@ Cada repartidor inicia con **250 m por bloque y $5 por bloque** y puede editar a
 `/super/ajustes` se ajusta el **máximo de artículos por pedido** (default 10), editable vía
 `PUT /api/_super/settings` (`order_max_items`) y expuesto al cliente en `GET /api/config`.
 
-La **promo de primera compra** (toggle en `/super/ajustes`) da envío y comisión gratis en
+La **promo de primera compra** (toggle en `/super/ajustes`) da el servicio de envío gratis en
 el primer pedido entregado de quienes se registren mientras esté activa; el repartidor
 cobra normal (Aytencargo subsidia). Se consume al entregar y cerrarla la revoca para todos.
 
@@ -96,10 +92,11 @@ cancela o no se surte, el crédito se devuelve.
 
 Los pedidos guardan `reputation_amount`, `service_amount`, `platform_fee_rate`,
 `platform_fee_amount`, `driver_commission_rate`, `driver_commission_amount`, `fulfiller_type` y
-`fulfiller_id` como **snapshot**, por lo que el historial no cambia al subir o bajar la tasa. Los
-descuentos (promo/cupón) se guardan como `discount_amount`/`discount_kind` y el `total` los
-refleja; el pago del repartidor usa los valores de lista. La reputación (límite y puntos) se
-calcula sobre el **subtotal de productos base**, sin servicio ni envío.
+`fulfiller_id` como **snapshot**. En pedidos nuevos `platform_fee_rate` y `platform_fee_amount`
+quedan en **0**; los pedidos históricos conservan sus valores. Los descuentos (promo/cupón) se
+guardan como `discount_amount`/`discount_kind` y el `total` los refleja; el pago del repartidor
+usa los valores de lista. La reputación (límite y puntos) se calcula sobre el **subtotal de
+productos base**, sin servicio ni envío.
 
 ## Inteligencia de negocio (super admin)
 

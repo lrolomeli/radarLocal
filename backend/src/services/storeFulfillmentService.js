@@ -24,31 +24,27 @@ const PICKUP_ORDER_TRANSITIONS = {
 
 const isStoreChannel = (value) => value === STORE;
 const isPickupChannel = (value) => value === PICKUP;
+// `store` queda como canal legacy para pedidos históricos; `pickup` es el canal
+// gestionado por el negocio en la operación nueva.
 const isSelfFulfilledChannel = (value) => isStoreChannel(value) || isPickupChannel(value);
 
-const canSelfFulfill = (business) =>
-  business?.self_fulfillment_status === "approved";
+// Compatibilidad con llamadas antiguas: el pickup ya no requiere aprobación.
+const canSelfFulfill = () => true;
 
-const effectiveDirectSales = (business) =>
-  business?.direct_sales_enabled === true && canSelfFulfill(business);
+const effectiveDirectSales = () => false;
 
-const effectivePickup = (business) =>
-  business?.pickup_enabled === true && canSelfFulfill(business);
+const effectivePickup = (business) => business?.pickup_enabled === true;
 
-const resolveFulfillmentChannel = (requested, existingOrder) => {
+const resolveFulfillmentChannel = (requested, existingOrder, business) => {
   if (existingOrder) return existingOrder.fulfillment_channel || AYTENCARGO;
   if (isStoreChannel(requested)) return STORE;
   if (isPickupChannel(requested)) return PICKUP;
-  return AYTENCARGO;
+  if (requested === AYTENCARGO) return AYTENCARGO;
+  return business?.delivery_enabled === true ? AYTENCARGO : PICKUP;
 };
 
-const maxDistanceForChannel = (business, channel) => {
-  if (!isStoreChannel(channel)) return null;
-  const value = business.direct_delivery_max_distance_km;
-  if (value === null || value === undefined || value === "") return null;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : null;
-};
+// El repartidor define el radio y el precio; el negocio ya no tiene rango propio.
+const maxDistanceForChannel = () => null;
 
 async function resolveChannelPricing(db, business, channel, distanceKm) {
   if (isPickupChannel(channel)) {

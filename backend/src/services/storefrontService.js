@@ -350,6 +350,7 @@ async function getStorefront(db, slug, { lat, lng } = {}) {
       reputation_exempt: business.reputation_exempt === true,
       consent_status: business.consent_status || "unverified",
       catalog_images_enabled: business.catalog_images_enabled !== false,
+      delivery_enabled: business.delivery_enabled === true,
       direct_sales_enabled: effectiveDirectSales(business),
       pickup_enabled: effectivePickup(business),
       self_fulfillment_status: business.self_fulfillment_status || "disabled",

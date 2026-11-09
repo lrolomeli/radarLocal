@@ -78,14 +78,16 @@ export async function createBusiness(
     catalogImagesEnabled = true,
     homeHidden = false,
     homePosition = 0,
+    deliveryEnabled = true,
+    pickupEnabled = true,
   } = {}
 ) {
   const slug = `test-${Math.random().toString(36).slice(2, 10)}`;
   const { rows } = await pool.query(
     `INSERT INTO businesses
        (slug, name, description, category, hours, timezone, address, active, reputation_exempt, orders_paused,
-        catalog_images_enabled, home_hidden, home_position)
-     VALUES ($1, $2, $3, $4, $5, 'America/Mexico_City', $6, true, $7, $8, $9, $10, $11)
+        catalog_images_enabled, home_hidden, home_position, delivery_enabled, pickup_enabled)
+     VALUES ($1, $2, $3, $4, $5, 'America/Mexico_City', $6, true, $7, $8, $9, $10, $11, $12, $13)
      RETURNING *`,
     [
       slug,
@@ -99,6 +101,8 @@ export async function createBusiness(
       catalogImagesEnabled,
       homeHidden,
       homePosition,
+      deliveryEnabled,
+      pickupEnabled,
     ]
   );
   return rows[0];

@@ -57,22 +57,23 @@ beforeEach(async () => {
 const createBusiness = async (overrides = {}) =>
   http.post("/api/businesses", payload(overrides)).set(bearer(user.token));
 
-describe("alta de negocio por autoservicio", () => {
-  it("crea el negocio inactivo, asigna admin y lo expone en /me", async () => {
+describe("alta de tienda por autoservicio", () => {
+  it("crea la tienda publicada, asigna admin y la expone en /me", async () => {
     const res = await createBusiness();
     expect(res.status).toBe(201);
-    expect(res.body.active).toBe(false);
-    expect(res.body.publication_pending).toBe(true);
+    expect(res.body.active).toBe(true);
+    expect(res.body.published_at).toBeTruthy();
+    expect(res.body.publication_requested_at).toBeNull();
+    expect(res.body.pickup_enabled).toBe(true);
+    expect(res.body.delivery_enabled).toBe(false);
 
     const me = await http.get("/api/me").set(bearer(user.token));
     const business = me.body.roles.businesses.find((item) => item.id === res.body.id);
     expect(business).toBeTruthy();
     expect(business.role).toBe("admin");
-    expect(business.active).toBe(false);
+    expect(business.active).toBe(true);
 
-    const mine = await http
-      .get("/api/admin/businesses?mine=1")
-      .set(bearer(user.token));
+    const mine = await http.get("/api/admin/businesses?mine=1").set(bearer(user.token));
     expect(mine.status).toBe(200);
     expect(mine.body.map((item) => item.id)).toContain(res.body.id);
   });
@@ -110,8 +111,49 @@ describe("alta de negocio por autoservicio", () => {
     expect(noPin.status).toBe(400);
   });
 
-  it("no publica el negocio hasta que el super admin lo activa", async () => {
+  it("publica el storefront de inmediato", async () => {
     const res = await createBusiness();
+    const visible = await http.get(`/api/businesses/${res.body.slug}`);
+    expect(visible.status).toBe(200);
+    expect(visible.body.business.id).toBe(res.body.id);
+    expect(visible.body.business.pickup_enabled).toBe(true);
+    expect(visible.body.business.delivery_enabled).toBe(false);
+  });
+
+  it("permite crear varias tiendas sin solicitud pendiente", async () => {
+    const first = await createBusiness();
+    expect(first.status).toBe(201);
+
+    const second = await createBusiness();
+    expect(second.status).toBe(201);
+  });
+
+  it("permite activar domicilio y desactivar pickup desde el panel", async () => {
+    const res = await createBusiness();
+    const updated = await http
+      .put(`/api/admin/businesses/${res.body.id}`, {
+        delivery_enabled: true,
+        pickup_enabled: false,
+      })
+      .set(bearer(user.token));
+    expect(updated.status).toBe(200);
+    expect(updated.body.delivery_enabled).toBe(true);
+    expect(updated.body.pickup_enabled).toBe(false);
+
+    const visible = await http.get(`/api/businesses/${res.body.slug}`);
+    expect(visible.body.business.delivery_enabled).toBe(true);
+    expect(visible.body.business.pickup_enabled).toBe(false);
+  });
+
+  it("el super admin puede despublicar y volver a publicar", async () => {
+    const res = await createBusiness();
+
+    const hide = await http
+      .put(`/api/_super/businesses/${res.body.id}`, { active: false })
+      .set(bearer(superAdmin.token));
+    expect(hide.status).toBe(200);
+    expect(hide.body.active).toBe(false);
+
     const hidden = await http.get(`/api/businesses/${res.body.slug}`);
     expect(hidden.status).toBe(404);
 
@@ -120,63 +162,8 @@ describe("alta de negocio por autoservicio", () => {
       .set(bearer(superAdmin.token));
     expect(publish.status).toBe(200);
     expect(publish.body.active).toBe(true);
-    expect(publish.body.publication_requested_at).toBeNull();
 
     const visible = await http.get(`/api/businesses/${res.body.slug}`);
     expect(visible.status).toBe(200);
-  });
-
-  it("permite una sola solicitud pendiente por cuenta", async () => {
-    const first = await createBusiness();
-    expect(first.status).toBe(201);
-
-    const second = await createBusiness();
-    expect(second.status).toBe(409);
-    expect(second.body.code).toBe("business_request_pending");
-
-    await http
-      .put(`/api/_super/businesses/${first.body.id}`, { active: true })
-      .set(bearer(superAdmin.token));
-
-    const third = await createBusiness();
-    expect(third.status).toBe(201);
-  });
-
-  it("permite cancelar la solicitud propia y volver a crear", async () => {
-    const first = await createBusiness();
-    const cancelled = await http
-      .delete(`/api/admin/businesses/${first.body.id}`)
-      .set(bearer(user.token));
-    expect(cancelled.status).toBe(200);
-
-    const second = await createBusiness();
-    expect(second.status).toBe(201);
-  });
-
-  it("no permite cancelar la solicitud de otro usuario", async () => {
-    const res = await createBusiness();
-    const other = await registerUser(app, { phone: "3355550003", first: "Otro" });
-    const denied = await http
-      .delete(`/api/admin/businesses/${res.body.id}`)
-      .set(bearer(other.token));
-    expect(denied.status).toBe(403);
-  });
-
-  it("expone las solicitudes al super admin y le permite publicarlas", async () => {
-    const res = await createBusiness();
-    const list = await http.get("/api/_super/businesses").set(bearer(superAdmin.token));
-    const pending = list.body.find((business) => business.id === res.body.id);
-    expect(pending.publication_pending).toBe(true);
-    expect(pending.creator_phone).toBe("3355550001");
-
-    const publish = await http
-      .put(`/api/_super/businesses/${res.body.id}`, { active: true })
-      .set(bearer(superAdmin.token));
-    expect(publish.body.publication_pending).toBe(false);
-
-    const after = await http.get("/api/_super/businesses").set(bearer(superAdmin.token));
-    expect(
-      after.body.find((business) => business.id === res.body.id).publication_pending
-    ).toBe(false);
   });
 });

@@ -3,6 +3,7 @@ import {
   superOrdersLink,
   superDriverRequestsLink,
   superCustomerLink,
+  superBusinessesLink,
   superBusinessRequestsLink,
   superBusinessClaimsLink,
   superOrderRequestLink,
@@ -49,6 +50,16 @@ async function notifyDriverRequest(db, user) {
     body: `🧑‍✈️ ${name} (${user.phone || user.email}) quiere ser repartidor`,
     link: superDriverRequestsLink(user),
     linkLabel: "Revisar solicitud",
+  });
+}
+
+async function notifyBusinessCreated(db, business, user) {
+  const name = fullName(user.first_name, user.last_name) || user.email || user.phone;
+  return send(db, {
+    event: "business_created",
+    body: `🏪 ${name} (${user.phone || user.email}) creó "${business.name}"`,
+    link: superBusinessesLink(),
+    linkLabel: "Ver tienda",
   });
 }
 
@@ -162,6 +173,7 @@ export {
   notifyOrderCreated,
   notifyOrderCancelledByCustomer,
   notifyDriverRequest,
+  notifyBusinessCreated,
   notifyBusinessRequest,
   notifyBusinessClaim,
   notifyOrderRequestCreated,
@@ -177,6 +189,7 @@ export default {
   notifyOrderCreated,
   notifyOrderCancelledByCustomer,
   notifyDriverRequest,
+  notifyBusinessCreated,
   notifyBusinessRequest,
   notifyBusinessClaim,
   notifyOrderRequestCreated,
