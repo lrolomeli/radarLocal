@@ -4,6 +4,8 @@ import { isWithinHours } from "./hoursService.js";
 import { assertWithinReputationLimit, getReputation } from "./orderReputation.js";
 import { resolveDiscount } from "./discountService.js";
 import {
+  DELIVERY,
+  isDeliveryChannel,
   isPickupChannel,
   isSelfFulfilledChannel,
   isStoreChannel,
@@ -45,18 +47,37 @@ async function loadBusinessForCheckout(db, businessId) {
 
 function assertChannelAllowed(business, { existingOrder, fulfillmentChannel }) {
   const pickup = isPickupChannel(fulfillmentChannel);
+  const delivery = isDeliveryChannel(fulfillmentChannel);
   const selfFulfilled = isSelfFulfilledChannel(fulfillmentChannel);
+  const mode = business.fulfillment_mode || (business.delivery_enabled ? "both" : "pickup");
 
+  if (!existingOrder && mode === "menu_only") {
+    throw new ForbiddenError(
+      "Este negocio solo muestra su menú; no acepta pedidos por ahora",
+      "orders_disabled"
+    );
+  }
+  if (!existingOrder && delivery && !["delivery", "both"].includes(mode)) {
+    throw new ForbiddenError(
+      "Este negocio no tiene habilitado el envío a domicilio",
+      "delivery_disabled"
+    );
+  }
+  if (
+    !existingOrder &&
+    pickup &&
+    business.pickup_enabled !== true &&
+    !["pickup", "both"].includes(mode)
+  ) {
+    throw new ForbiddenError(
+      "Este negocio no tiene habilitado recoger en tienda",
+      "pickup_disabled"
+    );
+  }
   if (!existingOrder && isStoreChannel(fulfillmentChannel)) {
     throw new ForbiddenError(
       "La entrega directa de la tienda ya no está disponible",
       "store_channel_retired"
-    );
-  }
-  if (!existingOrder && pickup && business.pickup_enabled !== true) {
-    throw new ForbiddenError(
-      "Este negocio no tiene habilitado recoger en tienda",
-      "pickup_disabled"
     );
   }
   if (!existingOrder && fulfillmentChannel === "aytencargo" && business.delivery_enabled !== true) {
@@ -66,7 +87,7 @@ function assertChannelAllowed(business, { existingOrder, fulfillmentChannel }) {
     );
   }
 
-  return { pickup, selfFulfilled };
+  return { pickup, delivery, selfFulfilled };
 }
 
 async function resolveDeliveryContext(db, user, payload, { business, pickup, fulfillmentChannel }) {
@@ -94,6 +115,20 @@ async function resolveDeliveryContext(db, user, payload, { business, pickup, ful
   const addressLng = toNum(address.longitude);
   const businessLat = toNum(business.address?.latitude);
   const businessLng = toNum(business.address?.longitude);
+
+  if (isDeliveryChannel(fulfillmentChannel)) {
+    // El negocio entrega por su cuenta: la dirección es suficiente y la
+    // distancia solo se calcula si ambas partes tienen coordenadas.
+    if (
+      addressLat !== null &&
+      addressLng !== null &&
+      businessLat !== null &&
+      businessLng !== null
+    ) {
+      distanceKm = haversine(addressLat, addressLng, businessLat, businessLng);
+    }
+    return { address, distanceKm };
+  }
 
   if (addressLat === null || addressLng === null) {
     throw new ValidationError(
@@ -286,6 +321,16 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null, exis
     fulfillmentChannel,
   });
   const { priced, subtotal, itemsCount } = await priceOrderItems(db, businessId, items);
+
+  if (fulfillmentChannel === DELIVERY) {
+    const minOrder = Number(business.delivery_min_order) || 0;
+    if (minOrder > 0 && subtotal < minOrder) {
+      throw new ValidationError(
+        `El pedido mínimo para domicilio es ${minOrder}`,
+        "delivery_min_order"
+      );
+    }
+  }
 
   const maxItems = await settingsRepo.getOrderMaxItems(db);
   if (itemsCount > maxItems) {

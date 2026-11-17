@@ -117,8 +117,12 @@ describe("canales de entrega", () => {
     expect(res.body.code).toBe("delivery_disabled");
   });
 
-  it("rechaza pickup si el negocio no lo habilitó", async () => {
-    await updateBusiness({ delivery_enabled: true, pickup_enabled: false });
+  it("rechaza pickup si el negocio es solo delivery", async () => {
+    await updateBusiness({
+      delivery_enabled: true,
+      pickup_enabled: false,
+      fulfillment_mode: "delivery",
+    });
 
     const res = await http
       .post("/api/orders/quote", orderPayload({ fulfillment_channel: "pickup" }))

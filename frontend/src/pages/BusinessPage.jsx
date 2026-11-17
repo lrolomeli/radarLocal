@@ -17,6 +17,7 @@ import {
   ADDRESS_REQUIRED_GUEST_NOTICE,
   ADDRESS_REQUIRED_NOTICE,
   BUSINESS_CLOSED_CAN_ADD_MESSAGE,
+  BUSINESS_MENU_ONLY_MESSAGE,
   BUSINESS_PAUSED_MESSAGE,
   MAX_ITEMS_MESSAGE,
 } from "../utils/messages.js";
@@ -83,7 +84,12 @@ const BusinessPage = () => {
   }, [metaBusiness?.name, setTitle]);
 
   const hasOrderAddress = (addresses || []).some((a) => a.latitude && a.longitude);
-  const needsAddress = !isLoggedIn || (!loadingAddresses && !hasOrderAddress);
+  const deliveryMode = metaBusiness?.fulfillment_mode;
+  const canDeliver =
+    deliveryMode === "delivery" ||
+    deliveryMode === "both" ||
+    (deliveryMode == null && metaBusiness?.delivery_enabled === true);
+  const needsAddress = canDeliver && (!isLoggedIn || (!loadingAddresses && !hasOrderAddress));
   const addressToComplete = (addresses || []).find((a) => !a.latitude || !a.longitude) || null;
 
   const openAddressRegistration = () => {
@@ -136,6 +142,9 @@ const BusinessPage = () => {
 
   const addToCart = (product, quantity = Number(product.unit_step) || 1, variantLabel = "", note = "") => {
     if (data.business.orders_paused) return push(BUSINESS_PAUSED_MESSAGE, "info");
+    if (data.business.fulfillment_mode === "menu_only" || data.business.orders_enabled === false) {
+      return push(BUSINESS_MENU_ONLY_MESSAGE, "info");
+    }
     if (!quantity) return push("Elige una cantidad primero", "error");
 
     const result = cart.addItem(data.business, product, quantity, variantLabel, note);
@@ -220,6 +229,11 @@ const BusinessPage = () => {
   }
 
   const { business } = data;
+  const fulfillmentMode =
+    business.fulfillment_mode || (business.delivery_enabled ? "both" : "pickup");
+  const menuOnly = fulfillmentMode === "menu_only" || business.orders_enabled === false;
+  const showDelivery = fulfillmentMode === "delivery" || fulfillmentMode === "both";
+  const showPickup = fulfillmentMode === "pickup" || fulfillmentMode === "both";
   const menuImages = business.menu_images || [];
   const catalogImages = business.catalog_images_enabled !== false;
   const cartHere = cart.businessId === business.id && cart.count > 0;
@@ -274,20 +288,23 @@ const BusinessPage = () => {
           )}
         </div>
 
-        {business.delivery_time_estimate && (
+        {showDelivery && business.delivery_time_estimate && (
           <p className="inline-flex items-center gap-1 rounded-ate-pill bg-ate-bg-badge border border-ate-border px-2.5 py-1 text-ate-2xs font-semibold text-ate-text-secondary mt-2 mb-0">
             <Clock size={12} /> Tiempo de entrega: {business.delivery_time_estimate}
           </p>
         )}
 
-        {(business.delivery_enabled || business.pickup_enabled) && (
+        {(showDelivery || showPickup) && (
           <div className="flex flex-wrap items-center justify-center gap-1.5 mt-2">
-            {business.delivery_enabled && (
+            {showDelivery && (
               <span className="inline-flex items-center gap-1 rounded-ate-pill bg-ate-bg-badge border border-ate-border px-2.5 py-1 text-ate-2xs font-semibold text-ate-text-secondary">
-                <Truck size={12} /> Domicilio
+                <Truck size={12} /> Domicilio del negocio
+                {Number(business.delivery_fee) > 0
+                  ? ` · ${formatPrice(business.delivery_fee)}`
+                  : ""}
               </span>
             )}
-            {business.pickup_enabled && (
+            {showPickup && (
               <span className="inline-flex items-center gap-1 rounded-ate-pill bg-ate-bg-badge border border-ate-border px-2.5 py-1 text-ate-2xs font-semibold text-ate-text-secondary">
                 <Store size={12} /> Recoger en tienda
               </span>
@@ -310,6 +327,12 @@ const BusinessPage = () => {
               .filter(Boolean)
               .join(", ")}
           </p>
+        )}
+
+        {menuOnly && (
+          <div className="rounded-ate-lg bg-ate-bg-badge border border-ate-border p-3 mt-3 text-left">
+            <p className="text-ate-xs text-ate-text-secondary m-0">{BUSINESS_MENU_ONLY_MESSAGE}</p>
+          </div>
         )}
 
       </div>
@@ -477,7 +500,7 @@ const BusinessPage = () => {
                   <ProductCard
                     key={product.id}
                     product={product}
-                    paused={business.orders_paused}
+                    paused={business.orders_paused || menuOnly}
                     showImage={catalogImages}
                     onOpen={() => setSheetProduct(product)}
                   />

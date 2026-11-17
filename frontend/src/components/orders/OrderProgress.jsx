@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 
 const DELIVERY_STEPS = ["Realizado", "Aceptado", "En la tienda", "En camino", "En la puerta"];
+const BUSINESS_DELIVERY_STEPS = ["Realizado", "Aceptado", "En camino", "Entregado"];
 const PICKUP_STEPS = ["Realizado", "Aceptado", "Listo para recoger", "Entregado"];
 
 const TRACKING = {
@@ -22,22 +23,37 @@ const STORE_TRACKING = {
 const PICKUP_TRACKING = {
   pending: { done: 1, note: "Esperando que la tienda acepte tu pedido." },
   accepted: { done: 2, note: "La tienda aceptó tu pedido y lo está preparando." },
+  ready: { done: 3, note: "Tu pedido está listo para recoger." },
   delivered: { done: 4, note: "¡Recogiste tu pedido!" },
+};
+
+const BUSINESS_DELIVERY_TRACKING = {
+  pending: { done: 1, note: "Esperando que el negocio acepte tu pedido." },
+  accepted: { done: 2, note: "El negocio aceptó tu pedido y lo está preparando." },
+  out_for_delivery: { done: 3, note: "El negocio va camino a tu domicilio." },
+  delivered: { done: 4, note: "¡Tu pedido fue entregado por el negocio!" },
 };
 
 const OrderProgress = ({ order, className = "" }) => {
   const pickup = order.fulfillment_channel === "pickup";
   const store = order.fulfillment_channel === "store";
-  const steps = pickup ? PICKUP_STEPS : DELIVERY_STEPS;
+  const delivery = order.fulfillment_channel === "delivery";
+  const steps = pickup
+    ? PICKUP_STEPS
+    : delivery
+      ? BUSINESS_DELIVERY_STEPS
+      : DELIVERY_STEPS;
   const tracking = pickup
     ? PICKUP_TRACKING[order.status]
     : store
     ? STORE_TRACKING[order.status]
+    : delivery
+    ? BUSINESS_DELIVERY_TRACKING[order.status]
     : TRACKING[order.status];
   if (!tracking) return null;
   const { done } = tracking;
   let note = tracking.note;
-  if (!pickup && !store && order.status === "pending") {
+  if (!pickup && !store && !delivery && order.status === "pending") {
     note = order.requested_driver_id
       ? "Esperando que el repartidor acepte tu pedido."
       : "Estamos buscando un repartidor para tu pedido.";

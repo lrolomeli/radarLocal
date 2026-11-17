@@ -10,7 +10,7 @@ const OrderConfirmationModal = ({ order }) => {
 
   const delivery = getDeliveryBreakdown(order);
   const pickup = order.fulfillment_channel === "pickup";
-  const selfFulfilled = ["store", "pickup"].includes(order.fulfillment_channel);
+  const selfFulfilled = ["store", "pickup", "delivery"].includes(order.fulfillment_channel);
   const unassigned = !selfFulfilled && !order.requested_driver_id && !order.driver_id;
 
   return (
@@ -31,6 +31,8 @@ const OrderConfirmationModal = ({ order }) => {
             ? ". Recoge tu pedido en la tienda y paga al recoger."
             : order.fulfillment_channel === "store"
             ? ". La tienda gestiona la entrega."
+            : order.fulfillment_channel === "delivery"
+            ? ". El negocio se encarga de preparar y entregar tu pedido."
             : unassigned
             ? ". Tu pedido se ha registrado y estamos buscando un repartidor para que pueda atenderlo. El envío mostrado es estimado y puede ajustarse cuando acepte."
             : order.requested_driver_id
@@ -83,6 +85,8 @@ const OrderConfirmationModal = ({ order }) => {
             <dd className="text-ate-text-primary m-0">
               {pickup
                 ? "Recoger en tienda"
+                : order.fulfillment_channel === "delivery"
+                ? "Domicilio del negocio"
                 : order.fulfillment_channel === "store"
                 ? "Tienda"
                 : "Aytencargo"}
@@ -90,7 +94,9 @@ const OrderConfirmationModal = ({ order }) => {
           </div>
           {!pickup && (
             <div className="flex justify-between">
-              <dt className="text-ate-text-secondary">Servicio</dt>
+              <dt className="text-ate-text-secondary">
+                {order.fulfillment_channel === "delivery" ? "Envío" : "Servicio"}
+              </dt>
               <dd className="text-ate-text-primary m-0 text-right">
                 {unassigned && !order.delivery_fee_estimated ? (
                   <span className="text-ate-text-hint font-semibold">Por asignar</span>

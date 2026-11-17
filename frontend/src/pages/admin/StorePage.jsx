@@ -52,12 +52,19 @@ const StorePage = () => {
   const [shippingEstimate, setShippingEstimate] = useState(initialShipping.estimate);
   const [shippingBaseline, setShippingBaseline] = useState(initialShipping);
 
+  const initialMode =
+    business.fulfillment_mode ||
+    (business.delivery_enabled ? "both" : business.pickup_enabled === false ? "menu_only" : "pickup");
   const initialDelivery = {
-    deliveryEnabled: business.delivery_enabled === true,
-    pickupEnabled: business.pickup_enabled !== false,
+    fulfillmentMode: initialMode,
+    deliveryFee: String(Number(business.delivery_fee) || 0),
+    deliveryMinOrder: String(Number(business.delivery_min_order) || 0),
+    deliveryNotes: business.delivery_notes || "",
   };
-  const [deliveryEnabled, setDeliveryEnabled] = useState(initialDelivery.deliveryEnabled);
-  const [pickupEnabled, setPickupEnabled] = useState(initialDelivery.pickupEnabled);
+  const [fulfillmentMode, setFulfillmentMode] = useState(initialDelivery.fulfillmentMode);
+  const [deliveryFee, setDeliveryFee] = useState(initialDelivery.deliveryFee);
+  const [deliveryMinOrder, setDeliveryMinOrder] = useState(initialDelivery.deliveryMinOrder);
+  const [deliveryNotes, setDeliveryNotes] = useState(initialDelivery.deliveryNotes);
   const [savingChanges, setSavingChanges] = useState(false);
   const [deliveryBaseline, setDeliveryBaseline] = useState(initialDelivery);
   const [copied, setCopied] = useState(false);
@@ -65,7 +72,12 @@ const StorePage = () => {
   const brandValues = { name, description, category };
   const brandHasChanges = JSON.stringify(brandValues) !== JSON.stringify(brandBaseline);
 
-  const deliveryValues = { deliveryEnabled, pickupEnabled };
+  const deliveryValues = {
+    fulfillmentMode,
+    deliveryFee: String(Number(deliveryFee) || 0),
+    deliveryMinOrder: String(Number(deliveryMinOrder) || 0),
+    deliveryNotes,
+  };
   const deliveryHasChanges =
     JSON.stringify(deliveryValues) !== JSON.stringify(deliveryBaseline);
   const shippingHasChanges = shippingEstimate !== shippingBaseline.estimate;
@@ -215,11 +227,21 @@ const StorePage = () => {
 
     let appliedDelivery = null;
     if (deliveryHasChanges) {
-      if (!deliveryEnabled && !pickupEnabled) {
-        return push("Activa al menos una forma de entrega: pickup o domicilio", "error");
+      if (!fulfillmentMode) {
+        return push("Elige un modo de venta", "error");
       }
-      payload.delivery_enabled = deliveryEnabled;
-      payload.pickup_enabled = pickupEnabled;
+      const fee = Number(deliveryFee);
+      const minOrder = Number(deliveryMinOrder);
+      if (!Number.isFinite(fee) || fee < 0) {
+        return push("El costo de envío debe ser un número mayor o igual a 0", "error");
+      }
+      if (!Number.isFinite(minOrder) || minOrder < 0) {
+        return push("El pedido mínimo debe ser un número mayor o igual a 0", "error");
+      }
+      payload.fulfillment_mode = fulfillmentMode;
+      payload.delivery_fee = fee;
+      payload.delivery_min_order = minOrder;
+      payload.delivery_notes = deliveryNotes;
       appliedDelivery = { ...deliveryValues };
     }
 
@@ -535,10 +557,10 @@ const StorePage = () => {
 
       <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mt-4">
         <h2 className="text-ate-md font-semibold text-ate-text-primary m-0">
-          Envíos con Aytencargo
+          Tiempo de entrega
         </h2>
         <p className="text-ate-xs text-ate-text-hint m-0 mt-0.5">
-          Configuración de entrega cuando el pedido lo reparte Aytencargo.
+          Se muestra a tus clientes como referencia al pedir.
         </p>
 
         <label className="block mt-4">
@@ -560,56 +582,88 @@ const StorePage = () => {
       </section>
 
       <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mt-4">
-        <h2 className="text-ate-md font-semibold text-ate-text-primary m-0">Entrega</h2>
+        <h2 className="text-ate-md font-semibold text-ate-text-primary m-0">Modo de venta</h2>
         <p className="text-ate-xs text-ate-text-hint m-0 mt-0.5">
-          Elige cómo reciben sus pedidos tus clientes. Puedes ofrecer pickup, domicilio con
-          Aytencargo o ambos.
+          Elige cómo pueden comprar tus clientes. El domicilio lo entrega el negocio; no hay
+          repartidores de Aytencargo.
         </p>
 
-        <div className="mt-4 flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <span className="block text-ate-xs font-medium text-ate-text-secondary">
-              Recoger en tienda
-            </span>
-            <span className="block text-ate-2xs text-ate-text-hint">
-              El cliente paga al recoger y no se calcula envío.
-            </span>
-          </div>
-          <Toggle
-            active={pickupEnabled}
-            onToggle={setPickupEnabled}
-            label="Recoger en tienda activo"
-          />
-        </div>
+        <label className="block mt-4">
+          <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
+            Modo
+          </span>
+          <select
+            className={inputClass}
+            value={fulfillmentMode}
+            onChange={(event) => setFulfillmentMode(event.target.value)}
+          >
+            <option value="pickup">Solo recoger en tienda</option>
+            <option value="delivery">Solo domicilio (entrega propia)</option>
+            <option value="both">Pickup y domicilio</option>
+            <option value="menu_only">Solo menú (sin pedidos)</option>
+          </select>
+        </label>
 
-        <div className="mt-4 flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <span className="block text-ate-xs font-medium text-ate-text-secondary">
-              Domicilio con Aytencargo
-            </span>
-            <span className="block text-ate-2xs text-ate-text-hint">
-              Un repartidor de Aytencargo lleva el pedido. El cliente paga el servicio del
-              repartidor; el negocio no paga comisión.
-            </span>
-          </div>
-          <Toggle
-            active={deliveryEnabled}
-            onToggle={setDeliveryEnabled}
-            label="Domicilio con Aytencargo activo"
-          />
-        </div>
-
-        {!pickupEnabled && !deliveryEnabled && (
-          <p className="text-ate-2xs text-ate-amber mt-3 mb-0">
-            Activa al menos una forma de entrega para recibir pedidos.
+        {fulfillmentMode === "menu_only" ? (
+          <p className="text-ate-2xs text-ate-text-hint mt-3 mb-0">
+            El negocio solo muestra su menú. Los clientes podrán verlo, pero no hacer pedidos.
+          </p>
+        ) : (
+          <p className="text-ate-2xs text-ate-text-hint mt-3 mb-0">
+            {fulfillmentMode === "pickup"
+              ? "El cliente recoge y paga en tienda. No se cobra envío."
+              : "El negocio prepara y entrega el pedido. El envío se suma al total."}
           </p>
         )}
 
-        {deliveryEnabled && (
-          <p className="text-ate-2xs text-ate-text-hint mt-3 mb-0">
-            Si no hay repartidores disponibles, el pedido queda esperando y se asigna cuando uno
-            se conecte. El envío se calcula con la tarifa del repartidor.
-          </p>
+        {(fulfillmentMode === "delivery" || fulfillmentMode === "both") && (
+          <div className="mt-4 space-y-3">
+            <label className="block">
+              <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
+                Costo de envío
+              </span>
+              <input
+                className={inputClass}
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="0.01"
+                value={deliveryFee}
+                onChange={(event) => setDeliveryFee(event.target.value)}
+                placeholder="0.00"
+              />
+            </label>
+            <label className="block">
+              <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
+                Pedido mínimo para domicilio
+              </span>
+              <input
+                className={inputClass}
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="0.01"
+                value={deliveryMinOrder}
+                onChange={(event) => setDeliveryMinOrder(event.target.value)}
+                placeholder="0.00"
+              />
+              <span className="block text-ate-2xs text-ate-text-hint mt-1">
+                Déjalo en 0 si no hay mínimo.
+              </span>
+            </label>
+            <label className="block">
+              <span className="block text-ate-xs font-medium text-ate-text-secondary mb-1.5">
+                Notas de entrega (opcional)
+              </span>
+              <textarea
+                className={`${inputClass} h-20 py-2 resize-none`}
+                maxLength={300}
+                value={deliveryNotes}
+                onChange={(event) => setDeliveryNotes(event.target.value)}
+                placeholder="Ej. entregamos de 10:00 a 19:00, no entramos a fraccionamientos…"
+              />
+            </label>
+          </div>
         )}
       </section>
 

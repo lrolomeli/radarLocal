@@ -7,7 +7,7 @@ const STORAGE_KEY = "ecd_checkout_draft";
 const emptyDraft = (businessId = null) => ({
   businessId,
   addressId: null,
-  channel: "aytencargo",
+  channel: "pickup",
   driverMode: null,
   driverId: null,
   driver: null,
@@ -54,9 +54,25 @@ export const CheckoutDraftProvider = ({ children }) => {
         return prev.businessId === null ? prev : emptyDraft(null);
       }
       if (prev.businessId === businessId) return prev;
-      return emptyDraft(businessId);
+      const defaultChannel = business?.fulfillment_mode === "delivery" ? "delivery" : "pickup";
+      return { ...emptyDraft(businessId), channel: defaultChannel };
     });
-  }, [businessId, items.length]);
+  }, [businessId, items.length, business?.fulfillment_mode]);
+
+  useEffect(() => {
+    if (!business) return;
+    const mode = business.fulfillment_mode || (business.delivery_enabled ? "both" : "pickup");
+    const allowed =
+      mode === "delivery" ? ["delivery"] : mode === "both" ? ["pickup", "delivery"] : ["pickup"];
+    if (allowed.includes(draft.channel)) return;
+    setDraft((prev) => ({
+      ...prev,
+      channel: allowed[0],
+      driverMode: null,
+      driverId: null,
+      driver: null,
+    }));
+  }, [business, draft.channel]);
 
   useEffect(() => {
     try {

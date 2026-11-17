@@ -43,16 +43,16 @@ const CartPage = () => {
   const [wizardErrorCode, setWizardErrorCode] = useState(null);
 
   const missingPinAddress = (addresses || []).find((a) => !a.latitude || !a.longitude) || null;
-  const hasOrderAddress = Boolean(
-    (addresses || []).some((a) => a.latitude && a.longitude)
-  );
+  const mode = business?.fulfillment_mode || (business?.delivery_enabled ? "both" : "pickup");
+  const hasOrderAddress = Boolean((addresses || []).length);
+  const menuOnly = mode === "menu_only" || business?.orders_enabled === false;
   // Solo se exige dirección aquí cuando el negocio únicamente reparte a domicilio.
   // Si hay pickup disponible, el cliente puede elegirlo en el paso de entrega.
-  const requiresAddress =
-    business?.delivery_enabled === true && business?.pickup_enabled !== true;
+  const requiresAddress = mode === "delivery";
 
   const goCheckout = () => {
     if (loadingAddresses) return;
+    if (menuOnly) return;
     if (requiresAddress && !hasOrderAddress) {
       setShowAddressRequired(true);
       return;

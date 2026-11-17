@@ -15,6 +15,7 @@ const cleanCategory = (value) => {
 
 const DELIVERY_TIME_ESTIMATE_MAX = 120;
 const DIRECT_DELIVERY_MODES = new Set(["fixed", "blocks"]);
+const FULFILLMENT_MODES = new Set(["pickup", "delivery", "both", "menu_only"]);
 
 const parseDirectNumber = (value, { min, max, integer = false }) => {
   if (value === null || value === undefined || value === "") return null;
@@ -90,12 +91,44 @@ const parseDirectSalesFields = (body) => {
 
 const parseFulfillmentFields = (body) => {
   const fields = {};
+
+  if (body.fulfillment_mode !== undefined) {
+    const mode = String(body.fulfillment_mode || "").trim();
+    if (!FULFILLMENT_MODES.has(mode)) {
+      return { fields, error: "El modo de venta debe ser pickup, delivery, both o menu_only" };
+    }
+    fields.fulfillment_mode = mode;
+    fields.pickup_enabled = mode === "pickup" || mode === "both";
+    fields.delivery_enabled = mode === "delivery" || mode === "both";
+  }
+
   if (body.delivery_enabled !== undefined) {
     fields.delivery_enabled = body.delivery_enabled === true || body.delivery_enabled === "true";
   }
   if (body.pickup_enabled !== undefined) {
     fields.pickup_enabled = body.pickup_enabled === true || body.pickup_enabled === "true";
   }
+
+  if (body.delivery_fee !== undefined) {
+    const fee = Number(body.delivery_fee);
+    if (!Number.isFinite(fee) || fee < 0 || fee > 10000) {
+      return { fields, error: "El costo de envío debe estar entre 0 y 10000" };
+    }
+    fields.delivery_fee = Math.round(fee * 100) / 100;
+  }
+
+  if (body.delivery_min_order !== undefined) {
+    const minOrder = Number(body.delivery_min_order);
+    if (!Number.isFinite(minOrder) || minOrder < 0 || minOrder > 100000) {
+      return { fields, error: "El pedido mínimo para domicilio debe estar entre 0 y 100000" };
+    }
+    fields.delivery_min_order = Math.round(minOrder * 100) / 100;
+  }
+
+  if (body.delivery_notes !== undefined) {
+    fields.delivery_notes = String(body.delivery_notes || "").slice(0, 300);
+  }
+
   return { fields };
 };
 
@@ -129,6 +162,8 @@ const validateBusinessPayload = (body) => {
   }
   const direct = parseDirectSalesFields(body);
   if (direct.error) return direct.error;
+  const fulfillment = parseFulfillmentFields(body);
+  if (fulfillment.error) return fulfillment.error;
   return null;
 };
 
@@ -184,6 +219,7 @@ export {
   cleanDeliveryTime,
   DELIVERY_TIME_ESTIMATE_MAX,
   DIRECT_DELIVERY_MODES,
+  FULFILLMENT_MODES,
   parseDirectSalesFields,
   parseFulfillmentFields,
   validateBusinessPayload,
@@ -197,6 +233,7 @@ export default {
   cleanDeliveryTime,
   DELIVERY_TIME_ESTIMATE_MAX,
   DIRECT_DELIVERY_MODES,
+  FULFILLMENT_MODES,
   parseDirectSalesFields,
   parseFulfillmentFields,
   validateBusinessPayload,

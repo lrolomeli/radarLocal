@@ -136,5 +136,5 @@ Historial de decisiones y planes del proyecto. Cada cambio grande en el proyecto
 | `done/order-requests.md` | Implementado — solicitudes de pedido libre para negocios sin productos, bandeja negocio/super y confirmación por WhatsApp (commit `7ea2991`) |
 | `done/chat-pedidos.md` | Implementado — chat interno por pedido y solicitud con hilos, no leídos, bandejas y SSE (ver historial de git) |
 | `done/tiendas-autoservicio.md` | Implementado — tiendas públicas al instante, pickup por defecto, domicilio opt-in, sin comisión de plataforma y enlace/QR para compartir (commit `06e5e4c`) |
-| `pending/social-network.md` | En implementación (Fase 1) — red social de negocios: reseñas, feed, descubrimiento, pines comunitarios, rangos de explorador y alta de negocios por WhatsApp |
+| `pending/social-network.md` | En implementación (Fases 1-2) — red social de negocios: reseñas, feed, descubrimiento, pines comunitarios, rangos de explorador y alta de negocios por WhatsApp |
 | `pending/mercado-precios.md` | Implementado en código (v1) — bitácora pública de compras de usuarios; sin negocios, sin barcode y sin estadísticas todavía. Pendiente verificación manual |

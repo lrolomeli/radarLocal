@@ -51,6 +51,30 @@ const buildEntry = (product, quantity, variantLabel, note = "") => ({
   note: note || "",
 });
 
+const businessSnapshot = (business) => ({
+  id: business.id,
+  slug: business.slug,
+  name: business.name,
+  logo: business.logo || null,
+  reputation_exempt: business.reputation_exempt === true,
+  delivery_time_estimate: business.delivery_time_estimate || null,
+  fulfillment_mode: business.fulfillment_mode || (business.delivery_enabled ? "both" : "pickup"),
+  orders_enabled: business.orders_enabled !== false,
+  delivery_fee: Number(business.delivery_fee) || 0,
+  delivery_min_order: Number(business.delivery_min_order) || 0,
+  delivery_notes: business.delivery_notes || "",
+  delivery_enabled: business.delivery_enabled === true,
+  direct_sales_enabled: business.direct_sales_enabled === true,
+  pickup_enabled: business.pickup_enabled === true,
+  self_fulfillment_status: business.self_fulfillment_status || "disabled",
+  direct_delivery_mode: business.direct_delivery_mode || "fixed",
+  direct_delivery_fixed_fee: Number(business.direct_delivery_fixed_fee) || 0,
+  direct_delivery_block_meters: Number(business.direct_delivery_block_meters) || 100,
+  direct_delivery_block_price: Number(business.direct_delivery_block_price) || 0,
+  direct_delivery_max_distance_km: business.direct_delivery_max_distance_km ?? null,
+  direct_delivery_time_estimate: business.direct_delivery_time_estimate || null,
+});
+
 export const CartProvider = ({ children }) => {
   const [cart, setCart] = useState(read);
   const { data: config } = useQuery({
@@ -97,24 +121,7 @@ export const CartProvider = ({ children }) => {
       nextItems.push(buildEntry(product, quantity, variantLabel, note));
     }
     setCart({
-      business: {
-        id: business.id,
-        slug: business.slug,
-        name: business.name,
-        logo: business.logo || null,
-        reputation_exempt: business.reputation_exempt === true,
-        delivery_time_estimate: business.delivery_time_estimate || null,
-        delivery_enabled: business.delivery_enabled === true,
-        direct_sales_enabled: business.direct_sales_enabled === true,
-        pickup_enabled: business.pickup_enabled === true,
-        self_fulfillment_status: business.self_fulfillment_status || "disabled",
-        direct_delivery_mode: business.direct_delivery_mode || "fixed",
-        direct_delivery_fixed_fee: Number(business.direct_delivery_fixed_fee) || 0,
-        direct_delivery_block_meters: Number(business.direct_delivery_block_meters) || 100,
-        direct_delivery_block_price: Number(business.direct_delivery_block_price) || 0,
-        direct_delivery_max_distance_km: business.direct_delivery_max_distance_km ?? null,
-        direct_delivery_time_estimate: business.direct_delivery_time_estimate || null,
-      },
+      business: businessSnapshot(business),
       items: nextItems,
     });
     return { ok: true };
@@ -125,24 +132,7 @@ export const CartProvider = ({ children }) => {
       return { ok: false, reason: "max_items", maxItems };
     }
     setCart({
-      business: {
-        id: business.id,
-        slug: business.slug,
-        name: business.name,
-        logo: business.logo || null,
-        reputation_exempt: business.reputation_exempt === true,
-        delivery_time_estimate: business.delivery_time_estimate || null,
-        delivery_enabled: business.delivery_enabled === true,
-        direct_sales_enabled: business.direct_sales_enabled === true,
-        pickup_enabled: business.pickup_enabled === true,
-        self_fulfillment_status: business.self_fulfillment_status || "disabled",
-        direct_delivery_mode: business.direct_delivery_mode || "fixed",
-        direct_delivery_fixed_fee: Number(business.direct_delivery_fixed_fee) || 0,
-        direct_delivery_block_meters: Number(business.direct_delivery_block_meters) || 100,
-        direct_delivery_block_price: Number(business.direct_delivery_block_price) || 0,
-        direct_delivery_max_distance_km: business.direct_delivery_max_distance_km ?? null,
-        direct_delivery_time_estimate: business.direct_delivery_time_estimate || null,
-      },
+      business: businessSnapshot(business),
       items: [buildEntry(product, quantity, variantLabel)],
     });
     return { ok: true };

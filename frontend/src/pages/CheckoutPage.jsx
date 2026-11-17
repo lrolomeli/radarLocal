@@ -11,7 +11,6 @@ import {
   Clock,
   Truck,
   Store,
-  UserCheck,
 } from "lucide-react";
 import { useCart } from "../contexts/CartContext.jsx";
 import { useCheckoutDraft } from "../contexts/CheckoutDraftContext.jsx";
@@ -27,8 +26,6 @@ import AddressWizard from "../components/address/AddressWizard.jsx";
 import AddressPickerModal from "../components/address/AddressPickerModal.jsx";
 import AddressRequiredModal from "../components/address/AddressRequiredModal.jsx";
 import OrderConfirmationModal from "../components/cart/OrderConfirmationModal.jsx";
-import DriverLevelBadge from "../components/driver/DriverLevelBadge.jsx";
-import DriverRatingSummary from "../components/driver/DriverRatingSummary.jsx";
 import Sheet from "../ui/Sheet.jsx";
 
 const OrderSummary = ({
@@ -51,8 +48,7 @@ const OrderSummary = ({
       {!pickupChannel && (
         <div className="flex justify-between">
           <dt className="text-ate-text-secondary">
-            Servicio
-            {quote?.delivery_fee_estimated ? " estimado" : ""}{" "}
+            Envío{" "}
             {quote?.items_count ? (
               <span className="text-ate-text-hint">({quote.items_count} artículos)</span>
             ) : null}
@@ -64,9 +60,6 @@ const OrderSummary = ({
               <span className="text-ate-text-savings font-semibold">GRATIS</span>
             ) : (
               formatPrice(deliveryBreakdown.effectiveFee)
-            )}
-            {!quoting && quote?.delivery_fee_estimated && (
-              <span className="block text-ate-2xs text-ate-text-hint">estimado</span>
             )}
           </dd>
         </div>
@@ -86,15 +79,10 @@ const OrderSummary = ({
         </dd>
       </div>
     </dl>
-    {!quoting && quote?.delivery_fee_estimated && (
-      <p className="text-ate-2xs text-ate-text-hint mt-2 mb-0">
-        El envío es estimado y se ajustará cuando un repartidor acepte tu pedido.
-      </p>
-    )}
     <p className="text-ate-2xs text-ate-text-hint mt-2 mb-0">
       Pedido para <strong>{business.name}</strong>.
     </p>
-    {business.delivery_time_estimate && (
+    {!pickupChannel && business.delivery_time_estimate && (
       <p className="flex items-center gap-1.5 text-ate-2xs text-ate-text-secondary mt-1.5 mb-0">
         <Clock size={12} className="shrink-0" /> Tiempo de entrega:{" "}
         {business.delivery_time_estimate}
@@ -109,15 +97,7 @@ const CheckoutPage = () => {
   const { push } = useToast();
   const queryClient = useQueryClient();
   const { business, items, subtotal, clear } = useCart();
-  const {
-    addressId,
-    channel,
-    driverMode,
-    driverId,
-    driver,
-    setAddressId,
-    reset,
-  } = useCheckoutDraft();
+  const { addressId, channel, setAddressId, reset } = useCheckoutDraft();
   const { data: addresses, isLoading: loadingAddresses } = useAddresses();
   const { getCurrentPosition, getLastError } = useGeoLocation();
 
@@ -133,19 +113,15 @@ const CheckoutPage = () => {
   const [showConfirm, setShowConfirm] = useState(false);
   const [selected, setSelected] = useState("none");
 
-  const canDelivery = business?.delivery_enabled === true;
-  const canPickup = business?.pickup_enabled === true;
-  const pickup = channel === "pickup" && canPickup;
-  const effectiveChannel =
-    !canDelivery && canPickup ? "pickup" : pickup ? "pickup" : "aytencargo";
-  const pickupChannel = effectiveChannel === "pickup";
-  const autoMode = driverMode === "auto";
+  const mode = business?.fulfillment_mode || (business?.delivery_enabled ? "both" : "pickup");
+  const canDelivery = mode === "delivery" || mode === "both";
+  const canPickup = mode === "pickup" || mode === "both";
+  const pickupChannel = channel === "pickup" && canPickup;
+  const effectiveChannel = canDelivery && channel === "delivery" ? "delivery" : "pickup";
   const discount =
     selected === "none" ? { kind: "none" } : { kind: "coupon", redemption_id: selected };
   const selectedAddress = addresses?.find((address) => address.id === addressId) || null;
-  const missingAddress =
-    !pickupChannel &&
-    Boolean(!selectedAddress || !selectedAddress.latitude || !selectedAddress.longitude);
+  const missingAddress = effectiveChannel === "delivery" && !selectedAddress;
 
   useEffect(() => {
     if (!addresses?.length) return;
@@ -161,13 +137,8 @@ const CheckoutPage = () => {
   const quotePayload = business && items.length
     ? {
         business_id: business.id,
-        address_id: pickupChannel ? undefined : addressId || undefined,
+        address_id: effectiveChannel === "delivery" ? addressId || undefined : undefined,
         fulfillment_channel: effectiveChannel,
-        driver_id:
-          effectiveChannel === "aytencargo" && driverMode === "driver"
-            ? driverId || undefined
-            : undefined,
-        auto_assign: effectiveChannel === "aytencargo" && autoMode,
         discount,
         items: items.map((i) => ({
           product_id: i.product_id,
@@ -190,8 +161,6 @@ const CheckoutPage = () => {
       addressId,
       selected,
       effectiveChannel,
-      driverMode,
-      driverId,
       items.map((i) => `${i.line_id}:${i.quantity}`).join(","),
     ],
     queryFn: () => orderService.quote(quotePayload),
@@ -215,8 +184,8 @@ const CheckoutPage = () => {
 
   if (!business || !items.length) return <Navigate to="/carrito" replace />;
 
-  if (effectiveChannel === "aytencargo" && !driverId && !autoMode) {
-    return <Navigate to="/carrito/entrega" replace />;
+  if (mode === "menu_only" || business.orders_enabled === false) {
+    return <Navigate to="/carrito" replace />;
   }
 
   const total = quote?.total ?? subtotal;
@@ -230,9 +199,6 @@ const CheckoutPage = () => {
 
   const changeAddress = (id) => {
     if (id === addressId) return;
-    if (driverMode === "driver") {
-      push("Cambió la dirección. Elige tu repartidor de nuevo.", "info", 4500);
-    }
     setAddressId(id);
   };
 
@@ -240,11 +206,7 @@ const CheckoutPage = () => {
     setWizardSeed(null);
     setWizardError("");
     setWizardErrorCode(null);
-    setWizardAddress(
-      selectedAddress && (!selectedAddress.latitude || !selectedAddress.longitude)
-        ? selectedAddress
-        : null
-    );
+    setWizardAddress(selectedAddress || null);
     setShowAddressRequired(false);
     setShowWizard(true);
   };
@@ -284,10 +246,6 @@ const CheckoutPage = () => {
     setShowConfirm(true);
   };
 
-  const driverName = driver
-    ? [driver.first_name, driver.last_name].filter(Boolean).join(" ") || "Repartidor"
-    : null;
-
   return (
     <div className="min-h-screen bg-ate-bg-page pb-[calc(10rem+env(safe-area-inset-bottom,0px))]">
       <HeaderAction>
@@ -320,13 +278,7 @@ const CheckoutPage = () => {
             >
               <MapPin
                 size={16}
-                className={`shrink-0 ${
-                  selectedAddress
-                    ? selectedAddress.latitude && selectedAddress.longitude
-                      ? "text-ate-green"
-                      : "text-ate-amber"
-                    : "text-ate-text-hint"
-                }`}
+                className={`shrink-0 ${selectedAddress ? "text-ate-green" : "text-ate-text-hint"}`}
               />
               <span className="flex-1 min-w-0">
                 {selectedAddress ? (
@@ -337,11 +289,6 @@ const CheckoutPage = () => {
                     <span className="block text-ate-2xs text-ate-text-hint">
                       {formatAddress(selectedAddress)}
                     </span>
-                    {(!selectedAddress.latitude || !selectedAddress.longitude) && (
-                      <span className="block text-ate-2xs text-ate-amber mt-0.5">
-                        Sin ubicación en el mapa — edítala para poder pedir
-                      </span>
-                    )}
                   </>
                 ) : (
                   <>
@@ -373,49 +320,27 @@ const CheckoutPage = () => {
         )}
 
         <section className="rounded-ate-lg bg-ate-bg-card border border-ate-border p-4 mb-4">
-          <h2 className="text-ate-sm font-bold text-ate-text-primary m-0 mb-2">
-            Entrega y repartidor
-          </h2>
+          <h2 className="text-ate-sm font-bold text-ate-text-primary m-0 mb-2">Entrega</h2>
           <dl className="m-0 space-y-2 text-ate-sm">
             <div className="flex justify-between gap-3">
               <dt className="text-ate-text-secondary">Modalidad</dt>
               <dd className="text-ate-text-primary m-0 flex items-center gap-1.5">
                 {pickupChannel ? <Store size={14} /> : <Truck size={14} />}
-                {pickupChannel ? "Recoger en tienda" : "Domicilio con Aytencargo"}
+                {pickupChannel ? "Recoger en tienda" : "Domicilio del negocio"}
               </dd>
             </div>
             {!pickupChannel && (
               <div className="flex justify-between gap-3">
-                <dt className="text-ate-text-secondary">Repartidor</dt>
-                <dd className="text-ate-text-primary m-0 text-right">
-                  {autoMode ? (
-                    <span className="inline-flex items-center gap-1.5">
-                      <UserCheck size={14} /> Asignación automática
-                    </span>
-                  ) : (
-                    <span className="inline-flex flex-wrap items-center justify-end gap-1.5">
-                      <span>{driverName || "Repartidor"}</span>
-                      <DriverLevelBadge level={driver?.level} />
-                    </span>
-                  )}
-                </dd>
-              </div>
-            )}
-            {!pickupChannel && driver && !autoMode && (
-              <div className="flex justify-between gap-3">
-                <dt className="text-ate-text-secondary">Reputación</dt>
+                <dt className="text-ate-text-secondary">Envío</dt>
                 <dd className="text-ate-text-primary m-0">
-                  <DriverRatingSummary
-                    average={driver.rating_average}
-                    count={driver.rating_count}
-                  />
+                  {formatPrice(quote?.delivery_fee ?? 0)}
                 </dd>
               </div>
             )}
           </dl>
-          {autoMode && (
+          {!pickupChannel && (
             <p className="text-ate-2xs text-ate-text-hint mt-2 mb-0">
-              Enviaremos tu pedido al primer repartidor disponible de tu zona.
+              El negocio se encarga de preparar y entregar tu pedido.
             </p>
           )}
           <button
@@ -440,7 +365,7 @@ const CheckoutPage = () => {
               <span className="block text-ate-2xs text-ate-text-hint">
                 {pickupChannel
                   ? "Paga en la tienda cuando recojas tu pedido."
-                  : "Paga al repartidor cuando llegue tu pedido."}
+                  : "Paga al recibir tu pedido."}
               </span>
             </span>
           </div>
@@ -531,11 +456,9 @@ const CheckoutPage = () => {
           <p className="text-ate-sm text-ate-text-secondary mt-2 mb-5">
             {pickupChannel
               ? "Recogerás tu pedido en la tienda y pagarás al recoger."
-              : autoMode
-              ? "Enviaremos tu pedido al primer repartidor disponible de tu zona. El envío quedará fijo cuando acepte."
-              : `${driverName || "El repartidor"} debe aceptar tu pedido. El envío de ${formatPrice(
-                  driver?.delivery_fee ?? 0
-                )} quedará fijo cuando acepte.`}
+              : `El negocio preparará y entregará tu pedido. Envío: ${formatPrice(
+                  quote?.delivery_fee ?? 0
+                )}.`}
           </p>
           <div className="w-full flex gap-2">
             <button

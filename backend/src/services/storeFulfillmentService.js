@@ -10,6 +10,7 @@ import platformFeeService from "./platformFeeService.js";
 const AYTENCARGO = "aytencargo";
 const STORE = "store";
 const PICKUP = "pickup";
+const DELIVERY = "delivery";
 
 const STORE_ORDER_TRANSITIONS = {
   pending: ["accepted", "on_the_way", "delivered"],
@@ -19,14 +20,24 @@ const STORE_ORDER_TRANSITIONS = {
 
 const PICKUP_ORDER_TRANSITIONS = {
   pending: ["accepted", "delivered"],
-  accepted: ["delivered"],
+  accepted: ["ready", "delivered"],
+  ready: ["delivered"],
+};
+
+const DELIVERY_ORDER_TRANSITIONS = {
+  pending: ["accepted", "delivered"],
+  accepted: ["out_for_delivery", "delivered"],
+  out_for_delivery: ["delivered"],
 };
 
 const isStoreChannel = (value) => value === STORE;
 const isPickupChannel = (value) => value === PICKUP;
+const isDeliveryChannel = (value) => value === DELIVERY;
 // `store` queda como canal legacy para pedidos históricos; `pickup` es el canal
-// gestionado por el negocio en la operación nueva.
-const isSelfFulfilledChannel = (value) => isStoreChannel(value) || isPickupChannel(value);
+// gestionado por el negocio en la operación nueva; `delivery` es el domicilio
+// propio del negocio, sin repartidores de Aytencargo.
+const isSelfFulfilledChannel = (value) =>
+  isStoreChannel(value) || isPickupChannel(value) || isDeliveryChannel(value);
 
 // Compatibilidad con llamadas antiguas: el pickup ya no requiere aprobación.
 const canSelfFulfill = () => true;
@@ -37,6 +48,7 @@ const effectivePickup = (business) => business?.pickup_enabled === true;
 
 const resolveFulfillmentChannel = (requested, existingOrder, business) => {
   if (existingOrder) return existingOrder.fulfillment_channel || AYTENCARGO;
+  if (isDeliveryChannel(requested)) return DELIVERY;
   if (isStoreChannel(requested)) return STORE;
   if (isPickupChannel(requested)) return PICKUP;
   if (requested === AYTENCARGO) return AYTENCARGO;
@@ -49,6 +61,13 @@ const maxDistanceForChannel = () => null;
 async function resolveChannelPricing(db, business, channel, distanceKm) {
   if (isPickupChannel(channel)) {
     return { commissionRate: 0, deliveryFee: 0 };
+  }
+
+  if (isDeliveryChannel(channel)) {
+    return {
+      commissionRate: 0,
+      deliveryFee: Math.round((Number(business.delivery_fee) || 0) * 100) / 100,
+    };
   }
 
   if (isStoreChannel(channel)) {
@@ -91,9 +110,11 @@ async function advanceStoreOrder(db, user, orderId, nextStatus) {
   if (["delivered", "cancelled", "unfulfilled"].includes(order.status)) {
     throw new ConflictError("El pedido ya está cerrado", "order_closed");
   }
-  const transitions = isPickupChannel(order.fulfillment_channel)
-    ? PICKUP_ORDER_TRANSITIONS
-    : STORE_ORDER_TRANSITIONS;
+  const transitions = isDeliveryChannel(order.fulfillment_channel)
+    ? DELIVERY_ORDER_TRANSITIONS
+    : isPickupChannel(order.fulfillment_channel)
+      ? PICKUP_ORDER_TRANSITIONS
+      : STORE_ORDER_TRANSITIONS;
   const allowed = transitions[order.status] || [];
   const status = String(nextStatus || "");
   if (!allowed.includes(status)) {
@@ -102,7 +123,7 @@ async function advanceStoreOrder(db, user, orderId, nextStatus) {
 
   const fields = { status };
   if (status === "accepted") fields.accepted_at = new Date();
-  if (status === "on_the_way") fields.on_the_way_at = new Date();
+  if (status === "on_the_way" || status === "out_for_delivery") fields.on_the_way_at = new Date();
   if (status === "delivered") fields.delivered_at = new Date();
 
   const updated = await orderRepo.updateStatus(db, order.id, fields);
@@ -119,8 +140,10 @@ export {
   AYTENCARGO,
   STORE,
   PICKUP,
+  DELIVERY,
   isStoreChannel,
   isPickupChannel,
+  isDeliveryChannel,
   isSelfFulfilledChannel,
   canSelfFulfill,
   effectiveDirectSales,
@@ -134,8 +157,10 @@ export default {
   AYTENCARGO,
   STORE,
   PICKUP,
+  DELIVERY,
   isStoreChannel,
   isPickupChannel,
+  isDeliveryChannel,
   isSelfFulfilledChannel,
   canSelfFulfill,
   effectiveDirectSales,

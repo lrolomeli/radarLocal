@@ -251,8 +251,21 @@ const STATUS_MESSAGES = {
       if (channel === "store") {
         return `Tu pedido ${order.order_number} de ${businessName} fue aceptado y la tienda lo está preparando. Total a pagar: ${money(order.total)}.`;
       }
+      if (channel === "delivery") {
+        return `Tu pedido ${order.order_number} de ${businessName} fue aceptado y el negocio lo está preparando. Total a pagar: ${money(order.total)}.`;
+      }
       return `Tu pedido ${order.order_number} de ${businessName} fue aceptado y va en camino. Total a pagar: ${money(order.total)}.`;
     },
+  },
+  ready: {
+    subject: "Tu pedido está listo",
+    customer: (order, businessName) =>
+      `Tu pedido ${order.order_number} de ${businessName} está listo para recoger. Total a pagar: ${money(order.total)}.`,
+  },
+  out_for_delivery: {
+    subject: "Tu pedido va en camino",
+    customer: (order, businessName) =>
+      `Tu pedido ${order.order_number} de ${businessName} va en camino. Total a pagar: ${money(order.total)}.`,
   },
   on_the_way: {
     subject: "Tu pedido va en camino",

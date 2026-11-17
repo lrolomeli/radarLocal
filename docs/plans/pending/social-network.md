@@ -1,6 +1,6 @@
 # Plan: Aytencargo — red social de negocios locales
 
-> **Estado:** En implementación — branch `feat/social-network`. Fases 0 y 1 completadas.
+> **Estado:** En implementación — branch `feat/social-network`. Fases 0, 1 y 2 completadas. Fase 3 pendiente.
 >
 > **Origen:** este plan reemplaza el enfoque de marketplace de delivery con repartidores por una
 > red social de descubrimiento y pedidos gestionados por cada negocio.
@@ -500,10 +500,12 @@ Límite: **1 solicitud por usuario cada 24 h**.
 
 ### Fase 2 — Pedidos sin repartidores
 
-- `fulfillment_mode` y envío del negocio.
-- Checkout adaptado; `menu_only` sin pedidos.
-- Estados de pedido simplificados.
-- Módulo de repartidor **oculto** de la UI (aún no eliminado).
+- [x] `fulfillment_mode` y envío del negocio.
+- [x] Checkout adaptado; `menu_only` sin pedidos.
+- [x] Estados de pedido simplificados (`accepted`, `ready`, `out_for_delivery`, `delivered`).
+- [x] Módulo de repartidor **oculto** de la UI; el canal legacy `aytencargo` se conserva para
+  pedidos históricos y se elimina en Fase 3.
+- [x] Verificado: 433 tests backend, 17 frontend, lint y build.
 
 ### Fase 3 — Eliminación total de repartidores, comisión y reputación
 

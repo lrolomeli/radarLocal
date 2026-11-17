@@ -4,6 +4,7 @@ import { useCart } from "../contexts/CartContext.jsx";
 import { useToast } from "../contexts/ToastContext.jsx";
 import {
   BUSINESS_CLOSED_CAN_ADD_MESSAGE,
+  BUSINESS_MENU_ONLY_MESSAGE,
   BUSINESS_PAUSED_MESSAGE,
 } from "../utils/messages.js";
 
@@ -16,6 +17,10 @@ export function useAddProductToCart() {
     (business, product, quantity = 1) => {
       if (business?.orders_paused) {
         push(BUSINESS_PAUSED_MESSAGE, "info");
+        return;
+      }
+      if (business?.fulfillment_mode === "menu_only" || business?.orders_enabled === false) {
+        push(BUSINESS_MENU_ONLY_MESSAGE, "info");
         return;
       }
       if ((product.options || []).length > 0 || (product.grouping_ids || []).length > 0) {

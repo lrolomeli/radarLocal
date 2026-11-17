@@ -47,12 +47,16 @@ function decorate(business, origin) {
   const distance =
     origin && coords ? haversine(origin.lat, origin.lng, coords.lat, coords.lng) : null;
   const ordersPaused = business.orders_paused === true;
+  const fulfillmentMode = business.fulfillment_mode || "pickup";
   return {
     lat: coords?.lat ?? null,
     lng: coords?.lng ?? null,
     distance_km: distance === null ? null : Math.round(distance * 100) / 100,
     is_open: !ordersPaused && isWithinHours(business.hours, business.timezone).open,
     orders_paused: ordersPaused,
+    fulfillment_mode: fulfillmentMode,
+    orders_enabled: fulfillmentMode !== "menu_only",
+    delivery_fee: Number(business.delivery_fee) || 0,
   };
 }
 
@@ -154,7 +158,7 @@ async function listProductStacks(db, { businesses = 6, perBusiness = 5, lat, lng
 
   const { rows: candidates } = await db(
     `SELECT DISTINCT b.id, b.slug, b.name, b.logo, b.address, b.hours, b.timezone, b.orders_paused,
-            b.reputation_exempt, b.home_position
+            b.reputation_exempt, b.home_position, b.fulfillment_mode, b.delivery_fee
      FROM businesses b
      JOIN products p ON p.business_id = b.id AND p.available = true
        AND (p.stock IS NULL OR p.stock > 0)
@@ -206,6 +210,9 @@ async function listProductStacks(db, { businesses = 6, perBusiness = 5, lat, lng
         distance_km: business.distance_km,
         orders_paused: business.orders_paused === true,
         reputation_exempt: business.reputation_exempt === true,
+        fulfillment_mode: business.fulfillment_mode || "pickup",
+        orders_enabled: (business.fulfillment_mode || "pickup") !== "menu_only",
+        delivery_fee: Number(business.delivery_fee) || 0,
       },
       products: byBusiness.get(business.id) || [],
     }))
@@ -227,7 +234,9 @@ async function searchProducts(db, { search, lat, lng, limit } = {}) {
             b.address, b.hours, b.timezone,
             b.orders_paused AS business_orders_paused,
             b.reputation_exempt AS business_reputation_exempt,
-            b.catalog_images_enabled AS business_catalog_images_enabled
+            b.catalog_images_enabled AS business_catalog_images_enabled,
+            b.fulfillment_mode AS business_fulfillment_mode,
+            b.delivery_fee AS business_delivery_fee
      FROM products p
      JOIN businesses b ON b.id = p.business_id
      LEFT JOIN unit_definitions u ON u.key = p.unit_key
@@ -277,6 +286,9 @@ async function searchProducts(db, { search, lat, lng, limit } = {}) {
         orders_paused: meta.orders_paused === true,
         reputation_exempt: row.business_reputation_exempt === true,
         catalog_images_enabled: row.business_catalog_images_enabled !== false,
+        fulfillment_mode: row.business_fulfillment_mode || "pickup",
+        orders_enabled: (row.business_fulfillment_mode || "pickup") !== "menu_only",
+        delivery_fee: Number(row.business_delivery_fee) || 0,
       },
     };
   });
@@ -350,6 +362,11 @@ async function getStorefront(db, slug, { lat, lng } = {}) {
       reputation_exempt: business.reputation_exempt === true,
       consent_status: business.consent_status || "unverified",
       catalog_images_enabled: business.catalog_images_enabled !== false,
+      fulfillment_mode: business.fulfillment_mode || "pickup",
+      orders_enabled: (business.fulfillment_mode || "pickup") !== "menu_only",
+      delivery_fee: Number(business.delivery_fee) || 0,
+      delivery_min_order: Number(business.delivery_min_order) || 0,
+      delivery_notes: business.delivery_notes || "",
       delivery_enabled: business.delivery_enabled === true,
       direct_sales_enabled: effectiveDirectSales(business),
       pickup_enabled: effectivePickup(business),

@@ -35,7 +35,7 @@ const OrderCard = ({
   const address = [order.street, order.ext_num, order.int_num && `Int. ${order.int_num}`, order.colonia, order.city].filter(Boolean).join(", ");
   const driver = [order.driver_first_name, order.driver_last_name].filter(Boolean).join(" ");
   const driverDigits = String(order.driver_phone || "").replace(/\D/g, "");
-  const selfFulfilled = ["store", "pickup"].includes(order.fulfillment_channel);
+  const selfFulfilled = ["store", "pickup", "delivery"].includes(order.fulfillment_channel);
   const unassignedDelivery =
     !selfFulfilled &&
     order.status === "pending" &&
@@ -153,6 +153,8 @@ const OrderCard = ({
           <dd className="text-ate-text-primary m-0">
             {order.fulfillment_channel === "pickup"
               ? "Recoger en tienda"
+              : order.fulfillment_channel === "delivery"
+              ? "Domicilio del negocio"
               : order.fulfillment_channel === "store"
               ? "Tienda"
               : "Aytencargo"}
@@ -173,7 +175,8 @@ const OrderCard = ({
         {order.fulfillment_channel !== "pickup" && (
           <div className="flex justify-between">
             <dt className="text-ate-text-secondary">
-              Servicio {order.delivery_fee_estimated ? "estimado " : ""}({order.items_count} artículos)
+              {order.fulfillment_channel === "delivery" ? "Envío" : "Servicio"}{" "}
+              {order.delivery_fee_estimated ? "estimado " : ""}({order.items_count} artículos)
             </dt>
             <dd className="text-ate-text-primary m-0">
               {unassignedDelivery && !order.delivery_fee_estimated ? (

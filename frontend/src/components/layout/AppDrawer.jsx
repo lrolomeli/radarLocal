@@ -8,7 +8,6 @@ import {
   Inbox,
   User,
   Store,
-  Truck,
   ShieldCheck,
   Ticket,
   LogIn,
@@ -55,7 +54,7 @@ const Section = ({ title, children }) => (
 
 const AppDrawer = () => {
   const { isOpen, closeMenu } = useMobileMenu();
-  const { isLoggedIn, isSuperAdmin, businessRoles, isDriver, user, logout } = useAuth();
+  const { isLoggedIn, isSuperAdmin, businessRoles, user, logout } = useAuth();
   const { itemsCount } = useCart();
   const { total: chatUnread } = useChatUnread({ scope: "client", enabled: isLoggedIn });
   const location = useLocation();
@@ -190,9 +189,6 @@ const AppDrawer = () => {
                 active={isActive("/cuenta/negocios")}
                 onNavigate={go}
               />
-              {isDriver && (
-                <NavItem to="/repartidor" icon={Truck} label="Panel repartidor" active={isActive("/repartidor")} onNavigate={go} />
-              )}
               {isSuperAdmin && (
                 <NavItem to="/super" icon={ShieldCheck} label="Panel super admin" active={isActive("/super")} onNavigate={go} />
               )}

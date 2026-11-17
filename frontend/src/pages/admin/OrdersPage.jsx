@@ -61,8 +61,8 @@ const AdminOrdersPage = () => {
   return (
     <div className="pb-10">
       <p className="text-ate-xs text-ate-text-hint mt-0 mb-3">
-        Los pedidos con repartidor de Aytencargo los gestionan el super admin y los repartidores.
-        Los pedidos para recoger en tienda los gestionas tú.
+        Tú gestionas los pedidos de pickup y de domicilio propio del negocio. No hay repartidores
+        de Aytencargo en este flujo.
       </p>
 
       <div className="flex gap-1.5 overflow-x-auto pb-3 -mb-1">
@@ -97,7 +97,7 @@ const AdminOrdersPage = () => {
                 showAddress
                 highlight={
                   order.status === "pending" &&
-                  ["store", "pickup"].includes(order.fulfillment_channel)
+                  ["store", "pickup", "delivery"].includes(order.fulfillment_channel)
                 }
               >
                 <ChatButton
@@ -105,7 +105,7 @@ const AdminOrdersPage = () => {
                   count={orderUnread[order.id] || 0}
                   className="flex-1"
                 />
-                {["store", "pickup"].includes(order.fulfillment_channel) &&
+                {["store", "pickup", "delivery"].includes(order.fulfillment_channel) &&
                   order.status === "pending" && (
                   <button
                     type="button"
@@ -140,6 +140,16 @@ const AdminOrdersPage = () => {
                 {order.fulfillment_channel === "pickup" && order.status === "accepted" && (
                   <button
                     type="button"
+                    onClick={() => advance(order, "ready")}
+                    disabled={advancing === `${order.id}:ready`}
+                    className="flex-1 ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                  >
+                    Listo
+                  </button>
+                )}
+                {order.fulfillment_channel === "pickup" && order.status === "ready" && (
+                  <button
+                    type="button"
                     onClick={() => advance(order, "delivered")}
                     disabled={advancing === `${order.id}:delivered`}
                     className="flex-1 ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-text-primary text-ate-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
@@ -147,6 +157,27 @@ const AdminOrdersPage = () => {
                     Entregado
                   </button>
                 )}
+                {order.fulfillment_channel === "delivery" && order.status === "accepted" && (
+                  <button
+                    type="button"
+                    onClick={() => advance(order, "out_for_delivery")}
+                    disabled={advancing === `${order.id}:out_for_delivery`}
+                    className="flex-1 ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                  >
+                    En camino
+                  </button>
+                )}
+                {order.fulfillment_channel === "delivery" &&
+                  order.status === "out_for_delivery" && (
+                    <button
+                      type="button"
+                      onClick={() => advance(order, "delivered")}
+                      disabled={advancing === `${order.id}:delivered`}
+                      className="flex-1 ue-touch-target rounded-ate-lg border border-ate-border bg-ate-bg-card text-ate-text-primary text-ate-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                    >
+                      Entregado
+                    </button>
+                  )}
                 {["pending", "accepted"].includes(order.status) && (
                   <button
                     type="button"
