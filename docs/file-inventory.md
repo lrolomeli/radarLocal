@@ -95,7 +95,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `auth.js` | `/api/auth/*` y `/api/me`: registro, login con segundo factor (TOTP o email), envío de código por email, verificación de email, reenvío y perfil con roles. |
 | `businesses.js` | `/api/config` (tarifas de envío y `platform_fee_rate`), `/api/config/late-night-modal` (texto y negocio enlazado del modal de la home), `POST /api/businesses` (alta de negocio por autoservicio), `/api/businesses` (acepta `?home=1` con orden manual y sin ocultos), `/api/businesses/featured`, `/api/businesses/product-stacks`, `/api/businesses/products` (búsqueda), `/api/map/businesses` y detalle por slug. |
-| `driver.js` | `/api/driver/*`: perfil con nivel/reputación, disponibilidad, zona/precio, solicitudes directas, activos, historial, accept/reject/release, transiciones, entrega con código, `unfulfilled`, recolección en bloque, fraude y devoluciones. |
+| `driver.js` | (legacy; la UI ya no lo expone) `/api/driver/*`: perfil con nivel/reputación, disponibilidad, zona/precio, solicitudes directas, activos, historial, accept/reject/release, transiciones, entrega con código, `unfulfilled`, recolección en bloque, fraude y devoluciones. |
 | `orders.js` | `/api/orders/*`: cotización, creación, listado, detalle, edición, cancelación, calificación del repartidor (`/:id/rating`) y SSE `/events`. |
 | `orderRequests.js` | `/api/order-requests` (crear solicitud de pedido libre) y `/api/order-requests/mine` (mis solicitudes). |
 | `chat.js` | Chat interno: resolver/crear hilo por pedido o solicitud, listar/enviar mensajes, marcar leído, bandeja (`inbox`) y mapa de no leídos (`unread`). |
@@ -443,7 +443,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `StorePage.jsx` | Tienda del negocio: toggle "Tienda activa", catálogo con/sin imágenes, marca, URL/slug, tiempo de entrega, selector de modo de venta (`pickup`, `delivery`, `both`, `menu_only`), costo de envío, pedido mínimo y notas de entrega, bloque "Comparte tu tienda" (enlace, WhatsApp, QR y snippet) y `ApplyChangesBar`. |
 | `MenuPage.jsx` | Menú del negocio: subida múltiple de imágenes (hasta 20), miniaturas, orden con flechas, descarga y eliminación por página. |
 
-### `frontend/src/pages/driver/`
+### `frontend/src/pages/driver/` (legacy, no montado en la app actual)
 
 | Archivo | Función |
 |---|---|
@@ -497,7 +497,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `PrivateRoute.jsx` | Guardia de ruta que exige sesión y redirige a login preservando el origen. |
-| `DriverTermsDialog.jsx` | Modal de aceptación de los Términos para Repartidores antes de enviar la solicitud. |
+| `DriverTermsDialog.jsx` | (legacy, sin uso en la UI) Modal de aceptación de los Términos para Repartidores antes de enviar la solicitud. |
 | `ErrorBoundary.jsx` | Captura errores de render y muestra una pantalla de recuperación con recarga. |
 | `RoleRoute.jsx` | Guardia de ruta por rol (`superadmin`, `admin`, `driver`) que redirige si no está permitido. |
 | `ui.jsx` | Primitivas de UI compartidas: `AuthShell` (con volver por historial), `Field`, `PasswordField` (toggle de visibilidad), `inputClass` y botones primario/secundario. |
@@ -527,7 +527,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `home/BrandSteps.jsx` | Bloque “¿Cómo funciona?” en 3 pasos para invitados. |
 | `cart/CartItemRow.jsx` | Fila de ítem del carrito: imagen (solo si el producto la tiene), precio, `QuantityEditor`, nota y eliminar. |
 | `cart/OrderConfirmationModal.jsx` | Modal post-pedido con número, resumen y accesos a "mis pedidos" o seguir comprando. |
-| `cart/ReputationLimitModal.jsx` | Modal de límite de reputación: estrellas del nivel (0–5), nivel, mensaje para subir de nivel y límite actual. |
+| `cart/ReputationLimitModal.jsx` | (legacy, sin uso) Modal de límite de reputación: estrellas del nivel (0–5), nivel, mensaje para subir de nivel y límite actual. |
 | `driver/FraudReportModal.jsx` | Modal para reportar un pedido fraudulento: contacto WhatsApp, descripción, hasta 5 capturas de evidencia y la ubicación de la oficina de Aytencargo. |
 | `driver/DriverOrderCard.jsx` | Card completo de la entrega: `DriverBusinessCard`, domicilio con Mapa, contacto, productos, subtotal, total a cobrar y ganancia. Se usa dentro del bottom sheet. |
 | `driver/DriverLevelBadge.jsx` | Insignia de nivel con icono, color y nombre del rango. |

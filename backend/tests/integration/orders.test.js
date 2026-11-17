@@ -325,17 +325,7 @@ describe("orders", () => {
     expect(again.body.code).toBe("already_cancelled");
   });
 
-  it("bloquea pedidos que superan el límite de reputación", async () => {
-    const many = await http
-      .post("/api/orders/quote", orderPayload({ items: [{ product_id: product.id, quantity: 30 }] }))
-      .set(bearer(customer.token));
-
-    expect(many.status).toBe(403);
-    expect(many.body.code).toBe("reputation_limit");
-    expect(many.body.error).toContain("límite de compra");
-  });
-
-  it("expone la reputación y su límite en el quote", async () => {
+  it("expone la reputación neutral en el quote (sin candado por niveles)", async () => {
     const res = await http
       .post("/api/orders/quote", orderPayload())
       .set(bearer(customer.token));
@@ -343,31 +333,10 @@ describe("orders", () => {
     expect(res.body.reputation).toEqual({
       points: 0,
       level: 0,
-      limit: 125,
+      limit: null,
       outstanding: 0,
-      available: 125,
+      available: null,
     });
-  });
-
-  it("bloquea cuando el saldo pendiente acumulado supera el límite", async () => {
-    const first = await http
-      .post("/api/orders", orderPayload({ items: [{ product_id: product.id, quantity: 10 }] }))
-      .set(bearer(customer.token));
-    expect(first.status).toBe(201);
-    expect(first.body.subtotal).toBe(50);
-
-    const over = await http
-      .post("/api/orders/quote", orderPayload({ items: [{ product_id: product.id, quantity: 16 }] }))
-      .set(bearer(customer.token));
-    expect(over.status).toBe(403);
-    expect(over.body.code).toBe("reputation_limit");
-
-    const fits = await http
-      .post("/api/orders/quote", orderPayload({ items: [{ product_id: product.id, quantity: 15 }] }))
-      .set(bearer(customer.token));
-    expect(fits.status).toBe(200);
-    expect(fits.body.reputation.outstanding).toBe(50);
-    expect(fits.body.reputation.available).toBe(75);
   });
 
   it("no cuenta el pedido modificado dos veces al validar el saldo", async () => {

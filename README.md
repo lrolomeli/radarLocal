@@ -1,5 +1,10 @@
 # ecomdelivery — Plataforma de delivery multi-negocio
 
+> **Nuevo enfoque:** Aytencargo evoluciona a una red social de negocios locales. Los módulos de
+> repartidores, comisión y reputación están en retirada; cada negocio gestiona sus pedidos
+> (`pickup` o domicilio propio) y las reseñas públicas sustituyen la reputación por niveles.
+> Mercado, feed, exploradores y altas por WhatsApp ya están en la app.
+
 Aytencargo: clientes, administradores de negocio, repartidores y super admin.
 Un solo sitio en `aytencargo.com`: home y landing fusionados con la app de
 delivery. `delivery.aytencargo.com` redirige al dominio principal.

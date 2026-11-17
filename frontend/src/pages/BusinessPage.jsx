@@ -282,11 +282,6 @@ const BusinessPage = () => {
               <MapPin size={12} /> a {business.distance_km} km
             </span>
           )}
-          {business.reputation_exempt && (
-            <span className="rounded-ate-pill px-2 py-0.5 text-ate-2xs font-semibold bg-ate-amber-bg text-ate-amber border border-ate-amber/40">
-              Sin límite de reputación
-            </span>
-          )}
         </div>
 
         {showDelivery && business.delivery_time_estimate && (

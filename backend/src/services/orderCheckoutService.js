@@ -1,7 +1,6 @@
 import { haversine } from "../../helpers/distance.js";
 import { estimateDriverFeeBreakdown } from "../../helpers/driverPricing.js";
 import { isWithinHours } from "./hoursService.js";
-import { assertWithinReputationLimit, getReputation } from "./orderReputation.js";
 import { resolveDiscount } from "./discountService.js";
 import {
   DELIVERY,
@@ -365,9 +364,14 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null, exis
       (subtotal + fees.serviceAmount + fees.platformFeeAmount - discount.discountAmount) * 100
     ) / 100;
   const reputationAmount = subtotal;
-  const reputation = business.reputation_exempt
-    ? await getReputation(db, user.uid, { excludeOrderId })
-    : await assertWithinReputationLimit(db, user.uid, reputationAmount, { excludeOrderId });
+  // La reputación por niveles ya no existe; las reseñas públicas son la señal.
+  const reputation = {
+    points: 0,
+    level: 0,
+    limit: null,
+    outstanding: 0,
+    available: null,
+  };
 
   return {
     business,

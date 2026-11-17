@@ -1,9 +1,23 @@
 # Plan: Aytencargo — red social de negocios locales
 
-> **Estado:** En implementación — branch `feat/social-network`. Fases 0-2 y 4-8 completadas. Fase 3 (limpieza) y 9 (cierre) pendientes.
+> **Estado:** En implementación — branch `feat/social-network`. Fases 0-2, 4-8 y 9 (pruebas/docs) completadas.
+> Fase 3: superficie de usuario limpia; la migración destructiva de tablas/código legacy queda pendiente.
 >
 > **Origen:** este plan reemplaza el enfoque de marketplace de delivery con repartidores por una
 > red social de descubrimiento y pedidos gestionados por cada negocio.
+
+## Estado de implementación
+
+| Bloque | Commit / estado |
+|---|---|
+| Fase 1 (modelo social, exploradores, base de Mercado) | `7e18e3f` |
+| Mercado v1 (bitácora de compras) | `7e18e3f` |
+| Fase 2 (pedidos sin repartidores, modos de venta) | `e0b4b18` |
+| Fases 4-6 (API/UI social, pines y gamificación) | `07af0d3` |
+| Fases 7-8 (altas por WhatsApp, invitaciones, SEO) | `af0e372` |
+| Fase 9 (pruebas y documentación) | En este cierre |
+| Fase 3 destructiva (drop de tablas/código legacy) | Pendiente de confirmación y respaldo |
+| Extras Fase 6 (moderación/fusión, listas curadas UI, clustering) | Pendientes |
 
 ## 1. Contexto
 

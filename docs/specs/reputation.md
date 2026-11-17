@@ -1,5 +1,9 @@
 # Sistema de reputación: puntaje, niveles, fraude y suspensiones
 
+> **Legacy:** la app ya no usa niveles, saldos, límites de compra ni el candado de reputación.
+> Este documento se conserva por historial; la señal pública actual son las **reseñas** y la
+> suspensión manual por términos. La migración destructiva de tablas/columnas queda pendiente.
+
 Documento de referencia del sistema de reputación de Aytencargo. Cubre los dos saldos independientes, la curva de niveles, el proceso de reporte de fraude/devolución y las suspensiones.
 
 ## 1. Dos saldos independientes

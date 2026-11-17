@@ -1,17 +1,14 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { ShoppingBag, ArrowRight, Trash2, Clock } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { useCart } from "../contexts/CartContext.jsx";
 import { useLocation as useGeoLocation } from "../contexts/LocationContext.jsx";
 import { useAddresses } from "../hooks/useAddressGate.js";
-import { orderService } from "../services/orderService.js";
 import { formatPrice } from "../utils/units.js";
-import { ACTIVE_ORDER_STATUSES } from "../utils/orders.js";
 import HeaderAction from "../components/layout/HeaderAction.jsx";
 import CartItemRow from "../components/cart/CartItemRow.jsx";
-import ReputationLimitModal from "../components/cart/ReputationLimitModal.jsx";
 import AddressWizard from "../components/address/AddressWizard.jsx";
 import AddressRequiredModal from "../components/address/AddressRequiredModal.jsx";
 import BusinessLogo from "../ui/BusinessLogo.jsx";
@@ -20,7 +17,7 @@ import EmptyState from "../ui/EmptyState.jsx";
 const CartPage = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { isLoggedIn, reputation } = useAuth();
+  const { isLoggedIn } = useAuth();
   const {
     business,
     items,
@@ -34,7 +31,6 @@ const CartPage = () => {
   } = useCart();
   const { data: addresses, isLoading: loadingAddresses } = useAddresses({ enabled: isLoggedIn });
   const { getCurrentPosition, getLastError } = useGeoLocation();
-  const [showLimit, setShowLimit] = useState(false);
   const [showAddressRequired, setShowAddressRequired] = useState(false);
   const [showWizard, setShowWizard] = useState(false);
   const [locating, setLocating] = useState(false);
@@ -89,22 +85,6 @@ const CartPage = () => {
     }
     setShowWizard(true);
   };
-
-  const { data: orders } = useQuery({
-    queryKey: ["orders", "mine"],
-    queryFn: () => orderService.mine(),
-    enabled: isLoggedIn,
-  });
-
-  const outstanding = (orders || [])
-    .filter((order) => ACTIVE_ORDER_STATUSES.includes(order.status))
-    .reduce(
-      (sum, order) => sum + (Number(order.reputation_amount ?? order.subtotal) || 0),
-      0
-    );
-  const limit = reputation?.limit ?? null;
-  const exempt = business?.reputation_exempt === true;
-  const reachesLimit = isLoggedIn && !exempt && limit !== null && outstanding + subtotal > limit;
 
   if (!items.length) {
     return (
@@ -208,55 +188,18 @@ const CartPage = () => {
               : `Máximo ${maxItems} artículos por pedido.`}
           </p>
         ) : null}
-
-        {reachesLimit && (
-          <button
-            type="button"
-            onClick={() => setShowLimit(true)}
-            className="w-full mt-4 rounded-ate-lg bg-ate-amber-bg border border-ate-border p-3 text-left cursor-pointer"
-          >
-            <span className="block text-ate-xs font-semibold text-ate-text-primary">
-              Superaste tu límite de compra
-            </span>
-            <span className="block text-ate-2xs text-ate-text-secondary mt-0.5">
-              Has superado tu límite de {formatPrice(limit)}. Completa compras de menor valor para
-              aumentarlo. Toca para ver más detalles.
-            </span>
-          </button>
-        )}
-
-        {isLoggedIn && exempt && (
-          <div className="w-full mt-4 rounded-ate-lg bg-ate-bg-badge border border-ate-border p-3 text-left">
-            <span className="block text-ate-xs font-semibold text-ate-text-primary">
-              Este negocio no tiene límite de compra
-            </span>
-            <span className="block text-ate-2xs text-ate-text-secondary mt-0.5">
-              Puedes comprar sin límite de reputación y cada compra sube tu nivel.
-            </span>
-          </div>
-        )}
       </main>
 
       <div className="fixed bottom-0 inset-x-0 z-40 bg-ate-bg-page border-t border-ate-border px-4 pt-4 ue-safe-bottom [--ue-safe-bottom-base:1rem] max-w-[480px] mx-auto">
         {isLoggedIn ? (
-          reachesLimit ? (
-            <button
-              type="button"
-              onClick={() => setShowLimit(true)}
-              className="block w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold text-center leading-[3rem] opacity-70"
-            >
-              Límite alcanzado
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={goCheckout}
-              disabled={loadingAddresses}
-              className="block w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold text-center leading-[3rem] disabled:opacity-60"
-            >
-              Continuar · {formatPrice(subtotal)}
-            </button>
-          )
+          <button
+            type="button"
+            onClick={goCheckout}
+            disabled={loadingAddresses}
+            className="block w-full ue-touch-target rounded-ate-lg bg-ate-ink text-white text-ate-sm font-bold text-center leading-[3rem] disabled:opacity-60"
+          >
+            Continuar · {formatPrice(subtotal)}
+          </button>
         ) : (
           <div className="space-y-2">
             <Link
@@ -276,12 +219,6 @@ const CartPage = () => {
           </div>
         )}
       </div>
-
-      <ReputationLimitModal
-        open={showLimit}
-        onClose={() => setShowLimit(false)}
-        reputation={reputation}
-      />
 
       <AddressRequiredModal
         open={showAddressRequired}

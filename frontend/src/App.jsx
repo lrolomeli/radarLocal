@@ -9,7 +9,6 @@ import OfflineBanner from "./components/layout/OfflineBanner.jsx";
 import Skeleton from "./ui/Skeleton.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import AdminLayout from "./pages/admin/AdminLayout.jsx";
-import DriverLayout, { DriverIndex } from "./pages/driver/DriverLayout.jsx";
 import SuperLayout from "./pages/super/SuperLayout.jsx";
 import SuperKeyGate from "./components/super/SuperKeyGate.jsx";
 
@@ -45,13 +44,6 @@ const CheckoutPage = lazy(() => import("./pages/CheckoutPage.jsx"));
 const MapPage = lazy(() => import("./pages/MapPage.jsx"));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage.jsx"));
 
-const DriverRequestsPage = lazy(() => import("./pages/driver/RequestsPage.jsx"));
-const DriverActivePage = lazy(() => import("./pages/driver/ActivePage.jsx"));
-const DriverHistoryPage = lazy(() => import("./pages/driver/HistoryPage.jsx"));
-const DriverZonePage = lazy(() => import("./pages/driver/ZonePage.jsx"));
-const DriverPricingPage = lazy(() => import("./pages/driver/PricingPage.jsx"));
-const DriverReturnsPage = lazy(() => import("./pages/driver/ReturnsPage.jsx"));
-
 const ProductsPage = lazy(() => import("./pages/admin/ProductsPage.jsx"));
 const MenuPage = lazy(() => import("./pages/admin/MenuPage.jsx"));
 const SchedulePage = lazy(() => import("./pages/admin/SchedulePage.jsx"));
@@ -64,7 +56,6 @@ const AdminMessagesPage = lazy(() => import("./pages/admin/MessagesPage.jsx"));
 const BusinessesPage = lazy(() => import("./pages/super/BusinessesPage.jsx"));
 const ClaimsPage = lazy(() => import("./pages/super/ClaimsPage.jsx"));
 const BusinessForm = lazy(() => import("./pages/super/BusinessForm.jsx"));
-const OfficesPage = lazy(() => import("./pages/super/OfficesPage.jsx"));
 const SuperDashboardPage = lazy(() => import("./pages/super/DashboardPage.jsx"));
 const SuperOrdersPage = lazy(() => import("./pages/super/OrdersPage.jsx"));
 const SuperRequestsPage = lazy(() => import("./pages/super/RequestsPage.jsx"));
@@ -302,7 +293,6 @@ function DeliveryApp() {
           <Route path="altas" element={<BusinessRequestsPage />} />
           <Route path="invitaciones" element={<InvitesPage />} />
           <Route path="reclamos" element={<ClaimsPage />} />
-          <Route path="oficinas" element={<OfficesPage />} />
           <Route path="unidades" element={<UnitsPage />} />
           <Route path="catalogo" element={<Navigate to="/super/negocios" replace />} />
           <Route path="cupones" element={<SuperCouponsPage />} />
@@ -337,25 +327,6 @@ function DeliveryApp() {
           <Route path=":businessId/ubicacion" element={<LocationPage />} />
           <Route path=":businessId/url" element={<AdminStoreRedirect />} />
           <Route path=":businessId/envios" element={<AdminStoreRedirect />} />
-        </Route>
-
-        <Route
-          path="/repartidor"
-          element={
-            <RoleRoute allow="driver">
-              <DriverLayout />
-            </RoleRoute>
-          }
-        >
-          <Route index element={<DriverIndex />} />
-          <Route path="solicitudes" element={<DriverRequestsPage />} />
-          <Route path="disponibles" element={<Navigate to="/repartidor/solicitudes" replace />} />
-          <Route path="activo" element={<DriverActivePage />} />
-          <Route path="devoluciones" element={<DriverReturnsPage />} />
-          <Route path="historial" element={<DriverHistoryPage />} />
-          <Route path="zona" element={<DriverZonePage />} />
-          <Route path="precio-envio" element={<DriverPricingPage />} />
-          <Route path="reputacion" element={<Navigate to="/repartidor/historial" replace />} />
         </Route>
 
         <Route path="*" element={<NotFoundPage />} />
