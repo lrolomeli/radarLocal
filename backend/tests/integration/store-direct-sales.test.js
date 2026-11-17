@@ -4,7 +4,6 @@ import {
   bearer,
   createAddress,
   createBusiness,
-  createDriver,
   createProduct,
   registerUser,
   resetData,
@@ -16,7 +15,6 @@ let pool;
 let http;
 let customer;
 let admin;
-let driverUser;
 let business;
 let product;
 let address;
@@ -50,7 +48,6 @@ beforeEach(async () => {
   await resetData(pool);
   customer = await registerUser(app, { phone: "3355550001", first: "Cliente" });
   admin = await registerUser(app, { phone: "3355550002", first: "Admin" });
-  driverUser = await registerUser(app, { phone: "3355550003", first: "Driver" });
   business = await createBusiness(pool, { deliveryEnabled: true, pickupEnabled: true });
   product = await createProduct(pool, business.id, { price: 5 });
   address = await createAddress(pool, customer.uid);
@@ -61,13 +58,13 @@ beforeEach(async () => {
 });
 
 describe("canales de entrega", () => {
-  it("cotiza domicilio con Aytencargo sin comisión de plataforma", async () => {
+  it("cotiza domicilio del negocio sin comisión de plataforma", async () => {
     const res = await http
-      .post("/api/orders/quote", orderPayload({ fulfillment_channel: "aytencargo" }))
+      .post("/api/orders/quote", orderPayload({ fulfillment_channel: "delivery" }))
       .set(bearer(customer.token));
 
     expect(res.status).toBe(200);
-    expect(res.body.fulfillment_channel).toBe("aytencargo");
+    expect(res.body.fulfillment_channel).toBe("delivery");
     expect(res.body.platform_fee_rate).toBe(0);
     expect(res.body.platform_fee_amount).toBe(0);
     expect(res.body.commission_amount).toBe(0);
@@ -107,10 +104,14 @@ describe("canales de entrega", () => {
   });
 
   it("rechaza domicilio si el negocio no lo habilitó", async () => {
-    await updateBusiness({ delivery_enabled: false, pickup_enabled: true });
+    await updateBusiness({
+      delivery_enabled: false,
+      pickup_enabled: true,
+      fulfillment_mode: "pickup",
+    });
 
     const res = await http
-      .post("/api/orders/quote", orderPayload({ fulfillment_channel: "aytencargo" }))
+      .post("/api/orders/quote", orderPayload({ fulfillment_channel: "delivery" }))
       .set(bearer(customer.token));
 
     expect(res.status).toBe(403);
@@ -158,22 +159,21 @@ describe("canales de entrega", () => {
     expect(res.body.total).toBe(5);
   });
 
-  it("el repartidor recibe el 100% del servicio sin comisión de plataforma", async () => {
-    await createDriver(pool, driverUser.uid, { blockMeters: 250, blockPrice: 5, riskPct: 5 });
+  it("cobra el envío definido por el negocio", async () => {
+    await updateBusiness({ fulfillment_mode: "delivery", delivery_fee: 5 });
 
     const res = await http
       .post("/api/orders/quote", {
         business_id: business.id,
         address_id: address.id,
         items: [{ product_id: product.id, quantity: 1 }],
-        fulfillment_channel: "aytencargo",
-        driver_id: driverUser.uid,
+        fulfillment_channel: "delivery",
       })
       .set(bearer(customer.token));
 
     expect(res.status).toBe(200);
     expect(res.body.platform_fee_amount).toBe(0);
-    expect(res.body.service_amount).toBe(res.body.delivery_fee);
-    expect(res.body.total).toBe(5 + res.body.service_amount);
+    expect(res.body.service_amount).toBe(5);
+    expect(res.body.total).toBe(10);
   });
 });

@@ -6,14 +6,11 @@ import { normalizeHours, isWithinHours } from "../../src/services/hoursService.j
 import businessRepo from "../../src/repositories/businessRepository.js";
 import businessNotifications from "../../src/services/businessNotifications.js";
 import { effectiveDirectSales, effectivePickup } from "../../src/services/storeFulfillmentService.js";
-import businessSelfFulfillmentService from "../../src/services/businessSelfFulfillmentService.js";
-import platformFeeService from "../../src/services/platformFeeService.js";
 import {
   SLUG_RE,
   RESERVED_SLUGS,
   cleanCategory,
   cleanDeliveryTime,
-  parseDirectSalesFields,
   parseFulfillmentFields,
   validateBusinessPayload,
   validateNewBusiness,
@@ -63,9 +60,6 @@ export default () => {
       req.db,
       buildBusinessCreateData(req.body, {
         active: req.body.active !== false,
-        reputation_exempt: req.body.reputation_exempt === true,
-        pickup_enabled: req.body.pickup_enabled !== false,
-        delivery_enabled: req.body.delivery_enabled === true,
         published_at: req.body.active === false ? null : new Date(),
       })
     );
@@ -129,9 +123,6 @@ export default () => {
       fields.publication_requested_at = null;
       fields.published_at = req.body.active === true ? new Date() : existing.published_at;
     }
-    if (req.body.reputation_exempt !== undefined) {
-      fields.reputation_exempt = req.body.reputation_exempt === true;
-    }
     if (req.body.orders_paused !== undefined) {
       fields.orders_paused = req.body.orders_paused === true;
     }
@@ -164,7 +155,6 @@ export default () => {
     if (req.body.delivery_time_estimate !== undefined) {
       fields.delivery_time_estimate = cleanDeliveryTime(req.body.delivery_time_estimate);
     }
-    Object.assign(fields, parseDirectSalesFields(req.body).fields);
     Object.assign(fields, parseFulfillmentFields(req.body).fields);
 
     const business = await businessRepo.update(req.db, existing.id, fields);
@@ -176,53 +166,6 @@ export default () => {
       }
     }
     res.json(withStatus(business));
-  }));
-
-  router.put("/businesses/:id/self-fulfillment", asyncHandler(async (req, res) => {
-    const action = String(req.body?.action || "");
-    const id = req.params.id;
-    let business;
-    if (action === "approve") {
-      business = await businessSelfFulfillmentService.approve(req.db, id, req.user.uid);
-    } else if (action === "reject") {
-      business = await businessSelfFulfillmentService.reject(req.db, id, req.user.uid);
-    } else if (action === "suspend") {
-      business = await businessSelfFulfillmentService.suspend(req.db, id, {
-        reason: req.body?.reason || "manual",
-        actorUid: req.user.uid,
-      });
-    } else if (action === "restore") {
-      business = await businessSelfFulfillmentService.restore(req.db, id, req.user.uid);
-    } else {
-      return res.status(400).json({ error: "Acción inválida", code: "invalid_action" });
-    }
-    res.json(withStatus(business));
-  }));
-
-  router.get("/businesses/:id/commission", asyncHandler(async (req, res) => {
-    const business = await businessRepo.findById(req.db, req.params.id);
-    if (!business) return res.status(404).json({ error: "Negocio no encontrado" });
-    const ledger = await platformFeeService.getLedger(req.db, {
-      fulfillerType: "business",
-      fulfillerId: String(business.id),
-    });
-    res.json({
-      business: withStatus(business),
-      commission: ledger,
-    });
-  }));
-
-  router.post("/businesses/:id/commission-payments", asyncHandler(async (req, res) => {
-    const business = await businessRepo.findById(req.db, req.params.id);
-    if (!business) return res.status(404).json({ error: "Negocio no encontrado" });
-    const ledger = await platformFeeService.registerPayment(
-      req.db,
-      req.tx,
-      { fulfillerType: "business", fulfillerId: String(business.id) },
-      req.body || {},
-      req.user.uid
-    );
-    res.status(201).json(ledger);
   }));
 
   router.delete("/businesses/:id", asyncHandler(async (req, res) => {

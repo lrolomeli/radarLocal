@@ -49,7 +49,6 @@ const DATA_TABLES = [
   "notifications",
   "order_requests",
   "external_sales",
-  "driver_ratings",
   "order_products",
   "orders",
   "coupon_redemptions",
@@ -59,7 +58,6 @@ const DATA_TABLES = [
   "business_members",
   "business_claims",
   "legal_acceptances",
-  "drivers",
   "businesses",
   "addresses",
   "phone_verifications",
@@ -67,7 +65,6 @@ const DATA_TABLES = [
   "password_reset_tokens",
   "twilio_message_events",
   "email_otp_codes",
-  "offices",
   "suggestions",
   "users",
 ];

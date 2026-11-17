@@ -1,5 +1,4 @@
 import { haversine } from "../../helpers/distance.js";
-import { estimateDriverFeeBreakdown } from "../../helpers/driverPricing.js";
 import { isWithinHours } from "./hoursService.js";
 import { resolveDiscount } from "./discountService.js";
 import {
@@ -16,7 +15,6 @@ import { ForbiddenError, NotFoundError, ValidationError } from "../errors/AppErr
 import businessRepo from "../repositories/businessRepository.js";
 import addressRepo from "../repositories/addressRepository.js";
 import settingsRepo from "../repositories/settingsRepository.js";
-import driverAvailabilityService from "./driverAvailabilityService.js";
 
 const OUT_OF_RANGE_MESSAGE = "Tu ubicación supera la distancia de reparto del negocio";
 
@@ -62,27 +60,17 @@ function assertChannelAllowed(business, { existingOrder, fulfillmentChannel }) {
       "delivery_disabled"
     );
   }
-  if (
-    !existingOrder &&
-    pickup &&
-    business.pickup_enabled !== true &&
-    !["pickup", "both"].includes(mode)
-  ) {
+  if (!existingOrder && pickup && !["pickup", "both"].includes(mode)) {
     throw new ForbiddenError(
       "Este negocio no tiene habilitado recoger en tienda",
       "pickup_disabled"
     );
   }
+
   if (!existingOrder && isStoreChannel(fulfillmentChannel)) {
     throw new ForbiddenError(
       "La entrega directa de la tienda ya no está disponible",
       "store_channel_retired"
-    );
-  }
-  if (!existingOrder && fulfillmentChannel === "aytencargo" && business.delivery_enabled !== true) {
-    throw new ForbiddenError(
-      "Este negocio no tiene habilitado el envío a domicilio",
-      "delivery_disabled"
     );
   }
 
@@ -133,12 +121,6 @@ async function resolveDeliveryContext(db, user, payload, { business, pickup, ful
     throw new ValidationError(
       "Tu dirección no tiene ubicación en el mapa. Edítala y marca el pin.",
       "address_without_location"
-    );
-  }
-  if (businessLat === null || businessLng === null) {
-    throw new ForbiddenError(
-      "Este negocio todavía no tiene ubicación configurada",
-      "business_without_location"
     );
   }
 
@@ -221,79 +203,34 @@ async function priceOrderItems(db, businessId, items) {
 }
 
 async function resolveOrderFees(db, context) {
-  const {
+  const { business, distanceKm, fulfillmentChannel } = context;
+
+  // Todos los pedidos los gestiona el negocio: no hay repartidores ni comisión.
+  const { deliveryFee } = await resolveChannelPricing(
+    db,
     business,
-    address,
-    subtotal,
-    distanceKm,
-    payload,
-    selfFulfilled,
     fulfillmentChannel,
-  } = context;
-
-  const requestedDriverId = payload.driver_id ? String(payload.driver_id) : null;
-  const autoAssign = !selfFulfilled && !requestedDriverId && payload.auto_assign === true;
-  // La plataforma ya no cobra comisión por pedido.
-  const platformFeeRate = 0;
-  const platformFeeAmount = 0;
-
-  let deliveryFee = 0;
-  let deliveryFeeEstimated = false;
-  let riskFeeRate = null;
-  let riskFeeAmount = 0;
-  let selectedDriver = null;
-
-  if (selfFulfilled) {
-    ({ deliveryFee } = await resolveChannelPricing(
-      db,
-      business,
-      fulfillmentChannel,
-      distanceKm
-    ));
-  } else if (requestedDriverId) {
-    const resolved = await driverAvailabilityService.resolveDriverForCheckout(
-      db,
-      requestedDriverId,
-      { business, address, subtotal }
-    );
-    selectedDriver = resolved.driver;
-    deliveryFee = resolved.deliveryFee;
-    riskFeeRate = resolved.feeBreakdown.risk_rate;
-    riskFeeAmount = resolved.feeBreakdown.risk_fee;
-  }
-
-  if (!selfFulfilled && !requestedDriverId && autoAssign) {
-    const estimate = estimateDriverFeeBreakdown(distanceKm, { subtotal });
-    deliveryFee = estimate.total;
-    deliveryFeeEstimated = true;
-    riskFeeRate = estimate.risk_rate;
-    riskFeeAmount = estimate.risk_fee;
-  }
+    distanceKm
+  );
 
   const serviceAmount = Math.round(deliveryFee * 100) / 100;
-  const fulfillerType = selfFulfilled ? "business" : "driver";
-  const fulfillerId = selfFulfilled
-    ? String(business.id)
-    : selectedDriver?.user_id
-    ? String(selectedDriver.user_id)
-    : null;
 
   return {
-    commissionRate: platformFeeRate,
-    commissionAmount: platformFeeAmount,
+    commissionRate: 0,
+    commissionAmount: 0,
     deliveryFee,
-    deliveryFeeEstimated,
-    riskFeeRate,
-    riskFeeAmount,
-    selectedDriver,
+    deliveryFeeEstimated: false,
+    riskFeeRate: null,
+    riskFeeAmount: 0,
+    selectedDriver: null,
     serviceAmount,
-    platformFeeRate,
-    platformFeeAmount,
+    platformFeeRate: 0,
+    platformFeeAmount: 0,
     platformFeeGraceDays: 0,
-    fulfillerType,
-    fulfillerId,
-    requestedDriverId,
-    autoAssign,
+    fulfillerType: "business",
+    fulfillerId: String(business.id),
+    requestedDriverId: null,
+    autoAssign: false,
   };
 }
 
@@ -410,29 +347,5 @@ async function validateAndPrice(db, user, payload, { excludeOrderId = null, exis
   };
 }
 
-async function listAvailableDrivers(db, user, payload = {}) {
-  const businessId = parseInt(payload.business_id, 10);
-  if (!businessId) throw new ValidationError("El negocio es requerido", "business_required");
-  const business = await businessRepo.findById(db, businessId);
-  if (!business || !business.active) throw new NotFoundError("Negocio no encontrado");
-
-  const addressId = parseInt(payload.address_id, 10);
-  const address = addressId
-    ? await addressRepo.findByIdAndUserId(db, addressId, user.uid)
-    : await addressRepo.findActiveByUserId(db, user.uid);
-  if (!address) throw new ValidationError("La dirección de entrega no es válida", "address_invalid");
-  if (toNum(address.latitude) === null || toNum(address.longitude) === null) {
-    throw new ValidationError(
-      "Tu dirección no tiene ubicación en el mapa. Edítala y marca el pin.",
-      "address_without_location"
-    );
-  }
-  return driverAvailabilityService.availableDrivers(db, {
-    business,
-    address,
-    subtotal: Number(payload.subtotal) || 0,
-  });
-}
-
-export { validateAndPrice, listAvailableDrivers, OUT_OF_RANGE_MESSAGE };
-export default { validateAndPrice, listAvailableDrivers, OUT_OF_RANGE_MESSAGE };
+export { validateAndPrice, OUT_OF_RANGE_MESSAGE };
+export default { validateAndPrice, OUT_OF_RANGE_MESSAGE };

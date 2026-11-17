@@ -4,7 +4,6 @@ import {
   bearer,
   createAddress,
   createBusiness,
-  createDriver,
   createProduct,
   makeSuperAdmin,
   registerUser,
@@ -43,6 +42,7 @@ beforeEach(async () => {
 const orderPayload = (overrides = {}) => ({
   business_id: business.id,
   address_id: address.id,
+  fulfillment_channel: "delivery",
   items: [{ product_id: product.id, quantity: 1 }],
   ...overrides,
 });
@@ -128,7 +128,7 @@ describe("orders", () => {
     expect(res.status).toBe(201);
   });
 
-  it("rechaza direcciones sin ubicación", async () => {
+  it("acepta direcciones sin pin para el domicilio del negocio", async () => {
     const noPin = await pool.query(
       `INSERT INTO addresses (user_id, label, street, ext_num, city, is_active)
        VALUES ($1, 'Sin pin', 'Calle', '1', 'GDL', false) RETURNING *`,
@@ -139,8 +139,7 @@ describe("orders", () => {
       .post("/api/orders", orderPayload({ address_id: noPin.rows[0].id }))
       .set(bearer(customer.token));
 
-    expect(res.status).toBe(400);
-    expect(res.body.code).toBe("address_without_location");
+    expect(res.status).toBe(201);
   });
 
   it("crea el pedido sin coordenadas actuales del cliente", async () => {
@@ -370,27 +369,28 @@ describe("orders", () => {
     expect(res.body.reputation.outstanding).toBe(0);
   });
 
-  it("omite el límite de reputación en negocios exentos (autorizados por super admin)", async () => {
-    const exemptBusiness = await createBusiness(pool, { name: "Exento", reputationExempt: true });
-    const exemptProduct = await createProduct(pool, exemptBusiness.id, { price: 5 });
+  it("permite pedidos grandes sin límite de reputación", async () => {
+    const bigBusiness = await createBusiness(pool, { name: "Grande" });
+    const bigProduct = await createProduct(pool, bigBusiness.id, { price: 5 });
 
     const quote = await http
       .post("/api/orders/quote", {
-        business_id: exemptBusiness.id,
+        business_id: bigBusiness.id,
         address_id: address.id,
-        items: [{ product_id: exemptProduct.id, quantity: 30 }],
+        fulfillment_channel: "delivery",
+        items: [{ product_id: bigProduct.id, quantity: 30 }],
       })
       .set(bearer(customer.token));
 
     expect(quote.status).toBe(200);
     expect(quote.body.subtotal).toBe(150);
-    expect(quote.body.reputation_exempt).toBe(true);
 
     const created = await http
       .post("/api/orders", {
-        business_id: exemptBusiness.id,
+        business_id: bigBusiness.id,
         address_id: address.id,
-        items: [{ product_id: exemptProduct.id, quantity: 30 }],
+        fulfillment_channel: "delivery",
+        items: [{ product_id: bigProduct.id, quantity: 30 }],
       })
       .set(bearer(customer.token));
 
@@ -434,39 +434,6 @@ describe("orders", () => {
     expect(channelsFor("super")).toEqual(["whatsapp"]);
     expect(channelsFor("business")).toEqual(["email", "whatsapp"]);
     expect(rows.every((row) => row.status !== "error")).toBe(true);
-  });
-
-  it("expone el teléfono del repartidor al cliente solo mientras el pedido está en curso", async () => {
-    const created = await http.post("/api/orders", orderPayload()).set(bearer(customer.token));
-    const orderId = created.body.id;
-
-    const driver = await registerUser(app, { phone: "3322220003", first: "Repa" });
-    await createDriver(pool, driver.uid);
-
-    const pending = await http.get(`/api/orders/${orderId}`).set(bearer(customer.token));
-    expect(pending.body.driver_phone).toBeUndefined();
-
-    await http.post(`/api/driver/orders/${orderId}/accept`).set(bearer(driver.token));
-
-    const accepted = await http.get(`/api/orders/${orderId}`).set(bearer(customer.token));
-    expect(accepted.body.status).toBe("accepted");
-    expect(accepted.body.driver_first_name).toBe("Repa");
-    expect(accepted.body.driver_phone).toBe("3322220003");
-
-    const mine = await http.get("/api/orders/mine").set(bearer(customer.token));
-    expect(mine.body[0].driver_phone).toBe("3322220003");
-
-    await http.post(`/api/driver/orders/${orderId}/at-store`).set(bearer(driver.token));
-    await http.post(`/api/driver/orders/${orderId}/on-the-way`).set(bearer(driver.token));
-    await http.post(`/api/driver/orders/${orderId}/arrived`).set(bearer(driver.token));
-    await http
-      .post(`/api/driver/orders/${orderId}/delivered`)
-      .set(bearer(driver.token))
-      .send({ code: created.body.delivery_code });
-
-    const delivered = await http.get(`/api/orders/${orderId}`).set(bearer(customer.token));
-    expect(delivered.body.status).toBe("delivered");
-    expect(delivered.body.driver_phone).toBeUndefined();
   });
 });
 

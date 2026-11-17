@@ -39,10 +39,6 @@ describe("dashboard del super admin", () => {
       [business.id]
     );
     await pool.query(
-      "UPDATE users SET driver_requested = true, driver_requested_at = now() WHERE uid = $1",
-      [regular.uid]
-    );
-    await pool.query(
       `INSERT INTO orders (order_number, user_id, business_id, status, total, items_count)
        VALUES ('DASH-1', $1, $2, 'pending', 100, 2),
               ('DASH-2', $1, $2, 'accepted', 200, 3),
@@ -56,12 +52,9 @@ describe("dashboard del super admin", () => {
     expect(res.body.counts.active_orders).toBe(2);
     expect(res.body.counts.pending_orders).toBe(1);
     expect(res.body.counts.pending_businesses).toBe(1);
-    expect(res.body.counts.driver_requests).toBe(1);
-    expect(res.body.counts.total_users).toBeGreaterThanOrEqual(2);
     expect(res.body.active_orders).toHaveLength(2);
     expect(res.body.pending_businesses).toHaveLength(1);
     expect(res.body.pending_businesses[0].name).toBe(business.name);
-    expect(res.body.driver_requests[0].uid).toBe(regular.uid);
     expect(res.body.recent_users.length).toBeGreaterThanOrEqual(2);
   });
 

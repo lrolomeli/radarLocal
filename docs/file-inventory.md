@@ -72,22 +72,19 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `appLinks.js` | Construye los enlaces absolutos a la app (desde `APP_URL`) que se insertan en notificaciones: pedido del cliente/admin/super, solicitudes de pedido libre, pedidos disponibles, solicitud de repartidor o de negocio, reputación, devoluciones, cuenta y marca del negocio. |
+| `appLinks.js` | Construye los enlaces absolutos a la app (desde `APP_URL`) que se insertan en notificaciones: pedido del cliente/admin/super, solicitudes de pedido libre, altas de negocio, cuenta y marca del negocio. |
 | `analytics.js` | Fechas, periodos, granularidad y filtros compartidos de inteligencia de negocio (`from`/`to`/`all`/`business_id`). |
 | `business.js` | Helpers de negocio compartidos por las dos altas: `SLUG_RE`, `RESERVED_SLUGS`, `cleanCategory`, `validateBusinessPayload`, `validateNewBusiness` (mínimos nombre/slug), `parseFulfillmentFields` (pickup/domicilio), `parseDirectSalesFields` (legacy) y `buildBusinessCreateData`. |
 | `distance.js` | Calcula la distancia en km entre dos coordenadas con la fórmula de Haversine. |
 | `delivery.js` | Calcula el envío por distancia: `ceil(distancia_m / blockMeters) × blockPrice` (no depende de la cantidad ni del tipo de producto); `blockMeters`/`blockPrice` son configurables (defaults 100 m / $4). |
 | `pricing.js` | Comisión de plataforma (`computePlatformFee`), comisión del repartidor (`computeDriverCommission`), `computeRiskFee` (alias histórico) y `DEFAULT_COMMISSION_RATE` legacy. Los precios se manejan a base. |
-| `driverPricing.js` | Tarifa del repartidor por bloques (`ceil(distancia_m / delivery_block_meters) × delivery_block_price`), `risk_fee_pct` (comisión del repartidor), cobertura por radio y desglose servicio + comisión. Defaults: 250 m / $5 / 5%. |
 | `reputation.js` | Reputación del cliente: `levelThreshold` (umbral acumulado `25·2^(nivel-1)`), `reputationLevel` (nivel por umbrales), `reputationLimit` (`min(1000, 125 + 25·Σ)`) y `reputationProgress` (piso del nivel y puntos para el siguiente). |
-| `driverReputation.js` | Nivel del repartidor: umbral `20n + 2n²`, cálculo de nivel/progreso, puntos por entrega según estrellas y tiempo, penalizaciones y `commissionShare`. |
 | `images.js` | Procesa y guarda imágenes subidas con `sharp` (rota EXIF, redimensiona por tipo, WebP q80) en `frontend/public/images/<slug>/<subdir>` y devuelve su URL pública; expone `MAX_UPLOAD_BYTES`, `imageFileFilter` y `removeImageFile` (borrado seguro dentro de `/images`). |
 | `market.js` | Categorías fijas del Mercado, normalización del nombre de producto y validación de fecha de compra. |
 | `notifications.js` | Envía OTP por Twilio Verify y correos de verificación por SMTP; expone transportador y helpers. |
 | `orderText.js` | Formato compartido de importes y resumen de pedido para correos/WhatsApp (`money`, `itemsSummary`, `orderText` con el canal de entrega). |
 | `telegram.js` | Canal Telegram: envía mensajes cortos con enlace al grupo del operador (`sendTelegram`), expone `isTelegramConfigured`/`telegramChatIds` y arma la entrada de auditoría `superTelegramEntries`. |
 | `validate.js` | Middleware de validación declarativa de body/params/query y helper de paginación. |
-| `whatsapp.js` | Genera el enlace `wa.me` de contacto para entrenamiento de repartidores con mensaje prellenado. |
 
 ### `backend/routes/` — raíz
 
@@ -95,8 +92,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `auth.js` | `/api/auth/*` y `/api/me`: registro, login con segundo factor (TOTP o email), envío de código por email, verificación de email, reenvío y perfil con roles. |
 | `businesses.js` | `/api/config` (tarifas de envío y `platform_fee_rate`), `/api/config/late-night-modal` (texto y negocio enlazado del modal de la home), `POST /api/businesses` (alta de negocio por autoservicio), `/api/businesses` (acepta `?home=1` con orden manual y sin ocultos), `/api/businesses/featured`, `/api/businesses/product-stacks`, `/api/businesses/products` (búsqueda), `/api/map/businesses` y detalle por slug. |
-| `driver.js` | (legacy; la UI ya no lo expone) `/api/driver/*`: perfil con nivel/reputación, disponibilidad, zona/precio, solicitudes directas, activos, historial, accept/reject/release, transiciones, entrega con código, `unfulfilled`, recolección en bloque, fraude y devoluciones. |
-| `orders.js` | `/api/orders/*`: cotización, creación, listado, detalle, edición, cancelación, calificación del repartidor (`/:id/rating`) y SSE `/events`. |
+| `orders.js` | `/api/orders/*`: cotización, creación, listado, detalle, edición y cancelación; SSE `/events`. |
 | `orderRequests.js` | `/api/order-requests` (crear solicitud de pedido libre) y `/api/order-requests/mine` (mis solicitudes). |
 | `chat.js` | Chat interno: resolver/crear hilo por pedido o solicitud, listar/enviar mensajes, marcar leído, bandeja (`inbox`) y mapa de no leídos (`unread`). |
 | `coupons.js` | `/api/coupons/mine` (mis créditos) y `/api/coupons/redeem` (canje de código). |
@@ -106,7 +102,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `socialContent.js` | `/api/*`: reseñas, feed/posts, likes, comentarios, follows, guardados, listas, perfiles y reportes sociales. |
 | `suggestions.js` | `POST /api/suggestions`: buzón público con auth opcional, nombre/contacto opcionales y mensaje obligatorio (máx. 2000), protegido por rate limit. |
 | `phone.js` | `/api/phone/send-code` y `/api/phone/verify-code`: OTP por Twilio o fallback local, devuelve token. `/api/phone/twilio-events`: webhook de Event Streams con el estado de entrega de los SMS (firma validada, persistido). |
-| `profile.js` | `/api/profile/addresses/*` (CRUD y dirección activa), `/api/profile/become-driver` (solicitud para ser repartidor), `/api/profile/security/status`, `/api/profile/security/password` (cambio con contraseña actual) y `/api/profile/security/totp/*` + `/api/profile/security/email/*` para el segundo factor de la propia cuenta. |
+| `profile.js` | `/api/profile/addresses/*` (CRUD y dirección activa), `/api/profile/security/status`, `/api/profile/security/password` (cambio con contraseña actual) y `/api/profile/security/totp/*` + `/api/profile/security/email/*` para el segundo factor de la propia cuenta. |
 
 ### `backend/routes/admin/`
 
@@ -130,16 +126,15 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `index.js` | Router `/api/_super`: centraliza `authenticate` + `requireSuperAdmin`, expone `POST /security/verify`, `GET /dashboard` y exige `X-Super-Key` en las mutaciones antes de montar dashboard, businesses, business-claims, offices, units, orders, users, settings, coupons y suggestions. |
-| `dashboard.js` | `GET /dashboard`: conteos y listas cortas para el dashboard de escritorio (pedidos activos, negocios por publicar, usuarios recientes y solicitudes de repartidor). |
-| `offices.js` | CRUD de oficinas de Aytencargo (`GET/POST/PUT/DELETE /offices`) con nombre, dirección, lat/lng, teléfono, horario y activa. |
+| `dashboard.js` | `GET /dashboard`: conteos y listas cortas para el dashboard de escritorio (pedidos activos, negocios por publicar y usuarios recientes). |
 | `businesses.js` | CRUD de negocios (slug, horario, `reputation_exempt`, `orders_paused`, `home_hidden`, consentimiento, configuración `direct_*`), publicación/despublicación con `publication_pending`, datos del solicitante, miembros y subida de logo/banner; `PUT /businesses/home-order` guarda el orden manual completo del home; requiere super admin. |
 | `businessRequests.js` | `GET/PUT /business-requests` y `GET/POST/DELETE /invites`: bandeja de altas, contacto y invitaciones del super admin. |
 | `businessClaims.js` | `GET /business-claims` (filtrable por `status`) e `GET /businesses/:id/claims`; `PUT /business-claims/:id` aprueba o rechaza manualmente un reclamo y actualiza `consent_status` del negocio. |
-| `orders.js` | Lista paginada de pedidos globales con búsqueda (`q`), filtros `active`/`status`/`business_id`/`driver_id`/`from`/`to`, `limit`/`offset` y envelope `{ orders, total, limit, offset, has_more }`; el detalle (`/:id`) devuelve contactos completos. Ejecuta `accept`, `delivered` y `unfulfilled`. |
+| `orders.js` | Lista paginada de pedidos globales con búsqueda (`q`), filtros `active`/`status`/`business_id`/`from`/`to`, `limit`/`offset` y envelope `{ orders, total, limit, offset, has_more }`; el detalle (`/:id`) devuelve contactos completos. Ejecuta `accept`, `delivered` y `unfulfilled`. |
 | `orderRequests.js` | Bandeja global de solicitudes de pedido libre: listar con filtros/paginación, conteo de pendientes y cambiar estado/nota interna. |
 | `units.js` | CRUD de unidades de venta, con reset de presets y validación de key/step. |
-| `users.js` | Listado y consulta de usuarios, `promote`, asignar/quitar negocio, `make-driver`, `driver-level` (nivel de reputación), suspensión manual (`suspension`), reset de segundo factor (`reset-second-factor`, alias `reset-totp`) y eliminación definitiva. |
-| `settings.js` | `GET/PUT /settings`: lee y actualiza settings globales (comisión de Aytencargo `platform_fee_rate`, gracia `platform_fee_grace_days`, auto-suspensión `platform_fee_auto_suspend`, envío por bloques `delivery_block_meters`/`delivery_block_price`, límites de reputación, ajustes de repartidor/oficina y cada cuántas entregas se otorga el cupón de lealtad). La comisión se calcula al vuelo; no hay recálculo ni columna derivada. |
+| `users.js` | Listado y consulta de usuarios, `promote`, asignar/quitar negocio, suspensión manual (`suspension`), reset de segundo factor (`reset-second-factor`, alias `reset-totp`) y eliminación definitiva. |
+| `settings.js` | `GET/PUT /settings`: lee y actualiza settings globales (envío por bloques `delivery_block_meters`/`delivery_block_price`, máximo de artículos, cada cuántas entregas se otorga el cupón de lealtad y configuración de la home). La comisión y la reputación están retiradas. |
 | `coupons.js` | CRUD del super admin para `/_super/coupons` (código manual, descripción, negocio opcional, expiración y activo) con conteo de canjes; los cupones de sistema (bienvenida/lealtad) son de solo lectura (solo activar/desactivar). |
 | `suggestions.js` | `GET /_super/suggestions`: bandeja de solo lectura con búsqueda por mensaje, nombre, contacto o datos de la cuenta; devuelve nombre/contacto resueltos y metadatos de la cuenta. |
 | `analytics.js` | `GET /_super/analytics/{overview,growth,operations,businesses,valuation}`: métricas, series, productos, demanda, retención, ROI por negocio, insights y valoración con filtros de periodo/negocio. |
@@ -158,21 +153,18 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `addressRepository.js` | CRUD de direcciones del usuario; marca la activa y reasigna la más reciente al eliminar. |
 | `businessRepository.js` | CRUD de negocios (incluye `delivery_enabled`, `pickup_enabled`, `reputation_exempt`, `catalog_images_enabled`, `active`, `orders_paused`, `home_hidden`, `home_position`, `created_by`, `publication_requested_at` y `published_at`), búsqueda por slug, conteos, gestión de `business_members` y `reorderHome`. |
 | `categoryRepository.js` | CRUD de categorías por negocio, `ensure` por nombre y desasignación de productos al borrar. |
-| `driverRepository.js` | Alta/actualización de repartidores, disponibilidad, zona/precio por bloques y riesgo, nivel, listado notificable (con reputación), bloqueo e historial. |
-| `fraudReportRepository.js` | CRUD de `fraud_reports` (tareas de devolución/historial): crear, listar por repartidor, pendientes expiradas y transiciones `complete`/`fail`. |
-| `orderRepository.js` | CRUD de pedidos y `order_products`, folio `AYT-*`, `delivery_code`, estados, totales, snapshot de `reputation_amount`, calificación del pedido (`driver_ratings`), nivel/reputación del repartidor, `findForSuper`/`countForSuper` y `countForBusiness`. |
+| `orderRepository.js` | CRUD de pedidos y `order_products`, folio `AYT-*`, `delivery_code`, estados, totales, snapshot de `reputation_amount`, `findForSuper`/`countForSuper` y `countForBusiness`. |
 | `orderRequestRepository.js` | CRUD de `order_requests`: folio `SOL-*`, listados por usuario/negocio/super, conteos de pendientes y actualización de estado/nota. |
 | `chatRepository.js` | CRUD de `chat_threads`, `chat_messages` y `chat_reads`: contexto de hilo, mensajes, bandeja, mapa de no leídos y seed del mensaje original de solicitudes. |
 | `phoneVerificationRepository.js` | Persistencia de códigos/tokens de verificación telefónica y conteo reciente por número. |
 | `productRepository.js` | CRUD de productos por negocio, bulk delete/disponibilidad, opciones (`product_option_types`/`values`) y `attachGroupingIds` (agrupadores del producto). |
 | `groupingRepository.js` | CRUD de agrupadores por negocio y asignación/reemplazo de sus productos vía `grouping_products` (many-to-many). |
-| `officeRepository.js` | CRUD de `offices`: todas, activas, por id, crear, actualizar y eliminar. |
 | `menuImageRepository.js` | CRUD de `business_menu_images`: listar ordenado, crear lote, eliminar y persistir el orden de las páginas del menú. |
 | `marketRepository.js` | CRUD de `market_purchases` y `market_purchase_reports`: feed, historial, compras por negocio, estadísticas simples, búsqueda de negocios, autocompletado, límite diario y duplicados. |
 | `businessRequestRepository.js` | CRUD de `business_registration_requests` e `invite_tokens`: solicitudes, bandeja, límite 24 h, usos/expiración de invitaciones y revocación. |
 | `placeRepository.js` | Lugares: búsqueda cercana, deduplicación por `place_key`/geohash, creación comunitaria, confirmaciones, publicación y descubrimiento. |
 | `socialRepository.js` | Reseñas, posts, likes, comentarios, follows, guardados, listas, perfiles y reportes sociales. |
-| `settingsRepository.js` | Lee settings globales (comisión de plataforma `getPlatformFeeConfig`, máximo de artículos por pedido `getOrderMaxItems`, config del repartidor con `maxActiveOrders`, timeout de estancados, timeout de ofertas `getDriverOfferTimeoutMinutes` y `getLoyaltyCouponOrders`) y hace upsert de valores. |
+| `settingsRepository.js` | Lee settings globales (máximo de artículos por pedido `getOrderMaxItems`, cupón de lealtad `getLoyaltyCouponOrders` y configuración de la home) y hace upsert de valores. |
 | `couponRepository.js` | CRUD de `coupons` (con conteo de canjes y cupones de sistema `system_kind`/`covers_service`, `findSystemCoupon`) y de `coupon_redemptions`: crear, buscar por código, listar por usuario, créditos disponibles por negocio (deduplicados por código), contar por cupón/usuario, marcar usado y restaurar. |
 | `suggestionRepository.js` | Crea sugerencias (con `user_id` opcional) y lista la bandeja con datos resueltos de la cuenta, búsqueda y orden por fecha descendente. |
 | `analyticsRepository.js` | Agregados de inteligencia de negocio: totales, series, top productos, productos sin venta, demanda por hora/día, zonas, pedidos perdidos, retención/cohortes, ROI por negocio y ventas externas por negocio. |
@@ -186,32 +178,17 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `aiService.js` | Integración con Gemini: parsea catálogos de texto a JSON y extrae texto de imágenes. |
 | `authService.js` | Registro/login con bcrypt+JWT, segundo factor multi-método (TOTP/email) con ticket de 10 min, roles del usuario, verificación de email y perfil (`getMe` con `reputation` y factores). |
-| `driverService.js` | Fachada del repartidor: reexporta perfil, solicitudes, disponibles, activos, transiciones, entregas, expiraciones y reputación. |
-| `driverProfileService.js` | Perfil, disponibilidad, zona/precio por bloques y comisión del repartidor, bloqueo por comisión pendiente, nivel actual, progreso al siguiente nivel y reputación del repartidor. |
-| `driverRequestService.js` | Solicitudes directas (`listRequests`), disponibles (`listAvailable`), resúmenes con distancias/ganancia y notificación al repartidor elegido. |
-| `driverDeliveryService.js` | Aceptar, rechazar, liberar, avanzar estados, entregar con código y marcar no surtido; calcula envío al aceptar y expone `earnings`. |
-| `driverExpiryService.js` | Expira ofertas directas y libera pedidos estancados, con recálculo de totales, penalizaciones y alertas. |
-| `driverShared.js` | Constantes y helpers compartidos del repartidor (estados activos, bloqueo, conteos y `safeNotify`). |
-| `driverNotificationService.js` | Correos/notificaciones propias del repartidor (`order_available` al elegido y bloqueo temporal). |
-| `driverLevelService.js` | Nivel por puntos: sumar/restar puntos, otorgar puntos de entrega y fijar nivel desde super admin. Sin bloqueos automáticos. |
-| `driverRatingService.js` | Reputación del repartidor: calificar pedido entregado, recalcular puntos de la entrega, agregados de calificaciones y penalización de 0.5 por devolución fallida. |
-| `driverBatchService.js` | Recolección en bloque de pedidos de un mismo negocio (`atStoreBatch`: mueve a `at_store` todos los `accepted` del repartidor en esa tienda). |
-| `driverSummary.js` | Resumen de pedido para el repartidor: distancia base↔comercio, comercio↔cliente y desglose de ganancia (envío base + riesgo + comisión). |
 | `eventsService.js` | Pub/sub SSE local con canales, heartbeat y `publishLocal`; `publish` reenvía eventos entre workers del cluster por IPC. |
 | `hoursService.js` | Normaliza y evalúa horarios de negocio por timezone; valida apertura con `validateBusinessHours`. |
-| `notificationService.js` | Envía y registra notificaciones por email (SMTP), WhatsApp (Twilio) y Telegram: pedidos, estados, modificaciones, espera de repartidor, solicitudes de pedido libre y solicitudes de repartidor. Los correos de suspensión/devolución viven en `suspensionNotifications.js`; los de negocio en `businessNotifications.js`; los del repartidor en `driverNotificationService.js`. |
-| `orderCheckoutService.js` | `validateAndPrice` (cotización, stock, cupones, reputación, pickup sin envío, domicilio propio con `delivery_fee` del negocio y sin repartidor; el canal legacy `aytencargo` conserva la tarifa del repartidor) y `listAvailableDrivers` para el flujo legacy. |
-| `driverAutoAssignService.js` | Autoasignación: ofrece pedidos `auto_assign` pendientes al mejor repartidor disponible al crear la orden o al habilitar disponibilidad, con reserva atómica de `requested_driver_id` y notificación SSE/email. |
+| `notificationService.js` | Envía y registra notificaciones por email (SMTP), WhatsApp (Twilio) y Telegram: pedidos, estados, modificaciones y solicitudes de pedido libre. Los correos de suspensión viven en `suspensionNotifications.js` y los de negocio en `businessNotifications.js`. |
+| `orderCheckoutService.js` | `validateAndPrice`: cotización, stock, cupones, pickup sin envío y domicilio propio con `delivery_fee` del negocio. Sin repartidores ni comisión. |
 | `businessNotifications.js` | Avisos de negocios: solicitud de alta/activación al super admin y publicación a los admins del negocio. |
-| `platformFeeService.js` | Cargos de la comisión de Aytencargo por pedido entregado, cancelación, saldo FIFO por cumplidor (repartidor o negocio), pagos manuales, mora, suspensión y reactivación. |
-| `businessSelfFulfillmentService.js` | Solicitud, aprobación, rechazo, suspensión y restauración del permiso de tienda independiente/pickup. |
-| `superAlerts.js` | Alertas inmediatas al grupo del operador por Telegram (mensaje corto + enlace): pedido nuevo, cancelación del cliente, no surtido, solicitud de repartidor o de negocio, solicitud de pedido libre, fraude, sin repartidor en zona, liberado por inactividad, devolución fallida, cliente suspendido y pendiente sin aceptar. |
-| `orderAlerts.js` | `alertUnacceptedOrders`: avisa al grupo cuando un pedido pendiente supera `ORDER_PENDING_ALERT_MINUTES` sin repartidor; idempotente por `orders.alerted_pending_at`. |
-| `orderEvents.js` | Serializa pedidos (detalle y resumen, incluyendo `fulfillment_channel`, `service_amount`, `platform_fee_rate`/`platform_fee_amount`, `driver_commission_rate`/`driver_commission_amount` y `fulfiller_type`/`fulfiller_id`) y publica eventos SSE a super, negocio, cliente y repartidores. |
+| `superAlerts.js` | Alertas inmediatas al grupo del operador por Telegram (mensaje corto + enlace): pedido nuevo, cancelación del cliente, no surtido, alta de negocio, solicitud de pedido libre, cliente suspendido y pendiente sin aceptar. |
+| `orderAlerts.js` | `alertUnacceptedOrders`: avisa al grupo cuando un pedido pendiente supera `ORDER_PENDING_ALERT_MINUTES` sin aceptar; idempotente por `orders.alerted_pending_at`. |
+| `orderEvents.js` | Serializa pedidos (detalle y resumen, incluyendo `fulfillment_channel` y `service_amount`) y publica eventos SSE a super, negocio y cliente. |
 | `discountService.js` | Resuelve el descuento del pedido a partir de un cupón: los de bienvenida condonan envío + comisión y los de envío/lealtad solo el envío; valida el crédito y devuelve `discount_kind`/`discount_amount`. |
 | `couponService.js` | Cupones: canje manual por código (`redeem`, bloqueado para los cupones de sistema), mis créditos (`listMine`), disponibilidad por negocio, otorgamiento automático (`grantWelcome` al registrarse y `grantLoyalty` cada N entregas), sincronización del crédito al pedido y restauración al cancelar/no surtir. |
 | `orderAccess.js` | Acceso a pedidos y stock: `loadOrderForUser` (proyección por rol), `applyStock` (descuento/reposición) e `isBusinessAdmin`. |
-| `orderReputation.js` | Regla del límite de reputación del cliente: `ACTIVE_ORDER_STATUSES`, `getReputation` (points/level/limit/outstanding/available) y `assertWithinReputationLimit` (saldo acumulado + subtotal). |
 | `storeFulfillmentService.js` | Canales de cumplimiento: resuelve `pickup`, `delivery` (domicilio propio del negocio, con `delivery_fee`) y el legacy `aytencargo`/`store` para pedidos históricos; gestiona el avance de pedidos pickup (`pending → accepted → ready → delivered`) y delivery (`pending → accepted → out_for_delivery → delivered`). |
 | `orderService.js` | Cotiza (tarifa/distancia/horario/pausa y canal `aytencargo`/`store`) y crea, modifica, cancela, acepta, entrega o declara pedidos; valida, descuenta y repone stock; rechaza negocios con `orders_paused`; al crear exige una dirección registrada con pin (`address_without_location`), sin verificación GPS de proximidad. Agrega la línea de servicio redondeada al subtotal y guarda `reputation_amount` = subtotal de productos base (sin servicio ni envío). Bloquea el pedido si el saldo pendiente acumulado (pedidos activos sin pagar + nueva base de reputación) supera el límite; crea/modifica bajo lock del usuario y rechaza cuentas suspendidas (`suspended`). |
 | `marketService.js` | Mercado v1: valida y crea compras con perfil verificado, límite diario, duplicados, check-in y anonimato; feed, historial, conteos por negocio y reportes. |
@@ -221,22 +198,20 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `orderRequestService.js` | Solicitudes de pedido libre: validación del mensaje y negocio, límite de 5/hora, creación, listados, cambio de estado y avisos SSE/notificaciones. Al crear siembra el hilo de chat con el mensaje original. |
 | `chatService.js` | Chat interno: acceso por cliente/negocio/super, resolución de hilos por pedido/solicitud, validación de mensajes (1–1000), bloqueo de chats cerrados, bandeja, no leídos y publicación SSE `chat_message`. |
 | `orderRequestNotifications.js` | Avisos de una nueva solicitud de pedido libre: correo + WhatsApp a admins del negocio y WhatsApp a super admins, con enlace a la bandeja. |
-| `fraudReportService.js` | Reporte de fraude y devoluciones: `reportFraud` (evidencia + pedido a `unfulfilled` sin reponer stock), `completeReturn` (código de oficina → sanción definitiva al cliente + pago/punto al repartidor), `expireStaleReturns` (timeout → fallo y penalización al repartidor) y `recomputeCustomerSuspension`. |
 | `suspension.js` | Evalúa si una cuenta está suspendida (`isSuspended`) y bloquea bajo lock al operar pedidos (`lockAndAssertNotSuspended`); centraliza la regla de suspensión temporal/permanente. |
-| `suspensionNotifications.js` | Correos de suspensión al cliente (`notifyCustomerSuspended`) y de devolución no entregada al repartidor (`notifyDriverReturnFailed`); ambos también avisan al grupo por Telegram. |
+| `suspensionNotifications.js` | Correo de suspensión al cliente (`notifyCustomerSuspended`), también avisa al grupo por Telegram. |
 | `productService.js` | Valida y mapea productos (incluido `stock` y opciones); importa/exporta CSV y crea lotes. |
 | `groupingService.js` | CRUD de agrupadores por negocio con imagen y reemplazo de productos. |
 | `businessMenuService.js` | Páginas del menú del negocio: valida el máximo de 20, guarda las imágenes con el preset `menu`, elimina archivos y persiste el orden. |
 | `storefrontService.js` | Directorio público, pines de mapa, destacados, stacks de productos (home), búsqueda de productos y storefront por slug con distancia/horario; expone los precios base, `menu_images`, `reputation_exempt`, `catalog_images_enabled` (los stacks excluyen negocios sin imágenes y productos sin foto, mientras la búsqueda los conserva), `orders_paused` (que pliega `is_open` a cerrado) y `hours` (horario normalizado) del negocio. La vista `home` excluye `home_hidden` y ordena por `home_position`; los stacks usan el mismo orden. |
 | `accountSecurityService.js` | Segundo factor self-service de cualquier cuenta: estado combinado, TOTP, activación/desactivación de email OTP y reset administrativo de ambos (`resetUserSecondFactor`). |
-| `superUserService.js` | Gestión de usuarios por super admin: roles, asignación a negocios, alta de repartidor (sin zona), descarte de solicitudes y eliminación definitiva (protegida para super admins). Las mutaciones usan la clave del panel, no TOTP. |
+| `superUserService.js` | Gestión de usuarios por super admin: roles, asignación a negocios y eliminación definitiva (protegida para super admins). Las mutaciones usan la clave del panel, no TOTP. |
 | `totpService.js` | Genera secretos/URI otpauth/QR y verifica códigos TOTP de 6 dígitos. |
 | `emailOtpService.js` | Genera, envía, valida y limpia códigos de email con HMAC, expiración, intentos y límite de envíos. |
 | `superDashboardService.js` | Agrega los conteos y listas del dashboard super admin usando los repositorios de pedidos, negocios, usuarios y cupones. |
 | `analyticsService.js` | Inteligencia de negocio: normaliza filtros, calcula KPIs, crecimiento, operación, ROI por negocio, valoración, insights y series con comparación contra el periodo anterior. |
 | `analyticsInsights.js` | Reglas deterministas de insights (crecimiento, concentración, take rate, margen externo, recompra, pedidos perdidos, negocios en riesgo y calidad de datos). |
 | `externalSalesService.js` | Validación y CRUD de ventas externas; parseo CSV con alias de encabezados, resolución de negocio por slug/nombre, preview y carga transaccional. |
-| `officeService.js` | Valida y normaliza las oficinas (nombre, dirección, coordenadas, teléfono, horario y activa) y ejecuta el CRUD. |
 
 ### `backend/src/utils/` y `backend/src/errors/`
 
@@ -250,17 +225,12 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `init.sql` | Esquema completo: users, businesses, products, orders, addresses, drivers, units, settings y verificaciones. |
+| `init.sql` | Esquema base: users, businesses, products, orders, addresses, units, settings y verificaciones. Las tablas legacy que aún crea se eliminan al final con `drop-legacy-delivery.sql`. |
 | `setup.js` | Runner de migraciones idempotente que aplica `init.sql` y `db/migrations` según `schema_migrations`. |
 | `migrations/notifications.sql` | Crea la tabla `notifications` (bitácora de envíos email/WhatsApp por pedido) con sus índices. |
 | `migrations/order-number-seq.sql` | Crea la secuencia `order_number_seq` para folios legibles `AYT-000123`. |
 | `migrations/business-category.sql` | Agrega la columna `businesses.category` (giro del negocio) usada por las pills de `/negocios`. |
 | `migrations/address-int-num-notes.sql` | Agrega `addresses.int_num` (número interior) y `addresses.notes` (referencias de entrega). |
-| `migrations/users-driver-request.sql` | Agrega `users.driver_requested` y `users.driver_requested_at` (solicitudes para ser repartidor). |
-| `migrations/driver-zone-pricing.sql` | Agrega radio de cobertura y fórmula de precio a `drivers`, y `driver_offer_timeout_minutes`. |
-| `migrations/order-driver-offer.sql` | Agrega `orders.requested_driver_id`, `driver_offer_expires_at` e índice para solicitudes directas. |
-| `migrations/driver-level-rating.sql` | Agrega nivel, agregados de reputación y `driver_ratings`; migra niveles y actualiza el tope a 150. |
-| `migrations/driver-level-points.sql` | Agrega `level_points`, puntos por pedido, progreso de nivel y limpia bloqueos automáticos. |
 | `migrations/order-auto-assign.sql` | Agrega `orders.auto_assign` e índice parcial para pedidos pendientes autoasignables. |
 | `migrations/commission-mode.sql` | (Histórica) Agregó `commission_mode`, snapshots de riesgo y `risk_fee_pct` en `drivers` (default 5% tras la migración de comisión unificada). |
 | `migrations/business-commissions-pickup.sql` | (Histórica) Permiso de tienda independiente/pickup y primer ledger de comisión de negocio; sustituido por `platform-fee.sql`. |
@@ -273,12 +243,9 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/reputation.sql` | Agrega `users.reputation_points`/`reputation_level` y settings de reputación. |
 | `migrations/reputation-level-curve.sql` | Reemplaza `reputation_points_per_level` por `reputation_base_points` (25) y `reputation_points_growth` (2) para la curva geométrica de niveles. |
 | `migrations/order-flow.sql` | Agrega `orders.delivery_code`, `at_store_at`, `on_the_way_at` y `arrived_at` con backfill del código. |
-| `migrations/driver-reputation.sql` | Agrega reputación/bloqueo en `drivers`, `orders.commission_amount` (snapshot) y settings de repartidor. |
 | `migrations/product-stock.sql` | Agrega `products.stock` (inventario, `NULL` = ilimitado) y `order_products.stock_tracked` (snapshot para reponer). |
 | `migrations/business-reputation-exempt.sql` | Agrega `businesses.reputation_exempt` (negocios sin límite de reputación, autorizados por super admin). |
-| `migrations/fraud-reports.sql` | Crea `fraud_reports` (tareas de devolución/historial), `users.reputation_negative_points`/`suspended_until`/`suspended_permanent` y el setting `driver_return_timeout_days`. |
 | `migrations/drop-public-price.sql` | Elimina `products.public_price` (dato derivado); el precio público se calcula al vuelo. |
-| `migrations/driver-batch-orders.sql` | Settings de multi-orden, timeout de estancados y oficina: `driver_max_active_orders`, `driver_stall_timeout_minutes`, `office_address`, `office_latitude`, `office_longitude`. |
 | `migrations/twilio-message-events.sql` | Crea `twilio_message_events` (estado de entrega de SMS de Twilio Verify vía Event Streams) con índices por teléfono y estado. |
 | `migrations/groupings.sql` | Crea `groupings` (agrupadores por negocio) y `products.grouping_id` (relación previa uno-a-muchos). |
 | `migrations/grouping-products.sql` | Crea `grouping_products` (many-to-many), migra la pertenencia desde `products.grouping_id` y elimina esa columna. |
@@ -299,7 +266,6 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `migrations/business-menu-images.sql` | Crea `business_menu_images` (páginas del menú del negocio, ordenadas por `position`). |
 | `migrations/email-otp.sql` | Agrega `users.email_otp_enabled` y la tabla `email_otp_codes` para códigos de login/desactivación. |
 | `migrations/reset-second-factors.sql` | Apaga y limpia TOTP/email OTP en todas las cuentas existentes (migración única). |
-| `migrations/offices.sql` | Crea `offices` y migra la oficina única de `settings.office_*` como “Oficina principal”. |
 | `migrations/drop-global-catalog.sql` | Elimina el catálogo global: índice y columna `products.catalog_id`, tabla `catalog_products` y el marcador del seed. |
 | `migrations/drop-business-delivery-range.sql` | Elimina `businesses.delivery_max_distance_km`; el rango de Aytencargo deja de depender del negocio. |
 | `migrations/suggestions.sql` | Crea `suggestions` (buzón público con `user_id` opcional, nombre, contacto y mensaje) e índice por fecha. |
@@ -320,36 +286,28 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `helpers/api.js` | Arranca la app con DB de prueba, cliente supertest y factories de usuarios, negocios, productos y drivers. |
+| `helpers/api.js` | Arranca la app con DB de prueba, cliente supertest y factories de usuarios, negocios y productos. |
 | `helpers/db.js` | Crea la base de prueba, pool, TRUNCATE/reset de datos y helper de consultas. |
 | `helpers/env.js` | Define variables de entorno de prueba: JWT, DB, OTP deshabilitado, WhatsApp off y uploads temporales. |
 | `unit/distance.test.js` | Pruebas de Haversine: mismo punto, distancia GDL-Zapopan, distancias cortas y simetría. |
 | `unit/pricing.test.js` | Pruebas de `computeServiceCommission` y `computeRiskFee`: techo a entero, comisión/riesgo configurables y casos 0. |
 | `unit/reputation.test.js` | Pruebas de nivel y límite de reputación: umbrales, ejemplo del flujo, tope 1000 y config. |
-| `unit/driverReputation.test.js` | Pruebas del repartidor: umbral de nivel, progreso, puntos por estrellas/tiempo, penalizaciones y comisión compartida. |
-| `unit/driverPricing.test.js` | Pruebas de bloques de distancia, defaults del repartidor y desglose envío + riesgo. |
 | `unit/fee.test.js` | Pruebas de `computeDeliveryFee`: default (bloques de 100 m a $4, redondeo arriba) y tamaño/precio de bloque configurables. |
 | `unit/hours.test.js` | Pruebas de normalización y evaluación de horarios con timezone y `validateBusinessHours`. |
 | `unit/totp.test.js` | Pruebas de TOTP: secreto base32, URI otpauth, verificación de códigos y QR data URL. |
 | `unit/images.test.js` | Pruebas de `saveImageFile`: resize por tipo (producto, logo, banner y menú), salida WebP, sin agrandar y rechazo de buffers no-imagen. |
-| `unit/whatsapp.test.js` | Pruebas de `driverTrainingLink` con link, query existente, teléfono alterno y sin datos. |
 | `unit/analytics.test.js` | Pruebas de fechas/periodos/granularidad y reglas de insights de inteligencia de negocio. |
 | `unit/externalSales.test.js` | Pruebas de normalización y validación de ventas externas (fechas, montos, canal). |
 | `unit/telegram.test.js` | Pruebas de `helpers/telegram.js`: envío con HTML y enlace, multi chat, deshabilitado/sin config y entradas de auditoría. |
 | `integration/auth.test.js` | Flujo teléfono→registro→login (email/teléfono), duplicados, token inválido y `GET /me` con roles. |
-| `integration/driver-accept.test.js` | Aceptación atómica, validaciones de repartidor/zona, distancias comercio/cliente, listados con ganancia, release/delivered, historial y notificación solo al repartidor elegido. |
-| `integration/driver-selection.test.js` | Zona/precio, repartidores disponibles, solicitudes directas, aceptación/rechazo, expiración de oferta y pedidos sin asignar. |
-| `integration/driver-rating.test.js` | Separación nivel/reputación, calificaciones, promedio, ajuste de puntos, rechazo y devolución fallida. |
-| `integration/super-orders.test.js` | Super admin: órdenes activas sin filtro de zona, filtros por estado y contactos completos de cliente/repartidor. |
+| `integration/super-orders.test.js` | Super admin: órdenes activas, filtros por estado y contactos completos del cliente. |
 | `integration/orders.test.js` | Cotización con envío compuesto, creación con totales del servidor, productos, edición/cancelación y notificaciones. |
 | `integration/settings.test.js` | Settings del super admin: actualización de la comisión y precio con comisión calculado al vuelo en el storefront público. |
-| `integration/commission-mode.test.js` | Modo `platform`/`driver_risk`, bloques, redondeo del riesgo, aceptación, autoasignación, venta directa y snapshots. |
-| `integration/platform-fee.test.js` | Comisión unificada: cargo al entregar, cancelación, pagos FIFO, mora, suspensión/reactivación y ledger del repartidor. |
 | `integration/pending-order-estimate.test.js` | Envío estimado en autoasignación, bono por espera, declinar con −20 y reoferta, y cancelación. |
 | `integration/twilioWebhook.test.js` | Webhook de Event Streams de Twilio Verify: firma obligatoria, persistencia de delivered/undelivered, idempotencia y 503 sin configurar. |
-| `integration/telegram-alerts.test.js` | Canal Telegram: pedido nuevo, sin repartidor en zona, cancelación, solicitud de repartidor y alerta idempotente de pendientes sin aceptar. |
+| `integration/telegram-alerts.test.js` | Canal Telegram: pedido nuevo, cancelación y alerta idempotente de pendientes sin aceptar. |
 | `integration/business-self-service.test.js` | Alta de negocio inactivo, roles, solicitud pendiente única, cancelación, publicación por super admin y storefront público. |
-| `integration/store-direct-sales.test.js` | Canal de venta directa: cotización con la misma comisión de Aytencargo, envío fijo/bloques, rango propio, snapshot, exclusión de drivers y gestión del pedido por el admin de la tienda. |
+| `integration/store-direct-sales.test.js` | Canales de venta: pickup y domicilio propio del negocio, envío definido por el negocio, rechazo de canales legacy y gestión del pedido por el admin de la tienda. |
 | `integration/business-menu.test.js` | Menú del negocio: subida multipart, orden, borrado, exposición pública, límite de 20 páginas y acceso restringido al admin. |
 | `integration/business-catalog-images.test.js` | Catálogo con/sin imágenes: default, toggle del admin, storefront público, exclusión de stacks, búsqueda con flag y acceso denegado. |
 | `integration/business-home-order.test.js` | Home manual: ocultar negocios, orden absoluto con cerrados, alta al final y validación de permisos/payload del orden. |
@@ -393,7 +351,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `AccountPage.jsx` | Panel "Mi cuenta": datos del usuario, tarjeta de reputación, reenvío de verificación, accesos a direcciones, seguridad, cambio de contraseña, cupones y mis negocios, solicitud para ser repartidor y logout. |
+| `AccountPage.jsx` | Panel "Mi cuenta": datos del usuario, reenvío de verificación, accesos a direcciones, seguridad, cambio de contraseña, cupones y mis negocios, y logout. |
 | `AddressesPage.jsx` | Lista y gestiona direcciones del cliente (activar, editar, eliminar) con `AddressWizard` y confirmación. |
 | `BusinessPage.jsx` | Escaparate público de un negocio por slug: catálogo por categorías en grid de 2 columnas (con imágenes o solo nombre y precio según `catalog_images_enabled`), chip de horario junto al estado con detalle semanal expandible, card de menú con vista previa y visor descargable por página, agregar al carrito, barra de carrito, aviso "Pronto estaremos de vuelta" y add-to-cart bloqueado si la tienda está pausada (`orders_paused`), badge "Sin límite de reputación" si está exento, aviso clickeable cuando falta cuenta o domicilio con pin que abre `AddressWizard`, y formulario de solicitud de pedido libre para usuarios logueados. |
 | `CartPage.jsx` | Carrito: lista ítems con cantidad/nota, muestra solo el **subtotal** (precio base de productos) y dirige al paso de entrega o auth. Bloquea si el saldo pendiente (`["orders","mine"]`) más el subtotal de productos base supera el límite; no bloquea en negocios exentos (`reputation_exempt`). Sin domicilio con pin muestra `AddressRequiredModal`, que permite usar GPS o escribir la dirección sin salir del carrito. |
@@ -402,11 +360,11 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `DirectoryPage.jsx` | Directorio público en `/negocios`: buscador de negocios, ubicación y lista de `BusinessCard`. |
 | `HomePage.jsx` | Home + landing: hero de marca o saludo, pedidos en curso justo debajo del saludo, buscador de negocios y productos, previsualización del mapa con logos y botón circular de ubicación, carrusel “Cerca de ti”, aviso de negocio faltante con CTA de WhatsApp, pilas de productos y secciones de marca para invitados (incluye `BrandVision` con el buzón de sugerencias). |
 | `AboutPage.jsx` | Página pública `/nosotros`: origen del emprendimiento, visión de reparto justo, quiénes somos, principios y buzón de sugerencias; enlaza al alta de negocio. |
-| `LegalPage.jsx` | Página pública de documentos legales (`/terminos`, `/terminos-repartidor`, `/terminos-negocio`, `/aviso-de-privacidad`): renderiza las secciones de `content/legal/` con tokens `ate-*`. |
+| `LegalPage.jsx` | Página pública de documentos legales (`/terminos`, `/terminos-negocio`, `/aviso-de-privacidad`): renderiza las secciones de `content/legal/` con tokens `ate-*`. |
 | `LoginPage.jsx` | Inicio de sesión por teléfono/correo y contraseña, con elección de segundo factor (TOTP o email) y aviso de email verificado. |
 | `MapPage.jsx` | Mapa de negocios a pantalla completa (ocupa todo el alto bajo el header, sin card de conteo) con pines de logos; encuadra 500 m alrededor de la ubicación efectiva (o la default) y permite alejar/desplazar manualmente. Al entrar sin ubicación abre automáticamente el modal de ubicación (sin botones manuales en la vista) y el negocio seleccionado se muestra con `SelectedBusinessCard` superpuesto abajo. |
-| `MyOrdersPage.jsx` | Lista los pedidos del cliente con tabs `En curso` / `Finalizados` (entregados, no surtidos y cancelados) y `Solicitudes` (pedidos libres con estado), estado, repartidor en curso, modificación y cancelación, escuchando SSE y con refresco de respaldo. |
-| `OrderDetailPage.jsx` | Detalle de un pedido (`/mis-ordenes/:id`): `OrderCard` con checkpoint (`showProgress`), datos completos, repartidor, chat del pedido y acciones de modificar/cancelar si está pendiente. |
+| `MyOrdersPage.jsx` | Lista los pedidos del cliente con tabs `En curso` / `Finalizados` (entregados, no surtidos y cancelados) y `Solicitudes` (pedidos libres con estado), estado, modificación y cancelación, escuchando SSE y con refresco de respaldo. |
+| `OrderDetailPage.jsx` | Detalle de un pedido (`/mis-ordenes/:id`): `OrderCard` con checkpoint (`showProgress`), datos completos, chat del pedido y acciones de modificar/cancelar si está pendiente. |
 | `MessagesPage.jsx` | Bandeja central del cliente en `/mensajes`: hilos de pedidos y solicitudes, último mensaje, estado cerrado y no leídos. |
 | `RegisterPage.jsx` | Registro en una sola pantalla: teléfono, código SMS, nombre, apellidos, correo y contraseña con toggle de visibilidad; aviso de Términos y Aviso de Privacidad. Conserva el flujo por pasos detrás de `SINGLE_SCREEN` para reactivarlo después. |
 | `VerifyEmailPage.jsx` | Verifica el email mediante el token de la URL y muestra éxito/error con acceso a login. |
@@ -443,19 +401,6 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `StorePage.jsx` | Tienda del negocio: toggle "Tienda activa", catálogo con/sin imágenes, marca, URL/slug, tiempo de entrega, selector de modo de venta (`pickup`, `delivery`, `both`, `menu_only`), costo de envío, pedido mínimo y notas de entrega, bloque "Comparte tu tienda" (enlace, WhatsApp, QR y snippet) y `ApplyChangesBar`. |
 | `MenuPage.jsx` | Menú del negocio: subida múltiple de imágenes (hasta 20), miniaturas, orden con flechas, descarga y eliminación por página. |
 
-### `frontend/src/pages/driver/` (legacy, no montado en la app actual)
-
-| Archivo | Función |
-|---|---|
-| `ActivePage.jsx` | Entregas activas agrupadas por negocio: card Comercio y Domicilio con botón Mapa, productos con imagen y subtotal en tienda, total a cobrar destacado, ganancia desglosada, recolección en bloque, flujo progresivo, modal de ganancia al entregar, rechazo con confirmación y reporte de fraude. |
-| `RequestsPage.jsx` | Solicitudes directas del repartidor: toggle de disponibilidad, cuenta regresiva, distancias, ganancia, aceptar/declinar y estado vacío. |
-| `DriverHeader.jsx` | Header compacto: estrella + nivel y botón circular `Power` verde/rojo para disponibilidad; sin etiquetas. |
-| `DriverLayout.jsx` | Layout del panel repartidor: tabs paginadas de 3 en 3 (Solicitudes con badge, Mi entrega con conteo, Devoluciones / Historial, Ubicación, Precio de envío) y redirección inicial; exporta `DriverIndex`. |
-| `HistoryPage.jsx` | Historial combinado: nivel actual con insignia y progreso a siguiente nivel, reputación (promedio/cantidad) y entregas completadas. |
-| `PricingPage.jsx` | Precio de envío del repartidor: metros por bloque, precio por bloque, porcentaje de riesgo y vista previa por distancia. |
-| `ReturnsPage.jsx` | Devoluciones del repartidor: tareas `pending_return` pendientes de entregar en oficinas, con la ubicación de la oficina, el campo del código y estado/pago de las completadas. |
-| `ZonePage.jsx` | Ubicación base del repartidor: mapa y radio de cobertura con `ApplyChangesBar`. El toggle de disponibilidad vive en Solicitudes y el precio en Precio de envío. |
-
 ### `frontend/src/pages/super/`
 
 | Archivo | Función |
@@ -469,12 +414,11 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `OrderDetailPage.jsx` | Detalle de pedido del super admin (`/super/ordenes/:id`): `SuperOrderCard` completo, chat del pedido y acciones aceptar, entregar y no surtido. |
 | `MessagesPage.jsx` | Bandeja central del super admin en `/super/mensajes`: todos los hilos de pedidos y solicitudes con negocio, cliente, folio, último mensaje y no leídos. |
 | `SuperLayout.jsx` | Layout del super admin: header/tabs en móvil y sidebar + topbar en desktop; excepción de ancho completo solo en `/super`. Incluye las tabs de Solicitudes y Mensajes con badge de no leídos. |
-| `DashboardPage.jsx` | Dashboard de escritorio con KPIs, pedidos activos, negocios por publicar, solicitudes de repartidor, usuarios recientes y accesos rápidos. Incluye accesos a Rentabilidad y Ventas externas. |
+| `DashboardPage.jsx` | Dashboard de escritorio con KPIs, pedidos activos, negocios por publicar, usuarios recientes y accesos rápidos. Incluye accesos a Rentabilidad y Ventas externas. |
 | `IntelligencePage.jsx` | Inteligencia de negocio en `/super/inteligencia`: resumen (KPIs, tendencia, insights, márgenes), crecimiento (nuevos/recurrentes, recompra, cohortes), operación (productos, demanda, zonas, perdidos), ROI por negocio y valoración con supuestos. |
 | `ExternalSalesPage.jsx` | Ventas externas en `/super/ventas-externas`: resumen, filtros por periodo/negocio/canal/búsqueda, tabla paginada, alta/edición manual e importación CSV con preview. |
-| `OfficesPage.jsx` | CRUD de oficinas en `/super/oficinas`: formulario con mapa, teléfono, horario, activa y listado en grid. |
 | `UnitsPage.jsx` | Gestión de unidades globales de venta: crear, editar step/visibilidad, eliminar y restablecer. |
-| `SettingsPage.jsx` | Ajustes globales: comisión de Aytencargo, días de gracia/suspensión por mora, cupón de lealtad, reputación, envío por bloques, máximo de artículos, repartidores, timeout y configuración del modal de la home (toggle, título, texto, botón y negocio enlazado). |
+| `SettingsPage.jsx` | Ajustes globales: cupón de lealtad, envío por bloques, máximo de artículos y configuración del modal de la home (toggle, título, texto, botón y negocio enlazado). |
 | `BusinessActionsModal.jsx` | Modal de gestión de negocio: usuarios asignados, publicar/despublicar, pausar/reanudar pedidos, exención de reputación, ocultar/mostrar en el home, entrar al panel, ver página y eliminar. |
 | `QrShareCard.jsx` | Modal con QR descargable y link copiable al formulario de alta de negocio (`/cuenta/negocios/nuevo?src=qr`). |
 | `BusinessStatusChips.jsx` | Chips reutilizables de estado de negocio (Activo/Inactivo, Por publicar, Pausado, Sin límite, Venta directa, Oculto del home). |
@@ -488,7 +432,6 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `terms.js` | Términos y Condiciones para clientes con `version`/`lastUpdated` y secciones. |
-| `driverTerms.js` | Términos y Condiciones para repartidores. |
 | `businessTerms.js` | Términos y Condiciones para negocios: autorización de perfil, uso de marca, comisiones, reclamo y baja. |
 | `privacy.js` | Aviso de Privacidad (LFPDPPP) con `version`/`lastUpdated` y secciones. |
 
@@ -497,15 +440,14 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | Archivo | Función |
 |---|---|
 | `PrivateRoute.jsx` | Guardia de ruta que exige sesión y redirige a login preservando el origen. |
-| `DriverTermsDialog.jsx` | (legacy, sin uso en la UI) Modal de aceptación de los Términos para Repartidores antes de enviar la solicitud. |
 | `ErrorBoundary.jsx` | Captura errores de render y muestra una pantalla de recuperación con recarga. |
-| `RoleRoute.jsx` | Guardia de ruta por rol (`superadmin`, `admin`, `driver`) que redirige si no está permitido. |
+| `RoleRoute.jsx` | Guardia de ruta por rol (`superadmin`, `admin`) que redirige si no está permitido. |
 | `ui.jsx` | Primitivas de UI compartidas: `AuthShell` (con volver por historial), `Field`, `PasswordField` (toggle de visibilidad), `inputClass` y botones primario/secundario. |
 | `address/AddressRequiredModal.jsx` | Modal que avisa que falta domicilio con pin y ofrece usar GPS (“Usar mi ubicación actual”) o abrir `AddressWizard` para captura manual. |
 | `address/AddressWizard.jsx` | Modal de tres pasos para crear/editar dirección: ubicación (GPS, Places o manual), domicilio con CP/colonia y pin. Acepta coordenadas iniciales para abrir en el paso 2 y guardar en 2 toques; en el mapa el pin inicia bloqueado si ya existe y se edita con “Editar pin” → “Listo”. |
-| `brand/BrandImage.jsx` | Imagen del repartidor en bicicleta (`/images/aytencargo.jpg`) para invitados, en card `rounded-ate-lg` con borde. |
+| `brand/BrandImage.jsx` | Imagen de marca (`/images/aytencargo.jpg`) para invitados, en card `rounded-ate-lg` con borde. |
 | `brand/BrandPillars.jsx` | Cards "Por qué Aytencargo": todos los comercios, precio justo, reparto digno y cercanía. |
-| `brand/BrandVision.jsx` | Sección de invitados con el origen emprendedor, la visión de ingresos justos para negocios y repartidores, CTA al buzón de sugerencias y enlace a `/nosotros`. |
+| `brand/BrandVision.jsx` | Sección de invitados con el origen emprendedor, la visión de ingresos justos para negocios locales, CTA al buzón de sugerencias y enlace a `/nosotros`. |
 | `suggestions/SuggestionButton.jsx` | Botón reutilizable que abre `SuggestionModal`; se usa en `BrandVision` y en `/nosotros`. |
 | `suggestions/SuggestionModal.jsx` | Bottom sheet del buzón: mensaje obligatorio (2000), nombre/contacto opcionales, prellenado desde la cuenta si hay sesión y estado de agradecimiento tras enviar. |
 | `market/BusinessPicker.jsx` | Buscador y selector de negocios existentes para el alta de compra en Mercado. |
@@ -527,15 +469,6 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `home/BrandSteps.jsx` | Bloque “¿Cómo funciona?” en 3 pasos para invitados. |
 | `cart/CartItemRow.jsx` | Fila de ítem del carrito: imagen (solo si el producto la tiene), precio, `QuantityEditor`, nota y eliminar. |
 | `cart/OrderConfirmationModal.jsx` | Modal post-pedido con número, resumen y accesos a "mis pedidos" o seguir comprando. |
-| `cart/ReputationLimitModal.jsx` | (legacy, sin uso) Modal de límite de reputación: estrellas del nivel (0–5), nivel, mensaje para subir de nivel y límite actual. |
-| `driver/FraudReportModal.jsx` | Modal para reportar un pedido fraudulento: contacto WhatsApp, descripción, hasta 5 capturas de evidencia y la ubicación de la oficina de Aytencargo. |
-| `driver/DriverOrderCard.jsx` | Card completo de la entrega: `DriverBusinessCard`, domicilio con Mapa, contacto, productos, subtotal, total a cobrar y ganancia. Se usa dentro del bottom sheet. |
-| `driver/DriverLevelBadge.jsx` | Insignia de nivel con icono, color y nombre del rango. |
-| `driver/DriverRatingSummary.jsx` | Promedio de reputación y cantidad de calificaciones; muestra “Nuevo” sin calificaciones. |
-| `orders/DriverRatingCard.jsx` | Calificación del cliente al repartidor: 1–5 estrellas, comentario y estado ya calificado. |
-| `driver/DriverDeliverySummaryCard.jsx` | Tarjeta compacta de entrega activa que abre el detalle en bottom sheet. |
-| `driver/DriverDeliverySheet.jsx` | Bottom sheet de detalle con `DriverOrderCard` y acciones por estado (tienda, en camino, llegada, código, fraude, rechazo). |
-| `driver/DeliveryEarningsModal.jsx` | Modal posterior a la entrega con la ganancia obtenida y el desglose envío + comisión. |
 | `hours/HoursEditor.jsx` | Editor de horarios: zona horaria, rangos apertura/cierre y asignación de horario por día. |
 | `layout/AppHeader.jsx` | Header global: atrás por historial/logo, título, slot de acciones y botón hamburguesa. |
 | `layout/AppDrawer.jsx` | Drawer lateral derecho con navegación esencial por rol, sesión y soporte; `Mis negocios` visible para todo usuario logueado y enlace a `Nosotros`. |
@@ -546,12 +479,12 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `location/GeoPermissionHelp.jsx` | Bloque de ayuda con los pasos de Ajustes para activar la ubicación, según la plataforma detectada (`ios`/`android`/`other`). |
 | `location/LocationPromptModal.jsx` | Bottom-sheet con 3 opciones de ubicación (GPS, punto en el mapa o Estadio Jalisco por defecto) y paso de mapa con pin central; muestra `GeoPermissionHelp` si el permiso está bloqueado (`code 1`). |
 | `orders/ModifyOrderModal.jsx` | Modal para modificar un pedido pendiente: cantidades, notas y dirección, recalculando total. |
-| `orders/OrderCard.jsx` | Tarjeta reutilizable de pedido: número, estado, ítems, totales y extras configurables (`showBusiness`, `showDriver`, `showAddress`, `showDeliveryCode`, `showProgress`, `highlight`). Con `highlight` aplica el borde animado; con `showDriver` muestra nombre + teléfono del repartidor (llamar/WhatsApp) mientras está en curso. |
+| `orders/OrderCard.jsx` | Tarjeta reutilizable de pedido: número, estado, ítems, totales y extras configurables (`showBusiness`, `showAddress`, `showProgress`, `highlight`). Con `highlight` aplica el borde animado. |
 | `orders/OrderRequestCard.jsx` | Tarjeta de solicitud de pedido libre: folio, negocio/cliente, mensaje, estado, WhatsApp, chat, nota interna y acciones Atendida/Cancelada/Reabrir. Se usa en cliente, admin y super admin. |
 | `chat/ChatButton.jsx` | Botón compacto de chat con icono y badge de no leídos para tarjetas/detalles de pedidos y solicitudes. |
 | `chat/ChatThreadModal.jsx` | Modal de conversación: resuelve/abre el hilo, burbujas por rol, marcar leído, envío de texto y modo lectura si el pedido/solicitud está cerrado. |
 | `chat/ChatInbox.jsx` | Bandeja de hilos con búsqueda visual por rol: negocio/cliente, folio, último mensaje, fecha, estado cerrado y contador de no leídos. |
-| `orders/SuperOrderCard.jsx` | Card de pedido para super admin: cliente (nombre, teléfono, email, reputación, dirección y mapa), repartidor (nombre, contacto, nivel y estado), comercio con mapa, productos, totales y acciones. |
+| `orders/SuperOrderCard.jsx` | Card de pedido para super admin: cliente (nombre, teléfono, email, dirección y mapa), comercio con mapa, productos, totales y acciones. |
 | `orders/OrderProgress.jsx` | Checkpoint reutilizable: stepper de 5 pasos (realizado, aceptado, en la tienda, en camino, en la puerta) con avance a medio camino en el conector y la nota del estado. |
 | `orders/OrderStatusBadge.jsx` | Badge de color/etiqueta según estado del pedido; exporta `statusLabel`. |
 | `orders/OrderTrackingCard.jsx` | Card compacto de seguimiento en la home: `OrderProgress` + código de entrega arriba a la derecha y breathing en el borde mientras está en curso; todo el card enlaza al detalle. |
@@ -580,9 +513,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `security/CodePromptModal.jsx` | Modal que solicita un código de 6 dígitos para desactivar un factor. |
 | `security/ChangePasswordModal.jsx` | Modal de cambio de contraseña con contraseña actual, nueva y confirmación. |
 | `super/SuperSidebar.jsx` | Sidebar de escritorio del super admin con navegación por grupos (incluye Solicitudes), volver al sitio y cerrar sesión. |
-| `driver/OfficeInfo.jsx` | Muestra la oficina más cercana a la base del repartidor y despliega las demás oficinas activas. |
 | `super/SuperKeyGate.jsx` | Puerta de `/super`: pide y valida `X-Super-Key` antes de renderizar el panel y reacciona si la clave deja de ser válida. |
-| `super/UserActionsModal.jsx` | Bottom-sheet con las acciones de un usuario: asignar/quitar negocio, hacer/activar repartidor, nivel, descartar solicitud, WhatsApp, bloquear/desbloquear, restablecer segundo factor y eliminar. |
+| `super/UserActionsModal.jsx` | Bottom-sheet con las acciones de un usuario: asignar/quitar negocio, bloquear/desbloquear, restablecer segundo factor y eliminar. |
 | `super/UserRoleChips.jsx` | Chips de rol reutilizables (Super admin, Admin de negocio, Repartidor, Solicitante, Suspendido y Cliente). |
 | `super/PeriodFilter.jsx` | Filtro de periodo compartido (7/30/90 días, 12 meses, todo y rango personalizado) para inteligencia y ventas externas. |
 | `super/KpiCard.jsx` | Card de KPI reutilizable con icono, valor, ayuda y variación porcentual. |
@@ -597,7 +529,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 |---|---|
 | `AuthContext.jsx` | Sesión: carga `/me`, guarda token/usuario, expone login/logout, roles y flags derivados. Al cerrar sesión limpia token, cache de TanStack Query, carrito y ubicación (también en auto-logout por 401). |
 | `CartContext.jsx` | Carrito persistido en localStorage: agregar/reemplazar, cantidades, notas, `variant_label` y líneas con clave `product_id::variant_label`; totales por negocio (guarda `reputation_exempt`). Escucha `ecd:session-reset` para vaciarse al cerrar sesión. |
-| `CheckoutDraftContext.jsx` | Borrador del flujo de compra persistido en `sessionStorage`: dirección, modalidad, modo de repartidor (específico/auto) y snapshot del repartidor. Se resetea al vaciar el carrito, cambiar de negocio, crear el pedido o cerrar sesión. |
+| `CheckoutDraftContext.jsx` | Borrador del flujo de compra persistido en `sessionStorage`: dirección y modalidad (pickup o domicilio del negocio). Se resetea al vaciar el carrito, cambiar de negocio, crear el pedido o cerrar sesión. |
 | `LocationContext.jsx` | Ubicación del cliente compartida (provider): persistida en localStorage (`ecd_location`, con `source`), helpers `request`/`prompt`/`getCurrentPosition`/`clear` y render del `LocationPromptModal`. Se resetea con `ecd:session-reset`. |
 | `MobileMenuContext.jsx` | Estado abierto/cerrado del drawer lateral (`openMenu`/`closeMenu`/`isOpen`). |
 | `HeaderTitleContext.jsx` | Título dinámico del header para rutas que dependen de datos (p. ej. nombre del negocio). |
@@ -610,7 +542,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `useAddressGate.js` | Consulta direcciones y expone `requireAddress`/gate para exigir dirección activa antes de una acción. |
 | `useBack.js` | Acción de volver compartida: regresa a la página anterior del historial (`navigate(-1)`) o al fallback contextual (`useBack("/ruta")`, default `/`) si no hay historial previo dentro de la app. |
 | `useEffectiveLocation.js` | Ubicación efectiva del cliente: dirección activa de la cuenta (con coordenadas) > `localStorage`; expone `isLoading` de auth/direcciones. |
-| `useOrderEvents.js` | Conexión SSE a `/events` que invalida queries de pedidos, solicitudes (`order-requests`), repartidor y chat (`chat_message` invalida `["chat"]`); dispara callbacks por evento (`business_request` incluido). |
+| `useOrderEvents.js` | Conexión SSE a `/events` que invalida queries de pedidos, solicitudes (`order-requests`) y chat (`chat_message` invalida `["chat"]`); dispara callbacks por evento (`business_request` incluido). |
 | `useChatUnread.js` | Consulta `GET /chat/unread` con `scope`/`businessId`, refresco de respaldo cada 30s y mapas de no leídos por pedido y solicitud. |
 | `useHighlightOrder.js` | Lee `?order=` y hace scroll + resaltado temporal de la tarjeta del pedido en las listas de admin/super. |
 | `useAddProductToCart.js` | Agrega 1 producto al carrito (home/buscador) sin bloquear por horario; bloquea si el negocio está pausado (`orders_paused`) y avisa con toast si está cerrado; navega al negocio. |
@@ -631,21 +563,17 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `businessRequestService.js` | API de altas e invitaciones: solicitud propia, invitaciones públicas y bandeja/gestión del super admin. |
 | `placeService.js` | API de lugares y explorador: mis lugares, pendientes cercanos, alta, confirmación, detalle, perfil y rangos. |
 | `socialService.js` | API social: feed, posts, likes, comentarios, reseñas, follows, guardados, listas, perfiles y reportes. |
-| `driverService.js` | API de repartidor: perfil, solicitudes, disponibles (compatibilidad), activo/historial, disponibilidad, zona/precio, acciones, recolección en bloque (`atStoreBatch`) y `requestDriver`. |
 | `orderService.js` | API de pedidos (cotización, crear, míos, modificar, cancelar), flujos super/admin, conteo de venta directa pendiente y cálculo de envío. |
 | `orderRequestService.js` | API de solicitudes de pedido libre: crear, mis solicitudes, bandeja y conteo del negocio, bandeja/filtros del super admin y cambio de estado. |
 | `chatService.js` | API de chat interno: resolver hilo, mensajes, enviar, marcar leído, bandeja y no leídos con `scope`/`business_id`. |
 | `productService.js` | API admin de productos: CRUD, bulk, importación/exportación CSV, soporte de imagen y opciones. |
 | `groupingService.js` | API admin de agrupadores por negocio (CRUD, imagen y asignación de productos). |
 | `session.js` | Reset de sesión: `resetSession()` borra carrito/ubicación de localStorage y emite `ecd:session-reset` para que los contexts reinicien su estado. |
-| `offices.js` | Calcula la oficina más cercana a partir de la base del repartidor usando Haversine. |
-| `driverLevel.js` | Tope de nivel del repartidor (150), rangos e insignias (Bronce, Plata, Oro, Platino, Leyenda). |
 | `storefrontService.js` | API pública del storefront: config, modal de la home (`lateNightModal`), directorio, destacados, stacks de productos, búsqueda de productos, pines de mapa y negocio por slug. |
 | `securityService.js` | API self-service de seguridad: estado combinado, cambio de contraseña, TOTP y activación/desactivación de email OTP. |
 | `superDashboardService.js` | API del dashboard super admin (`GET /_super/dashboard`). |
 | `superAnalyticsService.js` | API de inteligencia de negocio (`/_super/analytics/*`) y ventas externas (`/_super/external-sales`, CRUD e importación CSV con preview). |
-| `superOfficeService.js` | API super de oficinas (`/_super/offices`): listar, crear, editar y eliminar. |
-| `superUserService.js` | API super de usuarios/roles, reset de segundo factor, descarte de solicitudes de repartidor y eliminación definitiva de usuarios. |
+| `superUserService.js` | API super de usuarios/roles, reset de segundo factor y eliminación definitiva de usuarios. |
 | `superKeyStore.js` | Persistencia en localStorage de la clave del panel (`ecd_super_key`) y evento `ecd:super-key-invalid` para volver a pedirla. |
 | `superSettingsService.js` | API super de settings globales (`/_super/settings`): leer y actualizar la comisión de Aytencargo y su política de mora. |
 | `couponService.js` | API cliente de cupones: mis créditos (`/coupons/mine`) y canje (`/coupons/redeem`). |
@@ -675,7 +603,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `Sheet.jsx` | Atajo de `Dialog` para bottom sheets. |
 | `Skeleton.jsx` | Bloque de carga con `animate-skeleton-pulse`. |
 | `QuantityEditor.jsx` | Control de cantidad con +/- y entrada manual que respeta step y decimales de la unidad. |
-| `ReputationStars.jsx` | Estrellas de reputación (ranuras + relleno) y helper `levelName`; reutilizado por el carrito, Mi cuenta y el panel del repartidor. |
+| `ReputationStars.jsx` | Estrellas de calificación (ranuras + relleno); reutilizado por reseñas y perfiles. |
 | `TextField.jsx` | Input/textarea con label, error accesible y variantes `sm`/`md`; exporta `getInputClasses`. |
 | `Toggle.jsx` | Switch accesible tipo `role="switch"` para estados on/off. |
 

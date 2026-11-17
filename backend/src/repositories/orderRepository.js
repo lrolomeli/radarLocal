@@ -2,17 +2,9 @@ const ORDER_SELECT = `
   SELECT o.*,
          b.slug AS business_slug, b.name AS business_name, b.logo AS business_logo,
          b.address AS business_address,
-         d.first_name AS driver_first_name, d.last_name AS driver_last_name, d.phone AS driver_phone,
          ucust.reputation_points AS client_reputation_points,
          ucust.first_name AS client_first_name, ucust.last_name AS client_last_name,
          ucust.phone AS client_phone, ucust.email AS client_email,
-         d.email AS driver_email,
-         dr.active AS driver_active, dr.is_available AS driver_available,
-         dr.level AS driver_level,
-         dr.rating_average AS driver_rating_average,
-         dr.rating_count AS driver_rating_count,
-         drr.rating AS order_driver_rating,
-         drr.comment AS order_driver_rating_comment,
          a.label AS address_label, a.street, a.ext_num, a.int_num, a.colonia, a.city, a.zip, a.notes,
          a.latitude, a.longitude,
          COALESCE(
@@ -36,20 +28,16 @@ const ORDER_SELECT = `
   LEFT JOIN order_products op ON op.order_id = o.id
   LEFT JOIN products p ON p.id = op.product_id
   LEFT JOIN businesses b ON b.id = o.business_id
-  LEFT JOIN users d ON d.uid = o.driver_id
-  LEFT JOIN drivers dr ON dr.user_id = o.driver_id
   LEFT JOIN users ucust ON ucust.uid = o.user_id
-  LEFT JOIN driver_ratings drr ON drr.order_id = o.id
   LEFT JOIN addresses a ON a.id = o.address_id
 `;
 
-const ORDER_GROUP = "GROUP BY o.id, b.id, d.uid, dr.user_id, drr.id, ucust.uid, a.id";
+const ORDER_GROUP = "GROUP BY o.id, b.id, ucust.uid, a.id";
 
 const SUPER_FROM = `
   FROM orders o
   LEFT JOIN businesses b ON b.id = o.business_id
   LEFT JOIN users ucust ON ucust.uid = o.user_id
-  LEFT JOIN users d ON d.uid = o.driver_id
 `;
 
 const SUPER_SUMMARY_SELECT = `
@@ -57,8 +45,7 @@ const SUPER_SUMMARY_SELECT = `
          o.fulfillment_channel,
          b.id AS business_id, b.name AS business_name, b.slug AS business_slug,
          ucust.first_name AS client_first_name, ucust.last_name AS client_last_name,
-         ucust.phone AS client_phone, ucust.email AS client_email,
-         d.first_name AS driver_first_name, d.last_name AS driver_last_name
+         ucust.phone AS client_phone, ucust.email AS client_email
   ${SUPER_FROM}
 `;
 
@@ -204,7 +191,7 @@ async function findAll(db, { status, statuses, businessId, fulfillmentChannel } 
   return rows;
 }
 
-function superFilters({ status, statuses, businessId, driverId, q, from, to } = {}) {
+function superFilters({ status, statuses, businessId, q, from, to } = {}) {
   const clauses = [];
   const values = [];
   let i = 1;
@@ -218,10 +205,6 @@ function superFilters({ status, statuses, businessId, driverId, q, from, to } = 
   if (businessId) {
     clauses.push(`o.business_id = $${i++}`);
     values.push(businessId);
-  }
-  if (driverId) {
-    clauses.push(`o.driver_id = $${i++}`);
-    values.push(driverId);
   }
   if (from) {
     clauses.push(`o.created_at >= $${i++}::date`);
@@ -238,7 +221,6 @@ function superFilters({ status, statuses, businessId, driverId, q, from, to } = 
       OR COALESCE(ucust.phone, '') ILIKE $${i}
       OR COALESCE(ucust.email, '') ILIKE $${i}
       OR COALESCE(b.name, '') ILIKE $${i}
-      OR (COALESCE(d.first_name, '') || ' ' || COALESCE(d.last_name, '')) ILIKE $${i}
     )`);
     values.push(`%${q}%`);
     i += 1;

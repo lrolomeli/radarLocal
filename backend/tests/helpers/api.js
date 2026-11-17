@@ -2,7 +2,6 @@ import request from "supertest";
 import runSetup from "../../db/setup.js";
 import { createExpressApp } from "../../src/boot/worker.js";
 import { createTestPool, ensureTestDatabase, resetData } from "./db.js";
-import { pointsForLevel } from "../../helpers/driverReputation.js";
 
 export { resetData, all } from "./db.js";
 
@@ -80,14 +79,22 @@ export async function createBusiness(
     homePosition = 0,
     deliveryEnabled = true,
     pickupEnabled = true,
+    fulfillmentMode = null,
   } = {}
 ) {
   const slug = `test-${Math.random().toString(36).slice(2, 10)}`;
+  const mode =
+    fulfillmentMode ||
+    (deliveryEnabled && pickupEnabled
+      ? "both"
+      : deliveryEnabled
+        ? "delivery"
+        : "pickup");
   const { rows } = await pool.query(
     `INSERT INTO businesses
        (slug, name, description, category, hours, timezone, address, active, reputation_exempt, orders_paused,
-        catalog_images_enabled, home_hidden, home_position, delivery_enabled, pickup_enabled)
-     VALUES ($1, $2, $3, $4, $5, 'America/Mexico_City', $6, true, $7, $8, $9, $10, $11, $12, $13)
+        catalog_images_enabled, home_hidden, home_position, delivery_enabled, pickup_enabled, fulfillment_mode)
+     VALUES ($1, $2, $3, $4, $5, 'America/Mexico_City', $6, true, $7, $8, $9, $10, $11, $12, $13, $14)
      RETURNING *`,
     [
       slug,
@@ -103,6 +110,7 @@ export async function createBusiness(
       homePosition,
       deliveryEnabled,
       pickupEnabled,
+      mode,
     ]
   );
   return rows[0];
@@ -126,36 +134,6 @@ export async function createAddress(pool, userId, { lat = 20.6650, lng = -103.35
     `INSERT INTO addresses (user_id, label, street, ext_num, city, zip, latitude, longitude, is_active)
      VALUES ($1, 'Casa', 'Calle Falsa', '742', 'Guadalajara', '44100', $2, $3, true) RETURNING *`,
     [userId, lat, lng]
-  );
-  return rows[0];
-}
-
-export async function setDriverLevel(pool, userId, level) {
-  await pool.query(
-    "UPDATE drivers SET level = $1, level_points = $2 WHERE user_id = $3",
-    [level, pointsForLevel(level), userId]
-  );
-}
-
-export async function createDriver(
-  pool,
-  userId,
-  {
-    active = true,
-    lat = 20.6645,
-    lng = -103.3545,
-    radius = 5,
-    blockMeters = 250,
-    blockPrice = 5,
-    riskPct = 5,
-  } = {}
-) {
-  const { rows } = await pool.query(
-    `INSERT INTO drivers
-       (user_id, active, is_available, base_latitude, base_longitude, service_radius_km,
-        delivery_block_meters, delivery_block_price, risk_fee_pct)
-     VALUES ($1, $2, true, $3, $4, $5, $6, $7, $8) RETURNING *`,
-    [userId, active, lat, lng, radius, blockMeters, blockPrice, riskPct]
   );
   return rows[0];
 }

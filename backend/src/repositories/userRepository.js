@@ -46,18 +46,9 @@ async function listAll(db, { search } = {}) {
   const { rows } = await db(
     `SELECT u.uid, u.phone, u.email, u.first_name, u.last_name, u.is_super_admin,
             u.suspended, u.suspension_reason, u.suspended_until, u.suspended_permanent,
-            u.reputation_negative_points, u.email_verified, u.totp_enabled,
+            u.email_verified, u.totp_enabled,
             u.email_otp_enabled, u.created_at,
-            u.driver_requested, u.driver_requested_at,
-            COALESCE(businesses.items, '[]') AS businesses,
-            drivers.active AS driver_active,
-            drivers.is_available AS driver_available,
-            drivers.base_latitude AS driver_base_latitude,
-            drivers.base_longitude AS driver_base_longitude,
-            drivers.level AS driver_level,
-            drivers.rating_average AS driver_rating_average,
-            drivers.rating_count AS driver_rating_count,
-            drivers.level_points AS driver_level_points
+            COALESCE(businesses.items, '[]') AS businesses
      FROM users u
      LEFT JOIN LATERAL (
        SELECT json_agg(json_build_object('id', b.id, 'name', b.name, 'slug', b.slug, 'role', m.role)
@@ -66,7 +57,6 @@ async function listAll(db, { search } = {}) {
        JOIN businesses b ON b.id = m.business_id
        WHERE m.user_id = u.uid
      ) businesses ON true
-     LEFT JOIN drivers ON drivers.user_id = u.uid
      ${where}
      ORDER BY u.created_at DESC
      LIMIT 200`,
@@ -78,10 +68,8 @@ async function listAll(db, { search } = {}) {
 async function dashboardSummary(db) {
   const { rows } = await db(
     `SELECT COUNT(*)::int AS total_users,
-            COUNT(*) FILTER (WHERE u.driver_requested = true AND d.user_id IS NULL)::int
-              AS driver_requests
-     FROM users u
-     LEFT JOIN drivers d ON d.user_id = u.uid`
+            0::int AS driver_requests
+     FROM users`
   );
   return rows[0];
 }
@@ -91,19 +79,6 @@ async function listRecent(db, limit = 5) {
     `SELECT uid, phone, email, first_name, last_name, is_super_admin, email_verified, created_at
      FROM users
      ORDER BY created_at DESC
-     LIMIT $1`,
-    [limit]
-  );
-  return rows;
-}
-
-async function listDriverRequests(db, limit = 5) {
-  const { rows } = await db(
-    `SELECT u.uid, u.phone, u.email, u.first_name, u.last_name, u.driver_requested_at
-     FROM users u
-     LEFT JOIN drivers d ON d.user_id = u.uid
-     WHERE u.driver_requested = true AND d.user_id IS NULL
-     ORDER BY u.driver_requested_at DESC NULLS LAST
      LIMIT $1`,
     [limit]
   );
@@ -147,18 +122,6 @@ async function setSuperAdmin(db, uid, value) {
   return rows[0] || null;
 }
 
-async function addReputationPoints(db, uid, points, level) {
-  const { rows } = await db(
-    `UPDATE users
-     SET reputation_points = reputation_points + $1,
-         reputation_level = $2
-     WHERE uid = $3
-     RETURNING reputation_points, reputation_level`,
-    [points, level, uid]
-  );
-  return rows[0] || null;
-}
-
 async function setSuspension(db, uid, { suspended, reason, until, permanent, negativePoints }) {
   const { rows } = await db(
     `UPDATE users
@@ -195,18 +158,6 @@ async function setAccountSuspension(db, uid, { suspended, reason, until, permane
   return rows[0] || null;
 }
 
-async function setDriverRequested(db, uid, requested) {
-  const { rows } = await db(
-    `UPDATE users
-     SET driver_requested = $1,
-         driver_requested_at = CASE WHEN $1 THEN now() ELSE NULL END
-     WHERE uid = $2
-     RETURNING *`,
-    [requested === true, uid]
-  );
-  return rows[0] || null;
-}
-
 export {
   findByUid,
   findByPhone,
@@ -217,14 +168,11 @@ export {
   listAll,
   dashboardSummary,
   listRecent,
-  listDriverRequests,
   setTotp,
   setEmailOtp,
   setSuperAdmin,
-  addReputationPoints,
   setSuspension,
   setAccountSuspension,
-  setDriverRequested,
 };
 export default {
   findByUid,
@@ -236,12 +184,9 @@ export default {
   listAll,
   dashboardSummary,
   listRecent,
-  listDriverRequests,
   setTotp,
   setEmailOtp,
   setSuperAdmin,
-  addReputationPoints,
   setSuspension,
   setAccountSuspension,
-  setDriverRequested,
 };

@@ -1,19 +1,12 @@
-import { reputationLevel } from "../../helpers/reputation.js";
-import { emitOrder, broadcastDrivers, serializeOrder } from "./orderEvents.js";
-import { getReputation } from "./orderReputation.js";
+import { emitOrder, serializeOrder } from "./orderEvents.js";
 import notificationService from "./notificationService.js";
 import superAlerts from "./superAlerts.js";
-import driverService from "./driverService.js";
-import driverAutoAssignService from "./driverAutoAssignService.js";
-import platformFeeService from "./platformFeeService.js";
-import { validateAndPrice, listAvailableDrivers, OUT_OF_RANGE_MESSAGE } from "./orderCheckoutService.js";
+import { validateAndPrice, OUT_OF_RANGE_MESSAGE } from "./orderCheckoutService.js";
 import couponService from "./couponService.js";
 import { isBusinessAdmin, loadOrderForUser, applyStock } from "./orderAccess.js";
 import { lockAndAssertNotSuspended } from "./suspension.js";
 import { ConflictError, ForbiddenError } from "../errors/AppError.js";
-import settingsRepo from "../repositories/settingsRepository.js";
 import orderRepo from "../repositories/orderRepository.js";
-import userRepo from "../repositories/userRepository.js";
 
 const safeNotify = (promise) =>
   promise.catch((err) => console.error(`[notify] ${err.message}`));
@@ -32,22 +25,22 @@ async function quote(db, user, payload) {
     items_count: result.itemsCount,
     subtotal: result.subtotal,
     service_amount: result.serviceAmount,
-    commission_amount: result.platformFeeAmount,
-    commission_rate: result.platformFeeRate,
-    commission_mode: "driver_risk",
-    risk_fee_rate: result.riskFeeRate,
-    risk_fee_amount: result.riskFeeAmount,
-    driver_commission_rate: result.riskFeeRate,
-    driver_commission_amount: result.riskFeeAmount,
-    platform_fee_rate: result.platformFeeRate,
-    platform_fee_amount: result.platformFeeAmount,
+    commission_amount: 0,
+    commission_rate: 0,
+    commission_mode: null,
+    risk_fee_rate: null,
+    risk_fee_amount: 0,
+    driver_commission_rate: null,
+    driver_commission_amount: 0,
+    platform_fee_rate: 0,
+    platform_fee_amount: 0,
     fulfiller_type: result.fulfillerType,
     fulfiller_id: result.fulfillerId,
     business_commission_rate: null,
     business_commission_amount: 0,
     fulfillment_channel: result.fulfillmentChannel,
-    driver_id: result.requestedDriverId,
-    auto_assign: result.autoAssign === true,
+    driver_id: null,
+    auto_assign: false,
     delivery_fee: result.deliveryFee,
     delivery_fee_estimated: result.deliveryFeeEstimated === true,
     discount_kind: result.discountKind,
@@ -61,26 +54,22 @@ async function quote(db, user, payload) {
     })),
     total: result.total,
     items: result.items,
-    reputation_exempt: result.business.reputation_exempt === true,
+    reputation_exempt: false,
     reputation: {
-      points: result.reputation.points,
-      level: result.reputation.level,
-      limit: result.reputation.limit,
-      outstanding: result.reputation.outstanding,
-      available: result.reputation.available,
+      points: 0,
+      level: 0,
+      limit: null,
+      outstanding: 0,
+      available: null,
     },
   };
 }
 
 async function create(db, tx, user, payload) {
-  const offerTimeout = await settingsRepo.getDriverOfferTimeoutMinutes(db);
   const { created, result } = await tx(async (q) => {
     await lockAndAssertNotSuspended(q, user.uid);
     const priced = await validateAndPrice(q, user, payload);
     await applyStock(q, priced.business.id, priced.items, "decrement");
-    const offerExpiresAt = priced.requestedDriverId
-      ? new Date(Date.now() + offerTimeout * 60 * 1000)
-      : null;
     const order = await orderRepo.createOrder(q, {
       user_id: user.uid,
       business_id: priced.business.id,
@@ -91,13 +80,13 @@ async function create(db, tx, user, payload) {
       delivery_fee_estimated: priced.deliveryFeeEstimated === true,
       service_amount: priced.serviceAmount,
       total: priced.total,
-      commission_amount: priced.platformFeeAmount,
-      commission_rate: priced.platformFeeRate,
-      commission_mode: "driver_risk",
-      risk_fee_rate: priced.riskFeeRate,
-      risk_fee_amount: priced.riskFeeAmount,
-      platform_fee_rate: priced.platformFeeRate,
-      platform_fee_amount: priced.platformFeeAmount,
+      commission_amount: 0,
+      commission_rate: 0,
+      commission_mode: null,
+      risk_fee_rate: null,
+      risk_fee_amount: 0,
+      platform_fee_rate: 0,
+      platform_fee_amount: 0,
       fulfiller_type: priced.fulfillerType,
       fulfiller_id: priced.fulfillerId,
       business_commission_rate: null,
@@ -107,9 +96,9 @@ async function create(db, tx, user, payload) {
       discount_kind: priced.discountKind,
       coupon_redemption_id: priced.couponRedemptionId,
       reputation_amount: priced.reputationAmount,
-      requested_driver_id: priced.requestedDriverId,
-      driver_offer_expires_at: offerExpiresAt,
-      auto_assign: priced.autoAssign === true,
+      requested_driver_id: null,
+      driver_offer_expires_at: null,
+      auto_assign: false,
       payment_method: "cash",
     });
     await orderRepo.insertItems(q, order.id, priced.items);
@@ -117,27 +106,8 @@ async function create(db, tx, user, payload) {
     return { created: order, result: priced };
   });
 
-  let full = await orderRepo.findById(db, created.id);
+  const full = await orderRepo.findById(db, created.id);
   emitOrder(full, "order_created");
-  if ((full.fulfillment_channel || "aytencargo") === "aytencargo") {
-    if (full.requested_driver_id) {
-      await driverService.notifyDriverSelected(db, full, full.requested_driver_id);
-    } else if (full.auto_assign) {
-      const offered = await driverAutoAssignService.offerAutoOrder(db, {
-        order: full,
-        business: result.business,
-        address: result.address,
-      });
-      if (offered) {
-        full = offered;
-        emitOrder(full, "order_status_changed");
-      } else {
-        await safeNotify(superAlerts.notifyNoDriverAvailable(db, full));
-      }
-    } else {
-      await safeNotify(superAlerts.notifyNoDriverAvailable(db, full));
-    }
-  }
   await safeNotify(notificationService.notifyOrderCreated(db, full));
   await safeNotify(superAlerts.notifyOrderCreated(db, full));
 
@@ -154,16 +124,12 @@ async function create(db, tx, user, payload) {
 
 async function listMine(db, user) {
   const rows = await orderRepo.findByUser(db, user.uid);
-  return rows.map((order) => serializeOrder(order, { includeDriverPhone: true }));
+  return rows.map((order) => serializeOrder(order));
 }
 
 async function getOrder(db, user, orderId) {
   const { order, isSuper } = await loadOrderForUser(db, user, orderId);
-  return serializeOrder(order, {
-    includeDriverPhone: true,
-    includeContacts: isSuper,
-    forceDriverPhone: isSuper,
-  });
+  return serializeOrder(order, { includeContacts: isSuper });
 }
 
 async function cancel(db, tx, user, orderId) {
@@ -189,17 +155,10 @@ async function cancel(db, tx, user, orderId) {
   const updated = await tx(async (q) => {
     await applyStock(q, order.business_id, order.items, "restore");
     await couponService.restoreForOrder(q, order);
-    await platformFeeService.cancelCharge(q, order.id);
-    return orderRepo.updateStatus(q, order.id, {
-      status: "cancelled",
-      driver_id: null,
-      requested_driver_id: null,
-      driver_offer_expires_at: null,
-    });
+    return orderRepo.updateStatus(q, order.id, { status: "cancelled" });
   });
   const full = await orderRepo.findById(db, updated.id);
   emitOrder(full, "order_status_changed");
-  broadcastDrivers();
   await safeNotify(notificationService.notifyOrderStatusChanged(db, full, { actorUid: user.uid }));
   await safeNotify(superAlerts.notifyOrderCancelledByCustomer(db, full, { actorUid: user.uid }));
   return serializeOrder(full);
@@ -229,8 +188,6 @@ async function update(db, tx, user, orderId, payload) {
       {
         business_id: order.business_id,
         address_id: payload.address_id ?? order.address_id,
-        driver_id: payload.driver_id ?? order.requested_driver_id,
-        auto_assign: order.auto_assign === true,
         items: payload.items,
         discount,
       },
@@ -246,18 +203,18 @@ async function update(db, tx, user, orderId, payload) {
       delivery_fee_estimated: priced.deliveryFeeEstimated === true,
       service_amount: priced.serviceAmount,
       total: priced.total,
-      commission_amount: priced.platformFeeAmount,
-      commission_rate: priced.platformFeeRate,
-      commission_mode: "driver_risk",
-      risk_fee_rate: priced.riskFeeRate,
-      risk_fee_amount: priced.riskFeeAmount,
-      platform_fee_rate: priced.platformFeeRate,
-      platform_fee_amount: priced.platformFeeAmount,
+      commission_amount: 0,
+      commission_rate: 0,
+      commission_mode: null,
+      risk_fee_rate: null,
+      risk_fee_amount: 0,
+      platform_fee_rate: 0,
+      platform_fee_amount: 0,
       fulfiller_type: priced.fulfillerType,
       fulfiller_id: priced.fulfillerId,
       business_commission_rate: null,
       business_commission_amount: 0,
-      driver_wait_bonus_points: order.driver_wait_bonus_points,
+      driver_wait_bonus_points: 0,
       discount_amount: priced.discountAmount,
       discount_kind: priced.discountKind,
       coupon_redemption_id: priced.couponRedemptionId,
@@ -275,58 +232,31 @@ async function update(db, tx, user, orderId, payload) {
 
 async function accept(db, user, orderId) {
   const { order } = await loadOrderForUser(db, user, orderId);
-  if ((order.fulfillment_channel || "aytencargo") !== "aytencargo") {
-    throw new ForbiddenError(
-      "Este pedido lo entrega directamente la tienda",
-      "order_not_deliverable_by_driver"
-    );
-  }
-  if (order.status !== "pending" || order.driver_id) {
-    throw new ConflictError("Otro repartidor ya tomó este pedido", "order_already_taken");
+  if (order.status !== "pending") {
+    throw new ConflictError("El pedido ya fue atendido", "order_already_taken");
   }
 
-  const { rows } = await db(
-    `UPDATE orders
-     SET status = 'accepted', driver_id = $1, accepted_at = now(),
-         requested_driver_id = NULL, driver_offer_expires_at = NULL, updated_at = now()
-     WHERE id = $2 AND status = 'pending' AND driver_id IS NULL
-     RETURNING id`,
-    [user.uid, order.id]
-  );
-  if (!rows.length) throw new ConflictError("Otro repartidor ya tomó este pedido", "order_already_taken");
+  await orderRepo.updateStatus(db, order.id, {
+    status: "accepted",
+    accepted_at: new Date(),
+  });
 
   const full = await orderRepo.findById(db, order.id);
   emitOrder(full, "order_status_changed");
   return serializeOrder(full);
 }
 
-async function awardReputation(db, order) {
-  const config = await settingsRepo.getReputationConfig(db);
-  const current = await userRepo.findByUid(db, order.user_id);
-  const points = Number(current?.reputation_points) || 0;
-  const earned = Number(order.reputation_amount ?? order.subtotal) || 0;
-  const nextPoints = points + earned;
-  const level = reputationLevel(nextPoints, config);
-  await userRepo.addReputationPoints(db, order.user_id, earned, level);
-}
-
 async function deliver(db, user, orderId) {
-  const { order, isSuper } = await loadOrderForUser(db, user, orderId);
-  if (order.status !== "accepted") {
+  const { order } = await loadOrderForUser(db, user, orderId);
+  if (!["accepted", "out_for_delivery", "on_the_way"].includes(order.status)) {
     throw new ConflictError("El pedido no está en reparto", "order_not_accepted");
-  }
-  if (order.driver_id && order.driver_id !== user.uid && !isSuper) {
-    throw new ForbiddenError("Este pedido lo está entregando otra persona", "not_your_delivery");
   }
 
   const updated = await orderRepo.updateStatus(db, order.id, {
     status: "delivered",
     delivered_at: new Date(),
   });
-  await platformFeeService.createChargeOnDelivery(db, updated);
-  await awardReputation(db, updated);
   await couponService.grantLoyalty(db, updated.user_id);
-  await driverService.awardDeliveryPoints(db, updated, { stars: 5 });
   const full = await orderRepo.findById(db, updated.id);
   emitOrder(full, "order_status_changed");
   return serializeOrder(full);
@@ -344,18 +274,13 @@ async function unfulfill(db, tx, user, orderId, reason) {
   const updated = await tx(async (q) => {
     await applyStock(q, order.business_id, order.items, "restore");
     await couponService.restoreForOrder(q, order);
-    await platformFeeService.cancelCharge(q, order.id);
     return orderRepo.updateStatus(q, order.id, {
       status: "unfulfilled",
       unfulfilled_reason: reason ? String(reason).slice(0, 500) : null,
-      driver_id: null,
-      requested_driver_id: null,
-      driver_offer_expires_at: null,
     });
   });
   const full = await orderRepo.findById(db, updated.id);
   emitOrder(full, "order_status_changed");
-  broadcastDrivers();
   await safeNotify(notificationService.notifyOrderStatusChanged(db, full, { actorUid: user.uid }));
   await safeNotify(superAlerts.notifyOrderUnfulfilled(db, full));
   return serializeOrder(full);
@@ -363,7 +288,6 @@ async function unfulfill(db, tx, user, orderId, reason) {
 
 export {
   quote,
-  listAvailableDrivers,
   create,
   listMine,
   getOrder,
@@ -374,13 +298,10 @@ export {
   unfulfill,
   validateAndPrice,
   serializeOrder,
-  getReputation,
-  awardReputation,
   OUT_OF_RANGE_MESSAGE,
 };
 export default {
   quote,
-  listAvailableDrivers,
   create,
   listMine,
   getOrder,
@@ -391,7 +312,5 @@ export default {
   unfulfill,
   validateAndPrice,
   serializeOrder,
-  getReputation,
-  awardReputation,
   OUT_OF_RANGE_MESSAGE,
 };

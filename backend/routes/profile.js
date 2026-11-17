@@ -3,12 +3,7 @@ import { authenticate, requireNotSuspended } from "../middleware/auth.js";
 import { authLimiter } from "../middleware/rateLimiter.js";
 import { asyncHandler } from "../src/utils/asyncHandler.js";
 import addressRepo from "../src/repositories/addressRepository.js";
-import userRepo from "../src/repositories/userRepository.js";
-import notificationService from "../src/services/notificationService.js";
-import superAlerts from "../src/services/superAlerts.js";
 import accountSecurityService from "../src/services/accountSecurityService.js";
-import legalService from "../src/services/legalService.js";
-import { publish } from "../src/services/eventsService.js";
 
 const validateAddress = (body) => {
   if (!body.street || !body.street.trim()) return "Calle es requerida";
@@ -127,45 +122,6 @@ export default () => {
 
   router.post("/profile/security/totp/disable", authenticate, authLimiter, asyncHandler(async (req, res) => {
     res.json(await accountSecurityService.disableTotp(req.db, req.user.uid, req.body.totp));
-  }));
-
-  router.post("/profile/become-driver", authenticate, requireNotSuspended, asyncHandler(async (req, res) => {
-    const user = await userRepo.findByUid(req.db, req.user.uid);
-    if (!user) return res.status(404).json({ error: "Usuario no encontrado" });
-
-    legalService.assertAccepted(req.body, "driver_terms");
-
-    const { rows: drivers } = await req.db(
-      "SELECT active FROM public.drivers WHERE user_id = $1",
-      [req.user.uid]
-    );
-    if (drivers[0]?.active) {
-      return res.status(409).json({ error: "Ya eres repartidor" });
-    }
-
-    if (!user.driver_requested) {
-      await req.tx(async (q) => {
-        await userRepo.setDriverRequested(q, req.user.uid, true);
-        await legalService.record(q, {
-          userId: req.user.uid,
-          document: "driver_terms",
-          context: "driver_request",
-          subjectType: "user",
-          subjectId: req.user.uid,
-          ...legalService.requestMeta(req),
-        });
-      });
-      await notificationService.notifyDriverRequest(req.db, user);
-      await superAlerts.notifyDriverRequest(req.db, user);
-      publish("super", "driver_request", {
-        user: { uid: user.uid, first_name: user.first_name, last_name: user.last_name },
-      });
-    }
-
-    res.json({
-      message:
-        "Hemos registrado que deseas ser repartidor, una vez que se revise tu solicitud te notificaremos cómo continuar.",
-    });
   }));
 
   return router;

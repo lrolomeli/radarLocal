@@ -3,9 +3,7 @@ import { emitOrder, serializeOrder } from "./orderEvents.js";
 import notificationService from "./notificationService.js";
 import { isBusinessAdmin, loadOrderForUser } from "./orderAccess.js";
 import { ConflictError, ForbiddenError } from "../errors/AppError.js";
-import settingsRepo from "../repositories/settingsRepository.js";
 import orderRepo from "../repositories/orderRepository.js";
-import platformFeeService from "./platformFeeService.js";
 
 const AYTENCARGO = "aytencargo";
 const STORE = "store";
@@ -47,12 +45,12 @@ const effectiveDirectSales = () => false;
 const effectivePickup = (business) => business?.pickup_enabled === true;
 
 const resolveFulfillmentChannel = (requested, existingOrder, business) => {
-  if (existingOrder) return existingOrder.fulfillment_channel || AYTENCARGO;
+  if (existingOrder) return existingOrder.fulfillment_channel || PICKUP;
   if (isDeliveryChannel(requested)) return DELIVERY;
-  if (isStoreChannel(requested)) return STORE;
+  if (requested === AYTENCARGO) return DELIVERY;
   if (isPickupChannel(requested)) return PICKUP;
-  if (requested === AYTENCARGO) return AYTENCARGO;
-  return business?.delivery_enabled === true ? AYTENCARGO : PICKUP;
+  if (isStoreChannel(requested)) return STORE;
+  return business?.fulfillment_mode === "delivery" ? DELIVERY : PICKUP;
 };
 
 // El repartidor define el radio y el precio; el negocio ya no tiene rango propio.
@@ -85,15 +83,7 @@ async function resolveChannelPricing(db, business, channel, distanceKm) {
     };
   }
 
-  const commissionRate = await settingsRepo.getCommissionRate(db);
-  const [blockMeters, blockPrice] = await Promise.all([
-    settingsRepo.getDeliveryBlockMeters(db),
-    settingsRepo.getDeliveryBlockPrice(db),
-  ]);
-  return {
-    commissionRate,
-    deliveryFee: Math.round(computeDeliveryFee(distanceKm, { blockMeters, blockPrice }) * 100) / 100,
-  };
+  return { commissionRate: 0, deliveryFee: 0 };
 }
 
 async function advanceStoreOrder(db, user, orderId, nextStatus) {
@@ -128,9 +118,6 @@ async function advanceStoreOrder(db, user, orderId, nextStatus) {
 
   const updated = await orderRepo.updateStatus(db, order.id, fields);
   const full = await orderRepo.findById(db, updated.id);
-  if (status === "delivered") {
-    await platformFeeService.createChargeOnDelivery(db, full);
-  }
   emitOrder(full, "order_status_changed");
   await notificationService.notifyOrderStatusChanged(db, full, { actorUid: user.uid });
   return serializeOrder(full);

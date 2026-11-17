@@ -1,7 +1,6 @@
 # Plan: Aytencargo — red social de negocios locales
 
-> **Estado:** En implementación — branch `feat/social-network`. Fases 0-2, 4-8 y 9 (pruebas/docs) completadas.
-> Fase 3: superficie de usuario limpia; la migración destructiva de tablas/código legacy queda pendiente.
+> **Estado:** Completado — branch `feat/social-network`. Fases 0-9 cerradas, incluida la limpieza destructiva de tablas y código legacy.
 >
 > **Origen:** este plan reemplaza el enfoque de marketplace de delivery con repartidores por una
 > red social de descubrimiento y pedidos gestionados por cada negocio.
@@ -15,8 +14,8 @@
 | Fase 2 (pedidos sin repartidores, modos de venta) | `e0b4b18` |
 | Fases 4-6 (API/UI social, pines y gamificación) | `07af0d3` |
 | Fases 7-8 (altas por WhatsApp, invitaciones, SEO) | `af0e372` |
-| Fase 9 (pruebas y documentación) | En este cierre |
-| Fase 3 destructiva (drop de tablas/código legacy) | Pendiente de confirmación y respaldo |
+| Fase 9 (pruebas y documentación) | `8568ec6` |
+| Fase 3 destructiva (drop de tablas/código legacy) | `4e64086` |
 | Extras Fase 6 (moderación/fusión, listas curadas UI, clustering) | Pendientes |
 
 ## 1. Contexto
@@ -523,9 +522,12 @@ Límite: **1 solicitud por usuario cada 24 h**.
 
 ### Fase 3 — Eliminación total de repartidores, comisión y reputación
 
-- Respaldo + migración destructiva.
-- Borrado de rutas, servicios, páginas, componentes, tests y docs.
-- Verificación de lint, tests y build.
+- [x] Respaldo previo en `backups/pre-legacy-drop-20261117-112915.dump`.
+- [x] Migración `drop-legacy-delivery.sql`: elimina `drivers`, `driver_ratings`, `fraud_reports`, `platform_fee_*`, `business_commission_*` y `offices`.
+- [x] Borrado de rutas, servicios, repositorios, páginas, componentes, utilidades, tests y documentos legales de repartidores.
+- [x] Pedidos solo con `pickup` o domicilio propio del negocio; sin comisión ni reputación por niveles.
+- [x] Verificación: backend 360 tests, frontend 17 tests, lint y build.
+- [ ] Limpieza posterior de columnas legacy en `users`, `businesses` y `orders` (no bloquea la operación).
 
 ### Fase 4 — API social
 

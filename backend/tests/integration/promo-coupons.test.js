@@ -4,7 +4,6 @@ import {
   bearer,
   createAddress,
   createBusiness,
-  createDriver,
   createProduct,
   makeSuperAdmin,
   registerUser,
@@ -16,6 +15,7 @@ let app;
 let pool;
 let http;
 let customer;
+let superAdmin;
 let business;
 let product;
 let address;
@@ -49,15 +49,11 @@ const orderPayload = (overrides = {}) => ({
   ...overrides,
 });
 
-async function deliver(order, driverToken) {
-  await http.post(`/api/driver/orders/${order.id}/accept`).set(bearer(driverToken));
-  await http.post(`/api/driver/orders/${order.id}/at-store`).set(bearer(driverToken));
-  await http.post(`/api/driver/orders/${order.id}/on-the-way`).set(bearer(driverToken));
-  await http.post(`/api/driver/orders/${order.id}/arrived`).set(bearer(driverToken));
+async function deliver(order, superToken) {
+  await http.post(`/api/_super/orders/${order.id}/accept`).set(bearer(superToken));
   return http
-    .post(`/api/driver/orders/${order.id}/delivered`)
-    .set(bearer(driverToken))
-    .send({ code: order.delivery_code });
+    .post(`/api/_super/orders/${order.id}/delivered`)
+    .set(bearer(superToken));
 }
 
 beforeAll(async () => {
@@ -74,6 +70,8 @@ beforeEach(async () => {
   await setSetting("commission_rate", 10);
   await setSetting("commission_mode", "platform");
   customer = await registerUser(app, { phone: "3323330001", first: "Cliente" });
+  superAdmin = await registerUser(app, { phone: "3323330002", first: "Super" });
+  await makeSuperAdmin(pool, superAdmin.uid);
   business = await createBusiness(pool);
   product = await createProduct(pool, business.id, { price: 5 });
   address = await createAddress(pool, customer.uid);
@@ -153,11 +151,9 @@ describe("cupón de bienvenida", () => {
 
 describe("cupón de lealtad", () => {
   const deliverOrders = async (count) => {
-    const driver = await registerUser(app, { phone: "3323330010", first: "RepaL" });
-    await createDriver(pool, driver.uid);
     for (let i = 0; i < count; i += 1) {
       const created = await http.post("/api/orders", orderPayload()).set(bearer(customer.token));
-      await deliver(created.body, driver.token);
+      await deliver(created.body, superAdmin.token);
     }
   };
 

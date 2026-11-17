@@ -2,7 +2,6 @@ import express from "express";
 import { asyncHandler } from "../../src/utils/asyncHandler.js";
 import superUserService from "../../src/services/superUserService.js";
 import accountSecurityService from "../../src/services/accountSecurityService.js";
-import platformFeeService from "../../src/services/platformFeeService.js";
 
 export default () => {
   const router = express.Router();
@@ -13,26 +12,6 @@ export default () => {
 
   router.get("/users/:uid", asyncHandler(async (req, res) => {
     res.json(await superUserService.getUser(req.db, req.params.uid));
-  }));
-
-  router.get("/users/:uid/commission", asyncHandler(async (req, res) => {
-    res.json(
-      await platformFeeService.getLedger(req.db, {
-        fulfillerType: "driver",
-        fulfillerId: String(req.params.uid),
-      })
-    );
-  }));
-
-  router.post("/users/:uid/commission-payments", asyncHandler(async (req, res) => {
-    const ledger = await platformFeeService.registerPayment(
-      req.db,
-      req.tx,
-      { fulfillerType: "driver", fulfillerId: String(req.params.uid) },
-      req.body || {},
-      req.user.uid
-    );
-    res.status(201).json(ledger);
   }));
 
   router.post("/users/:uid/promote", asyncHandler(async (req, res) => {
@@ -54,31 +33,6 @@ export default () => {
             business_id: businessId,
           });
     res.json(result);
-  }));
-
-  router.post("/users/:uid/make-driver", asyncHandler(async (req, res) => {
-    res.json(
-      await superUserService.makeDriver(req.db, req.params.uid, {
-        active: req.body.active,
-        base_latitude: req.body.base_latitude,
-        base_longitude: req.body.base_longitude,
-      })
-    );
-  }));
-
-  router.post("/users/:uid/driver-level", asyncHandler(async (req, res) => {
-    res.json(
-      await superUserService.setDriverLevel(req.db, req.params.uid, {
-        level: req.body.level,
-      })
-    );
-  }));
-
-  router.post("/users/:uid/driver-request", asyncHandler(async (req, res) => {
-    if (req.body.action !== "dismiss") {
-      return res.status(400).json({ error: "Acción inválida" });
-    }
-    res.json(await superUserService.dismissDriverRequest(req.db, req.params.uid));
   }));
 
   router.post("/users/:uid/suspension", asyncHandler(async (req, res) => {

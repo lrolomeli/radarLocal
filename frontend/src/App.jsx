@@ -113,7 +113,6 @@ function DeliveryApp() {
         <Route path="/auth/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
         <Route path="/auth/register" element={<GuestRoute><RegisterPage /></GuestRoute>} />
         <Route path="/terminos" element={<LegalPage document="terms" />} />
-        <Route path="/terminos-repartidor" element={<LegalPage document="driverTerms" />} />
         <Route path="/terminos-negocio" element={<LegalPage document="businessTerms" />} />
         <Route path="/aviso-de-privacidad" element={<LegalPage document="privacy" />} />
         <Route path="/verify-email/:token" element={<VerifyEmailPage />} />

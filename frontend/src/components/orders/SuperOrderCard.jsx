@@ -8,16 +8,12 @@ import {
   Phone,
   Route,
   Store,
-  Truck,
 } from "lucide-react";
 import { formatPrice } from "../../utils/units.js";
 import { formatAddress } from "../../utils/addressFields.js";
 import { ACTIVE_ORDER_STATUSES } from "../../utils/orders.js";
-import { showsServiceLine } from "../../utils/pricing.js";
 import OrderStatusBadge from "./OrderStatusBadge.jsx";
 import OrderProgress from "./OrderProgress.jsx";
-import DriverLevelBadge from "../driver/DriverLevelBadge.jsx";
-import DriverRatingSummary from "../driver/DriverRatingSummary.jsx";
 
 const formatDate = (value) => {
   if (!value) return "";
@@ -65,9 +61,7 @@ const ContactLink = ({ href, icon: Icon, children, className = "" }) => (
 
 const SuperOrderCard = ({ order, children }) => {
   const customerName = fullName(order.client_first_name, order.client_last_name);
-  const driverName = fullName(order.driver_first_name, order.driver_last_name);
   const customerDigits = String(order.client_phone || "").replace(/\D/g, "");
-  const driverDigits = String(order.driver_phone || "").replace(/\D/g, "");
   const customerAddress = formatAddress(order);
   const businessAddress = order.business_address
     ? formatAddress(order.business_address)
@@ -111,7 +105,7 @@ const SuperOrderCard = ({ order, children }) => {
                 {customerName || "Sin nombre"}
               </span>
               <span className="block text-ate-2xs text-ate-text-secondary">
-                Reputación: {Number(order.client_reputation_points) || 0} puntos
+                {order.client_phone || order.client_email || "Sin contacto"}
               </span>
               {customerAddress && (
                 <span className="flex items-start gap-1 text-ate-2xs text-ate-text-secondary mt-1">
@@ -137,56 +131,6 @@ const SuperOrderCard = ({ order, children }) => {
               </div>
             </div>
             <MapButton latitude={order.latitude} longitude={order.longitude} />
-          </div>
-        </section>
-
-        <section className="rounded-ate-md bg-ate-bg-badge border border-ate-border p-3">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <span className="block text-ate-3xs font-bold uppercase tracking-wide text-ate-text-hint">
-                Repartidor
-              </span>
-              {order.driver_id ? (
-                <>
-                  <span className="block text-ate-sm font-semibold text-ate-text-primary">
-                    {driverName || "Sin nombre"}
-                  </span>
-                  <span className="mt-1 flex flex-wrap items-center gap-1.5 text-ate-2xs text-ate-text-secondary">
-                    <span>Nivel {order.driver_level ?? 0}</span>
-                    <DriverLevelBadge level={order.driver_level} />
-                    <DriverRatingSummary
-                      average={order.driver_rating_average}
-                      count={order.driver_rating_count}
-                    />
-                  </span>
-                  <span className="block text-ate-2xs text-ate-text-secondary">
-                    {order.driver_active === false ? "Inactivo" : "Activo"}
-                    {order.driver_available ? " · Disponible" : ""}
-                  </span>
-                  <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1.5">
-                    {order.driver_phone && (
-                      <ContactLink href={`tel:${driverDigits}`} icon={Phone}>
-                        {order.driver_phone}
-                      </ContactLink>
-                    )}
-                    {driverDigits && (
-                      <ContactLink href={`https://wa.me/52${driverDigits}`} icon={MessageCircle}>
-                        WhatsApp
-                      </ContactLink>
-                    )}
-                    {order.driver_email && (
-                      <ContactLink href={`mailto:${order.driver_email}`} icon={Mail}>
-                        {order.driver_email}
-                      </ContactLink>
-                    )}
-                  </div>
-                </>
-              ) : (
-                <span className="flex items-center gap-1.5 text-ate-sm text-ate-text-secondary">
-                  <Truck size={14} /> Sin repartidor asignado
-                </span>
-              )}
-            </div>
           </div>
         </section>
 
@@ -250,14 +194,6 @@ const SuperOrderCard = ({ order, children }) => {
           <dt className="text-ate-text-secondary">Productos</dt>
           <dd className="text-ate-text-primary m-0">{formatPrice(order.subtotal)}</dd>
         </div>
-        {showsServiceLine(order) && (
-          <div className="flex justify-between">
-            <dt className="text-ate-text-secondary">Comisión Aytencargo</dt>
-            <dd className="text-ate-text-primary m-0">
-              {formatPrice(order.platform_fee_amount ?? order.commission_amount)}
-            </dd>
-          </div>
-        )}
         {order.fulfillment_channel !== "pickup" && (
           <div className="flex justify-between">
             <dt className="text-ate-text-secondary">

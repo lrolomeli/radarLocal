@@ -11,7 +11,6 @@ import ChatButton from "../components/chat/ChatButton.jsx";
 import ChatThreadModal from "../components/chat/ChatThreadModal.jsx";
 import OrderCard from "../components/orders/OrderCard.jsx";
 import ModifyOrderModal from "../components/orders/ModifyOrderModal.jsx";
-import DriverRatingCard from "../components/orders/DriverRatingCard.jsx";
 
 const OrderDetailPage = () => {
   const { id } = useParams();
@@ -102,8 +101,6 @@ const OrderDetailPage = () => {
             </>
           )}
         </OrderCard>
-
-        <DriverRatingCard order={order} />
       </main>
 
       {modifying && (

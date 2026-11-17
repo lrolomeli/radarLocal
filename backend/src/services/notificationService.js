@@ -4,7 +4,6 @@ import { money, orderText } from "../../helpers/orderText.js";
 import {
   customerOrderLink,
   staffOrderLink,
-  superDriverRequestsLink,
 } from "../../helpers/appLinks.js";
 
 const SEND_TIMEOUT_MS = 8000;
@@ -392,73 +391,10 @@ async function notifyOrderModified(db, order) {
   return dispatch(db, { event: "order_modified", orderId: order.id, entries });
 }
 
-async function notifyOrderWaitingDriver(db, order) {
-  const { customer, businessName } = await resolveRecipients(db, order);
-  if (!customer) return [];
-  const link = customerOrderLink(order);
-  const message = `El repartidor no pudo aceptar tu pedido ${order.order_number} de ${businessName}. Estamos buscando otro repartidor. Total actual: ${money(order.total)}.`;
-  const entries = [
-    {
-      channel: "email",
-      recipient: customer.email,
-      role: "customer",
-      subject: `Buscando repartidor · ${order.order_number}`,
-      body: `Hola ${customer.first_name || ""}.\n\n${message}`,
-      link,
-      linkLabel: "Ver mi pedido",
-    },
-    {
-      channel: "whatsapp",
-      recipient: customer.phone,
-      role: "customer",
-      body: message,
-      link,
-    },
-  ];
-  return dispatch(db, { event: "order_status_changed", orderId: order.id, entries });
-}
-
-async function resolveSuperAdmins(db) {
-  const { rows } = await db(
-    "SELECT uid, email, phone, first_name FROM users WHERE is_super_admin = true AND suspended = false"
-  );
-  return rows;
-}
-
-async function notifyDriverRequest(db, user) {
-  const supers = await resolveSuperAdmins(db);
-  const name = [user.first_name, user.last_name].filter(Boolean).join(" ") || user.email || user.phone;
-  const body = `${name} (${user.phone || user.email}) quiere ser repartidor de ${appName()}.`;
-  const link = superDriverRequestsLink(user);
-  const entries = [];
-  for (const person of supers) {
-    entries.push({
-      channel: "email",
-      recipient: person.email,
-      role: "super",
-      subject: "Nueva solicitud de repartidor",
-      body: `Hola ${person.first_name || ""}.\n\n${body}`,
-      link,
-      linkLabel: "Revisar solicitud",
-    });
-    entries.push({
-      channel: "whatsapp",
-      recipient: person.phone,
-      role: "super",
-      body,
-      link,
-    });
-  }
-  return dispatch(db, { event: "driver_request", orderId: null, entries });
-}
-
-
 export {
   notifyOrderCreated,
   notifyOrderStatusChanged,
   notifyOrderModified,
-  notifyDriverRequest,
-  notifyOrderWaitingDriver,
   resolveRecipients,
   sendEmail,
   e164,
@@ -470,7 +406,5 @@ export default {
   notifyOrderCreated,
   notifyOrderStatusChanged,
   notifyOrderModified,
-  notifyDriverRequest,
-  notifyOrderWaitingDriver,
   resolveRecipients,
 };

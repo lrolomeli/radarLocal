@@ -4,7 +4,6 @@ import {
   bearer,
   createAddress,
   createBusiness,
-  createDriver,
   createProduct,
   makeSuperAdmin,
   registerUser,
@@ -16,7 +15,6 @@ let app;
 let pool;
 let http;
 let customer;
-let driver;
 let business;
 let product;
 let address;
@@ -46,12 +44,10 @@ const createOrder = async (orderAddress) => {
 beforeEach(async () => {
   await resetData(pool);
   customer = await registerUser(app, { phone: "3344440001", first: "Cliente" });
-  driver = await registerUser(app, { phone: "3344440002", first: "Repa" });
   business = await createBusiness(pool);
   product = await createProduct(pool, business.id, { price: 5 });
   address = await createAddress(pool, customer.uid);
   farAddress = await createAddress(pool, customer.uid, { lat: 20.75, lng: -103.4 });
-  await createDriver(pool, driver.uid);
   superAdmin = await registerUser(app, { phone: "3344440003", first: "Super" });
   await makeSuperAdmin(pool, superAdmin.uid);
 });
@@ -62,8 +58,8 @@ describe("super admin: órdenes activas", () => {
     const far = await createOrder(farAddress);
 
     const accepted = await http
-      .post(`/api/driver/orders/${near.id}/accept`)
-      .set(bearer(driver.token));
+      .post(`/api/_super/orders/${near.id}/accept`)
+      .set(bearer(superAdmin.token));
     expect(accepted.status).toBe(200);
 
     const res = await http.get("/api/_super/orders?active=1").set(bearer(superAdmin.token));
@@ -80,7 +76,6 @@ describe("super admin: órdenes activas", () => {
     expect(acceptedOrder.client_email).toBe(customer.email);
     expect(acceptedOrder.client_phone).toBe("3344440001");
     expect(acceptedOrder.business_name).toBe(business.name);
-    expect(acceptedOrder.driver_first_name).toBe("Repa");
 
     const pendingOnly = await http
       .get("/api/_super/orders?status=pending")
@@ -92,7 +87,7 @@ describe("super admin: órdenes activas", () => {
 
   it("excluye entregadas y canceladas de la vista activa", async () => {
     const order = await createOrder(address);
-    await http.post(`/api/driver/orders/${order.id}/accept`).set(bearer(driver.token));
+    await http.post(`/api/_super/orders/${order.id}/accept`).set(bearer(superAdmin.token));
     await http.post(`/api/_super/orders/${order.id}/delivered`).set(bearer(superAdmin.token));
 
     const active = await http
@@ -109,9 +104,9 @@ describe("super admin: órdenes activas", () => {
 });
 
 describe("super admin: búsqueda, filtros y paginación", () => {
-  it("busca por número, teléfono, negocio y repartidor", async () => {
+  it("busca por número, teléfono y negocio", async () => {
     const order = await createOrder(address);
-    await http.post(`/api/driver/orders/${order.id}/accept`).set(bearer(driver.token));
+    await http.post(`/api/_super/orders/${order.id}/accept`).set(bearer(superAdmin.token));
 
     const byNumber = await http
       .get(`/api/_super/orders?q=${encodeURIComponent(order.order_number)}`)
@@ -127,11 +122,6 @@ describe("super admin: búsqueda, filtros y paginación", () => {
       .get(`/api/_super/orders?q=${encodeURIComponent(business.name)}`)
       .set(bearer(superAdmin.token));
     expect(byBusiness.body.orders.map((o) => o.id)).toEqual([order.id]);
-
-    const byDriver = await http
-      .get("/api/_super/orders?q=Repa")
-      .set(bearer(superAdmin.token));
-    expect(byDriver.body.orders.map((o) => o.id)).toEqual([order.id]);
 
     const noMatch = await http
       .get("/api/_super/orders?q=inexistente")

@@ -217,20 +217,4 @@ describe("consentimiento de negocios", () => {
     );
     expect(businessRow.rows[0].consent_status).toBe("unverified");
   });
-
-  it("la solicitud de repartidor guarda evidencia de sus términos", async () => {
-    const res = await http
-      .post("/api/profile/become-driver")
-      .set(bearer(user.token))
-      .send({ terms_accepted: true, terms_version: "1.0" });
-    expect(res.status).toBe(200);
-
-    const { rows } = await pool.query(
-      `SELECT document, context FROM legal_acceptances
-       WHERE user_id = $1 AND document = 'driver_terms'`,
-      [user.uid]
-    );
-    expect(rows).toHaveLength(1);
-    expect(rows[0].context).toBe("driver_request");
-  });
 });

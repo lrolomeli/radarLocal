@@ -128,30 +128,9 @@ async function getCreatedTotals(db, filters = {}) {
   return { created: numeric(rows[0]?.created) };
 }
 
-async function getCollectedBusinessCommission(db, filters = {}) {
-  const values = [];
-  const clauses = [];
-  if (filters.businessId) {
-    clauses.push("fulfiller_type = 'business'");
-    values.push(String(filters.businessId));
-    clauses.push(`fulfiller_id = $${values.length}`);
-  }
-  if (filters.from) {
-    values.push(filters.from);
-    clauses.push(`created_at >= $${values.length}::date`);
-  }
-  if (filters.to) {
-    values.push(filters.to);
-    clauses.push(`created_at < ($${values.length}::date + interval '1 day')`);
-  }
-  const where = `WHERE ${clauses.join(" AND ")}`;
-  const { rows } = await db(
-    `SELECT COALESCE(SUM(amount), 0)::numeric AS collected
-     FROM platform_fee_payments
-     ${where}`,
-    values
-  );
-  return { collected: numeric(rows[0]?.collected) };
+async function getCollectedBusinessCommission() {
+  // La plataforma ya no cobra comisión; no hay pagos que sumar.
+  return { collected: 0 };
 }
 
 async function getSeries(db, filters = {}) {

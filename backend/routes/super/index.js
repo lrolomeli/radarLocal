@@ -8,7 +8,6 @@ import {
 import businessesRoutes from "./businesses.js";
 import businessClaimsRoutes from "./businessClaims.js";
 import dashboardRoutes from "./dashboard.js";
-import officesRoutes from "./offices.js";
 import unitsRoutes from "./units.js";
 import ordersRoutes from "./orders.js";
 import orderRequestsRoutes from "./orderRequests.js";
@@ -34,7 +33,6 @@ export default () => {
   router.use(dashboardRoutes());
   router.use(businessesRoutes());
   router.use(businessClaimsRoutes());
-  router.use(officesRoutes());
   router.use(unitsRoutes());
   router.use(ordersRoutes());
   router.use(orderRequestsRoutes());

@@ -34,18 +34,6 @@ describe("appLinks", () => {
     expect(links.staffOrderLink(order, "super")).toBe(links.superOrdersLink(order));
   });
 
-  it("codifica el teléfono en el enlace de solicitudes de repartidor", () => {
-    expect(links.superDriverRequestsLink({ phone: "3312345678" })).toBe(
-      "https://delivery.aytencargo.com/super/usuarios?view=requests&q=3312345678"
-    );
-  });
-
-  it("usa el correo cuando no hay teléfono", () => {
-    expect(links.superDriverRequestsLink({ email: "a+b@example.com" })).toBe(
-      "https://delivery.aytencargo.com/super/usuarios?view=requests&q=a%2Bb%40example.com"
-    );
-  });
-
   it("construye el enlace de usuario del super admin por teléfono", () => {
     expect(links.superCustomerLink({ phone: "3312345678" })).toBe(
       "https://delivery.aytencargo.com/super/usuarios?q=3312345678"
@@ -60,8 +48,8 @@ describe("appLinks", () => {
 
   it("normaliza el APP_URL con barra final", () => {
     process.env.APP_URL = "https://delivery.aytencargo.com/";
-    expect(links.driverAvailableLink()).toBe(
-      "https://delivery.aytencargo.com/repartidor/solicitudes"
+    expect(links.superBusinessRequestsLink()).toBe(
+      "https://delivery.aytencargo.com/super/altas"
     );
   });
 });

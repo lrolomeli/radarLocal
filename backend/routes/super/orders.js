@@ -4,7 +4,7 @@ import orderService from "../../src/services/orderService.js";
 import { serializeOrderSummary } from "../../src/services/orderEvents.js";
 import orderRepo from "../../src/repositories/orderRepository.js";
 
-const ACTIVE_STATUSES = ["pending", "accepted", "at_store", "on_the_way", "arrived"];
+const ACTIVE_STATUSES = ["pending", "accepted", "ready", "out_for_delivery"];
 
 const parsePositiveInt = (value) => {
   const n = parseInt(value, 10);
@@ -32,7 +32,6 @@ export default () => {
     const filters = {
       statuses,
       businessId: parsePositiveInt(req.query.business_id),
-      driverId: req.query.driver_id ? String(req.query.driver_id).trim() : undefined,
       q: String(req.query.q || "").trim() || undefined,
       from: parseDate(req.query.from),
       to: parseDate(req.query.to),

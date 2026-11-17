@@ -63,7 +63,7 @@ const telegramRows = async (event) => {
 };
 
 describe("alertas por Telegram", () => {
-  it("alerta al grupo al crear el pedido y cuando no hay repartidor en zona", async () => {
+  it("alerta al grupo al crear el pedido", async () => {
     const created = await http.post("/api/orders", orderPayload()).set(bearer(customer.token));
     expect(created.status).toBe(201);
 
@@ -71,9 +71,6 @@ describe("alertas por Telegram", () => {
     expect(createdRows).toHaveLength(1);
     expect(createdRows[0].recipient_role).toBe("super");
     expect(createdRows[0].status).toBe("sent");
-
-    const noDriver = await telegramRows("order_no_driver");
-    expect(noDriver).toHaveLength(1);
   });
 
   it("alerta la cancelación hecha por el cliente", async () => {
@@ -85,18 +82,6 @@ describe("alertas por Telegram", () => {
 
     const rows = await telegramRows("order_status_changed");
     expect(rows).toHaveLength(1);
-  });
-
-  it("alerta la solicitud para ser repartidor", async () => {
-    const res = await http
-      .post("/api/profile/become-driver")
-      .set(bearer(customer.token))
-      .send({ terms_accepted: true, terms_version: "1.0" });
-    expect(res.status).toBe(200);
-
-    const rows = await telegramRows("driver_request");
-    expect(rows).toHaveLength(1);
-    expect(rows[0].status).toBe("sent");
   });
 
   it("alerta (una sola vez) los pedidos pendientes sin aceptar", async () => {

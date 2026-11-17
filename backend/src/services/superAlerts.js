@@ -1,7 +1,6 @@
 import { dispatch, money } from "./notificationService.js";
 import {
   superOrdersLink,
-  superDriverRequestsLink,
   superCustomerLink,
   superBusinessesLink,
   superBusinessRequestsLink,
@@ -40,16 +39,6 @@ async function notifyOrderCancelledByCustomer(db, order, { actorUid } = {}) {
     body: `❌ Pedido ${orderLabel(order)} cancelado por el cliente`,
     link: superOrdersLink(order),
     linkLabel: "Ver pedido",
-  });
-}
-
-async function notifyDriverRequest(db, user) {
-  const name = fullName(user.first_name, user.last_name) || user.email || user.phone;
-  return send(db, {
-    event: "driver_request",
-    body: `🧑‍✈️ ${name} (${user.phone || user.email}) quiere ser repartidor`,
-    link: superDriverRequestsLink(user),
-    linkLabel: "Revisar solicitud",
   });
 }
 
@@ -172,7 +161,6 @@ async function notifyBusinessClaim(db, business, claim) {
 export {
   notifyOrderCreated,
   notifyOrderCancelledByCustomer,
-  notifyDriverRequest,
   notifyBusinessCreated,
   notifyBusinessRequest,
   notifyBusinessClaim,
@@ -188,7 +176,6 @@ export {
 export default {
   notifyOrderCreated,
   notifyOrderCancelledByCustomer,
-  notifyDriverRequest,
   notifyBusinessCreated,
   notifyBusinessRequest,
   notifyBusinessClaim,

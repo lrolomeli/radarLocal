@@ -14,7 +14,6 @@ async function getDashboard(db) {
     pendingBusinesses,
     userCounts,
     recentUsers,
-    driverRequests,
     activeCoupons,
     recentOrders,
   ] = await Promise.all([
@@ -24,7 +23,6 @@ async function getDashboard(db) {
     businessRepo.findPendingForDashboard(db, 5),
     userRepo.dashboardSummary(db),
     userRepo.listRecent(db, 5),
-    userRepo.listDriverRequests(db, 5),
     couponRepo.countActive(db),
     orderRepo.findForSuper(db, { statuses: ACTIVE_STATUSES, limit: 6 }),
   ]);
@@ -34,7 +32,7 @@ async function getDashboard(db) {
       active_orders: activeOrders,
       pending_orders: pendingOrders,
       pending_businesses: businessCounts.pending_businesses,
-      driver_requests: userCounts.driver_requests,
+      driver_requests: 0,
       total_users: userCounts.total_users,
       total_businesses: businessCounts.total_businesses,
       active_businesses: businessCounts.active_businesses,
@@ -43,7 +41,7 @@ async function getDashboard(db) {
     active_orders: recentOrders.map(serializeOrderSummary),
     pending_businesses: pendingBusinesses,
     recent_users: recentUsers,
-    driver_requests: driverRequests,
+    driver_requests: [],
   };
 }
 

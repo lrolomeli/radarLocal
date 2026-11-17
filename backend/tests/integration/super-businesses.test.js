@@ -31,33 +31,6 @@ beforeEach(async () => {
   business = await createBusiness(pool, { name: "Negocio" });
 });
 
-describe("super: exención del límite de reputación", () => {
-  it("autoriza y revoca la exención de un negocio", async () => {
-    const granted = await http
-      .put(`/api/_super/businesses/${business.id}`, { reputation_exempt: true })
-      .set(bearer(superAdmin.token));
-
-    expect(granted.status).toBe(200);
-    expect(granted.body.reputation_exempt).toBe(true);
-
-    const revoked = await http
-      .put(`/api/_super/businesses/${business.id}`, { reputation_exempt: false })
-      .set(bearer(superAdmin.token));
-
-    expect(revoked.status).toBe(200);
-    expect(revoked.body.reputation_exempt).toBe(false);
-  });
-
-  it("solo el super admin puede autorizarla", async () => {
-    const user = await registerUser(app, { phone: "3355550002", first: "Usuario" });
-    const res = await http
-      .put(`/api/_super/businesses/${business.id}`, { reputation_exempt: true })
-      .set(bearer(user.token));
-
-    expect(res.status).toBe(403);
-  });
-});
-
 describe("super: tiempo de entrega estimado", () => {
   it("guarda el tiempo de entrega y lo expone en la tienda", async () => {
     const res = await http

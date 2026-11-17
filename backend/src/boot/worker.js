@@ -10,9 +10,7 @@ import { fileURLToPath } from "url";
 import runSetup from "../../db/setup.js";
 import { apiLimiter, buildAll, shutdownRateLimitStore } from "../../middleware/rateLimiter.js";
 import { channelCount, publishLocal, shutdownEvents } from "../../src/services/eventsService.js";
-import driverService from "../../src/services/driverService.js";
 import { alertUnacceptedOrders } from "../../src/services/orderAlerts.js";
-import platformFeeService from "../../src/services/platformFeeService.js";
 import { errorHandler } from "../../middleware/errorHandler.js";
 import phoneRoutes from "../../routes/phone.js";
 import authRoutes from "../../routes/auth.js";
@@ -20,7 +18,6 @@ import profileRoutes from "../../routes/profile.js";
 import ordersRoutes from "../../routes/orders.js";
 import orderRequestRoutes from "../../routes/orderRequests.js";
 import chatRoutes from "../../routes/chat.js";
-import driverRoutes from "../../routes/driver.js";
 import superRoutes from "../../routes/super/index.js";
 import adminRoutes from "../../routes/admin/index.js";
 import businessesRoutes from "../../routes/businesses.js";
@@ -323,7 +320,6 @@ export function createExpressApp(pool) {
   server.use("/api", ordersRoutes());
   server.use("/api", orderRequestRoutes());
   server.use("/api", chatRoutes());
-  server.use("/api", driverRoutes());
   server.use("/api/_super", superRoutes());
   server.use("/api/admin", adminRoutes());
   server.use("/api", businessesRoutes());
@@ -346,20 +342,6 @@ export function createExpressApp(pool) {
 }
 
 export function startWorker(pool) {
-  const driverOffersTimer = setInterval(() => {
-    driverService
-      .expireDriverOffers((text, params) => pool.query(text, params))
-      .catch((err) => console.error(`[driver-offers] ${err.message}`));
-  }, 60 * 1000);
-  if (driverOffersTimer.unref) driverOffersTimer.unref();
-
-  const businessCommissionTimer = setInterval(() => {
-    platformFeeService
-      .suspendOverdue((text, params) => pool.query(text, params))
-      .catch((err) => console.error(`[business-commission] ${err.message}`));
-  }, 6 * 60 * 60 * 1000);
-  if (businessCommissionTimer.unref) businessCommissionTimer.unref();
-
   process.on("uncaughtException", (err) => {
     console.error(`[worker ${process.pid}] Uncaught exception: ${err.message}`);
     console.error(err.stack);

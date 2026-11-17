@@ -75,6 +75,7 @@ const MIGRATIONS = [
   { name: "social-places-explorers", file: "migrations/social-places-explorers.sql" },
   { name: "social-requests", file: "migrations/social-requests.sql" },
   { name: "market-purchases", file: "migrations/market-purchases.sql" },
+  { name: "drop-legacy-delivery", file: "migrations/drop-legacy-delivery.sql" },
 ];
 
 const runSetup = async (pool) => {

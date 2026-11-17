@@ -284,11 +284,7 @@ async function getUserRoles(db, user) {
     }
   }
 
-  const { rows: driverRows } = await db(
-    "SELECT active, is_available FROM public.drivers WHERE user_id = $1",
-    [user.uid]
-  );
-  const driver = driverRows.length ? { active: driverRows[0].active, is_available: driverRows[0].is_available } : { active: false, is_available: false };
+  const driver = { active: false, is_available: false };
 
   return { businesses, driver };
 }

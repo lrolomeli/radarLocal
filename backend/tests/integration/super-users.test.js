@@ -32,73 +32,11 @@ beforeEach(async () => {
   target = await registerUser(app, { phone: "3355550002", first: "Repa" });
 });
 
-const makeDriver = (body) =>
-  http
-    .post(`/api/_super/users/${target.uid}/make-driver`, body)
-    .set(bearer(admin.token));
-
-describe("super admin: hacer repartidor", () => {
-  it("asigna el rol sin zona base", async () => {
-    const res = await makeDriver({ active: true });
-
-    expect(res.status).toBe(200);
-    expect(res.body.driver.active).toBe(true);
-    expect(res.body.driver.base_latitude).toBeNull();
-    expect(res.body.driver.base_longitude).toBeNull();
-  });
-
-  it("guarda la zona base cuando se envían coordenadas", async () => {
-    const res = await makeDriver({
-      active: true,
-      base_latitude: 20.6597,
-      base_longitude: -103.3496,
-    });
-
-    expect(res.status).toBe(200);
-    expect(Number(res.body.driver.base_latitude)).toBeCloseTo(20.6597, 4);
-    expect(Number(res.body.driver.base_longitude)).toBeCloseTo(-103.3496, 4);
-  });
-
-  it("permite al super admin cambiar el nivel de reputación", async () => {
-    await makeDriver({ active: true });
-
-    const res = await http
-      .post(`/api/_super/users/${target.uid}/driver-level`, { level: 7 })
-      .set(bearer(admin.token));
-
-    expect(res.status).toBe(200);
-    expect(res.body.driver.level).toBe(7);
-
-    const max = await http
-      .post(`/api/_super/users/${target.uid}/driver-level`, { level: 150 })
-      .set(bearer(admin.token));
-    expect(max.status).toBe(200);
-    expect(max.body.driver.level).toBe(150);
-  });
-
-  it("rechaza niveles inválidos y usuarios que no son repartidores", async () => {
-    await makeDriver({ active: true });
-
-    const tooHigh = await http
-      .post(`/api/_super/users/${target.uid}/driver-level`, { level: 151 })
-      .set(bearer(admin.token));
-    expect(tooHigh.status).toBe(400);
-    expect(tooHigh.body.code).toBe("invalid_level");
-
-    const notDriver = await registerUser(app, { phone: "3355550003", first: "Cliente" });
-    const res = await http
-      .post(`/api/_super/users/${notDriver.uid}/driver-level`, { level: 3 })
-      .set(bearer(admin.token));
-    expect(res.status).toBe(404);
-  });
-});
-
 describe("super admin: eliminar usuario", () => {
   const deleteUser = (uid) =>
     http.post(`/api/_super/users/${uid}/delete`).set(bearer(admin.token));
 
   it("borra la cuenta y todas sus dependencias", async () => {
-    await makeDriver({ active: true });
     const business = await createBusiness(pool);
     await createAddress(pool, target.uid);
     await pool.query(
@@ -118,7 +56,6 @@ describe("super admin: eliminar usuario", () => {
 
     const counts = await Promise.all([
       pool.query("SELECT 1 FROM users WHERE uid = $1", [target.uid]),
-      pool.query("SELECT 1 FROM drivers WHERE user_id = $1", [target.uid]),
       pool.query("SELECT 1 FROM addresses WHERE user_id = $1", [target.uid]),
       pool.query("SELECT 1 FROM business_members WHERE user_id = $1", [target.uid]),
       pool.query("SELECT 1 FROM coupon_redemptions WHERE user_id = $1", [target.uid]),
@@ -126,16 +63,11 @@ describe("super admin: eliminar usuario", () => {
     counts.forEach(({ rows }) => expect(rows).toHaveLength(0));
   });
 
-  it("borra pedidos como cliente y como repartidor, con productos y fraude", async () => {
+  it("borra los pedidos del usuario con sus productos", async () => {
     const customerOrder = await pool.query(
       `INSERT INTO orders (order_number, user_id, status)
        VALUES ('DEL-CUSTOMER', $1, 'delivered') RETURNING id`,
       [target.uid]
-    );
-    const driverOrder = await pool.query(
-      `INSERT INTO orders (order_number, user_id, driver_id, status)
-       VALUES ('DEL-DRIVER', $1, $2, 'delivered') RETURNING id`,
-      [admin.uid, target.uid]
     );
     const untouched = await pool.query(
       `INSERT INTO orders (order_number, user_id, status)
@@ -147,17 +79,12 @@ describe("super admin: eliminar usuario", () => {
        VALUES ($1, 'Producto', 1, 10, 10)`,
       [customerOrder.rows[0].id]
     );
-    await pool.query(
-      `INSERT INTO fraud_reports (order_id, driver_id, customer_id, reason)
-       VALUES ($1, $2, $3, 'Prueba')`,
-      [driverOrder.rows[0].id, target.uid, admin.uid]
-    );
 
     const res = await deleteUser(target.uid);
 
     expect(res.status).toBe(200);
     const { rows: orders } = await pool.query(
-      "SELECT id FROM orders WHERE user_id = $1 OR driver_id = $1",
+      "SELECT id FROM orders WHERE user_id = $1",
       [target.uid]
     );
     expect(orders).toHaveLength(0);
@@ -166,8 +93,6 @@ describe("super admin: eliminar usuario", () => {
       [customerOrder.rows[0].id]
     );
     expect(products).toHaveLength(0);
-    const { rows: reports } = await pool.query("SELECT 1 FROM fraud_reports");
-    expect(reports).toHaveLength(0);
     const { rows: remaining } = await pool.query("SELECT 1 FROM orders WHERE id = $1", [
       untouched.rows[0].id,
     ]);
@@ -280,19 +205,6 @@ describe("super admin: suspender usuario", () => {
     });
     expect(past.status).toBe(400);
     expect(past.body.code).toBe("invalid_until");
-  });
-
-  it("bloquea el acceso a las rutas de repartidor", async () => {
-    await makeDriver({ active: true });
-    await suspend(target.uid, {
-      suspended: true,
-      reason: "Bloqueo manual",
-      permanent: true,
-    });
-
-    const res = await http.get("/api/driver/me").set(bearer(target.token));
-    expect(res.status).toBe(403);
-    expect(res.body.error).toBe("suspended");
   });
 
   it("protege a los super admins", async () => {

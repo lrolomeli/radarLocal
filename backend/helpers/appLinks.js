@@ -22,19 +22,7 @@ const superOrderRequestLink = (request) =>
 const staffOrderRequestLink = (request, role) =>
   role === "business" ? adminOrderRequestLink(request) : superOrderRequestLink(request);
 
-const driverAvailableLink = () => `${appUrl()}/repartidor/solicitudes`;
-
-const driverReputationLink = () => `${appUrl()}/repartidor/historial`;
-
-const driverReturnsLink = () => `${appUrl()}/repartidor/devoluciones`;
-
 const customerAccountLink = () => `${appUrl()}/cuenta`;
-
-const superDriverRequestsLink = (user) => {
-  const q = String(user?.phone || user?.email || "").trim();
-  const query = q ? `?view=requests&q=${encodeURIComponent(q)}` : "?view=requests";
-  return `${appUrl()}/super/usuarios${query}`;
-};
 
 const superCustomerLink = (user) => {
   const q = String(user?.phone || user?.email || "").trim();
@@ -43,7 +31,7 @@ const superCustomerLink = (user) => {
 };
 
 const superBusinessesLink = () => `${appUrl()}/super/negocios`;
-const superBusinessRequestsLink = () => `${appUrl()}/super/negocios?view=pending`;
+const superBusinessRequestsLink = () => `${appUrl()}/super/altas`;
 const superBusinessClaimsLink = () => `${appUrl()}/super/reclamos`;
 
 const adminBusinessBrandLink = (business) => `${appUrl()}/admin/${business.id}/marca`;
@@ -57,11 +45,7 @@ export {
   adminOrderRequestLink,
   superOrderRequestLink,
   staffOrderRequestLink,
-  driverAvailableLink,
-  driverReputationLink,
-  driverReturnsLink,
   customerAccountLink,
-  superDriverRequestsLink,
   superCustomerLink,
   superBusinessesLink,
   superBusinessRequestsLink,
@@ -77,11 +61,7 @@ export default {
   adminOrderRequestLink,
   superOrderRequestLink,
   staffOrderRequestLink,
-  driverAvailableLink,
-  driverReputationLink,
-  driverReturnsLink,
   customerAccountLink,
-  superDriverRequestsLink,
   superCustomerLink,
   superBusinessesLink,
   superBusinessRequestsLink,

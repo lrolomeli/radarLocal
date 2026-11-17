@@ -1,14 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   Clock,
   Lock,
-  MessageCircle,
   ShieldAlert,
   ShieldCheck,
-  Star,
   Store,
   Trash2,
-  Truck,
   UserPlus,
   UserRound,
   X,
@@ -16,10 +13,6 @@ import {
 import { superUserService } from "../../services/superUserService.js";
 import UserRoleChips, { isUserSuspended } from "./UserRoleChips.jsx";
 import Sheet from "../../ui/Sheet.jsx";
-import DriverLevelBadge from "../driver/DriverLevelBadge.jsx";
-import DriverRatingSummary from "../driver/DriverRatingSummary.jsx";
-import { DRIVER_MAX_LEVEL } from "../../utils/driverLevel.js";
-import { formatPrice } from "../../utils/units.js";
 
 const sectionClass = "rounded-ate-lg border border-ate-border bg-ate-bg-card p-3.5";
 const sectionTitleClass = "flex items-center gap-1.5 text-ate-xs font-bold text-ate-text-primary m-0 mb-2.5";
@@ -35,84 +28,15 @@ const formatDate = (value) => {
   );
 };
 
-const DriverCommission = ({ uid }) => {
-  const [ledger, setLedger] = useState(null);
-  const [amount, setAmount] = useState("");
-  const [error, setError] = useState("");
-
-  const load = () => {
-    superUserService
-      .getDriverCommission(uid)
-      .then(setLedger)
-      .catch((err) => setError(err.message));
-  };
-
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uid]);
-
-  const pay = async () => {
-    setError("");
-    try {
-      const next = await superUserService.registerDriverCommissionPayment(uid, {
-        amount: Number(amount),
-        method: "cash",
-      });
-      setLedger(next);
-      setAmount("");
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-
-  if (!ledger) return null;
-
-  return (
-    <div className="rounded-ate-md bg-ate-bg-badge border border-ate-border p-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-ate-2xs text-ate-text-secondary">Comisión pendiente</span>
-        <span className="text-ate-2xs font-bold text-ate-text-primary">
-          {formatPrice(ledger.balance)}
-        </span>
-      </div>
-      {Number(ledger.overdue) > 0 && (
-        <span className="block text-ate-2xs text-ate-red mt-1">
-          Vencido: {formatPrice(ledger.overdue)}
-        </span>
-      )}
-      {Number(ledger.balance) > 0 && (
-        <div className="mt-2 flex gap-1.5">
-          <input
-            type="number"
-            min="0"
-            step="0.5"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            placeholder="Monto"
-            className="h-9 flex-1 px-2 rounded-ate-lg bg-ate-bg-input border border-ate-border text-ate-2xs text-ate-text-primary"
-          />
-          <button type="button" onClick={pay} className={`${secondaryBtn} py-1.5`}>
-            Registrar pago
-          </button>
-        </div>
-      )}
-      {error && <span className="block text-ate-2xs text-ate-red mt-1">{error}</span>}
-    </div>
-  );
-};
-
 const UserActionsModal = ({
   user,
   businesses = [],
   onClose,
   onRun,
-  onDismissRequest,
   onRequestDelete,
   onResetTotp,
 }) => {
   const [pickBusiness, setPickBusiness] = useState("");
-  const [level, setLevel] = useState(user.driver?.level ?? 0);
   const [suspendMode, setSuspendMode] = useState("temporary");
   const [days, setDays] = useState("7");
   const [reason, setReason] = useState("");
@@ -138,35 +62,6 @@ const UserActionsModal = ({
     onRun(
       () => superUserService.removeBusiness(user.uid, { business_id: business.id }),
       "Negocio quitado"
-    );
-  };
-
-  const toggleDriver = () => {
-    const nextActive = !user.driver.active;
-    onRun(
-      () => superUserService.makeDriver(user.uid, { active: nextActive }),
-      nextActive ? "Repartidor activado" : "Repartidor desactivado"
-    );
-  };
-
-  const makeDriver = () => {
-    onRun(
-      () => superUserService.makeDriver(user.uid, { active: true }),
-      "Repartidor activado"
-    );
-  };
-
-  const saveLevel = () => {
-    const current = user.driver?.level ?? 0;
-    if (!Number.isInteger(level) || level < 0 || level > DRIVER_MAX_LEVEL) {
-      setError(`El nivel debe ser un entero entre 0 y ${DRIVER_MAX_LEVEL}`);
-      return;
-    }
-    if (level === current) return;
-    setError("");
-    onRun(
-      () => superUserService.setDriverLevel(user.uid, { level }),
-      "Nivel actualizado"
     );
   };
 
@@ -294,76 +189,6 @@ const UserActionsModal = ({
                 <UserPlus size={12} /> Asignar
               </button>
             </div>
-          </section>
-
-          <section className={sectionClass}>
-            <h3 className={sectionTitleClass}>
-              <Truck size={14} /> Repartidor
-            </h3>
-
-            {user.driver ? (
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <DriverLevelBadge level={user.driver.level} />
-                  <DriverRatingSummary
-                    average={user.driver.rating_average}
-                    count={user.driver.rating_count}
-                  />
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-ate-2xs text-ate-text-secondary">
-                    {user.driver.active ? "Activo para recibir pedidos" : "Inactivo"}
-                  </span>
-                  <button type="button" onClick={toggleDriver} className={secondaryBtn}>
-                    {user.driver.active ? "Desactivar" : "Activar"}
-                  </button>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <Star size={12} className="text-ate-amber fill-ate-amber" />
-                  <label htmlFor="driver-level" className="text-ate-2xs text-ate-text-secondary">
-                    Nivel
-                  </label>
-                  <input
-                    id="driver-level"
-                    type="number"
-                    min="0"
-                    max={DRIVER_MAX_LEVEL}
-                    step="1"
-                    value={level}
-                    onChange={(e) => setLevel(Number(e.target.value))}
-                    className="w-14 h-8 px-1 text-ate-2xs text-center rounded-ate-sm border border-ate-border bg-ate-bg-badge text-ate-text-primary outline-none"
-                  />
-                  <button type="button" onClick={saveLevel} className={`${secondaryBtn} ml-auto py-1.5`}>
-                    Guardar
-                  </button>
-                </div>
-                <DriverCommission uid={user.uid} />
-              </div>
-            ) : (
-              <button type="button" onClick={makeDriver} className={`${secondaryBtn} inline-flex items-center gap-1`}>
-                <Truck size={12} /> Hacer repartidor
-              </button>
-            )}
-
-            {user.driver_requested && !user.driver && (
-              <div className="flex flex-wrap gap-2 mt-3">
-                <button
-                  type="button"
-                  onClick={() => onDismissRequest(user)}
-                  className={`${secondaryBtn} text-ate-red`}
-                >
-                  Descartar solicitud
-                </button>
-                <a
-                  href={`https://wa.me/52${String(user.phone || "").replace(/\D/g, "")}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={`${secondaryBtn} inline-flex items-center gap-1 no-underline`}
-                >
-                  <MessageCircle size={12} /> WhatsApp
-                </a>
-              </div>
-            )}
           </section>
 
           {!user.is_super_admin && (
