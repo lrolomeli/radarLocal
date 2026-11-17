@@ -15,7 +15,7 @@
 | Fases 4-6 (API/UI social, pines y gamificación) | `07af0d3` |
 | Fases 7-8 (altas por WhatsApp, invitaciones, SEO) | `af0e372` |
 | Fase 9 (pruebas y documentación) | `8568ec6` |
-| Fase 3 destructiva (drop de tablas/código legacy) | `4e64086` |
+| Fase 3 destructiva (drop de tablas/código legacy) | `d1b17ac` |
 | Extras Fase 6 (moderación/fusión, listas curadas UI, clustering) | Pendientes |
 
 ## 1. Contexto
