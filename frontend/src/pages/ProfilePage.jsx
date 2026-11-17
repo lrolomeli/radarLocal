@@ -7,8 +7,10 @@ import { useToast } from "../contexts/ToastContext.jsx";
 import { socialService } from "../services/socialService.js";
 import PostCard from "../components/social/PostCard.jsx";
 import RatingStars from "../components/social/RatingStars.jsx";
+import ShareButton from "../components/social/ShareButton.jsx";
 import EmptyState from "../ui/EmptyState.jsx";
 import ErrorState from "../ui/ErrorState.jsx";
+import { usePageMeta } from "../hooks/usePageMeta.js";
 import { formatCount, rankLabel, relativeDate } from "../utils/market.js";
 
 const formatMemberSince = (value) => {
@@ -40,6 +42,14 @@ const ProfilePage = () => {
         : socialService.follow("user", uid),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["social", "profile", uid] }),
     onError: (err) => push(err.message, "error"),
+  });
+
+  usePageMeta({
+    title: data?.user?.name,
+    description: data?.user?.bio || "Perfil de la comunidad de Aytencargo.",
+    image: data?.user?.avatar,
+    type: "profile",
+    enabled: Boolean(data),
   });
 
   if (isLoading) {
@@ -107,21 +117,29 @@ const ProfilePage = () => {
             )}
           </div>
 
-          {isLoggedIn && !isOwn && (
-            <button
-              type="button"
-              onClick={() => follow.mutate()}
-              disabled={follow.isPending}
-              className={`inline-flex shrink-0 items-center gap-1 rounded-ate-lg px-2.5 py-2 text-ate-2xs font-bold disabled:opacity-50 ${
-                data.is_following
-                  ? "border border-ate-border bg-ate-bg-page text-ate-text-secondary"
-                  : "bg-ate-ink text-white"
-              }`}
-            >
-              {data.is_following ? <UserCheck size={13} /> : <UserPlus size={13} />}
-              {data.is_following ? "Siguiendo" : "Seguir"}
-            </button>
-          )}
+          <div className="flex shrink-0 items-center gap-1.5">
+            {isLoggedIn && !isOwn && (
+              <button
+                type="button"
+                onClick={() => follow.mutate()}
+                disabled={follow.isPending}
+                className={`inline-flex items-center gap-1 rounded-ate-lg px-2.5 py-2 text-ate-2xs font-bold disabled:opacity-50 ${
+                  data.is_following
+                    ? "border border-ate-border bg-ate-bg-page text-ate-text-secondary"
+                    : "bg-ate-ink text-white"
+                }`}
+              >
+                {data.is_following ? <UserCheck size={13} /> : <UserPlus size={13} />}
+                {data.is_following ? "Siguiendo" : "Seguir"}
+              </button>
+            )}
+            <ShareButton
+              title={data.user.name}
+              text={`Conoce el perfil de ${data.user.name} en Aytencargo`}
+              url={`${window.location.origin}/perfil/${uid}`}
+              compact
+            />
+          </div>
         </div>
 
         <div className="mt-3">

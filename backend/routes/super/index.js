@@ -18,6 +18,7 @@ import couponsRoutes from "./coupons.js";
 import suggestionsRoutes from "./suggestions.js";
 import analyticsRoutes from "./analytics.js";
 import externalSalesRoutes from "./externalSales.js";
+import businessRequestsRoutes from "./businessRequests.js";
 
 export default () => {
   const router = express.Router();
@@ -43,5 +44,6 @@ export default () => {
   router.use(suggestionsRoutes());
   router.use(analyticsRoutes());
   router.use(externalSalesRoutes());
+  router.use(businessRequestsRoutes());
   return router;
 };

@@ -38,6 +38,9 @@ const FeedPage = lazy(() => import("./pages/FeedPage.jsx"));
 const ProfilePage = lazy(() => import("./pages/ProfilePage.jsx"));
 const ExplorerPage = lazy(() => import("./pages/ExplorerPage.jsx"));
 const AddPlacePage = lazy(() => import("./pages/AddPlacePage.jsx"));
+const BusinessRequestPage = lazy(() => import("./pages/BusinessRequestPage.jsx"));
+const BusinessRequestsPage = lazy(() => import("./pages/super/BusinessRequestsPage.jsx"));
+const InvitesPage = lazy(() => import("./pages/super/InvitesPage.jsx"));
 const CheckoutPage = lazy(() => import("./pages/CheckoutPage.jsx"));
 const MapPage = lazy(() => import("./pages/MapPage.jsx"));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage.jsx"));
@@ -251,6 +254,14 @@ function DeliveryApp() {
           <Route path="/feed" element={<FeedPage />} />
           <Route path="/perfil/:uid" element={<ProfilePage />} />
           <Route
+            path="/negocios/registro"
+            element={
+              <PrivateRoute>
+                <BusinessRequestPage />
+              </PrivateRoute>
+            }
+          />
+          <Route
             path="/explorador"
             element={
               <PrivateRoute>
@@ -288,6 +299,8 @@ function DeliveryApp() {
           <Route path="usuarios" element={<UsersPage />} />
           <Route path="negocios" element={<BusinessesPage />} />
           <Route path="negocios/nuevo" element={<BusinessForm />} />
+          <Route path="altas" element={<BusinessRequestsPage />} />
+          <Route path="invitaciones" element={<InvitesPage />} />
           <Route path="reclamos" element={<ClaimsPage />} />
           <Route path="oficinas" element={<OfficesPage />} />
           <Route path="unidades" element={<UnitsPage />} />

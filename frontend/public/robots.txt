@@ -9,3 +9,6 @@ Disallow: /cuenta
 Disallow: /mis-ordenes
 Disallow: /auth
 Disallow: /verify-email
+Disallow: /explorador
+
+Sitemap: https://aytencargo.com/sitemap.xml

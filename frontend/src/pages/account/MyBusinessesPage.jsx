@@ -76,6 +76,14 @@ const MyBusinessesPage = () => {
         />
       </div>
 
+      <p className="text-ate-2xs text-ate-text-hint mb-4">
+        ¿Quieres que te contactemos?{" "}
+        <Link to="/negocios/registro" className="font-semibold text-ate-text-link">
+          Solicita el alta asistida
+        </Link>
+        .
+      </p>
+
       {isLoading ? (
         <div className="space-y-3">
           {[0, 1, 2].map((index) => (

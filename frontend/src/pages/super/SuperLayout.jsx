@@ -16,6 +16,8 @@ import {
   MessageSquare,
   TrendingUp,
   MessageCircle,
+  ClipboardList,
+  Link2,
 } from "lucide-react";
 import { useBack } from "../../hooks/useBack.js";
 import { useChatUnread } from "../../hooks/useChatUnread.js";
@@ -27,6 +29,8 @@ const TABS = [
   { to: "/super", label: "Inicio", icon: LayoutDashboard },
   { to: "/super/ordenes", label: "Órdenes", icon: Inbox },
   { to: "/super/solicitudes", label: "Solicitudes", icon: MessageSquare },
+  { to: "/super/altas", label: "Altas", icon: ClipboardList },
+  { to: "/super/invitaciones", label: "Invitaciones", icon: Link2 },
   { to: "/super/mensajes", label: "Mensajes", icon: MessageSquare },
   { to: "/super/usuarios", label: "Usuarios", icon: Users },
   { to: "/super/negocios", label: "Negocios", icon: Store },

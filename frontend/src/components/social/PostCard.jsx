@@ -6,6 +6,7 @@ import { useAuth } from "../../contexts/AuthContext.jsx";
 import { useToast } from "../../contexts/ToastContext.jsx";
 import { socialService } from "../../services/socialService.js";
 import { rankLabel, relativeDate } from "../../utils/market.js";
+import ShareButton from "./ShareButton.jsx";
 
 const Avatar = ({ user, size = 9 }) => {
   const initial = (user?.name || "U").slice(0, 1).toUpperCase();
@@ -178,6 +179,18 @@ const PostCard = ({ post, onChanged, showBusiness = true }) => {
         >
           <MessageCircle size={13} /> {post.comment_count}
         </button>
+        <span className="ml-auto">
+          <ShareButton
+            title={post.author.name}
+            text={String(post.body || "").slice(0, 120)}
+            url={
+              post.business
+                ? `${window.location.origin}/${post.business.slug}`
+                : `${window.location.origin}/perfil/${post.author.uid}`
+            }
+            compact
+          />
+        </span>
       </div>
 
       {showComments && (

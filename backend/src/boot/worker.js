@@ -28,6 +28,7 @@ import couponRoutes from "../../routes/coupons.js";
 import suggestionRoutes from "../../routes/suggestions.js";
 import socialRoutes from "../../routes/social.js";
 import socialContentRoutes from "../../routes/socialContent.js";
+import businessRequestRoutes from "../../routes/businessRequests.js";
 import marketRoutes from "../../routes/market.js";
 
 const _filename = fileURLToPath(import.meta.url);
@@ -186,6 +187,13 @@ export function createExpressApp(pool) {
   });
 
   if (process.env.NODE_ENV !== "development") server.use(apiLimiter);
+  server.get("/robots.txt", (_req, res) => {
+    const base = (process.env.APP_URL || "https://aytencargo.com").replace(/\/+$/, "");
+    res.type("text/plain").send(
+      `User-agent: *\nAllow: /\n\nDisallow: /admin\nDisallow: /super\nDisallow: /repartidor\nDisallow: /carrito\nDisallow: /cuenta\nDisallow: /mis-ordenes\nDisallow: /auth\nDisallow: /verify-email\nDisallow: /explorador\n\nSitemap: ${base}/sitemap.xml\n`
+    );
+  });
+
   server.use(express.static(ASSETS_DIR));
 
   server.get("/health", async (_, res) => {
@@ -271,6 +279,44 @@ export function createExpressApp(pool) {
     }
   });
 
+  server.get("/sitemap.xml", async (_req, res) => {
+    const base = (process.env.APP_URL || "https://aytencargo.com").replace(/\/+$/, "");
+    const { rows } = await pool.query(
+      `SELECT slug, GREATEST(created_at, COALESCE(confirmed_at, created_at)) AS updated_at
+       FROM businesses
+       WHERE active = true AND profile_status IN ('community', 'active')
+       ORDER BY updated_at DESC
+       LIMIT 5000`
+    );
+    const staticUrls = [
+      ["/", "1.0"],
+      ["/negocios", "0.9"],
+      ["/feed", "0.8"],
+      ["/mercado", "0.7"],
+      ["/mapa", "0.6"],
+      ["/explorador", "0.5"],
+    ];
+    const escape = (value) =>
+      String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const urls = [
+      ...staticUrls.map(
+        ([path, priority]) =>
+          `<url><loc>${base}${path}</loc><priority>${priority}</priority></url>`
+      ),
+      ...rows.map(
+        (row) =>
+          `<url><loc>${base}/${escape(row.slug)}</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>`
+      ),
+    ];
+    res
+      .type("application/xml")
+      .send(
+        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join(
+          "\n"
+        )}\n</urlset>`
+      );
+  });
+
   server.use("/api", phoneRoutes());
   server.use("/api", authRoutes());
   server.use("/api", profileRoutes());
@@ -281,6 +327,7 @@ export function createExpressApp(pool) {
   server.use("/api/_super", superRoutes());
   server.use("/api/admin", adminRoutes());
   server.use("/api", businessesRoutes());
+  server.use("/api", businessRequestRoutes());
   server.use("/api", couponRoutes());
   server.use("/api", suggestionRoutes());
   server.use("/api", socialRoutes());

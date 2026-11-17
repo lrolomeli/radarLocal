@@ -102,6 +102,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `coupons.js` | `/api/coupons/mine` (mis créditos) y `/api/coupons/redeem` (canje de código). |
 | `market.js` | `/api/market/*`: categorías, feed público de compras, historial propio, alta de compra con perfil verificado, reportes, búsqueda de negocios, compras/estadísticas por negocio y autocompletado de productos. |
 | `social.js` | `/api/places` (cercanos, crear, mis lugares, pendientes por confirmar y confirmar), `/api/discover` y `/api/explorer/*` (rangos y perfil). |
+| `businessRequests.js` | `POST /api/business-requests`, `GET /api/business-requests/mine` y `GET /api/invites/:token`: alta asistida y validación de invitaciones. |
 | `socialContent.js` | `/api/*`: reseñas, feed/posts, likes, comentarios, follows, guardados, listas, perfiles y reportes sociales. |
 | `suggestions.js` | `POST /api/suggestions`: buzón público con auth opcional, nombre/contacto opcionales y mensaje obligatorio (máx. 2000), protegido por rate limit. |
 | `phone.js` | `/api/phone/send-code` y `/api/phone/verify-code`: OTP por Twilio o fallback local, devuelve token. `/api/phone/twilio-events`: webhook de Event Streams con el estado de entrega de los SMS (firma validada, persistido). |
@@ -132,6 +133,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `dashboard.js` | `GET /dashboard`: conteos y listas cortas para el dashboard de escritorio (pedidos activos, negocios por publicar, usuarios recientes y solicitudes de repartidor). |
 | `offices.js` | CRUD de oficinas de Aytencargo (`GET/POST/PUT/DELETE /offices`) con nombre, dirección, lat/lng, teléfono, horario y activa. |
 | `businesses.js` | CRUD de negocios (slug, horario, `reputation_exempt`, `orders_paused`, `home_hidden`, consentimiento, configuración `direct_*`), publicación/despublicación con `publication_pending`, datos del solicitante, miembros y subida de logo/banner; `PUT /businesses/home-order` guarda el orden manual completo del home; requiere super admin. |
+| `businessRequests.js` | `GET/PUT /business-requests` y `GET/POST/DELETE /invites`: bandeja de altas, contacto y invitaciones del super admin. |
 | `businessClaims.js` | `GET /business-claims` (filtrable por `status`) e `GET /businesses/:id/claims`; `PUT /business-claims/:id` aprueba o rechaza manualmente un reclamo y actualiza `consent_status` del negocio. |
 | `orders.js` | Lista paginada de pedidos globales con búsqueda (`q`), filtros `active`/`status`/`business_id`/`driver_id`/`from`/`to`, `limit`/`offset` y envelope `{ orders, total, limit, offset, has_more }`; el detalle (`/:id`) devuelve contactos completos. Ejecuta `accept`, `delivered` y `unfulfilled`. |
 | `orderRequests.js` | Bandeja global de solicitudes de pedido libre: listar con filtros/paginación, conteo de pendientes y cambiar estado/nota interna. |
@@ -167,6 +169,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `officeRepository.js` | CRUD de `offices`: todas, activas, por id, crear, actualizar y eliminar. |
 | `menuImageRepository.js` | CRUD de `business_menu_images`: listar ordenado, crear lote, eliminar y persistir el orden de las páginas del menú. |
 | `marketRepository.js` | CRUD de `market_purchases` y `market_purchase_reports`: feed, historial, compras por negocio, estadísticas simples, búsqueda de negocios, autocompletado, límite diario y duplicados. |
+| `businessRequestRepository.js` | CRUD de `business_registration_requests` e `invite_tokens`: solicitudes, bandeja, límite 24 h, usos/expiración de invitaciones y revocación. |
 | `placeRepository.js` | Lugares: búsqueda cercana, deduplicación por `place_key`/geohash, creación comunitaria, confirmaciones, publicación y descubrimiento. |
 | `socialRepository.js` | Reseñas, posts, likes, comentarios, follows, guardados, listas, perfiles y reportes sociales. |
 | `settingsRepository.js` | Lee settings globales (comisión de plataforma `getPlatformFeeConfig`, máximo de artículos por pedido `getOrderMaxItems`, config del repartidor con `maxActiveOrders`, timeout de estancados, timeout de ofertas `getDriverOfferTimeoutMinutes` y `getLoyaltyCouponOrders`) y hace upsert de valores. |
@@ -212,6 +215,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `storeFulfillmentService.js` | Canales de cumplimiento: resuelve `pickup`, `delivery` (domicilio propio del negocio, con `delivery_fee`) y el legacy `aytencargo`/`store` para pedidos históricos; gestiona el avance de pedidos pickup (`pending → accepted → ready → delivered`) y delivery (`pending → accepted → out_for_delivery → delivered`). |
 | `orderService.js` | Cotiza (tarifa/distancia/horario/pausa y canal `aytencargo`/`store`) y crea, modifica, cancela, acepta, entrega o declara pedidos; valida, descuenta y repone stock; rechaza negocios con `orders_paused`; al crear exige una dirección registrada con pin (`address_without_location`), sin verificación GPS de proximidad. Agrega la línea de servicio redondeada al subtotal y guarda `reputation_amount` = subtotal de productos base (sin servicio ni envío). Bloquea el pedido si el saldo pendiente acumulado (pedidos activos sin pagar + nueva base de reputación) supera el límite; crea/modifica bajo lock del usuario y rechaza cuentas suspendidas (`suspended`). |
 | `marketService.js` | Mercado v1: valida y crea compras con perfil verificado, límite diario, duplicados, check-in y anonimato; feed, historial, conteos por negocio y reportes. |
+| `businessRequestService.js` | Alta asistida: candado de teléfono, 1 solicitud/24 h, invitaciones con prellenado, vínculo con perfiles de comunidad y estados del super admin. |
 | `placeService.js` | Pines comunitarios: validación de perfil, check-in, deduplicación por celda, confirmaciones, publicación al umbral, privacidad de ubicación y XP/misiones. |
 | `socialService.js` | Reglas sociales: reseñas con compra verificada y agregado de rating, posts, likes, comentarios, follows, guardados, listas, perfiles, reportes y XP por reseñas/votos útiles. |
 | `orderRequestService.js` | Solicitudes de pedido libre: validación del mensaje y negocio, límite de 5/hora, creación, listados, cambio de estado y avisos SSE/notificaciones. Al crear siembra el hilo de chat con el mensaje original. |
@@ -414,6 +418,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `ProfilePage.jsx` | Perfil público `/perfil/:uid`: rango/XP, insignias, estadísticas, publicaciones y reseñas; follow y privacidad. |
 | `ExplorerPage.jsx` | Página `/explorador`: rango/XP, misiones, mis lugares, lugares pendientes por confirmar y confirmación con GPS. |
 | `AddPlacePage.jsx` | Alta de lugar comunitario en `/explorador/agregar`: geolocalización/check-in, datos, dirección aproximada y aviso de deduplicación. |
+| `BusinessRequestPage.jsx` | Alta asistida en `/negocios/registro`: formulario del dueño con teléfono verificado, invitación opcional, prellenado y estado de la solicitud. |
 | `NotFoundPage.jsx` | Página 404 con `EmptyState` y acceso al inicio. |
 
 ### `frontend/src/pages/account/`
@@ -459,6 +464,8 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `BusinessForm.jsx` | Wrapper de alta del super admin sobre `BusinessCreateForm`; crea el negocio publicado en dos pasos, sin membresía, y regresa a `/super/negocios`. |
 | `OrdersPage.jsx` | Lista global de pedidos con vista Activas por defecto, sin filtro de zona: filas resumidas tipo tabla, búsqueda server-side, filtros de negocio/fechas y paginación “Cargar más”. Muestra el canal de cumplimiento. |
 | `RequestsPage.jsx` | Bandeja global de solicitudes de pedido libre: buscador, filtros por estado/negocio, paginación, tarjetas con WhatsApp, chat, nota interna y acciones de estado. |
+| `BusinessRequestsPage.jsx` | Bandeja `/super/altas`: solicitudes de alta con filtros, búsqueda, detalle, botón de WhatsApp, estados y vínculo con negocio. |
+| `InvitesPage.jsx` | Generador `/super/invitaciones`: crea invitaciones de negocio/explorador, copia enlace, comparte por WhatsApp y revoca. |
 | `OrderDetailPage.jsx` | Detalle de pedido del super admin (`/super/ordenes/:id`): `SuperOrderCard` completo, chat del pedido y acciones aceptar, entregar y no surtido. |
 | `MessagesPage.jsx` | Bandeja central del super admin en `/super/mensajes`: todos los hilos de pedidos y solicitudes con negocio, cliente, folio, último mensaje y no leídos. |
 | `SuperLayout.jsx` | Layout del super admin: header/tabs en móvil y sidebar + topbar en desktop; excepción de ancho completo solo en `/super`. Incluye las tabs de Solicitudes y Mensajes con badge de no leídos. |
@@ -511,6 +518,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `social/RatingStars.jsx` | Estrellas de calificación (lectura e interactivas). |
 | `social/ReviewCard.jsx` | Card de reseña con compra verificada, útil y eliminación. |
 | `social/ReviewForm.jsx` | Formulario de reseña con estrellas y texto. |
+| `social/ShareButton.jsx` | Compartir con Web Share API, copiar enlace y WhatsApp para negocios, posts y perfiles. |
 | `brand/BrandPromise.jsx` | Banda con la promesa de marca. |
 | `brand/BrandFooter.jsx` | Footer del home: logo, nombre y origen. |
 | `home/HomeHero.jsx` | Hero del home: copy de marca para invitados o saludo para logueados; oculta “¿Qué se te antoja hoy?” cuando hay pedidos activos. Incluye chips e imagen de marca para invitados al final. |
@@ -620,6 +628,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `businessService.js` | API super de negocios (`/_super/businesses`), alta propia (`POST /businesses`), uploads de imagen y endpoints públicos; `uploadBusinessImages` comparte la subida de logo/banner entre ambas altas. |
 | `categoryService.js` | API admin de categorías de productos de un negocio. |
 | `marketService.js` | API del Mercado: categorías, feed, historial propio, alta de compra, reportes, búsqueda de negocios, estadísticas por negocio y autocompletado. |
+| `businessRequestService.js` | API de altas e invitaciones: solicitud propia, invitaciones públicas y bandeja/gestión del super admin. |
 | `placeService.js` | API de lugares y explorador: mis lugares, pendientes cercanos, alta, confirmación, detalle, perfil y rangos. |
 | `socialService.js` | API social: feed, posts, likes, comentarios, reseñas, follows, guardados, listas, perfiles y reportes. |
 | `driverService.js` | API de repartidor: perfil, solicitudes, disponibles (compatibilidad), activo/historial, disponibilidad, zona/precio, acciones, recolección en bloque (`atStoreBatch`) y `requestDriver`. |

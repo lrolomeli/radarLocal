@@ -27,6 +27,8 @@ const resolveHeader = (pathname) => {
       return { showBack: true, title: "Negocios" };
     case "/nosotros":
       return { showBack: true, title: "Nosotros" };
+    case "/negocios/registro":
+      return { showBack: true, title: "Registrar negocio" };
     case "/feed":
       return { showBack: true, title: "Feed" };
     case "/explorador":
@@ -72,6 +74,11 @@ const PAGE_META = {
     title: "Nosotros",
     description:
       "Conoce el origen, la visión y los principios de Aytencargo: un delivery justo para negocios, repartidores y clientes.",
+  },
+  "/negocios/registro": {
+    title: "Registrar negocio",
+    description:
+      "Envía los datos de tu negocio y el equipo de Aytencargo te contactará por WhatsApp para verificarlo.",
   },
   "/mapa": {
     title: "Mapa",

@@ -11,6 +11,7 @@ import ReviewCard from "./ReviewCard.jsx";
 import ReviewForm from "./ReviewForm.jsx";
 import PostCard from "./PostCard.jsx";
 import PostComposer from "./PostComposer.jsx";
+import ShareButton from "./ShareButton.jsx";
 
 const BusinessSocialPanel = ({ business }) => {
   const { isLoggedIn, businessRoles } = useAuth();
@@ -125,6 +126,14 @@ const BusinessSocialPanel = ({ business }) => {
             </Link>
           )}
         </div>
+      </div>
+
+      <div className="mt-2">
+        <ShareButton
+          title={business.name}
+          text={`Mira ${business.name} en Aytencargo`}
+          url={`${window.location.origin}/${business.slug}`}
+        />
       </div>
 
       <div className="flex gap-4 mt-3 border-b border-ate-border">

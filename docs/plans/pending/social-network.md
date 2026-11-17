@@ -1,6 +1,6 @@
 # Plan: Aytencargo — red social de negocios locales
 
-> **Estado:** En implementación — branch `feat/social-network`. Fases 0, 1, 2, 4, 5 y 6 completadas. Fase 3 (limpieza) y 7-9 pendientes.
+> **Estado:** En implementación — branch `feat/social-network`. Fases 0-2 y 4-8 completadas. Fase 3 (limpieza) y 9 (cierre) pendientes.
 >
 > **Origen:** este plan reemplaza el enfoque de marketplace de delivery con repartidores por una
 > red social de descubrimiento y pedidos gestionados por cada negocio.
@@ -536,17 +536,18 @@ Límite: **1 solicitud por usuario cada 24 h**.
 
 ### Fase 7 — Alta asistida del dueño e invitaciones
 
-- Formulario con candado de teléfono verificado.
-- `business_registration_requests`, bandeja del super admin y botón de WhatsApp.
-- Invitaciones y prellenado.
-- Sin documentos.
+- [x] Formulario con candado de teléfono verificado.
+- [x] `business_registration_requests`, bandeja `/super/altas` y botón de WhatsApp.
+- [x] Invitaciones `/super/invitaciones` con enlace copiable, prellenado y compartir.
+- [x] Sin documentos y 1 solicitud cada 24 horas.
+- [x] Vínculo automático con perfiles de comunidad.
 
 ### Fase 8 — Viralidad y SEO
 
-- Open Graph/Twitter cards por negocio, post y lista.
-- URLs amigables y sitemap.
-- Enlaces de compartir con preview.
-- PWA y metadatos.
+- [x] Open Graph/Twitter cards por negocio y perfil.
+- [x] Sitemap dinámico y `robots.txt`.
+- [x] Compartir con Web Share API/WhatsApp en negocio, posts y perfil.
+- [x] PWA y manifest existentes.
 
 ### Fase 9 — Pruebas, documentación y cierre
 
