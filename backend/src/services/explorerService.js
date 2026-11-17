@@ -135,7 +135,7 @@ async function getProfile(query, userId) {
   if (!rows.length) return null;
   const user = rows[0];
 
-  const [badges, stats] = await Promise.all([
+  const [badges, statsRows] = await Promise.all([
     query(
       `SELECT badge_key, awarded_at
        FROM explorer_badges
@@ -148,10 +148,61 @@ async function getProfile(query, userId) {
          (SELECT COUNT(*)::int FROM reviews WHERE user_id = $1 AND status = 'published') AS reviews,
          (SELECT COUNT(*)::int FROM businesses
           WHERE created_by = $1 AND profile_status IN ('pending_confirmation', 'community', 'active')) AS places,
-         (SELECT COUNT(*)::int FROM place_confirmations WHERE user_id = $1) AS confirmations`,
+         (SELECT COUNT(*)::int FROM place_confirmations WHERE user_id = $1) AS confirmations,
+         (SELECT COUNT(*)::int FROM place_confirmations pc
+          JOIN businesses b ON b.id = pc.business_id
+          WHERE b.created_by = $1) AS confirmations_received,
+         (SELECT COUNT(*)::int FROM businesses
+          WHERE created_by = $1 AND profile_status IN ('community', 'active')) AS published_places,
+         (SELECT COUNT(*)::int FROM businesses
+          WHERE created_by = $1 AND profile_status = 'pending_confirmation') AS pending_places`,
       [userId]
     ),
   ]);
+
+  const stats = statsRows.rows[0] || {};
+  const missions = [
+    {
+      key: "first-pin",
+      title: "Primer pin",
+      description: "Agrega tu primer lugar",
+      progress: Math.min(stats.places || 0, 1),
+      target: 1,
+      done: (stats.places || 0) >= 1,
+    },
+    {
+      key: "first-confirmation",
+      title: "Que te confirmen",
+      description: "Consigue la primera confirmación de un lugar",
+      progress: Math.min(stats.confirmations_received || 0, 1),
+      target: 1,
+      done: (stats.confirmations_received || 0) >= 1,
+    },
+    {
+      key: "published",
+      title: "Publicado",
+      description: "Publica tu primer lugar",
+      progress: Math.min(stats.published_places || 0, 1),
+      target: 1,
+      done: (stats.published_places || 0) >= 1,
+    },
+    {
+      key: "critic",
+      title: "Crítico",
+      description: "Escribe 3 reseñas",
+      progress: Math.min(stats.reviews || 0, 3),
+      target: 3,
+      done: (stats.reviews || 0) >= 3,
+    },
+    {
+      key: "guide",
+      title: "Guía del barrio",
+      description: "Publica 3 lugares",
+      progress: Math.min(stats.published_places || 0, 3),
+      target: 3,
+      done: (stats.published_places || 0) >= 3,
+    },
+  ];
 
   return {
     user: {
@@ -171,7 +222,8 @@ async function getProfile(query, userId) {
     },
     progress: progressForXp(user.explorer_xp),
     badges: badges.rows,
-    stats: stats.rows[0],
+    stats,
+    missions,
   };
 }
 

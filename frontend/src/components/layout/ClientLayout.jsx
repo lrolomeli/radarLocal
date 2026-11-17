@@ -11,6 +11,9 @@ const resolveHeader = (pathname) => {
   if (pathname.startsWith("/mis-ordenes/")) {
     return { showBack: true, title: "Detalle del pedido" };
   }
+  if (pathname.startsWith("/perfil/")) {
+    return { showBack: true, title: "Perfil" };
+  }
   switch (pathname) {
     case "/mapa":
       return { showBack: true, title: "Mapa" };
@@ -24,6 +27,12 @@ const resolveHeader = (pathname) => {
       return { showBack: true, title: "Negocios" };
     case "/nosotros":
       return { showBack: true, title: "Nosotros" };
+    case "/feed":
+      return { showBack: true, title: "Feed" };
+    case "/explorador":
+      return { showBack: true, title: "Explorador" };
+    case "/explorador/agregar":
+      return { showBack: true, title: "Agregar lugar" };
     case "/carrito":
       return { showBack: true, title: "Carrito" };
     case "/carrito/entrega":
@@ -81,6 +90,18 @@ const PAGE_META = {
     title: "Mis compras",
     description: "Tu historial de compras registradas en el Mercado.",
   },
+  "/feed": {
+    title: "Feed",
+    description: "Recomendaciones y publicaciones de la comunidad de Aytencargo.",
+  },
+  "/explorador": {
+    title: "Explorador",
+    description: "Tu rango, misiones, lugares y confirmaciones de la comunidad.",
+  },
+  "/explorador/agregar": {
+    title: "Agregar lugar",
+    description: "Agrega un lugar que no está en el mapa y compártelo con la comunidad.",
+  },
   "/carrito": {
     title: "Carrito",
     description: "Revisa los productos de tu pedido antes de finalizar.",
@@ -128,6 +149,12 @@ const resolveMeta = (pathname) => {
     return {
       title: "Detalle del pedido",
       description: "Sigue el estado de tu pedido en tiempo real.",
+    };
+  }
+  if (pathname.startsWith("/perfil/")) {
+    return {
+      title: "Perfil",
+      description: "Consulta el perfil público, las reseñas y las recomendaciones de la comunidad.",
     };
   }
   return PAGE_META[pathname] || null;

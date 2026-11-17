@@ -28,6 +28,7 @@ import BusinessMenuModal from "../components/storefront/BusinessMenuModal.jsx";
 import CatalogRequestNotice from "../components/storefront/CatalogRequestNotice.jsx";
 import ClaimBusinessModal from "../components/storefront/ClaimBusinessModal.jsx";
 import MarketBusinessSummary from "../components/market/MarketBusinessSummary.jsx";
+import BusinessSocialPanel from "../components/social/BusinessSocialPanel.jsx";
 import ErrorState from "../ui/ErrorState.jsx";
 import BusinessHours, { BusinessHoursWeek } from "../components/storefront/BusinessHours.jsx";
 import BusinessLogo from "../ui/BusinessLogo.jsx";
@@ -329,6 +330,17 @@ const BusinessPage = () => {
           </p>
         )}
 
+        {business.profile_status === "community" && (
+          <div className="rounded-ate-lg bg-ate-amber-bg border border-ate-amber/40 p-3 mt-3 text-left">
+            <p className="m-0 text-ate-xs font-semibold text-ate-text-primary">
+              Recomendado por la comunidad · Sin reclamar
+            </p>
+            <p className="m-0 mt-0.5 text-ate-2xs text-ate-text-secondary">
+              Este perfil lo agregaron usuarios. Si eres el dueño, reclámalo para actualizarlo.
+            </p>
+          </div>
+        )}
+
         {menuOnly && (
           <div className="rounded-ate-lg bg-ate-bg-badge border border-ate-border p-3 mt-3 text-left">
             <p className="text-ate-xs text-ate-text-secondary m-0">{BUSINESS_MENU_ONLY_MESSAGE}</p>
@@ -522,6 +534,8 @@ const BusinessPage = () => {
             </a>
           </div>
         )}
+
+        <BusinessSocialPanel business={business} />
 
         <CatalogRequestNotice business={business} />
 

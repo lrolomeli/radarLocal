@@ -34,6 +34,10 @@ const CouponsPage = lazy(() => import("./pages/CouponsPage.jsx"));
 const MarketPage = lazy(() => import("./pages/MarketPage.jsx"));
 const MarketNewPurchasePage = lazy(() => import("./pages/MarketNewPurchasePage.jsx"));
 const MarketMyPurchasesPage = lazy(() => import("./pages/MarketMyPurchasesPage.jsx"));
+const FeedPage = lazy(() => import("./pages/FeedPage.jsx"));
+const ProfilePage = lazy(() => import("./pages/ProfilePage.jsx"));
+const ExplorerPage = lazy(() => import("./pages/ExplorerPage.jsx"));
+const AddPlacePage = lazy(() => import("./pages/AddPlacePage.jsx"));
 const CheckoutPage = lazy(() => import("./pages/CheckoutPage.jsx"));
 const MapPage = lazy(() => import("./pages/MapPage.jsx"));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage.jsx"));
@@ -227,8 +231,7 @@ function DeliveryApp() {
             }
           />
 
-          <Route path="/mercado" element={<MarketPage />} />
-          <Route
+          <Route path="/mercado" element={<MarketPage />} />          <Route
             path="/mercado/registrar"
             element={
               <PrivateRoute>
@@ -241,6 +244,25 @@ function DeliveryApp() {
             element={
               <PrivateRoute>
                 <MarketMyPurchasesPage />
+              </PrivateRoute>
+            }
+          />
+
+          <Route path="/feed" element={<FeedPage />} />
+          <Route path="/perfil/:uid" element={<ProfilePage />} />
+          <Route
+            path="/explorador"
+            element={
+              <PrivateRoute>
+                <ExplorerPage />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/explorador/agregar"
+            element={
+              <PrivateRoute>
+                <AddPlacePage />
               </PrivateRoute>
             }
           />

@@ -72,7 +72,16 @@ describe("explorer API", () => {
     expect(res.body.data.progress.rank.key).toBe("novato");
     expect(res.body.data.user.explorer_xp).toBe(0);
     expect(res.body.data.user.trust_score).toBe(50);
-    expect(res.body.data.stats).toEqual({ reviews: 0, places: 0, confirmations: 0 });
+    expect(res.body.data.stats).toEqual(
+      expect.objectContaining({
+        reviews: 0,
+        places: 0,
+        confirmations: 0,
+        confirmations_received: 0,
+        published_places: 0,
+        pending_places: 0,
+      })
+    );
   });
 
   it("suma XP, respeta el tope diario y evita duplicados", async () => {

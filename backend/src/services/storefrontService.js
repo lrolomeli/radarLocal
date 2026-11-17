@@ -1,4 +1,5 @@
 import { haversine } from "../../helpers/distance.js";
+import { roundCoord } from "../../helpers/places.js";
 import { isWithinHours, normalizeHours } from "./hoursService.js";
 import businessRepo from "../repositories/businessRepository.js";
 import productRepo from "../repositories/productRepository.js";
@@ -48,15 +49,24 @@ function decorate(business, origin) {
     origin && coords ? haversine(origin.lat, origin.lng, coords.lat, coords.lng) : null;
   const ordersPaused = business.orders_paused === true;
   const fulfillmentMode = business.fulfillment_mode || "pickup";
+  const exactLocation = business.address_public !== false;
   return {
-    lat: coords?.lat ?? null,
-    lng: coords?.lng ?? null,
+    lat:
+      !exactLocation && coords?.lat !== null && coords?.lat !== undefined
+        ? roundCoord(coords.lat, 3)
+        : coords?.lat ?? null,
+    lng:
+      !exactLocation && coords?.lng !== null && coords?.lng !== undefined
+        ? roundCoord(coords.lng, 3)
+        : coords?.lng ?? null,
     distance_km: distance === null ? null : Math.round(distance * 100) / 100,
     is_open: !ordersPaused && isWithinHours(business.hours, business.timezone).open,
     orders_paused: ordersPaused,
     fulfillment_mode: fulfillmentMode,
     orders_enabled: fulfillmentMode !== "menu_only",
     delivery_fee: Number(business.delivery_fee) || 0,
+    address_public: exactLocation,
+    profile_status: business.profile_status || "active",
   };
 }
 
@@ -67,8 +77,11 @@ async function listDirectory(db, { lat, lng, search, home = false } = {}) {
   const validOrigin = origin && origin.lat !== null && origin.lng !== null ? origin : null;
 
   const businesses = await businessRepo.findAll(db, { activeOnly: true });
-  const source = home ? businesses.filter((business) => business.home_hidden !== true) : businesses;
-  let rows = source.map((business) => ({
+  const source = businesses.filter(
+    (business) => business.profile_status !== "pending_confirmation"
+  );
+  const visible = home ? source.filter((business) => business.home_hidden !== true) : source;
+  let rows = visible.map((business) => ({
     id: business.id,
     slug: business.slug,
     name: business.name,
@@ -76,13 +89,20 @@ async function listDirectory(db, { lat, lng, search, home = false } = {}) {
     category: business.category || null,
     logo: business.logo,
     banner: business.banner,
-    address: {
-      street: business.address?.street || "",
-      ext_num: business.address?.ext_num || "",
-      colonia: business.address?.colonia || "",
-      city: business.address?.city || "",
-      zip: business.address?.zip || "",
-    },
+    address:
+      business.address_public === false
+        ? {
+            colonia: business.address?.colonia || "",
+            city: business.address?.city || "",
+            zip: business.address?.zip || "",
+          }
+        : {
+            street: business.address?.street || "",
+            ext_num: business.address?.ext_num || "",
+            colonia: business.address?.colonia || "",
+            city: business.address?.city || "",
+            zip: business.address?.zip || "",
+          },
     timezone: business.timezone,
     products_count: business.products_count,
     reputation_exempt: business.reputation_exempt === true,
@@ -95,7 +115,7 @@ async function listDirectory(db, { lat, lng, search, home = false } = {}) {
     if (term) rows = rows.filter((b) => businessMatches(b, term));
   }
   if (home) {
-    const positions = new Map(source.map((business) => [business.id, business.home_position]));
+    const positions = new Map(visible.map((business) => [business.id, business.home_position]));
     return rows.sort((a, b) => {
       const positionA = positions.get(a.id) ?? 0;
       const positionB = positions.get(b.id) ?? 0;
@@ -137,6 +157,7 @@ async function listFeatured(db, { limit = 12 } = {}) {
      LEFT JOIN unit_definitions u ON u.key = p.unit_key
      WHERE p.is_featured = true AND p.available = true AND b.active = true
        AND b.catalog_images_enabled = true
+       AND b.profile_status IN ('community', 'active')
        AND p.image IS NOT NULL AND p.image <> ''
        AND (p.stock IS NULL OR p.stock > 0)
      ORDER BY p.created_at DESC
@@ -163,6 +184,7 @@ async function listProductStacks(db, { businesses = 6, perBusiness = 5, lat, lng
      JOIN products p ON p.business_id = b.id AND p.available = true
        AND (p.stock IS NULL OR p.stock > 0)
      WHERE b.active = true AND b.catalog_images_enabled = true
+       AND b.profile_status IN ('community', 'active')
        AND b.home_hidden = false
      ORDER BY b.home_position, b.id`
   );
@@ -243,6 +265,7 @@ async function searchProducts(db, { search, lat, lng, limit } = {}) {
      WHERE p.available = true
        AND (p.stock IS NULL OR p.stock > 0)
        AND b.active = true
+       AND b.profile_status IN ('community', 'active')
        AND (p.name ILIKE $1 OR p.description ILIKE $1)
      ORDER BY p.display_order, p.id
      LIMIT $2`,
@@ -299,8 +322,17 @@ async function searchProducts(db, { search, lat, lng, limit } = {}) {
 async function getStorefront(db, slug, { lat, lng } = {}) {
   const business = await businessRepo.findBySlug(db, slug, { activeOnly: true });
   if (!business) return null;
+  if (business.profile_status === "pending_confirmation") return null;
 
   const origin = toNum(lat) !== null && toNum(lng) !== null ? { lat: toNum(lat), lng: toNum(lng) } : null;
+  const exactLocation = business.address_public !== false;
+  const publicAddress = exactLocation
+    ? business.address || {}
+    : {
+        colonia: business.address?.colonia || "",
+        city: business.address?.city || "",
+        zip: business.address?.zip || "",
+      };
 
   const { rows: categories } = await db(
     "SELECT id, name FROM categories WHERE business_id = $1 ORDER BY name",
@@ -355,13 +387,16 @@ async function getStorefront(db, slug, { lat, lng } = {}) {
       logo: business.logo,
       banner: business.banner,
       menu_images: menuImages,
-      address: business.address || {},
+      address: publicAddress,
       timezone: business.timezone,
       hours: normalizeHours(business.hours),
       delivery_time_estimate: business.delivery_time_estimate || null,
       reputation_exempt: business.reputation_exempt === true,
       consent_status: business.consent_status || "unverified",
       catalog_images_enabled: business.catalog_images_enabled !== false,
+      profile_status: business.profile_status || "active",
+      verified: business.verified === true,
+      address_public: exactLocation,
       fulfillment_mode: business.fulfillment_mode || "pickup",
       orders_enabled: (business.fulfillment_mode || "pickup") !== "menu_only",
       delivery_fee: Number(business.delivery_fee) || 0,

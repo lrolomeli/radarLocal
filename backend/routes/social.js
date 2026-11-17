@@ -1,7 +1,8 @@
 import express from "express";
-import { authenticate } from "../middleware/auth.js";
+import { authenticate, authenticateOptional } from "../middleware/auth.js";
 import { asyncHandler } from "../src/utils/asyncHandler.js";
 import placeRepository from "../src/repositories/placeRepository.js";
+import placeService from "../src/services/placeService.js";
 import explorerService from "../src/services/explorerService.js";
 
 export default () => {
@@ -55,6 +56,60 @@ export default () => {
       const profile = await explorerService.getProfile(req.db, req.user.uid);
       if (!profile) return res.status(404).json({ error: "Usuario no encontrado" });
       res.json({ data: profile });
+    })
+  );
+
+  router.post(
+    "/places",
+    authenticate,
+    asyncHandler(async (req, res) => {
+      const data = await placeService.createPlace(req.db, req.user.uid, req.body);
+      res.status(201).json({ data });
+    })
+  );
+
+  router.get(
+    "/places/mine",
+    authenticate,
+    asyncHandler(async (req, res) => {
+      const data = await placeService.listMine(req.db, req.user.uid);
+      res.json({ data });
+    })
+  );
+
+  router.get(
+    "/places/pending-nearby",
+    authenticate,
+    asyncHandler(async (req, res) => {
+      const data = await placeService.pendingNearby(req.db, req.user.uid, req.query);
+      res.json({ data });
+    })
+  );
+
+  router.get(
+    "/places/:id",
+    authenticateOptional,
+    asyncHandler(async (req, res) => {
+      const data = await placeService.getPlace(
+        req.db,
+        req.params.id,
+        req.user?.uid || null
+      );
+      res.json({ data });
+    })
+  );
+
+  router.post(
+    "/places/:id/confirm",
+    authenticate,
+    asyncHandler(async (req, res) => {
+      const data = await placeService.confirmPlace(
+        req.db,
+        req.user.uid,
+        req.params.id,
+        req.body
+      );
+      res.json({ data });
     })
   );
 

@@ -27,6 +27,7 @@ import businessesRoutes from "../../routes/businesses.js";
 import couponRoutes from "../../routes/coupons.js";
 import suggestionRoutes from "../../routes/suggestions.js";
 import socialRoutes from "../../routes/social.js";
+import socialContentRoutes from "../../routes/socialContent.js";
 import marketRoutes from "../../routes/market.js";
 
 const _filename = fileURLToPath(import.meta.url);
@@ -283,6 +284,7 @@ export function createExpressApp(pool) {
   server.use("/api", couponRoutes());
   server.use("/api", suggestionRoutes());
   server.use("/api", socialRoutes());
+  server.use("/api", socialContentRoutes());
   server.use("/api", marketRoutes());
 
   server.get("*", (req, res) => {

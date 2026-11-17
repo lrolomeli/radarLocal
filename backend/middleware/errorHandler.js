@@ -29,7 +29,9 @@ const errorHandler = (err, req, res, next) => {
       err.status >= 500 && process.env.NODE_ENV !== "development"
         ? "Error interno del servidor"
         : err.message;
-    return res.status(err.status).json({ error: message, code: err.code });
+    return res
+      .status(err.status)
+      .json({ error: message, code: err.code, ...(err.details ? { details: err.details } : {}) });
   }
 
   // Unexpected errors

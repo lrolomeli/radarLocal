@@ -1,6 +1,6 @@
 # Plan: Aytencargo — red social de negocios locales
 
-> **Estado:** En implementación — branch `feat/social-network`. Fases 0, 1 y 2 completadas. Fase 3 pendiente.
+> **Estado:** En implementación — branch `feat/social-network`. Fases 0, 1, 2, 4, 5 y 6 completadas. Fase 3 (limpieza) y 7-9 pendientes.
 >
 > **Origen:** este plan reemplaza el enfoque de marketplace de delivery con repartidores por una
 > red social de descubrimiento y pedidos gestionados por cada negocio.
@@ -515,23 +515,24 @@ Límite: **1 solicitud por usuario cada 24 h**.
 
 ### Fase 4 — API social
 
-- Reseñas, posts, likes, comentarios, follows, guardados, listas, reportes.
-- Feed y descubrimiento.
-- Notificaciones sociales.
+- [x] Reseñas, posts, likes, comentarios, follows, guardados, listas y reportes.
+- [x] Feed y descubrimiento.
+- [ ] Notificaciones sociales (pendiente; se retoman en Fase 6).
 
 ### Fase 5 — UI social
 
-- Perfil de negocio con reseñas y posts.
-- Feed, perfil de usuario, guardados, seguir.
-- Composer de posts para negocios y usuarios.
-- Compartir en WhatsApp/redes.
+- [x] Perfil de negocio con reseñas y posts (panel de comunidad).
+- [x] Feed, perfil de usuario, guardados y seguir.
+- [x] Composer de posts para negocios y usuarios.
+- [ ] Compartir en WhatsApp/redes (pendiente; Fase 8).
 
 ### Fase 6 — Pines comunitarios y gamificación
 
-- Alta de lugares con deduplicación, clustering, ubicación aproximada y check-in.
-- Confirmaciones, XP, rangos, misiones e insignias.
-- Moderación y fusión de duplicados.
-- Listas curadas (“Joyitas del barrio”).
+- [x] Alta de lugares con deduplicación, check-in, ubicación aproximada y un lugar por día.
+- [x] Confirmaciones con check-in, publicación al umbral, XP, rangos, misiones e insignias.
+- [ ] Moderación y fusión de duplicados (pendiente).
+- [ ] Listas curadas en UI (la API ya permite crearlas; falta pantalla).
+- [ ] Clustering de pines en el mapa (la deduplicación por celda ya evita duplicados).
 
 ### Fase 7 — Alta asistida del dueño e invitaciones
 

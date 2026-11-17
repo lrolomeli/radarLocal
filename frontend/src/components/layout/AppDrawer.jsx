@@ -17,6 +17,8 @@ import {
   Heart,
   ShoppingBasket,
   Receipt,
+  Newspaper,
+  Compass,
 } from "lucide-react";
 import { useMobileMenu } from "../../contexts/MobileMenuContext.jsx";
 import { useAuth } from "../../contexts/AuthContext.jsx";
@@ -147,6 +149,14 @@ const AppDrawer = () => {
 
           <Section title="Navegación">
             <NavItem to="/" icon={Home} label="Inicio" active={isActive("/")} onNavigate={go} />
+            <NavItem to="/feed" icon={Newspaper} label="Feed" active={isActive("/feed")} onNavigate={go} />
+            <NavItem
+              to="/explorador"
+              icon={Compass}
+              label="Explorador"
+              active={isActive("/explorador")}
+              onNavigate={go}
+            />
             <NavItem to="/mapa" icon={MapIcon} label="Mapa" active={isActive("/mapa")} onNavigate={go} />
             <NavItem
               to="/mercado"
@@ -172,6 +182,15 @@ const AppDrawer = () => {
               <NavItem to="/mercado/mis-compras" icon={Receipt} label="Mis compras" active={isActive("/mercado/mis-compras")} onNavigate={go} />
               <NavItem to="/mensajes" icon={MessageSquare} label="Mensajes" badge={chatUnread} active={isActive("/mensajes")} onNavigate={go} />
               <NavItem to="/cupones" icon={Ticket} label="Cupones" active={isActive("/cupones")} onNavigate={go} />
+              {user?.uid && (
+                <NavItem
+                  to={`/perfil/${user.uid}`}
+                  icon={User}
+                  label="Mi perfil"
+                  active={isActive("/perfil/")}
+                  onNavigate={go}
+                />
+              )}
               <NavItem to="/cuenta" icon={User} label="Mi cuenta" active={location.pathname === "/cuenta"} onNavigate={go} />
             </Section>
           )}

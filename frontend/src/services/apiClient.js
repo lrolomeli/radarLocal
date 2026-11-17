@@ -5,10 +5,11 @@ const TOKEN_KEY = "ecd_token";
 const TOKEN_USER_KEY = "ecd_user";
 
 class ApiError extends Error {
-  constructor(message, status, code) {
+  constructor(message, status, code, details) {
     super(message);
     this.status = status;
     this.code = code;
+    this.details = details;
   }
 }
 
@@ -63,7 +64,7 @@ const request = async (method, path, body) => {
       window.dispatchEvent(new Event(SUPER_KEY_INVALID_EVENT));
     }
     const message = data?.error || data?.message || "Algo salió mal";
-    throw new ApiError(message, res.status, data?.code);
+    throw new ApiError(message, res.status, data?.code, data?.details);
   }
   return data;
 };
