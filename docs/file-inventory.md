@@ -82,6 +82,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `reputation.js` | Reputación del cliente: `levelThreshold` (umbral acumulado `25·2^(nivel-1)`), `reputationLevel` (nivel por umbrales), `reputationLimit` (`min(1000, 125 + 25·Σ)`) y `reputationProgress` (piso del nivel y puntos para el siguiente). |
 | `driverReputation.js` | Nivel del repartidor: umbral `20n + 2n²`, cálculo de nivel/progreso, puntos por entrega según estrellas y tiempo, penalizaciones y `commissionShare`. |
 | `images.js` | Procesa y guarda imágenes subidas con `sharp` (rota EXIF, redimensiona por tipo, WebP q80) en `frontend/public/images/<slug>/<subdir>` y devuelve su URL pública; expone `MAX_UPLOAD_BYTES`, `imageFileFilter` y `removeImageFile` (borrado seguro dentro de `/images`). |
+| `market.js` | Categorías fijas del Mercado, normalización del nombre de producto y validación de fecha de compra. |
 | `notifications.js` | Envía OTP por Twilio Verify y correos de verificación por SMTP; expone transportador y helpers. |
 | `orderText.js` | Formato compartido de importes y resumen de pedido para correos/WhatsApp (`money`, `itemsSummary`, `orderText` con el canal de entrega). |
 | `telegram.js` | Canal Telegram: envía mensajes cortos con enlace al grupo del operador (`sendTelegram`), expone `isTelegramConfigured`/`telegramChatIds` y arma la entrada de auditoría `superTelegramEntries`. |
@@ -99,6 +100,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `orderRequests.js` | `/api/order-requests` (crear solicitud de pedido libre) y `/api/order-requests/mine` (mis solicitudes). |
 | `chat.js` | Chat interno: resolver/crear hilo por pedido o solicitud, listar/enviar mensajes, marcar leído, bandeja (`inbox`) y mapa de no leídos (`unread`). |
 | `coupons.js` | `/api/coupons/mine` (mis créditos) y `/api/coupons/redeem` (canje de código). |
+| `market.js` | `/api/market/*`: categorías, feed público de compras, historial propio, alta de compra con perfil verificado, reportes, búsqueda de negocios, compras/estadísticas por negocio y autocompletado de productos. |
 | `suggestions.js` | `POST /api/suggestions`: buzón público con auth opcional, nombre/contacto opcionales y mensaje obligatorio (máx. 2000), protegido por rate limit. |
 | `phone.js` | `/api/phone/send-code` y `/api/phone/verify-code`: OTP por Twilio o fallback local, devuelve token. `/api/phone/twilio-events`: webhook de Event Streams con el estado de entrega de los SMS (firma validada, persistido). |
 | `profile.js` | `/api/profile/addresses/*` (CRUD y dirección activa), `/api/profile/become-driver` (solicitud para ser repartidor), `/api/profile/security/status`, `/api/profile/security/password` (cambio con contraseña actual) y `/api/profile/security/totp/*` + `/api/profile/security/email/*` para el segundo factor de la propia cuenta. |
@@ -162,6 +164,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `groupingRepository.js` | CRUD de agrupadores por negocio y asignación/reemplazo de sus productos vía `grouping_products` (many-to-many). |
 | `officeRepository.js` | CRUD de `offices`: todas, activas, por id, crear, actualizar y eliminar. |
 | `menuImageRepository.js` | CRUD de `business_menu_images`: listar ordenado, crear lote, eliminar y persistir el orden de las páginas del menú. |
+| `marketRepository.js` | CRUD de `market_purchases` y `market_purchase_reports`: feed, historial, compras por negocio, estadísticas simples, búsqueda de negocios, autocompletado, límite diario y duplicados. |
 | `settingsRepository.js` | Lee settings globales (comisión de plataforma `getPlatformFeeConfig`, máximo de artículos por pedido `getOrderMaxItems`, config del repartidor con `maxActiveOrders`, timeout de estancados, timeout de ofertas `getDriverOfferTimeoutMinutes` y `getLoyaltyCouponOrders`) y hace upsert de valores. |
 | `couponRepository.js` | CRUD de `coupons` (con conteo de canjes y cupones de sistema `system_kind`/`covers_service`, `findSystemCoupon`) y de `coupon_redemptions`: crear, buscar por código, listar por usuario, créditos disponibles por negocio (deduplicados por código), contar por cupón/usuario, marcar usado y restaurar. |
 | `suggestionRepository.js` | Crea sugerencias (con `user_id` opcional) y lista la bandeja con datos resueltos de la cuenta, búsqueda y orden por fecha descendente. |
@@ -204,6 +207,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `orderReputation.js` | Regla del límite de reputación del cliente: `ACTIVE_ORDER_STATUSES`, `getReputation` (points/level/limit/outstanding/available) y `assertWithinReputationLimit` (saldo acumulado + subtotal). |
 | `storeFulfillmentService.js` | Canales de cumplimiento: resuelve `aytencargo`/`pickup` (y el legacy `store` solo para pedidos históricos), expone los flags de entrega y gestiona el avance de pedidos pickup (`pending → accepted → delivered`). |
 | `orderService.js` | Cotiza (tarifa/distancia/horario/pausa y canal `aytencargo`/`store`) y crea, modifica, cancela, acepta, entrega o declara pedidos; valida, descuenta y repone stock; rechaza negocios con `orders_paused`; al crear exige una dirección registrada con pin (`address_without_location`), sin verificación GPS de proximidad. Agrega la línea de servicio redondeada al subtotal y guarda `reputation_amount` = subtotal de productos base (sin servicio ni envío). Bloquea el pedido si el saldo pendiente acumulado (pedidos activos sin pagar + nueva base de reputación) supera el límite; crea/modifica bajo lock del usuario y rechaza cuentas suspendidas (`suspended`). |
+| `marketService.js` | Mercado v1: valida y crea compras con perfil verificado, límite diario, duplicados, check-in y anonimato; feed, historial, conteos por negocio y reportes. |
 | `orderRequestService.js` | Solicitudes de pedido libre: validación del mensaje y negocio, límite de 5/hora, creación, listados, cambio de estado y avisos SSE/notificaciones. Al crear siembra el hilo de chat con el mensaje original. |
 | `chatService.js` | Chat interno: acceso por cliente/negocio/super, resolución de hilos por pedido/solicitud, validación de mensajes (1–1000), bloqueo de chats cerrados, bandeja, no leídos y publicación SSE `chat_message`. |
 | `orderRequestNotifications.js` | Avisos de una nueva solicitud de pedido libre: correo + WhatsApp a admins del negocio y WhatsApp a super admins, con enlace a la bandeja. |
@@ -397,6 +401,9 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `RegisterPage.jsx` | Registro en una sola pantalla: teléfono, código SMS, nombre, apellidos, correo y contraseña con toggle de visibilidad; aviso de Términos y Aviso de Privacidad. Conserva el flujo por pasos detrás de `SINGLE_SCREEN` para reactivarlo después. |
 | `VerifyEmailPage.jsx` | Verifica el email mediante el token de la URL y muestra éxito/error con acceso a login. |
 | `CouponsPage.jsx` | Página `/cupones`: canjea códigos de cupón y lista los créditos (bienvenida, lealtad y manuales) agrupados por código con conteo, estado, negocio y expiración. |
+| `MarketPage.jsx` | Página `/mercado`: feed público de compras recientes, CTA para registrar, acceso a mis compras y reporte de registros. |
+| `MarketNewPurchasePage.jsx` | Alta de compra: selector de negocio existente, producto con autocompletado, precio, fecha, categoría, cantidad/unidad, nota, check-in opcional y anonimato. |
+| `MarketMyPurchasesPage.jsx` | Historial propio de compras registradas, con estado visible/oculto y CTA para registrar otra. |
 | `NotFoundPage.jsx` | Página 404 con `EmptyState` y acceso al inicio. |
 
 ### `frontend/src/pages/account/`
@@ -484,6 +491,10 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `brand/BrandVision.jsx` | Sección de invitados con el origen emprendedor, la visión de ingresos justos para negocios y repartidores, CTA al buzón de sugerencias y enlace a `/nosotros`. |
 | `suggestions/SuggestionButton.jsx` | Botón reutilizable que abre `SuggestionModal`; se usa en `BrandVision` y en `/nosotros`. |
 | `suggestions/SuggestionModal.jsx` | Bottom sheet del buzón: mensaje obligatorio (2000), nombre/contacto opcionales, prellenado desde la cuenta si hay sesión y estado de agradecimiento tras enviar. |
+| `market/BusinessPicker.jsx` | Buscador y selector de negocios existentes para el alta de compra en Mercado. |
+| `market/MarketBusinessSummary.jsx` | Card en la página del negocio con compras registradas, última compra, número de vecinos y CTA para registrar. |
+| `market/MarketPurchaseCard.jsx` | Card de compra del Mercado: usuario (o anónimo), producto, precio, negocio, fecha relativa, rango y reporte. |
+| `market/ProductAutocomplete.jsx` | Autocompletado de producto basado en `product_key` de registros previos. |
 | `brand/BrandPromise.jsx` | Banda con la promesa de marca. |
 | `brand/BrandFooter.jsx` | Footer del home: logo, nombre y origen. |
 | `home/HomeHero.jsx` | Hero del home: copy de marca para invitados o saludo para logueados; oculta “¿Qué se te antoja hoy?” cuando hay pedidos activos. Incluye chips e imagen de marca para invitados al final. |
@@ -592,6 +603,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `apiClient.js` | Cliente fetch con token Bearer, JSON, `ApiError` y `tokenStore` para localStorage; adjunta `X-Super-Key` en mutaciones `/_super` y limpia la clave ante 403 de clave inválida. |
 | `businessService.js` | API super de negocios (`/_super/businesses`), alta propia (`POST /businesses`), uploads de imagen y endpoints públicos; `uploadBusinessImages` comparte la subida de logo/banner entre ambas altas. |
 | `categoryService.js` | API admin de categorías de productos de un negocio. |
+| `marketService.js` | API del Mercado: categorías, feed, historial propio, alta de compra, reportes, búsqueda de negocios, estadísticas por negocio y autocompletado. |
 | `driverService.js` | API de repartidor: perfil, solicitudes, disponibles (compatibilidad), activo/historial, disponibilidad, zona/precio, acciones, recolección en bloque (`atStoreBatch`) y `requestDriver`. |
 | `orderService.js` | API de pedidos (cotización, crear, míos, modificar, cancelar), flujos super/admin, conteo de venta directa pendiente y cálculo de envío. |
 | `orderRequestService.js` | API de solicitudes de pedido libre: crear, mis solicitudes, bandeja y conteo del negocio, bandeja/filtros del super admin y cambio de estado. |
@@ -659,6 +671,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 | `geocoding.js` | Geocodificación con Google Maps API y extracción de componentes de dirección. |
 | `geoHelp.js` | Detección de plataforma (`detectGeoPlatform`) y pasos de Ajustes para activar la ubicación (`geoPermissionHelp`) por `ios`/`android`/`other`. |
 | `hours.js` | Horarios en modo lectura: `WEEK_DAYS` (Lunes→Domingo), `todayDayKey(timezone)` (día actual con `Intl`), `daySchedule(hours, dayKey)` y `scheduleLabel(schedule)` (rango o "Cerrado"). |
+| `market.js` | Categorías del Mercado, etiquetas de rango, fechas relativas, fecha de hoy para inputs y formato de conteos. |
 | `messages.js` | Mensajes compartidos de UI (`OUT_OF_RANGE_MESSAGE`, `BUSINESS_WITHOUT_LOCATION_MESSAGE`, `ADDRESS_REQUIRED_NOTICE`, `ADDRESS_REQUIRED_GUEST_NOTICE`, `BUSINESS_PAUSED_MESSAGE`). |
 | `orders.js` | Estados de pedido activos (`ACTIVE_ORDER_STATUSES`) y helper `isActiveOrder`, compartidos por home y carrito. |
 | `pricing.js` | Helpers de UI de precios: `isDriverRiskMode`, `showsServiceLine` (muestra la comisión de Aytencargo cuando es > 0), `isOrderServiceMode` y `getDeliveryBreakdown`. |

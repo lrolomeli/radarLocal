@@ -31,6 +31,9 @@ const MyOrdersPage = lazy(() => import("./pages/MyOrdersPage.jsx"));
 const OrderDetailPage = lazy(() => import("./pages/OrderDetailPage.jsx"));
 const MessagesPage = lazy(() => import("./pages/MessagesPage.jsx"));
 const CouponsPage = lazy(() => import("./pages/CouponsPage.jsx"));
+const MarketPage = lazy(() => import("./pages/MarketPage.jsx"));
+const MarketNewPurchasePage = lazy(() => import("./pages/MarketNewPurchasePage.jsx"));
+const MarketMyPurchasesPage = lazy(() => import("./pages/MarketMyPurchasesPage.jsx"));
 const CheckoutPage = lazy(() => import("./pages/CheckoutPage.jsx"));
 const MapPage = lazy(() => import("./pages/MapPage.jsx"));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage.jsx"));
@@ -220,6 +223,24 @@ function DeliveryApp() {
             element={
               <PrivateRoute>
                 <CheckoutPage />
+              </PrivateRoute>
+            }
+          />
+
+          <Route path="/mercado" element={<MarketPage />} />
+          <Route
+            path="/mercado/registrar"
+            element={
+              <PrivateRoute>
+                <MarketNewPurchasePage />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/mercado/mis-compras"
+            element={
+              <PrivateRoute>
+                <MarketMyPurchasesPage />
               </PrivateRoute>
             }
           />

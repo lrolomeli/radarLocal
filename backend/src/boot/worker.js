@@ -26,6 +26,8 @@ import adminRoutes from "../../routes/admin/index.js";
 import businessesRoutes from "../../routes/businesses.js";
 import couponRoutes from "../../routes/coupons.js";
 import suggestionRoutes from "../../routes/suggestions.js";
+import socialRoutes from "../../routes/social.js";
+import marketRoutes from "../../routes/market.js";
 
 const _filename = fileURLToPath(import.meta.url);
 const _dirname = path.dirname(_filename);
@@ -280,6 +282,8 @@ export function createExpressApp(pool) {
   server.use("/api", businessesRoutes());
   server.use("/api", couponRoutes());
   server.use("/api", suggestionRoutes());
+  server.use("/api", socialRoutes());
+  server.use("/api", marketRoutes());
 
   server.get("*", (req, res) => {
     if (req.headers.accept && req.headers.accept.includes("text/html") && !req.path.startsWith("/api/")) {

@@ -14,6 +14,12 @@ const resolveHeader = (pathname) => {
   switch (pathname) {
     case "/mapa":
       return { showBack: true, title: "Mapa" };
+    case "/mercado":
+      return { showBack: true, title: "Mercado" };
+    case "/mercado/registrar":
+      return { showBack: true, title: "Registrar compra" };
+    case "/mercado/mis-compras":
+      return { showBack: true, title: "Mis compras" };
     case "/negocios":
       return { showBack: true, title: "Negocios" };
     case "/nosotros":
@@ -61,6 +67,19 @@ const PAGE_META = {
   "/mapa": {
     title: "Mapa",
     description: "Encuentra negocios cerca de ti en el mapa de Aytencargo.",
+  },
+  "/mercado": {
+    title: "Mercado",
+    description:
+      "La red de los usuarios: registra lo que compraste y consulta lo que compró la comunidad.",
+  },
+  "/mercado/registrar": {
+    title: "Registrar compra",
+    description: "Registra el producto, el precio y el negocio donde compraste.",
+  },
+  "/mercado/mis-compras": {
+    title: "Mis compras",
+    description: "Tu historial de compras registradas en el Mercado.",
   },
   "/carrito": {
     title: "Carrito",

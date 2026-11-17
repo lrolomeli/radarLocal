@@ -26,6 +26,7 @@ import ProductSheet from "../components/storefront/ProductSheet.jsx";
 import BusinessMenuModal from "../components/storefront/BusinessMenuModal.jsx";
 import CatalogRequestNotice from "../components/storefront/CatalogRequestNotice.jsx";
 import ClaimBusinessModal from "../components/storefront/ClaimBusinessModal.jsx";
+import MarketBusinessSummary from "../components/market/MarketBusinessSummary.jsx";
 import ErrorState from "../ui/ErrorState.jsx";
 import BusinessHours, { BusinessHoursWeek } from "../components/storefront/BusinessHours.jsx";
 import BusinessLogo from "../ui/BusinessLogo.jsx";
@@ -314,6 +315,8 @@ const BusinessPage = () => {
       </div>
 
       <div className="px-4">
+        <MarketBusinessSummary businessId={business.id} />
+
         {menuImages.length > 0 && (
           <button
             type="button"

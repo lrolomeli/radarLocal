@@ -70,6 +70,11 @@ const MIGRATIONS = [
   { name: "order-requests", file: "migrations/order-requests.sql" },
   { name: "chat", file: "migrations/chat.sql" },
   { name: "business-delivery-pickup", file: "migrations/business-delivery-pickup.sql" },
+  { name: "social-users-businesses", file: "migrations/social-users-businesses.sql" },
+  { name: "social-content", file: "migrations/social-content.sql" },
+  { name: "social-places-explorers", file: "migrations/social-places-explorers.sql" },
+  { name: "social-requests", file: "migrations/social-requests.sql" },
+  { name: "market-purchases", file: "migrations/market-purchases.sql" },
 ];
 
 const runSetup = async (pool) => {
