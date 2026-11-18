@@ -147,7 +147,10 @@ export async function runPrimary() {
 
 export function createExpressApp(pool) {
   const server = express();
-  server.set("trust proxy", 1);
+  // nginx reescribe X-Forwarded-For con la IP real del cliente y reenvía el
+  // esquema en X-Forwarded-Proto. Solo se confía en peers privados (el
+  // contenedor de nginx), así los rate limits y la auditoría usan la IP real.
+  server.set("trust proxy", ["loopback", "linklocal", "uniquelocal"]);
   server.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
   server.use(cors());
   server.use(express.json({

@@ -111,7 +111,9 @@ services:
       backend:
         condition: service_healthy
     ports:
-      - "${HTTP_PORT:-80}:80"
+      # Con Caddy delante, define HTTP_BIND=127.0.0.1 para no exponer nginx
+      # directamente en el host (Caddy lo alcanza por proxy-net).
+      - "${HTTP_BIND:-0.0.0.0}:${HTTP_PORT:-80}:80"
     volumes:
       # Same volume the backend writes uploads to (read-only here)
       - uploads:/var/www/uploads:ro

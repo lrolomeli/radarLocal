@@ -171,8 +171,16 @@ se hace en el proxy inverso de la infraestructura.
 Cuando se usa el reverse proxy compartido (`infra-proxy`, Caddy en la red externa
 `proxy-net`), el frontend se alcanza como `ecd-frontend:80` y **no debe publicar**
 el puerto 80 del host (Caddy lo ocupa): define `HTTP_PORT` a un puerto libre
-(ej. `8080`). Caddy conserva el `Host` original; nginx redirige
+(ej. `8080`) y `HTTP_BIND=127.0.0.1` para que nginx no quede expuesto
+directamente. Caddy conserva el `Host` original; nginx redirige
 `delivery.aytencargo.com` al dominio principal.
+
+Nginx confía en `X-Forwarded-For` y `X-Forwarded-Proto` **solo** cuando el par
+es una dirección privada (Caddy en `proxy-net` o LAN). Reescribe
+`X-Forwarded-For` con la IP real del cliente y reenvía el esquema, de modo que
+Express (`trust proxy`) obtiene `req.ip` y `req.protocol` correctos: los rate
+limits por IP y la auditoría no se colapsan en una sola IP. Un cliente que
+llegue directo a nginx no puede falsear esas cabeceras.
 
 Después del primer arranque, crea el super admin dentro del contenedor:
 
