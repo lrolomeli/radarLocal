@@ -20,7 +20,7 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: ecomdelivery
+          POSTGRES_DB: radar
         ports:
           - 5432:5432
         options: >-
@@ -33,7 +33,7 @@ jobs:
       DB_PORT: 5432
       DB_USER: postgres
       DB_PASSWORD: postgres
-      DB_NAME: ecomdelivery
+      DB_NAME: radar
       JWT_SECRET: ci-secret-key-with-at-least-32-characters
       SUPER_ADMIN_SECURITY_KEY: ci-super-admin-security-key
       LOAD_TEST_KEY: ci-load-key

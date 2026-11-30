@@ -21,7 +21,7 @@ Reglas específicas del backend (Express + PostgreSQL, ES modules). No aplican a
 - Los routers con params de negocio aplican `requireBusinessAccess` en `/businesses/:id`.
 - `express.json({ limit: "5mb" })` es el body parser global. Los uploads usan `multer` en las rutas que correspondan.
 - Endpoints de infraestructura viven en `worker.js`: `GET /health`, `GET /cp/:code` (proxy de códigos postales), `GET /geocode` (proxy de Google Maps). El fallback `GET *` sirve `index.html` para HTML y responde 404 JSON para el resto.
-- Detrás de nginx/Caddy: `trust proxy` confía solo en peers privados (`loopback`, `linklocal`, `uniquelocal`). nginx reescribe `X-Forwarded-For` con la IP real y reenvía `X-Forwarded-Proto` (`deploy/nginx/ecomdelivery.conf`); `req.ip`, `req.protocol`, los rate limits y la auditoría dependen de ese contrato.
+- Detrás de nginx/Caddy: `trust proxy` confía solo en peers privados (`loopback`, `linklocal`, `uniquelocal`). nginx reescribe `X-Forwarded-For` con la IP real y reenvía `X-Forwarded-Proto` (`deploy/nginx/radar.conf`); `req.ip`, `req.protocol`, los rate limits y la auditoría dependen de ese contrato.
 
 ## Workers y clustering
 

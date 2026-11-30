@@ -1,6 +1,6 @@
 # Guía de Inicio Rápido
 
-Guía paso a paso para levantar `ecomdelivery` por primera vez en desarrollo local.
+Guía paso a paso para levantar `radar` por primera vez en desarrollo local.
 
 ## Requisitos
 
@@ -12,7 +12,7 @@ Guía paso a paso para levantar `ecomdelivery` por primera vez en desarrollo loc
 ## 1. Crear la base de datos
 
 ```bash
-psql -U postgres -c "CREATE DATABASE ecomdelivery;"
+psql -U postgres -c "CREATE DATABASE radar;"
 ```
 
 El esquema y las migraciones se crean/aplican automáticamente al arrancar el backend por primera vez (proceso primario del cluster).

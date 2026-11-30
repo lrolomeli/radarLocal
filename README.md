@@ -1,14 +1,14 @@
-# ecomdelivery — Plataforma de delivery multi-negocio
+# radar — Red social de negocios locales
 
-> **Nuevo enfoque:** Aytencargo evoluciona a una red social de negocios locales. Los módulos de
-> repartidores, comisión y reputación están en retirada; cada negocio gestiona sus pedidos
-> (`pickup` o domicilio propio) y las reseñas públicas sustituyen la reputación por niveles.
-> Mercado, feed, exploradores y altas por WhatsApp ya están en la app.
+> **Enfoque:** red social de negocios locales. Sin red de repartidores ni comisión por pedido:
+> cada negocio gestiona sus pedidos (`pickup` o domicilio propio) y las reseñas públicas
+> sustituyen la reputación por niveles. Mercado, feed, exploradores y altas por WhatsApp ya
+> están en la app.
 
-Aytencargo: clientes, administradores de negocio, repartidores y super admin.
-La app vive en `radar.aytencargo.com`, con el home y la landing fusionados.
-`aytencargo.com` (a futuro, sitio corporativo) y `delivery.aytencargo.com`
-redirigen a radar.
+Aytencargo: clientes, administradores de negocio y super admin. La app vive en
+`radar.aytencargo.com`, con el home y la landing fusionados. El apex
+`aytencargo.com` y `delivery.aytencargo.com` pertenecen a la app de delivery
+(otro repositorio).
 
 ## Quick start (desarrollo)
 
@@ -153,11 +153,9 @@ Servicios:
 | `backend` | API Express (cluster) | escribe uploads en el volumen `uploads` |
 | `frontend` | build de Vite + nginx | único puerto publicado (`HTTP_PORT`, default 80) y conecta a `proxy-net` (red externa del proxy inverso compartido, `infra-proxy`) |
 
-Nginx sirve la app en `radar.aytencargo.com`. `aytencargo.com`,
-`www.aytencargo.com` y `delivery.aytencargo.com` responden **302** (→ **301**
-tras la ventana de verificación) a `https://radar.aytencargo.com` conservando la
-ruta y el query string (`deploy/nginx/ecomdelivery.conf`). También hay un
-`server` por defecto para healthchecks por IP.
+Nginx sirve únicamente `radar.aytencargo.com` (`deploy/nginx/radar.conf`); no
+declara el apex ni el dominio de delivery, que pertenecen al otro proyecto.
+También hay un `server` por defecto para healthchecks por IP.
 
 Cada server block principal (radar y el fallback por IP):
 
@@ -171,11 +169,16 @@ Las imágenes subidas viven en el volumen `uploads`, compartido entre `backend`
 se hace en el proxy inverso de la infraestructura.
 
 Cuando se usa el reverse proxy compartido (`infra-proxy`, Caddy en la red externa
-`proxy-net`), el frontend se alcanza como `ecd-frontend:80` y **no debe publicar**
+`proxy-net`), el frontend se alcanza como `radar-frontend:80` y **no debe publicar**
 el puerto 80 del host (Caddy lo ocupa): define `HTTP_PORT` a un puerto libre
 (ej. `8080`) y `HTTP_BIND=127.0.0.1` para que nginx no quede expuesto
-directamente. Caddy conserva el `Host` original; nginx redirige `aytencargo.com` y
-`delivery.aytencargo.com` a `radar.aytencargo.com`.
+directamente. Caddy conserva el `Host` original y enruta `radar.aytencargo.com`
+a este frontend.
+
+> **Convivencia con delivery:** el proxy necesita un bloque APP propio para
+> `radar.aytencargo.com` apuntando a `radar-backend:5000` y `radar-frontend:80`
+> (`APP_N_API_STRIP=0`). El wildcard `*.aytencargo.com` del bloque de delivery no
+> captura radar: Caddy prioriza el host específico sobre el wildcard.
 
 Nginx confía en `X-Forwarded-For` y `X-Forwarded-Proto` **solo** cuando el par
 es una dirección privada (Caddy en `proxy-net` o LAN). Reescribe

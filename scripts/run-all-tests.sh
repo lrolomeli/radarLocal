@@ -1,6 +1,6 @@
 #!/bin/bash
 # =============================================================================
-# ecomdelivery — Test Runner Script
+# radar — Test Runner Script
 #
 # Usage:
 #   ./scripts/run-all-tests.sh [unit|docker|help] [options]
@@ -196,7 +196,7 @@ run_unit() {
 }
 
 show_help() {
-  echo "ecomdelivery — Test Runner Script"
+  echo "radar — Test Runner Script"
   echo ""
   echo "Usage:"
   echo "  $0 [unit|docker|help] [options]"

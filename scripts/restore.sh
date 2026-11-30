@@ -15,13 +15,13 @@ cd "$PROJECT_ROOT"
 #   Sin argumento lista los backups y pregunta cuál restaurar.
 # ============================================================
 
-PROJECT="${BACKUP_PROJECT:-ecomdelivery}"
+PROJECT="${BACKUP_PROJECT:-radar}"
 BACKUP_DIR="${BACKUP_BASE:-$PROJECT_ROOT/backups}"
 COMPOSE_FILE="${BACKUP_COMPOSE_FILE:-$PROJECT_ROOT/docker-compose.yml}"
 ENV_FILE="${BACKUP_ENV_FILE:-$PROJECT_ROOT/.env}"
 IMAGES_DIR="${BACKUP_IMAGES_DIR:-$PROJECT_ROOT/frontend/public/images}"
 DB_USER="${DB_USER:-postgres}"
-DB_NAME="${DB_NAME:-ecomdelivery}"
+DB_NAME="${DB_NAME:-radar}"
 
 DRY_RUN=false
 ARGS=()

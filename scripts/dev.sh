@@ -1,6 +1,6 @@
 #!/bin/bash
 # =============================================================================
-# ecomdelivery — Development Server Runner
+# radar — Development Server Runner
 #
 # Usage:
 #   ./scripts/dev.sh [start|start:network|stop|status|restart|logs|help]
@@ -161,7 +161,7 @@ check_postgres() {
 do_start() {
   local network_mode="${1:-false}"
 
-  echo "Starting ecomdelivery development servers..."
+  echo "Starting radar development servers..."
 
   ensure_dirs
 
@@ -256,7 +256,7 @@ do_start() {
 }
 
 do_stop() {
-  echo "Stopping ecomdelivery development servers..."
+  echo "Stopping radar development servers..."
   kill_pid_file "$BACKEND_PID_FILE"
   kill_pid_file "$FRONTEND_PID_FILE"
 
@@ -268,7 +268,7 @@ do_stop() {
 }
 
 do_status() {
-  echo "ecomdelivery Development Server Status"
+  echo "radar Development Server Status"
   echo ""
 
   # Backend
@@ -341,7 +341,7 @@ do_logs() {
 }
 
 show_help() {
-  echo "ecomdelivery Development Server Runner"
+  echo "radar Development Server Runner"
   echo ""
   echo "Usage:"
   echo "  $0 [start|start:network|stop|status|restart|logs|help]"

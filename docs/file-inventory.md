@@ -36,7 +36,7 @@ Inventario funcional de todos los archivos del proyecto, agrupados por directori
 
 | Archivo | Función |
 |---|---|
-| `ecomdelivery.conf` | Server blocks para `aytencargo.com` (home + app), redirect 301 de `delivery.aytencargo.com` y fallback por IP; incluye el snippet común. |
+| `radar.conf` | Server block para `radar.aytencargo.com` y fallback por IP; incluye el snippet común. El apex y delivery pertenecen al proyecto de delivery. |
 | `locations.conf` | Locations compartidas: `/api/` con SSE sin buffering, `/images/` desde el volumen `uploads` con fallback al build, `/healthz` y fallback SPA. |
 
 ### `.github/workflows/`

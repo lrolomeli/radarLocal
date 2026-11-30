@@ -2,21 +2,21 @@
 
 > **Estado:** En implementación.
 >
-> **Nota (2026-11-30):** la decisión de dominio cambió. La app vive en
-> `radar.aytencargo.com`; ver `docs/plans/pending/dominio-radar.md`. La
-> unificación de home + landing sigue vigente.
+> **Nota (2026-11-30):** la app vive en `radar.aytencargo.com` (este repo).
+> El apex `aytencargo.com` y `delivery.aytencargo.com` pertenecen a la app de
+> delivery; este repo no los sirve. Ver `docs/plans/pending/dominio-radar.md`.
 
 ## 1. Contexto
 
 El QR del folleto abre `aytencargo.com`, que hoy es una landing de marca separada de la app de delivery (`delivery.aytencargo.com`). El usuario debe saltar de dominio para pedir, y el landing no muestra los negocios cercanos ni el mapa.
 
-Se quiere una sola experiencia en `radar.aytencargo.com`: el home y el landing fusionados, con negocios, productos, mapa y textos de marca. La ubicación solo se solicita con el botón **“Ver negocios cerca de mí”**. `aytencargo.com` y `delivery.aytencargo.com` redirigen a la app.
+Se quiere una sola experiencia en `radar.aytencargo.com`: el home y el landing fusionados, con negocios, productos, mapa y textos de marca. La ubicación solo se solicita con el botón **“Ver negocios cerca de mí”**. El apex y el dominio de delivery pertenecen al proyecto de delivery.
 
 ## 2. Decisiones
 
 | # | Punto | Elección |
 |---|---|---|
-| D1 | Dominio | La app vive en `radar.aytencargo.com`; `aytencargo.com` y `delivery.aytencargo.com` redirigen ahí (ver `dominio-radar.md`) |
+| D1 | Dominio | La app vive en `radar.aytencargo.com`; el apex y `delivery` pertenecen al proyecto de delivery (ver `dominio-radar.md`) |
 | D2 | Home | Una sola página con hero de marca, buscador, ubicación, mapa, negocios y productos |
 | D3 | Ubicación | Solo con botón explícito; nunca automática |
 | D4 | Mapa | Previsualización compacta con pines de logos; fallback a grid de logos sin API key |
@@ -32,7 +32,7 @@ Se quiere una sola experiencia en `radar.aytencargo.com`: el home y el landing f
 ### Dominio y routing
 - `frontend/src/App.jsx`: eliminar `isBrandHost()` y `BrandHomePage`; un solo árbol de rutas.
 - `frontend/src/config.js`: retirar `BRAND_HOSTS`, `DELIVERY_URL`, `isBrandHost` y `deliveryLink`.
-- `deploy/nginx/ecomdelivery.conf`: app en `radar.aytencargo.com`; apex y `delivery` redirigen ahí (ver `dominio-radar.md`).
+- `deploy/nginx/radar.conf`: app en `radar.aytencargo.com`; sin redirects de apex ni delivery (ver `dominio-radar.md`).
 - `.env.example`, `README.md`, `docs/guides/quick-start.md`: retirar `VITE_BRAND_HOSTS`/`VITE_DELIVERY_URL`; `APP_URL=https://radar.aytencargo.com`.
 
 ### Home + landing
@@ -55,7 +55,6 @@ Se quiere una sola experiencia en `radar.aytencargo.com`: el home y el landing f
 ## 4. Criterios de aceptación
 
 - [ ] `radar.aytencargo.com/` muestra marca, buscador, ubicación, mapa, negocios y productos.
-- [ ] `aytencargo.com` y `delivery.aytencargo.com` redirigen a radar conservando la ruta.
 - [ ] Sin ubicación se muestra Guadalajara y todos los negocios; el botón activa la ubicación.
 - [ ] Con ubicación se ordenan abiertos/cercanos y el mapa muestra pines de logos.
 - [ ] Tocar un pin muestra la tarjeta del negocio y permite pedir.
@@ -70,10 +69,10 @@ Se quiere una sola experiencia en `radar.aytencargo.com`: el home y el landing f
 
 - `npm run lint` y `npm run build` del frontend pasan sin warnings de lint.
 - Backend sin cambios de código; no se ejecutaron sus tests.
-- Pendiente: validar manualmente el redirect, el mapa con la API key real y el flujo QR → pedido en móvil.
+- Pendiente: validar manualmente el mapa con la API key real y el flujo QR → pedido en móvil.
 
 ## 6. Riesgos
 
-- El cambio de dominio pierde la sesión/carrito existente en el dominio anterior.
+- El nuevo origen implica que los usuarios vuelven a iniciar sesión y el carrito no viaja entre dominios.
 - La API key de Google Maps debe permitir `radar.aytencargo.com` en sus restricciones de referrer.
 - Hay cambios sin commitear de los planes de dirección; se construye sobre ellos sin revertirlos.

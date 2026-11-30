@@ -130,7 +130,7 @@ docker compose up -d --build frontend   # rebuild solo frontend
 docker compose down
 ```
 
-Servicios: `db` (PostgreSQL 16), `backend` (API Express cluster) y `frontend` (build de Vite + nginx, único puerto publicado vía `HTTP_PORT`, default 80). El volumen `uploads` se comparte entre backend (escritura) y frontend (lectura). El frontend también conecta a `proxy-net` (red externa de `infra-proxy`); si se usa ese reverse proxy, Caddy lo alcanza como `ecd-frontend:80`, define `HTTP_PORT` a un puerto no conflictivo (Caddy ocupa 80/443) y `HTTP_BIND=127.0.0.1` para no exponer nginx directamente. Nginx reescribe `X-Forwarded-For` con la IP real (`real_ip` en `deploy/nginx/ecomdelivery.conf`) y reenvía `X-Forwarded-Proto`, así el backend ve `req.ip` y `req.protocol` correctos.
+Servicios: `db` (PostgreSQL 16), `backend` (API Express cluster) y `frontend` (build de Vite + nginx, único puerto publicado vía `HTTP_PORT`, default 80). El volumen `uploads` se comparte entre backend (escritura) y frontend (lectura). El frontend también conecta a `proxy-net` (red externa de `infra-proxy`); si se usa ese reverse proxy, Caddy lo alcanza como `radar-frontend:80`, define `HTTP_PORT` a un puerto no conflictivo (Caddy ocupa 80/443) y `HTTP_BIND=127.0.0.1` para no exponer nginx directamente. Nginx reescribe `X-Forwarded-For` con la IP real (`real_ip` en `deploy/nginx/radar.conf`) y reenvía `X-Forwarded-Proto`, así el backend ve `req.ip` y `req.protocol` correctos.
 
 Después del primer arranque, crea el super admin dentro del contenedor:
 
@@ -138,16 +138,16 @@ Después del primer arranque, crea el super admin dentro del contenedor:
 docker compose exec backend node scripts/make-super-admin.js 3312345678
 ```
 
-> **Nginx:** sirve la app en `radar.aytencargo.com`. `aytencargo.com`, `www.aytencargo.com` y `delivery.aytencargo.com` responden 302 (301 tras verificar) a `https://radar.aytencargo.com` conservando ruta y query (`deploy/nginx/ecomdelivery.conf`).
+> **Nginx:** sirve únicamente `radar.aytencargo.com` (`deploy/nginx/radar.conf`). El apex `aytencargo.com` y `delivery.aytencargo.com` pertenecen a la app de delivery y no se sirven desde este repo.
 
 ## Base de datos
 
 ```bash
 # Consola psql dentro del contenedor
-docker compose exec db psql -U postgres -d ecomdelivery
+docker compose exec db psql -U postgres -d radar
 
 # Ver migraciones aplicadas
-docker compose exec db psql -U postgres -d ecomdelivery -c "SELECT name, executed_at FROM schema_migrations ORDER BY executed_at"
+docker compose exec db psql -U postgres -d radar -c "SELECT name, executed_at FROM schema_migrations ORDER BY executed_at"
 ```
 
 Las migraciones corren automáticamente al arrancar el backend. Para agregar una: crear el `.sql` y registrarlo en el array `MIGRATIONS` de `backend/db/setup.js`.
@@ -174,7 +174,7 @@ Configuración (una sola vez en la consola de Twilio):
 
 ```bash
 # Últimos eventos recibidos
-docker compose exec db psql -U postgres -d ecomdelivery -c \
+docker compose exec db psql -U postgres -d radar -c \
   "SELECT occurred_at, to_phone, message_status, verification_sid, attempt_sid, mcc, mnc FROM twilio_message_events ORDER BY id DESC LIMIT 20"
 ```
 

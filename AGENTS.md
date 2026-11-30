@@ -2,14 +2,14 @@
 
 ## Qué es este documento
 
-Esta es la **guía de referencia rápida** para trabajar en `ecomdelivery` como agente. NO es un backlog de features ni un plan de implementación. Solo contiene:
+Esta es la **guía de referencia rápida** para trabajar en `radar` como agente. NO es un backlog de features ni un plan de implementación. Solo contiene:
 
 1. **Reglas universales** que aplican a cualquier trabajo en el proyecto.
 2. Un **índice de documentación** para saber qué leer según el objetivo de la sesión.
 
 Las reglas particulares de cada funcionalidad viven dentro de su propia documentación (ver tabla). Este documento no las repite.
 
-> **Repo anidado:** `ecomdelivery/` es un **repositorio git independiente** dentro de `gs-ecom/` (gs-ecom lo excluye por `.gitignore`). Los commits de este proyecto se hacen **dentro de `ecomdelivery/`**, nunca en gs-ecom. Verifica con `git rev-parse --show-toplevel` antes de commitear.
+> **Repo independiente:** `radar/` es su propio repositorio git, separado de `ecomdelivery/` (la app de delivery). Los commits de este proyecto se hacen **dentro de `radar/`**. Verifica con `git rev-parse --show-toplevel` antes de commitear.
 
 ### La documentación es un árbol de decisión
 
@@ -53,10 +53,11 @@ Tabla de referencia para saber qué documento leer según el objetivo de la conv
 | Estructura de sociedad con socio comercial (fases, figuras, borradores de contrato) | `docs/plans/pending/estructura-socio.md`, `docs/legal/` |
 | Roles y responsabilidades (áreas, KPIs, RACI, contratación futura) | `docs/legal/responsabilidades.md` |
 | Despliegue y CI (Docker, nginx, GitHub Actions) | `README.md`, `docs/commands.md` |
+| Despliegue de radar junto a delivery (dominio, contenedores, proxy) | `docs/plans/pending/dominio-radar.md` |
 
 ### Documentación por agregar (nodos futuros)
 
-Existen en `gs-ecom` pero aún no se portan a `ecomdelivery`: `architecture.md`, `docs/flows/`, `docs/specs/patterns.md`, `docs/external-services/`, `docs/requirements/`. De `docs/api-contract/` ya existen `groupings.md` y `order-requests.md`. Al crear cada documento, agregar su fila al índice.
+Existen en `gs-ecom`/`ecomdelivery` pero aún no se portan a `radar`: `architecture.md`, `docs/flows/`, `docs/specs/patterns.md`, `docs/external-services/`, `docs/requirements/`. De `docs/api-contract/` ya existen `groupings.md` y `order-requests.md`. Al crear cada documento, agregar su fila al índice.
 
 ## Cómo editar este documento
 

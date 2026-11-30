@@ -1,4 +1,4 @@
--- ecomdelivery DB schema
+-- radar DB schema
 -- All tables in `public` schema (single global DB, no multi-tenant)
 
 -- Migration tracking

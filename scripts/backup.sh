@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 # Backup — DB + .env + images
 # ============================================================
 
-PROJECT="${BACKUP_PROJECT:-ecomdelivery}"
+PROJECT="${BACKUP_PROJECT:-radar}"
 BACKUP_DIR="$(dirname "$0")/../backups"
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
 DEST="${BACKUP_DIR}/${PROJECT}-backup-${TIMESTAMP}"
@@ -44,7 +44,7 @@ echo "========================================"
 if docker compose "${COMPOSE_FLAGS[@]}" ps db &>/dev/null; then
   echo "[1/3] Dumping PostgreSQL database..."
   docker compose "${COMPOSE_FLAGS[@]}" exec -T db \
-    pg_dump -U "${DB_USER:-postgres}" "${DB_NAME:-ecomdelivery}" \
+    pg_dump -U "${DB_USER:-postgres}" "${DB_NAME:-radar}" \
     --clean --if-exists --no-owner \
     > "$DEST/database.sql"
   gzip "$DEST/database.sql"
@@ -107,7 +107,7 @@ if [ -n "${BACKUP_RECEIVER_URL:-}" ]; then
       -H "Content-Type: application/gzip" \
       -H "x-checksum: $SHA256" \
       --data-binary "@$TARBALL" \
-      "$BACKUP_RECEIVER_URL/ecd-${TIMESTAMP}.tar.gz"; then
+      "$BACKUP_RECEIVER_URL/radar-${TIMESTAMP}.tar.gz"; then
       echo "      OK (sha256: $SHA256)"
       rm -f "$TARBALL"
     else
