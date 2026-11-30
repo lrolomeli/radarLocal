@@ -88,7 +88,7 @@ const StorePage = () => {
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["admin", "businesses"] });
 
-  const storeUrl = `https://aytencargo.com/${slug || business.slug}`;
+  const storeUrl = `${window.location.origin}/${slug || business.slug}`;
   const shareText = `Pide en ${name || business.name}: ${storeUrl}`;
   const [qrDataUrl, setQrDataUrl] = useState("");
 
@@ -481,7 +481,7 @@ const StorePage = () => {
             placeholder="mi-negocio"
           />
           <span className="block text-ate-2xs text-ate-text-hint mt-1">
-            aytencargo.com/{slug || "slug"}
+            {window.location.host}/{slug || "slug"}
           </span>
         </label>
         {urlError && <p className="text-ate-sm text-ate-red mt-2 mb-0">{urlError}</p>}

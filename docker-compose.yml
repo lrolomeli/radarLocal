@@ -71,7 +71,7 @@ services:
       DB_POOL_PER_WORKER: ${DB_POOL_PER_WORKER:-10}
       DEFAULT_COMMISSION_RATE: ${DEFAULT_COMMISSION_RATE:-15}
       LOAD_TEST_KEY: ${LOAD_TEST_KEY:-}
-      APP_URL: ${APP_URL:-https://delivery.aytencargo.com}
+      APP_URL: ${APP_URL:-https://radar.aytencargo.com}
       APP_NAME: ${APP_NAME:-Aytencargo}
       SUPER_ADMIN_FIRST_NAME: ${SUPER_ADMIN_FIRST_NAME:-}
       SUPER_ADMIN_LAST_NAME: ${SUPER_ADMIN_LAST_NAME:-}

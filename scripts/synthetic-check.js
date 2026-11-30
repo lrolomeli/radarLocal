@@ -5,7 +5,7 @@
  *
  * Usage:
  *   node scripts/synthetic-check.js
- *   BASE_URL=https://delivery.aytencargo.com node scripts/synthetic-check.js
+ *   BASE_URL=https://radar.aytencargo.com node scripts/synthetic-check.js
  *   VERBOSE=false node scripts/synthetic-check.js  # Quiet mode
  */
 

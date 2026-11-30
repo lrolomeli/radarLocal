@@ -11,4 +11,4 @@ Disallow: /auth
 Disallow: /verify-email
 Disallow: /explorador
 
-Sitemap: https://aytencargo.com/sitemap.xml
+Sitemap: https://radar.aytencargo.com/sitemap.xml

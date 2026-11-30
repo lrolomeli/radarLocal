@@ -41,7 +41,7 @@ Edita al menos `DB_PASSWORD` y `JWT_SECRET` (el backend aborta si faltan o conti
 | Super admin | `SUPER_ADMIN_FIRST_NAME`, `SUPER_ADMIN_LAST_NAME`, `SUPER_ADMIN_PHONE`, `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD` |
 | Misc | `LOAD_TEST_KEY`, `APP_URL` |
 
-> **Mapas:** el home, el mapa y el registro de domicilio usan Google Maps/Places. Habilita **Maps JavaScript API** y **Places API (New)** en el proyecto de Google Cloud asociado a `VITE_GOOGLE_MAPS_API_KEY` y autoriza `aytencargo.com`, `www.aytencargo.com` y `localhost` en las restricciones HTTP referrer. Sin key o con la key restringida, el home muestra el fallback de logos y la captura manual sigue funcionando.
+> **Mapas:** el home, el mapa y el registro de domicilio usan Google Maps/Places. Habilita **Maps JavaScript API** y **Places API (New)** en el proyecto de Google Cloud asociado a `VITE_GOOGLE_MAPS_API_KEY` y autoriza `radar.aytencargo.com`, `aytencargo.com`, `www.aytencargo.com` y `localhost` en las restricciones HTTP referrer. Sin key o con la key restringida, el home muestra el fallback de logos y la captura manual sigue funcionando.
 
 ## 3. Instalar dependencias
 
@@ -95,7 +95,7 @@ Entra a `/super` y configura el **TOTP** desde `/cuenta/seguridad`.
 | http://localhost:5000 | API (backend) |
 | http://localhost:5000/health | Health check del worker |
 
-En `localhost` se renderiza el mismo home + landing que en `aytencargo.com`.
+En `localhost` se renderiza el mismo home + landing que en `radar.aytencargo.com`.
 
 ## 7. Tests y linter
 

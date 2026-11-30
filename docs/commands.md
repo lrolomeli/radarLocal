@@ -138,7 +138,7 @@ Después del primer arranque, crea el super admin dentro del contenedor:
 docker compose exec backend node scripts/make-super-admin.js 3312345678
 ```
 
-> **Nginx:** sirve el mismo build en `aytencargo.com` + `www.aytencargo.com`. `delivery.aytencargo.com` responde 301 a `https://aytencargo.com` conservando ruta y query (`deploy/nginx/ecomdelivery.conf`).
+> **Nginx:** sirve la app en `radar.aytencargo.com`. `aytencargo.com`, `www.aytencargo.com` y `delivery.aytencargo.com` responden 302 (301 tras verificar) a `https://radar.aytencargo.com` conservando ruta y query (`deploy/nginx/ecomdelivery.conf`).
 
 ## Base de datos
 

@@ -17,7 +17,7 @@ const terms = {
     {
       title: "2. Definiciones",
       list: [
-        "Plataforma: la aplicación web y móvil de Aytencargo, disponible en aytencargo.com y dominios relacionados.",
+        "Plataforma: la aplicación web y móvil de Aytencargo, disponible en radar.aytencargo.com y dominios relacionados.",
         "Cliente: usuario que realiza pedidos de productos a través de la Plataforma.",
         "Negocio: comercio aliado que ofrece productos en la Plataforma.",
         "Repartidor: persona que realiza entregas de pedidos de forma independiente.",

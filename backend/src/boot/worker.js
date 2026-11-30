@@ -188,7 +188,7 @@ export function createExpressApp(pool) {
 
   if (process.env.NODE_ENV !== "development") server.use(apiLimiter);
   server.get("/robots.txt", (_req, res) => {
-    const base = (process.env.APP_URL || "https://aytencargo.com").replace(/\/+$/, "");
+    const base = (process.env.APP_URL || "https://radar.aytencargo.com").replace(/\/+$/, "");
     res.type("text/plain").send(
       `User-agent: *\nAllow: /\n\nDisallow: /admin\nDisallow: /super\nDisallow: /repartidor\nDisallow: /carrito\nDisallow: /cuenta\nDisallow: /mis-ordenes\nDisallow: /auth\nDisallow: /verify-email\nDisallow: /explorador\n\nSitemap: ${base}/sitemap.xml\n`
     );
@@ -280,7 +280,7 @@ export function createExpressApp(pool) {
   });
 
   server.get("/sitemap.xml", async (_req, res) => {
-    const base = (process.env.APP_URL || "https://aytencargo.com").replace(/\/+$/, "");
+    const base = (process.env.APP_URL || "https://radar.aytencargo.com").replace(/\/+$/, "");
     const { rows } = await pool.query(
       `SELECT slug, GREATEST(created_at, COALESCE(confirmed_at, created_at)) AS updated_at
        FROM businesses

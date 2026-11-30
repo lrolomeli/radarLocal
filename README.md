@@ -6,8 +6,9 @@
 > Mercado, feed, exploradores y altas por WhatsApp ya están en la app.
 
 Aytencargo: clientes, administradores de negocio, repartidores y super admin.
-Un solo sitio en `aytencargo.com`: home y landing fusionados con la app de
-delivery. `delivery.aytencargo.com` redirige al dominio principal.
+La app vive en `radar.aytencargo.com`, con el home y la landing fusionados.
+`aytencargo.com` (a futuro, sitio corporativo) y `delivery.aytencargo.com`
+redirigen a radar.
 
 ## Quick start (desarrollo)
 
@@ -152,12 +153,13 @@ Servicios:
 | `backend` | API Express (cluster) | escribe uploads en el volumen `uploads` |
 | `frontend` | build de Vite + nginx | único puerto publicado (`HTTP_PORT`, default 80) y conecta a `proxy-net` (red externa del proxy inverso compartido, `infra-proxy`) |
 
-Nginx sirve el mismo build en `aytencargo.com` + `www.aytencargo.com`.
-`delivery.aytencargo.com` responde **301** a `https://aytencargo.com` conservando
-la ruta y el query string (`deploy/nginx/ecomdelivery.conf`). También hay un
+Nginx sirve la app en `radar.aytencargo.com`. `aytencargo.com`,
+`www.aytencargo.com` y `delivery.aytencargo.com` responden **302** (→ **301**
+tras la ventana de verificación) a `https://radar.aytencargo.com` conservando la
+ruta y el query string (`deploy/nginx/ecomdelivery.conf`). También hay un
 `server` por defecto para healthchecks por IP.
 
-Cada server block principal (`aytencargo.com` y el fallback por IP):
+Cada server block principal (radar y el fallback por IP):
 
 - `/api/` → proxy al backend (con `proxy_buffering off` y timeouts largos para **SSE**).
 - `/images/` → volumen `uploads` (logos y fotos de productos).
@@ -172,8 +174,8 @@ Cuando se usa el reverse proxy compartido (`infra-proxy`, Caddy en la red extern
 `proxy-net`), el frontend se alcanza como `ecd-frontend:80` y **no debe publicar**
 el puerto 80 del host (Caddy lo ocupa): define `HTTP_PORT` a un puerto libre
 (ej. `8080`) y `HTTP_BIND=127.0.0.1` para que nginx no quede expuesto
-directamente. Caddy conserva el `Host` original; nginx redirige
-`delivery.aytencargo.com` al dominio principal.
+directamente. Caddy conserva el `Host` original; nginx redirige `aytencargo.com` y
+`delivery.aytencargo.com` a `radar.aytencargo.com`.
 
 Nginx confía en `X-Forwarded-For` y `X-Forwarded-Proto` **solo** cuando el par
 es una dirección privada (Caddy en `proxy-net` o LAN). Reescribe

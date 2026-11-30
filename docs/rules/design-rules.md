@@ -130,7 +130,7 @@ Definidas en `index.css`: `.animate-fade-slide-up`, `.animate-skeleton-pulse` (s
 
 ## Routing y guards
 
-- `App.jsx` renderiza un solo árbol: `/` es el home + landing y el resto de rutas es la app. Las páginas se cargan con `lazy`. `delivery.aytencargo.com` responde 301 a `https://aytencargo.com`.
+- `App.jsx` renderiza un solo árbol: `/` es el home + landing y el resto de rutas es la app. Las páginas se cargan con `lazy`. La app vive en `radar.aytencargo.com`; `aytencargo.com` y `delivery.aytencargo.com` redirigen ahí.
 - Guards en `src/components/`:
   - `PrivateRoute`: exige sesión.
   - `RoleRoute` con `allow="superadmin" | "admin" | "driver"`: valida `isSuperAdmin`, `businessRoles.length > 0` o `isDriver` desde `useAuth()`.

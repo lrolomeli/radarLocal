@@ -253,7 +253,7 @@ const BusinessCreateForm = ({
               placeholder="fruteria-don-pedro"
             />
             <span className="block text-ate-2xs text-ate-text-hint mt-1">
-              aytencargo.com/{form.slug || "slug"}
+              {window.location.host}/{form.slug || "slug"}
             </span>
           </label>
 
